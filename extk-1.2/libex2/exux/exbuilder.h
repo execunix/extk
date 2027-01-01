@@ -12,11 +12,10 @@
 //   exbasic.h    ExBasic and the standard widgets
 //   exxml.h      XML reader/writer
 //   exdoc.h      document model (validation) and runtime loader (ExDoc)
-//   exproject.h  a project of Screen documents with declarative dialog links
+//   exproject.h  file saves and projects of Screen documents with dialog links
 //   exprojectview.h  runtime for the startup screen and in-window dialogs
 //   excodegen.h  C++ code generation
-//   exhost.h     desktop window host (X11 or Win32): display, input, main loop
-//   explat.h     platform services (paths, files, process, app init)
+//   exhost.h     app initialization and desktop host (X11 or Win32)
 
 #include "exux2.h"
 #include "exxml.h"
@@ -25,9 +24,8 @@
 #include "exprojectview.h"
 #include "excodegen.h"
 #include "exhost.h"
-#include "explat.h"
 
-#define EXLIBNAME     "libextk"
+#define EXLIBNAME     "libexux"
 #define EXLIBVER      0x20261219
 
 #endif//__exbuilder_h__

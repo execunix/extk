@@ -24,7 +24,7 @@
 | 위치 이동, 숨김과 복원 | 이전 위치가 복구되고 숨긴 사이 변경한 자식의 색이 다시 표시됩니다. | [표시 상태와 가림 처리](07_ExRender_ShowHide_OpaqueCaching_Analysis.md)를 확인해주세요. |
 | 일반 패널, 전용 캔버스, 중첩된 전용 캔버스 | 세 구성에서 같은 조작을 하면 모두 예상한 색이 나옵니다. 전용 패널의 위치만 바꾸면 내부를 다시 그리지 않습니다. | [OwnGC 분석](02_ExRender_OwnGC_Analysis.md)의 내부 갱신 영역과 부모에 합성할 영역을 비교해주세요. |
 | 반투명 테두리와 불투명한 내부 | 세 번 다시 그려도 윈도우 좌표 (2, 2)의 테두리는 `0xff800000`, (3, 3)의 내부는 `0xff00ff00`입니다. | `testTranslucent()`의 알파 처리, `setOpaque(false)`와 `setOpaqueRegion()`을 확인해주세요. |
-| 전용 캔버스의 버퍼 재할당 실패 | 너비를 20픽셀에서 22픽셀로 늘리다가 할당에 실패하면 `gc->cr`은 `nullptr`입니다. 실패 원인을 없애고 패널에 `damage()`를 요청한 뒤 다시 그리면 너비가 22픽셀인 이미지와 그 내용이 복구됩니다. | [testResizeRetry()](../../libex2/exux/tests/render.cpp#L270)와 [ExCanvas::ensureSize()](../../libex2/extk/excanvas.cpp#L42)를 확인하면 됩니다. |
+| 전용 캔버스의 버퍼 재할당 실패 | 너비를 20픽셀에서 22픽셀로 늘리다가 할당에 실패하면 `paneCanvas->gc`는 `nullptr`입니다. 실패 원인을 없애고 패널에 `damage()`를 요청한 뒤 다시 그리면 너비가 22픽셀인 이미지와 그 내용이 복구됩니다. | [testResizeRetry()](../../libex2/exux/tests/render.cpp#L270)와 [ExCanvas::ensureSize()](../../libex2/extk/excanvas.cpp#L42)를 확인하면 됩니다. |
 
 [exercise()](../../libex2/exux/tests/render.cpp#L203)는 세 구성을 검사합니다. 직접 그리는 경우, 패널만 전용 캔버스를 쓰는 경우, 패널과 자식이 각각 전용 캔버스를 쓰는 경우입니다. 각 구성에서 정해진 조작을 마치면 난수 시드를 42로 두고 프레임마다 조작을 세 번 선택해 300프레임을 더 검사합니다. 예를 들어 한 프레임 안에서 자식의 색을 바꾸고 부모를 옮기거나, 부모를 숨겼다가 다시 표시할 수 있습니다.
 
@@ -53,7 +53,7 @@ SDK를 설정하지 않은 Linux x86-64 호스트의 `extk-1.2/`에서 실행해
 )
 ```
 
-- [일반 테스트](../../libex2/exux/Makefile)의 `test`가 성공하면 `libex2 + libextk tests passed`가 출력됩니다. fb0·X11 두 구성에서 메모리 렌더링 결과를 각각 확인해주세요. 이 단계에서는 픽셀을 실제 디스플레이로 보내는 시간을 측정하지 않습니다.
+- [일반 테스트](../../libex2/exux/Makefile)의 `test`가 성공하면 `libex2 + libexux tests passed`가 출력됩니다. fb0·X11 두 구성에서 메모리 렌더링 결과를 각각 확인해주세요. 이 단계에서는 픽셀을 실제 디스플레이로 보내는 시간을 측정하지 않습니다.
 - [X11 윈도우 테스트](../../libex2/exux/tests/x11/fullscreen.cpp)는 처음부터 전체 화면으로 여는 경우와 기존 윈도우를 전체 화면으로 전환하는 경우를 모두 검사합니다. 표시 크기, 윈도우 위치와 속성, 반복 요청 시 핸들과 생성 횟수를 확인합니다. [이벤트 검사](../../libex2/exux/tests/x11/events.cpp#L130)에서는 다시 그리기·이동·크기 변경 통지가 대상 윈도우에 전달되는지도 확인합니다. 실제 데스크톱에서는 윈도우 관리자가 보낸 설정 변경도 확인해주세요.
 - 관련 코드를 바꿨다면 [연결과 수명](../../libex2/exux/tests/connection.cpp), [포커스](../../libex2/exux/tests/focus.cpp), [입력](../../libex2/exux/tests/input.cpp), [화면 변환](../../libex2/exux/tests/screen.cpp), [작업자와 프레임 전달](../../libex2/exux/tests/surface.cpp)에서 같은 상황을 다루는 검사를 찾아보면 됩니다. `ExSurface`는 준비 중인 이미지가 노출되지 않는지, 파괴 전 핸들이 새 위젯에 영향을 주지 않는지도 검사합니다.
 
@@ -73,7 +73,7 @@ make -C libex2/exux CONF_X11=y test-gles
 
 | 환경 | 확인 결과 |
 | --- | --- |
-| fb0·X11 메모리 캔버스 | 두 구성 모두 `libextk test`를 통과했습니다. [테스트 진입점](../../libex2/exux/tests/test.cpp#L956)에서 화면 좌표, 렌더링, 작업 스레드의 프레임 전달을 차례로 검사합니다. |
+| fb0·X11 메모리 캔버스 | 두 구성 모두 `libexux`의 위젯 시험을 통과했습니다. [테스트 진입점](../../libex2/exux/tests/test.cpp#L956)에서 화면 좌표, 렌더링, 작업 스레드의 프레임 전달을 차례로 검사합니다. |
 | [04의 이동 예제](04_ExRender_Visual_Analysis.md#4-테스트-장면으로-재현하기) | 두 경로 모두 219픽셀을 갱신했고 186픽셀의 색이 바뀌었습니다. 패널 배경을 다시 그린 횟수는 직접 그리기 1회, 전용 캔버스 0회였습니다. |
 | [06의 부분 갱신 예제](06_ExRender_Performance_Code_Recommendations.md#1-갱신-영역을-직접-확인하기) | 갱신 사각형 두 개의 면적은 총 24픽셀, 바깥 상자는 364픽셀이었습니다. |
 | Xvfb 480 × 320, 24비트 | 전체 화면과 이벤트 테스트를 모두 통과했습니다. |
@@ -120,8 +120,8 @@ make -C appdemo2 -f win32.mk test
 ---
 ## 5. 배포할 파일과 문서 점검
 
-- [빌드 설정](../../mkcore/config.mk)의 기본 경로는 `out/dbg/`이며 `release` 대상 또는 `RELEASE_BUILD=y`는 `out/rel/`을 사용합니다. `OUTDIR`을 지정하면 그 경로를 확인해주세요. 앱의 `libex2` 정적 링크 결과에는 `_a.bin`, 공유 링크 결과에는 아키텍처 뒤에 바로 `.bin`이 붙습니다. 예를 들어 i.MX8 fb0용 `appdemo2`는 `appdemo2_fb0_a64_a.bin` 또는 `appdemo2_fb0_a64.bin`입니다.
-- 공개 타입의 메모리 배치가 바뀌면 라이브러리와 앱을 같은 헤더로 다시 빌드해주세요. 정적 라이브러리는 `libextk`, `libex2`, 시스템 라이브러리 순으로 링크합니다. 공유 링크를 사용하면 실행 환경에서 그 라이브러리를 찾을 수 있는지 확인해주세요.
+- [빌드 설정](../../mkcore/config.mk)의 기본 경로는 `out/dbg/`이며 `release` 대상 또는 `RELEASE_BUILD=y`는 `out/rel/`을 사용합니다. `OUTDIR`을 지정했다면 그 경로에서 산출물을 확인해주세요. 앱의 `libex2` 정적 링크 결과에는 `_a.bin`, 공유 링크 결과에는 아키텍처 뒤에 바로 `.bin`이 붙습니다. 예를 들어 i.MX8 fb0용 `appdemo2`는 `appdemo2_fb0_a64_a.bin` 또는 `appdemo2_fb0_a64.bin`입니다.
+- 공개 타입의 메모리 배치가 바뀌면 라이브러리와 앱을 같은 헤더로 다시 빌드해주세요. 정적 라이브러리는 `libexux`, `libex2`, 시스템 라이브러리 순으로 링크합니다. 공유 링크를 사용하면 실행 환경에서 그 라이브러리를 찾을 수 있는지 확인해주세요.
 - [앱 설명서](../refdoc/ko/app/README.md)에 적힌 리소스와 실행 경로를 실제 배치와 대조해주세요. 프로젝트에서 관리하는 C/C++ 소스와 헤더에는 공통 저작권 문구와 모듈별 SPDX 식별자(라이브러리·빌더 `MPL-2.0`, 예제·생성 템플릿 `MIT`)를 유지하고 외부 패키지의 고지도 보존해주세요.
 - [공통 목차](../refdoc/README.md)에서 [한국어](../refdoc/ko/api/ClassHierarchy.md)와 [영어](../refdoc/en/api/ClassHierarchy.md) 페이지를 전환해보면 됩니다. 문서를 옮길 때는 각 문서 옆의 `img/`와 소스 링크의 상대 경로를 보존해주세요. 일부만 게시할 경우 빠진 파일을 가리키는 링크를 게시 위치에 맞춰 조정해주세요.
-- [변경 이력](../refdoc/libextk.md)에는 적용한 동작을, [작업 메모](../../libex2/exux/workmemo.md)에는 다시 실행할 절차와 남은 확인 사항을 기록해주세요. 시험하지 않은 환경에는 ‘미검증’이라고 표시해주세요.
+- [변경 이력](../refdoc/libexux.md)에는 적용한 동작을, [작업 메모](../../libex2/exux/workmemo.md)에는 다시 실행할 절차와 남은 확인 사항을 기록해주세요. 시험하지 않은 환경에는 ‘미검증’이라고 표시해주세요.

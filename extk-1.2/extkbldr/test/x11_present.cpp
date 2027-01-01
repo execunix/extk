@@ -145,7 +145,7 @@ int main(int argc, char* argv[]) {
     alarm(15);
 
     ExHost host(argc, argv);
-    if (!host.open("libextk X11 presentation test", width, height)) {
+    if (!host.open("libexux X11 presentation test", width, height)) {
         return host.finish(EXIT_FAILURE);
     }
     ExWindow* window = host.window();

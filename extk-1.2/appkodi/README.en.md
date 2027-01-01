@@ -2,7 +2,7 @@
 
 [한국어](README.md)
 
-appkodi is a Linux media player built with `libex2` and `libextk`.
+appkodi is a Linux media player built with `libex2` and `libexux`.
 Screen navigation and media browsing follow Kodi conventions, and the default XML skin takes its
 cues from Winamp Classic.
 The 1280×720 layout combines a dark metal panel, a green LCD, playback controls that resemble
@@ -25,19 +25,23 @@ appkodi supports keyboard and mouse input and uses no Winamp assets or `.wsz` fi
 
 | Kodi | appkodi |
 |---|---|
-| Skin XML (`Home.xml`, `MyMusicNav.xml`, …) | `ExDoc` loads the libextk UI documents in `skin/*.xml` at startup. Restart appkodi to apply XML edits without recompiling. |
+| Skin XML (`Home.xml`, `MyMusicNav.xml`, …) | `ExDoc` loads the libexux UI documents in `skin/*.xml` at startup. Restart appkodi to apply XML edits without recompiling. |
 | Window manager (window IDs and back stack) | `App` manages the navigation stack with `activate()`, `goHome()`, and `back()`, handles global key bindings, and shows toast notifications. |
 | Home menu and Recently Added widget | `HomeWindow` provides Video, Music, Photos, Files, Settings, and Exit, plus recent media, a clock, and a Now Playing bar. |
 | File view and media sources (`sources.xml`) | `MediaWindow` browses sources, folders, and files, filters by type, sorts by name, date, or size, and displays cover art. |
 | Player core and external players (`playercorefactory.xml`) | `Player` tries mpv, ffplay, and GStreamer (`gst-launch-1.0 playbin`) in order or runs a custom command. |
 | Playlist, repeat, shuffle, and on-screen display | `NowPlayingWindow` shows the progress bar, previous, pause, stop, and next controls, and the playlist. |
-| Photo slideshow | `SlideshowWindow` decodes PNG, baseline JPEG, and BMP images directly with `ExImage`. |
+| Photo slideshow | `SlideshowWindow` displays PNG, baseline JPEG, and BMP images, the first frame of a GIF, and the first page of a Classic TIFF file. |
 | `guisettings.xml` | `$XDG_CONFIG_HOME/appkodi/appkodi.ini` or `~/.config/appkodi/appkodi.ini` if `XDG_CONFIG_HOME` is unset |
 
 ## Build and run
 
 On x86-64 Linux, run these commands from the repository root.
 Specify `appkodi` explicitly as the `make` target.
+Both configurations draw the skin and widgets with EXGL.
+The default build (`CONF_CAIRO=y`) saves snapshots with Cairo.
+Run `make CONF_CAIRO=n CONF_X11=y appkodi` from `extk-1.2/` to save PNG files with
+[ExHost::renderPng()](../libex2/exux/exhost.cpp).
 
 ```sh
 cd extk-1.2
@@ -137,12 +141,21 @@ source.pictures=~/Pictures
 
 - **Media types by extension** · Video
   `mp4 m4v mkv avi mov webm mpg mpeg ts m2ts wmv flv ogv 3gp vob`, music
-  `mp3 flac wav ogg oga m4a aac opus wma ape aiff mka`, and photos `jpg jpeg png bmp`.
-  The Linux build cannot decode GIF or progressive JPEG images.
+  `mp3 flac wav ogg oga m4a aac opus wma ape aiff mka`, and photos `jpg jpeg png bmp gif tif tiff`.
+  [ExImage](../docs/refdoc/en/api/ExImage.md#load) reads only the first frame of GIF87a and GIF89a
+  files and the first page of Classic TIFF files.
+  The slideshow advances from file to file.
+  Photo information shows the width and height of the first TIFF page.
+  Set `CONF_IMM_GIF=n` to exclude GIF files or `CONF_IMM_TIFF=n` to exclude TIFF files from
+  photo classification and cover searches.
+  Both options default to `y` and work independently of `CONF_CAIRO`.
   Convert progressive JPEG files to PNG or baseline JPEG even if their extension lets them appear in
   the list.
-- **Cover art** · Place `folder.jpg`, `cover.jpg`, `front.jpg`, `poster.jpg`, or a `.png` equivalent
-  in the same folder as the media file.
+- **Cover art** · In the media file's folder, appkodi first checks for `.jpg` and `.png` files
+  named `folder`, `cover`, `front`, or `poster`.
+  If none are present, appkodi searches for `.gif`, `.tif`, then `.tiff` files.
+  For each extension, it checks `folder`, `cover`, `front`, `poster`, `Folder`, and `Cover`
+  in that order.
 - **Recently added** · appkodi scans up to four levels and 5,000 items per source and shows the 30
   most recently modified items.
   Select Reload library in Settings to refresh the list.
@@ -170,7 +183,11 @@ starts the GUI thread, which opens the window and handles input and playback sta
 
 ### Editing a skin
 
-Skins are libextk XML documents.
+[`Gui::fit()`](src/gui.cpp) shortens long labels and list items at grapheme boundaries.
+It measures the prefix together with the ellipsis to keep the result within the available width.
+If even the ellipsis is too wide, the function returns an empty string.
+
+Skins are libexux XML documents.
 Edit them directly in extkbldr.
 On x86-64 Linux, build appkodi for X11 as shown above, then run these commands from `extk-1.2/`.
 
@@ -238,8 +255,8 @@ After loading all documents, appkodi registers the thumbnail, cover, and slide i
 - **Seeking and live volume changes are unsupported.** appkodi passes the volume to mpv, ffplay, or
   GStreamer when the next track starts.
   appkodi does not append a volume argument to custom commands.
-- **Video** · The external player decodes video and displays it in its own window. libex2 does not
-  decode the video.
+- **Video** · The external player decodes video and displays it in its own window.
+  libex2 does not decode the video.
 - **Windows** · Process management relies on POSIX APIs (`posix_spawn`, `waitid`, and signals), so
   appkodi has no Visual Studio project.
 
@@ -253,11 +270,11 @@ measures text.
 The same thread decodes new cover images and photos.
 Slow operations delay the first frame of a transition.
 
-On Linux with X11, libextk first copies the updated region to an off-screen Pixmap, then transfers
+On Linux with X11, libexux first copies the updated region to an off-screen Pixmap, then transfers
 it to the window in one operation.
 This prevents the previous screen from lingering at the bottom of the window during transitions.
 List and image preparation remain synchronous.
-See the [libextk test guide](../libex2/exux/README.en.md#building-and-testing) for details on
+See the [libexux test guide](../libex2/exux/README.en.md#building-and-testing) for details on
 verifying transfers to a real window.
 
 Both builds support running `test` without a display.

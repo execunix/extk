@@ -133,7 +133,7 @@ std::string Player::resolve(const Settings& s, std::string& exe) {
                 exe = argv[0];
             }
         }
-        return exe.empty() ? std::string() : "사용자 지정 (" + exBaseName(argv[0]) + ")";
+        return exe.empty() ? std::string() : "사용자 지정 (" + std::string(ExPath::baseName(argv[0])) + ")";
     }
     for (const Cand& c : cands) {
         if (s.player != PlayerChoice::Auto && s.player != c.c) {

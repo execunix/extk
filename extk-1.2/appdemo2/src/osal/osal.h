@@ -12,7 +12,7 @@
 #include <string>
 
 #ifdef WIN32
-#include <exiconv.h>
+#include <explat.h>
 #include <direct.h>
 #include <io.h>
 #include <time.h>
@@ -34,7 +34,7 @@ inline NativePath nativePath(const char* const path)
         return {};
     }
     NativePath result;
-    if (!exWin32Path(path, result)) {
+    if (!ExPath::toWin32(path, result)) {
         errno = EILSEQ;
         return {};
     }

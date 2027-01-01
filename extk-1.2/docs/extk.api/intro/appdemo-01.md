@@ -8,7 +8,7 @@
 
 **appdemo**는 `libex2`만으로 윈도우와 위젯을 구성해 사용자 경험(UX)을 구현한 예제입니다. 아래쪽 `Right Panel`을 눌러 오른쪽 패널을 표시한 뒤 `Move Left`나 `Move Right`를 길게 눌러보면 됩니다. 버튼 입력이 반복될 때마다 패널이 10픽셀씩 움직입니다. 이 동작을 콜백에서 처리하는 방법은 [예제 패턴과 내 앱 만들기](appdemo-03.md#1-멤버-위젯과-버튼-만들기)에서 확인하면 됩니다.
 
-`ExButton` 같은 `libextk` 위젯의 사용법은 [appdemo2](appdemo2-01.md)에서 확인하면 됩니다. 두 앱은 빌드 대상과 명령이 다릅니다. 이 글의 `appdemo`는 `ex2demo.ini`와 `/tmp/appdemo.fifo`를 사용합니다.
+`ExButton` 같은 `libexux` 위젯의 사용법은 [appdemo2](appdemo2-01.md)에서 확인하면 됩니다. 두 앱은 빌드 대상과 명령이 다릅니다. 이 글의 `appdemo`는 `ex2demo.ini`와 `/tmp/appdemo.fifo`를 사용합니다.
 
 함수 원형과 인자는 [libex2 API 레퍼런스 (extk 1.2)](libex2-01.md)에서 확인하면 됩니다.
 
@@ -31,7 +31,7 @@
 
 이 예제에서는 x86-64 Linux의 X11 환경에서 Cairo로 빌드해 실행합니다. Debian과 Ubuntu에서는 [libex2 빌드에 필요한 개발 패키지](libex2-06.md#2-기본-빌드-설정)와 `libcairo2-dev`를 설치해주세요. [기본 EXGL 구성](../../../appdemo/EXGL.md)으로 빌드하려면 `make CONF_X11=y appdemo`를 실행하면 됩니다. 실행 파일은 `out/dbg/appdemo_x11_x64_exgl_a.bin`입니다.
 
-이 글의 빌드 명령은 배포판의 `extk-1.2/`에서 실행해주세요. [최상위 Makefile](../../../Makefile)에서 `appdemo`만 지정하거나 `make -C appdemo`로 직접 빌드하면 [앱의 Makefile](../../../appdemo/Makefile)이 선택한 링크 방식에 맞춰 [libex2](../../../libex2/Makefile)를 준비합니다. 출력 디렉터리가 비어 있어도 `-j`로 앱과 라이브러리를 병렬 컴파일하고, 두 작업이 끝나면 실행 파일을 만듭니다. 이 앱은 `libec2`와 `libextk`를 링크하지 않습니다.
+이 글의 빌드 명령은 배포판의 `extk-1.2/`에서 실행해주세요. [최상위 Makefile](../../../Makefile)에서 `appdemo`만 지정하거나 `make -C appdemo`로 직접 빌드하면 [앱의 Makefile](../../../appdemo/Makefile)이 선택한 링크 방식에 맞춰 [libex2](../../../libex2/Makefile)를 준비합니다. 출력 디렉터리가 비어 있어도 `-j`로 앱과 라이브러리를 병렬 컴파일하고, 두 작업이 끝나면 실행 파일을 만듭니다. 이 앱은 `libec2`와 `libexux`를 링크하지 않습니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
@@ -50,7 +50,7 @@ make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
 
 ![Cairo로 빌드한 X11 디버그 실행 파일과 i.MX8 프레임버퍼 릴리스 실행 파일의 경로를 빌드 구성, 대상, 출력 방식, 아키텍처와 링크 방식으로 나눠 비교합니다.](img/appdemo-01-01-build-paths.svg)
 
-앱의 Makefile은 [공통 오브젝트 경로](libex2-06.md#33-출력-이름과-경로)에 `$(RENDER_SUFFIX)`를 붙입니다. X11 디버그 빌드에서 오브젝트와 헤더 의존성 파일은 Cairo를 쓰면 `out/dbg/appdemo_x11_x64/`에, EXGL을 쓰면 `out/dbg/appdemo_x11_x64_exgl/`에 생깁니다.
+앱의 Makefile은 [공통 오브젝트 경로](libex2-06.md#33-출력-이름과-경로)에 `$(RENDER_SUFFIX)`를 붙입니다. X11 디버그 빌드에서는 렌더러별로 오브젝트와 헤더 의존성 파일을 따로 저장합니다. Cairo는 `out/dbg/appdemo_x11_x64/`에, EXGL은 `out/dbg/appdemo_x11_x64_exgl/`에 저장합니다.
 
 기본 빌드와 결과물을 분리하려면 [공통 빌드 설정](../../../mkcore/config.mk)의 `OUTDIR`를 지정해주세요. 예를 들어 `make CONF_X11=y OUTDIR=out/demo CONF_CAIRO=y appdemo`를 실행하면 라이브러리와 실행 파일이 모두 `out/demo/`에 생깁니다. 이때는 디버그용과 릴리스용 경로를 따로 지정해주세요.
 
@@ -85,7 +85,7 @@ file out/dbg/appdemo_fb0_a64_a.bin
 
 ### Windows에서 빌드하기
 
-Windows에서는 [Visual Studio 2022](../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열고 `appdemo`를 시작 프로젝트로 지정해주세요. Visual Studio의 기본 렌더러도 EXGL입니다. Cairo를 사용하려면 MSBuild에 `/p:CONF_CAIRO=y`를 전달해주세요. 아래 터미널 명령과 FIFO, 장치 경로는 Linux용입니다.
+Windows에서는 [Visual Studio 2022](../../../build-vs2022/extk-1.2-vs2022.sln) 또는 [Visual Studio 2026](../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열고 `appdemo`를 시작 프로젝트로 지정해주세요. Visual Studio의 기본 렌더러도 EXGL입니다. Cairo를 사용하려면 MSBuild에 `/p:CONF_CAIRO=y`를 전달해주세요. 아래 터미널 명령과 FIFO, 장치 경로는 Linux용입니다.
 
 ## 2. 실행
 
@@ -106,15 +106,15 @@ readelf -d out/dbg/appdemo_x11_x64.bin | grep -E 'NEEDED|RUNPATH|RPATH'
 
 ### 릴리스 빌드와 설치
 
-릴리스 실행 파일만 설치하려면 먼저 최상위에서 코어와 앱을 빌드하고 앱의 `install`을 호출합니다. `RELEASE_BUILD=y`만 지정하면 최적화한 파일을 `out/rel/`에 빌드합니다. 아래 두 번째 명령이 `strip -d`로 디버그 정보를 제거한 뒤 실행 파일을 `pkg/bin_x11_x64/`에 복사합니다.
+Linux의 `extk-1.2/`에서 다음 명령으로 Cairo용 `appdemo`의 릴리스 빌드를 설치하고 실행합니다. 첫 번째 명령은 `RELEASE_BUILD=y`로 최적화한 코어와 앱을 `out/rel/`에 빌드합니다. 두 번째 명령은 `strip -d`로 실행 파일의 디버그 정보를 제거한 뒤 실행 파일과 리소스를 `pkg/bin_x11_x64/`에 복사합니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y appdemo
 make -C appdemo CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y install
-(cd appdemo && ../pkg/bin_x11_x64/appdemo_x11_x64_a.bin)
+(cd pkg/bin_x11_x64 && ./appdemo_x11_x64_a.bin)
 ```
 
-Cairo 구성에서 앱의 `install`은 실행 파일만 복사합니다. 앱을 실행할 작업 디렉터리에 [appdemo/res/](../../../appdemo/res/)도 `res/`라는 이름으로 따로 복사해주세요. 전체 설치에서 `appdemo2`가 복사하는 글꼴 두 개와 PNG 한 개는 `appdemo`가 읽는 리소스의 일부입니다. 기본 EXGL 구성에서는 `install`이 실행 파일과 함께 `.fonts`와 `.images`도 복사합니다.
+Cairo 구성에서 `install`은 [appdemo/res/](../../../appdemo/res/)의 글꼴 4개를 설치 디렉터리의 `res/font/`에, `S01090.bmp`와 `S01051.PNG`를 `res/img/`에 복사합니다. `appdemo2`도 이 중 글꼴 2개와 PNG 이미지를 사용합니다. 기본 EXGL 구성에서는 `install`이 실행 파일과 함께 `.fonts`와 `.images`를 복사합니다.
 
 공유 링크를 선택했다면 같은 설정으로 빌드한 `.so`를 실행 파일과 같은 디렉터리에 배치해주세요. 동적 로더가 검색하지 않는 디렉터리에 `.so`를 두었다면 그 경로를 `LD_LIBRARY_PATH`에 추가하면 됩니다. 공유 링크 실행 파일을 설치하거나 정리할 때는 빌드할 때처럼 `LINK_LIBEX2_AR=n`을 지정해주세요.
 

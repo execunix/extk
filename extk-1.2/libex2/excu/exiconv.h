@@ -22,11 +22,6 @@ bool exWideToUtf8(std::wstring_view src, std::string& out);
 bool exUtf8ToU32(std::string_view src, std::u32string& out);
 bool exU32ToUtf8(std::u32string_view src, std::string& out);
 
-#ifdef WIN32
-// Accept UTF-8 file names, expanding long paths for wide Win32 file APIs.
-bool exWin32Path(std::string_view src, std::wstring& out);
-#endif
-
 // classes
 //
 class ExCPACP0 {

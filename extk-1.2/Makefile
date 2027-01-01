@@ -20,7 +20,7 @@ CONF_CAIRO ?= n
 SUBGOALS := $(or $(filter all clean release install,$(MAKECMDGOALS)),all)
 # A standalone clean covers both configurations. Keep the requested build set for clean all.
 CLEAN_ONLY := $(if $(filter-out clean,$(SUBGOALS)),,y)
-SUBDIRS := libex2 libextk appdemo
+SUBDIRS := libex2 libexux appdemo
 ifneq ($(filter y,$(CONF_CAIRO) $(CLEAN_ONLY)),)
 SUBDIRS += appdemo2 $(if $(filter y,$(CONF_X11)),apptetris)
 endif
@@ -41,6 +41,12 @@ clean:
 else
 # Keep the headless game opt-in on device builds.
 all clean release install: $(SUBDIRS)
+ifeq ($(CONF_CAIRO),y)
+ifneq ($(filter install,$(SUBGOALS)),)
+# Both apps install the same NanumGothic fonts and S01051.PNG.
+appdemo2: | appdemo
+endif
+endif
 endif
 
 ifeq ($(CLEAN_ONLY),y)
@@ -50,8 +56,8 @@ endif
 # A GUI prerequisite only needs libex2. The libec2 target below owns the
 # console archive, including when appcore and a GUI are built in parallel.
 libex2: private LIB_OPTIONS := LIB_TARGETS=libex2
-libex2 libextk appdemo appdemo2 apptetris appkodi appcai:
-	$(MAKE) -C $(patsubst libextk,libex2/exux,$@) $(SUBGOALS) $(LIB_OPTIONS) $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))") $(if $(PKGDIR),PKGDIR="$(abspath $(PKGDIR))")
+libex2 libexux appdemo appdemo2 apptetris appkodi appcai:
+	$(MAKE) -C $(patsubst libexux,libex2/exux,$@) $(SUBGOALS) $(LIB_OPTIONS) $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))") $(if $(PKGDIR),PKGDIR="$(abspath $(PKGDIR))")
 
 # Optional headless static library. Never pull a renderer into this build.
 BUILD_OPTIONS := $(if $(filter release,$(SUBGOALS)),RELEASE_BUILD=y) $(if $(OUTDIR),OUTDIR="$(abspath $(OUTDIR))")
@@ -59,7 +65,7 @@ libec2:
 	$(MAKE) -C libex2 -f core.mk all $(BUILD_OPTIONS)
 
 sdk-core:
-	python3 libex2/core_sdk.py --output "$(if $(OUTDIR),$(OUTDIR),out)/libec2.zip"
+	python3 libex2/core_sdk.py --output "$(or $(OUTDIR),pkg/sdk)/libec2.zip"
 
 test-core: libec2
 	$(MAKE) -C libex2 -f core.mk test $(BUILD_OPTIONS)
@@ -70,7 +76,7 @@ appcore: libec2
 test-appcore test-appcore-full: appcore
 	$(MAKE) -C appcore $(subst -appcore,,$@) CORE_BUILT=y $(BUILD_OPTIONS)
 
-libextk: libex2
+libexux: libex2
 
 ifeq ($(CONF_SDK),MSYS64)
 ifneq ($(filter libex2,$(MAKECMDGOALS)),)
@@ -84,8 +90,10 @@ ifneq ($(filter all clean release install,$(REQUESTED)),)
 REQUESTED += $(SUBDIRS)
 endif
 
+WIDGET_APPS := $(filter appdemo2 apptetris appkodi appcai extkbldr,$(REQUESTED))
+
 # Validate the app drawing option before any install or clean recipe runs.
-ifneq ($(filter appdemo,$(REQUESTED)),)
+ifneq ($(filter appdemo,$(REQUESTED))$(WIDGET_APPS),)
 ifneq ($(CONF_CAIRO),n)
 ifneq ($(CONF_CAIRO),y)
 $(error CONF_CAIRO must be y or n)
@@ -93,13 +101,12 @@ endif
 endif
 endif
 
-WIDGET_APPS := $(filter appdemo2 apptetris appkodi appcai extkbldr,$(REQUESTED))
-ifneq ($(filter libex2 libextk,$(REQUESTED))$(WIDGET_APPS),)
+ifneq ($(filter libex2 libexux,$(REQUESTED))$(WIDGET_APPS),)
 appdemo: libex2
 endif
 ifneq ($(WIDGET_APPS),)
-ifneq ($(filter libextk,$(REQUESTED)),)
-$(WIDGET_APPS) widgets-y widgets-n: libextk
+ifneq ($(filter libexux,$(REQUESTED)),)
+$(WIDGET_APPS) widgets-y widgets-n: libexux
 else ifneq ($(filter libex2 appdemo,$(REQUESTED)),)
 $(WIDGET_APPS) widgets-y widgets-n: libex2
 endif
@@ -109,7 +116,7 @@ ifeq ($(filter clean,$(SUBGOALS)),)
 DESKTOP := $(filter apptetris appcai extkbldr,$(WIDGET_APPS))
 X11_APPS := $(if $(CONF_X11),$(if $(filter y,$(CONF_X11)),$(WIDGET_APPS)),$(DESKTOP))
 FB_APPS := $(filter-out $(X11_APPS),$(WIDGET_APPS))
-ifneq ($(filter libextk,$(REQUESTED)),)
+ifneq ($(filter libexux,$(REQUESTED)),)
 # The workspace already builds widgets for the selected display.
 ifeq ($(CONF_X11),y)
 X11_APPS :=

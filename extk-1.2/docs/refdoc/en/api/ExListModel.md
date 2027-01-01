@@ -22,7 +22,7 @@ virtual ~ExListModel() = default;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -54,7 +54,7 @@ virtual int32 rowCount() const = 0;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -90,7 +90,7 @@ virtual const char* text(int32 row) const = 0;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

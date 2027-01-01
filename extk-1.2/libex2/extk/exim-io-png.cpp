@@ -7,7 +7,7 @@
 #ifndef EX_NO_PNG
 #include "exim-io.h"
 #include "exglbitmap.h"
-#include "exiconv.h"
+#include "explat.h"
 #include <memory>
 #include <new>
 #include <png.h>
@@ -16,14 +16,14 @@
 #pragma comment(lib, "libpng.lib")
 #endif
 
-static void s_png_read_data(png_structp png, png_bytep data, png_size_t size)
+namespace {
+
+void readData(png_structp png, png_bytep data, png_size_t size)
 {
     const auto* file = static_cast<const ExIoFd*>(png_get_io_ptr(png));
     if (!exImageRead(*file, data, size))
         png_error(png, "read error");
 }
-
-namespace {
 
 void writeData(png_structp png, png_bytep data, png_size_t size)
 {
@@ -48,7 +48,7 @@ void writeData(png_structp png, png_bytep data, png_size_t size)
 
 bool canSave(const ExImage& image) noexcept
 {
-    return image.bpp == 32 && ExglSource{image.bits, image.width, image.height, image.bpl}.valid();
+    return ExglSource::from(image).valid();
 }
 
 } // namespace
@@ -59,7 +59,7 @@ bool ExImage::savePng(const char* fname) const
         return false;
 #ifdef WIN32
     std::wstring path;
-    if (!exWin32Path(fname, path))
+    if (!ExPath::toWin32(fname, path))
         return false;
     const ExIoFd file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr,
                                     CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -106,7 +106,7 @@ bool ExImage::savePngFd(ExIoFd file) const
     png_set_IHDR(png, info, width, height, 8, PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
                  PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
     png_write_info(png, info);
-    const ExglSource src { bits, width, height, bpl };
+    const auto src = ExglSource::from(*this);
     for (int32 y = 0; y < height; ++y) {
         const auto* s = src.row(y);
         uint8* d = row.get();
@@ -142,7 +142,7 @@ bool ExImage::loadPng(ExIoFd file, bool query)
         png_destroy_read_struct(&png, &info, nullptr);
         return false;
     }
-    png_set_read_fn(png, &file, s_png_read_data);
+    png_set_read_fn(png, &file, readData);
     png_read_info(png, info);
     const png_uint_32 w = png_get_image_width(png, info);
     const png_uint_32 h = png_get_image_height(png, info);

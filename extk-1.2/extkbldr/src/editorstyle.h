@@ -7,7 +7,6 @@
 #define __editorstyle_h__
 
 #include <exbuilder.h>
-#include "../../appcommon/appgl.h"
 
 // Local to the builder. Never change the theme of the screen being designed.
 namespace EditorStyle {
@@ -36,7 +35,7 @@ inline constexpr uint32 cError = 0xFFFFCBCBU;
 inline constexpr uint32 cSet = 0xFF9CDCFEU;
 inline constexpr uint32 cField = 0xFF3C3C3CU;
 
-void drawLogo(cairo_t* c, const Exgl::Rect& r);
+void drawLogo(ExglCtx& gl, const ExglCtx::Rect& r);
 void setBuilderIcon(ExHost& host);
 
 // Keep the original size differences between labels, buttons and headings.
@@ -48,8 +47,8 @@ inline void shiftFonts(ExBasic* root, int32 delta) {
     }
 }
 
-inline void source(exgl_t* c, uint32 argb) {
-    exgl_set_source_rgba(c, FD8V((argb >> 16) & 0xFFU), FD8V((argb >> 8) & 0xFFU), FD8V(argb & 0xFFU),
+inline void source(ExglCtx* gc, uint32 argb) {
+    gc->setSourceRgba(FD8V((argb >> 16) & 0xFFU), FD8V((argb >> 8) & 0xFFU), FD8V(argb & 0xFFU),
                        FD8V(argb >> 24));
 }
 

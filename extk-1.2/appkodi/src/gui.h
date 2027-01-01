@@ -18,7 +18,7 @@
 
 // GUI framework of appkodi, modelled on Kodi's window manager:
 //
-//   skin/<window>.xml   one libextk document per window (Kodi: one skin XML per window id).
+//   skin/<window>.xml   one libexux document per window (Kodi: one skin XML per window id).
 //                       Loaded at run time with ExDoc, so the skin can be changed with
 //                       extkbldr (preview reloads on save) without recompiling appkodi.
 //   GuiWindow           behaviour of a window: binds the document's handlers by name, handles

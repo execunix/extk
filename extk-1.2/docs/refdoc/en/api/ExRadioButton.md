@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -40,7 +40,7 @@ Use [setGeometry()](ExBasic.md#setgeometry) to position and size the widget retu
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -63,7 +63,7 @@ const std::string& getText() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -75,7 +75,7 @@ The label appears to the right of the circle. `setText()` copies the string and 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -98,7 +98,7 @@ const std::string& getGroup() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -112,7 +112,7 @@ In C++, call `setGroup()` before `setChecked(true)`. The [XML loader](../../../.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -135,7 +135,7 @@ Pass `true` to select this button or `false` to clear it.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -149,7 +149,7 @@ When the user selects a new button, that button sends `1` with `ExEvent::Change`
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -172,7 +172,7 @@ None.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -184,7 +184,7 @@ Returns a pointer to the checked button or `nullptr` if the group has no selecti
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

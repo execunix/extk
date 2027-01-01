@@ -92,6 +92,9 @@
     <ClInclude Include="../../appdemo2/src/appdemo2.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="../../appdemo2/src/demo_gl.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="../../appdemo2/src/env.h">
       <Filter>Header Files</Filter>
     </ClInclude>

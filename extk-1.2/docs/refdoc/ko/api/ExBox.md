@@ -495,7 +495,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 
 **See also**
 
-[`empty`](#empty) · [`intersect`](#intersect) · [`ExImage::fillBox`](ExImage.md#fillbox) · [예제](#examples)
+[`empty`](#empty) · [`intersect`](#intersect) · [`exglBitmapFill`](ExImage.md#exglbitmapfill) · [예제](#examples)
 
 ## empty
 
@@ -514,7 +514,7 @@ bool empty() const noexcept;
 
 **Description**
 
-빈 상자를 `ExImage::fillBox()`에 넘기면 이미지 전체를 칠합니다. 필요하면 빈 결과를 먼저 걸러 내주세요.
+빈 상자를 `exglBitmapFill()`에 넘기면 값 하나를 받는 형식은 이미지 전체에 `value`를, 값 두 개를 받는 형식은 전체에 `outside`를 적용합니다. [`exglBitmapDrawBox()`](ExImage.md#exglbitmapdrawbox)는 이미지 전체의 테두리를 그립니다. 교집합이 없을 때 그리기를 건너뛰려면 호출 전에 빈 상자를 걸러 내주세요.
 
 **Returns**
 
@@ -526,7 +526,7 @@ Linux와 Windows의 정수 좌표 연산. 어느 스레드에서나 사용할 �
 
 **See also**
 
-[`valid`](#valid) · [`ExImage::fillBox`](ExImage.md#fillbox) · [예제](#examples)
+[`valid`](#valid) · [`exglBitmapFill`](ExImage.md#exglbitmapfill) · [예제](#examples)
 
 ## intersect
 

@@ -61,8 +61,8 @@ ifeq ($(CONF),_win32)
 # Include development headers only for enabled codecs.
 PKG_CONFIG ?= pkg-config
 WIN_PKGS :=
-WIN_PKGS += $(if $(filter y,$(CONF_IMAGE_PNG)),libpng)
-WIN_PKGS += $(if $(filter y,$(CONF_IMAGE_JPEG)),libjpeg)
+WIN_PKGS += $(if $(filter y,$(CONF_IMM_PNG)),libpng)
+WIN_PKGS += $(if $(filter y,$(CONF_IMM_JPEG)),libjpeg)
 ifneq ($(strip $(WIN_PKGS)),)
 ifneq ($(MAKECMDGOALS),clean)
 WIN_INCS := $(shell $(PKG_CONFIG) --cflags $(WIN_PKGS))

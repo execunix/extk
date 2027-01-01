@@ -58,7 +58,7 @@ void flushCallbackWarnings() noexcept;
 
 GUI 프로그램은 `ExApp::init()`으로 최초 스레드를 등록하고 Main Watch에 `init(16U, 0U)`을 호출한 뒤 [`ExApp::runGui()`](ExApp.md#rungui)에 별도 워치를 전달합니다. Windows에서는 `process()`가 `WaitForMultipleObjects()`를 사용하고 GUI 루프는 `MsgWaitForMultipleObjectsEx()`로 메시지와 핸들을 함께 기다립니다.
 
-GUI 없이 Main Watch를 실행할 때는 `ExInitProcess()`로 현재 스레드를 등록한 뒤 `init(16UL, 0UL)`, `enter()`, `process()`를 차례로 호출합니다. 정지 요청으로 `process()`가 반환하면 `leave()`, `fini()`, `ExFiniProcess()` 순으로 정리합니다. 전체 예제는 [core_runtime.cpp](../../../../appdemo/tests/core_runtime.cpp)에서 확인하면 됩니다.
+GUI 없이 Main Watch를 실행할 때는 [`ExModule::init()`](ExModule.md#init)으로 현재 스레드를 등록한 뒤 `init(16UL, 0UL)`, `enter()`, `process()`를 차례로 호출합니다. 정지 요청으로 `process()`가 반환하면 `leave()`, `fini()`, [`ExModule::fini()`](ExModule.md#fini) 순으로 정리합니다. 전체 예제는 [core_runtime.cpp](../../../../appdemo/tests/core_runtime.cpp)에서 확인하면 됩니다.
 
 별도 워치에 기본 인자를 사용하면 새 스레드가 잠금을 잡고 `hookStartup`, `hookProcess`, `hookCleanup`을 차례로 실행합니다. `hookProcess`의 기본값은 `ExWatch::process`입니다. `hookProcess`가 반환하면 새 게시와 워치 그룹의 배정을 중단합니다. 보조 워치는 `hookCleanup`에서 [ioDel()](#iodel)로 등록을 해제할 수 있습니다. 장치 열기와 정리 등 필요한 훅은 `init()` 전에 지정해주세요. 같은 객체를 다시 초기화하려면 먼저 `fini()`로 정리해주세요.
 
@@ -777,7 +777,7 @@ struct DeviceWatch : ExWatch {
 
 int main() {
     ExWatch mainWatch("main");
-    ExInitProcess(&mainWatch, "./device");
+    if (!ExModule::init(&mainWatch, "./device")) return 1;
     ExWatch::Storage<8, 4> storage;
     DeviceWatch worker;
     const bool started = worker.evcnt.init() && worker.evcnt.setEvent(3) && worker.init(storage);
@@ -787,7 +787,7 @@ int main() {
     const bool ok = started && worker.join();
 #endif
     worker.fini();
-    ExFiniProcess();
+    ExModule::fini();
     if (!ok) return 1;
     std::printf("count=%llu\n", static_cast<unsigned long long>(worker.count));
     return worker.count == 3 ? 0 : 1;

@@ -155,8 +155,8 @@ private:
         const ExWindow* w = window();
         return w->area.w == wanted().w && w->area.h == wanted().h &&
                screen->getW() == wanted().w && screen->getH() == wanted().h &&
-               w->canvas != nullptr && w->canvas->gc.bits != nullptr &&
-               w->canvas->gc.width >= wanted().w && w->canvas->gc.height >= wanted().h;
+               w->canvas != nullptr && w->canvas->fbo.bits != nullptr &&
+               w->canvas->fbo.width >= wanted().w && w->canvas->fbo.height >= wanted().h;
     }
 
     bool queuePointerPair() const {

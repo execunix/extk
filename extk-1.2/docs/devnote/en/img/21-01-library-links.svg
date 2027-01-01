@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" role="img" aria-labelledby="title desc" xml:lang="en">
   <title id="title">Libraries linked by each app and their sources</title>
-  <desc id="desc">appcore uses libec2 and appdemo uses libex2. Both appdemo2 and the builder link libextk and libex2. The build compiles excu separately for console and GUI use.</desc>
+  <desc id="desc">appcore uses libec2 and appdemo uses libex2. Both appdemo2 and the builder link libexux and libex2. The build compiles excu separately for console and GUI use.</desc>
   <rect width="960" height="620" rx="10" fill="#fff"/>
   <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
     <text x="28" y="41" fill="#12344e" font-size="24" font-weight="700" text-anchor="start">Libraries linked by each app and their sources</text>
@@ -36,8 +36,8 @@
     <text x="171" y="475" fill="#514693" font-size="16" font-weight="400" text-anchor="middle">&lt;exux2.h&gt;   ·   &lt;exbuilder.h&gt;</text>
     <path d="M315 453H358" stroke="#708ba3" stroke-width="2.2"/><path d="M357 448l10 5 -10 5Z" fill="#708ba3"/>
     <rect x="368" y="405" width="206" height="96" rx="9" stroke="none" stroke-width="1.4" fill="#514693"/>
-    <text x="471" y="445" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">libextk</text>
-    <text x="471" y="475" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">Shared widgets</text>
+    <text x="471" y="445" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">libexux</text>
+    <text x="471" y="475" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">Common widgets</text>
     <path d="M575 453H617" stroke="#708ba3" stroke-width="2.2"/><path d="M616 448l10 5 -10 5Z" fill="#708ba3"/>
     <rect x="627" y="405" width="305" height="96" rx="9" stroke="#c9c3e5" stroke-width="1.4" fill="#f5f3fd"/>
     <text x="779" y="445" fill="#514693" font-size="19" font-weight="700" text-anchor="middle">exux/</text>
@@ -46,7 +46,7 @@
     <text x="486" y="380" fill="#075950" font-size="15" font-weight="700" text-anchor="start">depends on</text>
     <rect x="28" y="529" width="904" height="72" rx="9" stroke="none" stroke-width="1.4" fill="#f0f5f9"/>
     <text x="48" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">Static link order</text>
-    <text x="224" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">App objects   →   libextk   →   libex2   →   system libraries</text>
-    <text x="48" y="583" fill="#405c71" font-size="15" font-weight="400" text-anchor="start">The order applies to apps using libextk. Console and GUI builds compile excu/ with different settings.</text>
+    <text x="224" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">App objects   →   libexux   →   libex2   →   system libraries</text>
+    <text x="48" y="583" fill="#405c71" font-size="15" font-weight="400" text-anchor="start">The order applies to apps using libexux. Console and GUI builds compile excu/ with different settings.</text>
   </g>
 </svg>

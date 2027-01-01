@@ -2,7 +2,7 @@
 
 [한국어](../00_DevNote.md)
 
-[Development notes](README.md) · [API index](../../refdoc/en/api/README.md) · [Implementation notes](../../../libex2/exux/workmemo.en.md) · [Change history](../../refdoc/libextk.en.md)
+[Development notes](README.md) · [API index](../../refdoc/en/api/README.md) · [Implementation notes](../../../libex2/exux/workmemo.en.md) · [Change history](../../refdoc/libexux.en.md)
 
 Development notes record design reviews, performance measurements, and test results for the libraries and apps. The [index](README.md) groups notes by topic. Use the structure and naming conventions below when writing or revising a note.
 

@@ -27,11 +27,11 @@ bool load(const std::string& path, ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-The loader calls [ExModel::parseFile](ExModel.md#parsefile) and follows the same construction sequence as [build](#build). To reuse one parsed file, keep its model and call `build()`. The diagnostics from `load()` include parser warnings.
+The loader calls [ExModel::parseFile](ExModel.md#parsefile) and follows the same construction sequence as [build](#build). To reuse one parsed file, keep its model and call `build()`. `load()` includes parser warnings in [diagnostics](#diagnostics).
 
 **Returns**
 
@@ -64,7 +64,7 @@ bool build(const ExModel& model, ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -105,7 +105,7 @@ bool buildIsolated(const ExModel& model, ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -137,11 +137,11 @@ void unload();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-The method invalidates any build in progress and clears the root reference before calling `destroy()`. It also works after the parent leaves the window. The destructor calls it automatically. [ExApp::collect()](ExApp.md#collect) reclaims destroyed widgets, so do not delete them directly.
+`unload()` invalidates any build in progress and clears the root reference before calling `destroy()`. You can call `unload()` even after the parent leaves the window. The destructor calls `unload()` automatically. [ExApp::collect()](ExApp.md#collect) reclaims destroyed widgets, so do not delete them directly.
 
 **Returns**
 
@@ -169,7 +169,7 @@ ExScreen* screen() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -207,7 +207,7 @@ template <typename T> T* get(const std::string& id) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -245,7 +245,7 @@ std::vector<std::string> handlerNames() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -278,7 +278,7 @@ std::string report() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

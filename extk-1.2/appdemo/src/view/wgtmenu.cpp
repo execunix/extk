@@ -3,6 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
+#include <exgltypes.h>
 #include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wgtmenu.h"
@@ -66,7 +67,6 @@ Menu::Menu()
     , parent(NULL), child(NULL), next(NULL), prev(NULL)
     , size(0), view(NULL) {
     text[0] = hkey[0] = 0;
-    extents.width = 0;
 }
 
 Menu* Menu::add(const char* text, int id, int flag) {
@@ -91,17 +91,26 @@ void WgtMenu::Popup::clear() {
 
 void WgtMenu::onDrawMenuPopBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     const Popup* popup = (const Popup*)wgtres;
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     AppGl::Rect rc(popup->calcRect());
     AppGl::Color fc; // fill color
     fc.set(0.f, 0.f, 0.f, popup->opacity);
-    cr.fill_rect_rgba(rc, fc);
+    gl.fill_rect_rgba(rc, fc);
 
     // tbd - border
+    gl.restoreDraw();
 }
 
 void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     AppGl::Rect rc(wgtres->calcRect());
     AppGl::Point p2(rc.p2());
 
@@ -111,11 +120,11 @@ void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
         if (im->view == wgtres) isFocused = true;
     if (menu->flag & Menu::Separator) {
         AppGl::Point p1(rc.x + 36.f, rc.y + menuHeight + 1.5f);
-        cr.set_source_rgb(1.f, 1.f, 1.f);
-        cr.move_to(p1.x, p1.y);
-        cr.line_to(p2.x, p1.y);
-        cr.set_line_width(.2f);
-        cr.stroke();
+        gl.set_source_rgb(1.f, 1.f, 1.f);
+        gl.move_to(p1.x, p1.y);
+        gl.line_to(p2.x, p1.y);
+        gl.set_line_width(.2f);
+        gl.stroke();
     }
     if (menu->child) {
         double h2, x1, x2, yc;
@@ -123,18 +132,18 @@ void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
         x1 = p2.x - menuHeight * .7f;
         x2 = x1 + h2;
         yc = rc.y + menuHeight / 2.f;
-        cr.set_source_rgb(1.f, 1.f, 1.f);
-        cr.move_to(x1, yc - h2 * .6f);
-        cr.line_to(x1, yc + h2 * .6f);
-        cr.line_to(x2, yc);
-        cr.close_path();
-        cr.set_line_width(1.f);
-        cr.stroke();
+        gl.set_source_rgb(1.f, 1.f, 1.f);
+        gl.move_to(x1, yc - h2 * .6f);
+        gl.line_to(x1, yc + h2 * .6f);
+        gl.line_to(x2, yc);
+        gl.close_path();
+        gl.set_line_width(1.f);
+        gl.stroke();
     }
     rc.h = (double)menuHeight;
     if (!(menu->flag & Menu::Disabled) &&
         isFocused) {
-        cr.fill_rect_rgba(rc, AppGl::Color(.5f));
+        gl.fill_rect_rgba(rc, AppGl::Color(.5f));
     }
     rc.x += 36.f;
     AppGl::Color tc;
@@ -142,20 +151,30 @@ void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
         tc.set(.5f, .5f, .5f);
     else
         tc.set(1.f, 1.f, 1.f);
-    cr.set_font(res.f.gothic.crf, fontSize);
-    cr.show_text(menu->text, tc, cr.text_align(canvas->fe, menu->extents, rc, AppGl::Left));
+    gl.set_font(res.f.gothic.crf, fontSize);
+    exDrawText(gl, menu->text, tc, ExglText::align(menu->extents, rc, ExglText::Left));
+    gl.restoreDraw();
 }
 
 void WgtMenu::onDrawMenuBarBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     AppGl::Rect rc(wgtres->calcRect());
     AppGl::Color fc; // fill color
     fc.set(0.f, 0.f, 0.f, .5f);
-    cr.fill_rect_rgba(rc, fc);
+    gl.fill_rect_rgba(rc, fc);
+    gl.restoreDraw();
 }
 
 void WgtMenu::onDrawMenuBar(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     AppGl::Rect rc(wgtres->calcRect());
     Menu* menu = (Menu*)wgtres->getData();
     Popup* pop = popList.empty() ? NULL : popList.back();
@@ -167,16 +186,28 @@ void WgtMenu::onDrawMenuBar(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
             fc.set(0.f, 0.f, 0.f, .75f);
         else
             fc.set(.5f, .5f, .5f, 1.f);
-        cr.fill_rect_rgba(rc, fc);
+        gl.fill_rect_rgba(rc, fc);
     }
-    cr.set_font(res.f.gothic.crf, fontSize);
-    cr.show_text(menu->text, AppGl::Color(1.f), cr.text_align(canvas->fe, menu->extents, rc));
+    gl.set_font(res.f.gothic.crf, fontSize);
+    exDrawText(gl, menu->text, AppGl::Color(1.f), ExglText::align(menu->extents, rc));
+    gl.restoreDraw();
+}
+
+void Menu::measure(ExCanvas* canvas, double fontSize) {
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(nullptr);
+    gl.set_font(res.f.gothic.crf, fontSize);
+    extents = gl.textMetrics(text);
+    gl.restoreDraw();
 }
 
 uint32 WgtMenu::onLayoutHorz(ExWidget* widget, ExCbInfo* cbinfo) {
     ExRect* horz = (ExRect*)cbinfo->data;
     Menu* menu = (Menu*)widget->getData();
-    AppGl::text_extent(AppGl(window->canvas, nullptr).cr(), res.f.gothic.crf, fontSize, menu->text, &menu->extents);
+    menu->measure(window->canvas, fontSize);
     int menu_width = (int)menu->extents.width + 36;
     widget->area.set(horz->x, horz->y, menu_width, horz->h);
     horz->x += menu_width + 1;
@@ -187,7 +218,7 @@ uint32 WgtMenu::onLayoutHorz(ExWidget* widget, ExCbInfo* cbinfo) {
 uint32 WgtMenu::onLayoutVert(ExWidget* widget, ExCbInfo* cbinfo) {
     ExRect* vert = (ExRect*)cbinfo->data;
     Menu* menu = (Menu*)widget->getData();
-    AppGl::text_extent(AppGl(window->canvas, nullptr).cr(), res.f.gothic.crf, fontSize, menu->text, &menu->extents);
+    menu->measure(window->canvas, fontSize);
     int menu_width = (int)menu->extents.width + 120;
     int separator = menu->flag & Menu::Separator ? 3 : 0;
     if (vert->w < menu_width) vert->w = menu_width; // save max width

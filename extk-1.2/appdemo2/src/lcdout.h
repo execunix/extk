@@ -8,6 +8,9 @@
 
 #include "../../appcommon/appgl.h"
 #include <extk2.h>
+#if defined(__linux__) && !CONF_CAIRO
+#include <exglpresent.h>
+#endif
 
 namespace demo2 {
 
@@ -21,8 +24,12 @@ namespace demo2 {
 class LcdOut {
 private:
 #ifdef __linux__
+#if CONF_CAIRO
     cairo_surface_t* crs = nullptr;  // the display surface, wraps env.fb0_bits
     cairo_t*         cr = nullptr;
+#else
+    ExglPresenter presenter;
+#endif
 #endif
     ExRegion painted;   // reuse the damage rectangle buffer across frames
 #ifdef CONF_X11

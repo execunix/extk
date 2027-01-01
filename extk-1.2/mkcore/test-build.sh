@@ -38,7 +38,7 @@ check_symbols() {
     done
 }
 check_symbols 1 libex2 extk
-check_symbols 1 libextk exux
+check_symbols 1 libexux exux
 rm libex2/{extk/removed_extk,exux/removed_exux}.cpp
 make -j"$jobs" -C libex2/exux CONF_X11=y OUTDIR="$out" all >removal.log
 if grep -q ' -c ' removal.log; then
@@ -46,11 +46,25 @@ if grep -q ' -c ' removal.log; then
     exit 1
 fi
 check_symbols 0 libex2 extk
-check_symbols 0 libextk exux
+check_symbols 0 libexux exux
+
+# After strip, appdemo and libexux may check the same core archive in parallel.
+# Only a missing or incorrect ABI record should need repair.
+archive=("${build[@]}" -C libex2/target-ar)
+"${archive[@]}" strip
+"${archive[@]}" -q
+abi=("$out"/libex2_x11_*.a.abi)
+cp "${abi[0]}" expected.abi
+rm "${abi[0]}"
+for state in missing incorrect; do
+    if [[ $state == incorrect ]]; then echo stale > "${abi[0]}"; fi
+    if "${archive[@]}" -q; then exit 1; else [[ $? == 1 ]]; fi
+    "${archive[@]}"
+    cmp expected.abi "${abi[0]}"
+done
 
 # Preserve the same output tree across option changes, including a return
 # to the original profile. A dry check must not update a stamp.
-archive=("${build[@]}" -C libex2/target-ar)
 "${archive[@]}" -q
 if "${archive[@]}" CPPFLAGS=-DIOMUX_PPOLL -q; then exit 1; else [[ $? == 1 ]]; fi
 "${archive[@]}" CPPFLAGS=-DIOMUX_PPOLL

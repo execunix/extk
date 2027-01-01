@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -38,7 +38,7 @@ Creates a panel corresponding to `<Panel>` in XML. The initial background is tra
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -60,7 +60,7 @@ static ExPanel* createBound(ExWidget* parent, std::shared_ptr<void> controller);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -72,7 +72,7 @@ Returns a pointer to the new panel. Allocation failure throws `std::bad_alloc`.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

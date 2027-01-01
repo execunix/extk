@@ -25,7 +25,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -37,7 +37,7 @@ The factory attaches the outer widget to the parent and initializes an `ExSurfac
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -59,7 +59,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -71,7 +71,7 @@ Returns no value.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -94,7 +94,7 @@ const std::string& getPlaceholder() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -106,7 +106,7 @@ The setter copies the prompt and requests a redraw. The prompt appears in the ce
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -128,7 +128,7 @@ None.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -140,7 +140,7 @@ Returns the inner `ExSurface` publishing handle by value. After widget destructi
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -162,7 +162,7 @@ None.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -174,7 +174,7 @@ Returns `true` when the widget accepts a new frame and `false` when no new frame
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -196,7 +196,7 @@ ExXmlSurface* addPreview(ExWidget& parent) {
 }
 
 bool publishBlue(ExSurface::Producer out) {
-    return out.publish(160, 90, [](Exgl::Surface* image) {
+    return out.publish(160, 90, [](ExglCtx::Surface* image) {
         return image->fill(0xff2050c0U);
     });
 }

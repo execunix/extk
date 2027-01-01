@@ -33,7 +33,7 @@
 
 ### QNX Photon에서 가져온 것
 
-Photon의 위젯 콜백은 `int cb(PtWidget_t* widget, void* client_data, PtCallbackInfo_t* cbinfo)` 형태이고, `PtAddCallback(widget, Pt_CB_ACTIVATE, cb, data)`처럼 **위젯마다 콜백 종류별 목록**에 등록합니다. 콜백의 반환값(`Pt_CONTINUE`, `Pt_END`, `Pt_HALT`)으로 이벤트를 계속 넘길지, 여기서 끝낼지를 정합니다. 콜백 정보 구조체에는 이유(`reason`), 세부 이유(`reason_subtype`), 원본 이벤트(`event`), 콜백별 데이터(`cbdata`)가 들어 있습니다.
+Photon의 위젯 콜백은 `int cb(PtWidget_t* widget, void* client_data, PtCallbackInfo_t* cbinfo)` 형태입니다. `PtAddCallback(widget, Pt_CB_ACTIVATE, cb, data)`처럼 **위젯마다 콜백 종류별 목록**에 등록합니다. 콜백의 반환값(`Pt_CONTINUE`, `Pt_END`, `Pt_HALT`)으로 이벤트를 계속 넘길지, 여기서 끝낼지를 정합니다. 콜백 정보 구조체에는 이유(`reason`), 세부 이유(`reason_subtype`), 원본 이벤트(`event`), 콜백별 데이터(`cbdata`)가 들어 있습니다.
 
 libex2에서는 다음과 같이 대응합니다.
 
@@ -208,7 +208,7 @@ struct Counter : ExWindow {
 
 **C++ 버튼과 XML 이벤트**
 
-`libextk`의 C++ 버튼 [ExButton](../../../libex2/exux/exbutton.h)은 `ExLabel`을 상속하며 위 예제처럼 `Ex_CbActivate` 리스너를 연결할 수 있습니다. XML의 `<Button>` 태그는 [ExXmlButton](../../../libex2/exux/exbasic.cpp)을 생성합니다. 이 위젯의 `onInput()`은 `Ex_CbButPress`, `Ex_CbButRelease`, `Ex_CbActivate`를 각각 [`ExEvent`](../../../libex2/exux/excore.h)의 `Press`, `Release`, `Click`으로 변환합니다.
+`libexux`의 C++ 버튼 [ExButton](../../../libex2/exux/exbutton.h)은 `ExLabel`을 상속하며 위 예제처럼 `Ex_CbActivate` 리스너를 연결할 수 있습니다. XML의 `<Button>` 태그는 [ExXmlButton](../../../libex2/exux/exbasic.cpp)을 생성합니다. 이 위젯의 `onInput()`은 `Ex_CbButPress`, `Ex_CbButRelease`, `Ex_CbActivate`를 각각 [`ExEvent`](../../../libex2/exux/excore.h)의 `Press`, `Release`, `Click`으로 변환합니다.
 
 [widgets.xml](../../../extkbldr/ui/widgets.xml)의 `btnOk`에는 `onClick="okClicked"`가 지정돼 있습니다. [빌더가 생성한 코드](../../../libex2/exux/excodegen.cpp)는 `on(ExEvent::Click, …)`으로 `void okClicked(ExBasic& sender, int32 value)`를 연결합니다. 버튼을 클릭하면 `value`에 `0`이 전달됩니다. `spnTemp`의 `onChange`는 `ExEvent::Change`에 연결되며 바뀐 온도가 전달됩니다. [ExBasic::on()](../../../libex2/exux/exbasic.h)은 위젯마다 이벤트별로 핸들러 하나를 저장합니다. 같은 이벤트에 다시 등록하면 이전 핸들러를 교체합니다.
 
@@ -314,16 +314,16 @@ struct Feedback {
     }
 };
 
-int main(int, char* argv[])
+int main(int argc, char* argv[])
 {
-    if (!ExInitProcess(&mainWatch, argv[0])) return 1;
+    if (!ExModule::init(&mainWatch, argc > 0 ? argv[0] : "")) return 1;
     bool ok = false;
     if (mainWatch.init(16U, 0U) && mainWatch.enter()) {
         ok = Feedback().run();
         mainWatch.leave();
     }
     mainWatch.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return ok ? 0 : 1;
 }
 ```

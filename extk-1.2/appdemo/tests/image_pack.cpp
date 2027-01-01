@@ -4,6 +4,7 @@
  */
 
 #include "exglpack.h"
+#include <exgl.h>
 #include <cassert>
 #include <cstring>
 
@@ -13,17 +14,17 @@ int main(int argc, char** argv)
     ExImage bmp, png;
     ExImage* const pair[] = { &bmp, &png };
     if (!strcmp(argv[3], "reject")) {
-        assert(!ExglPack::load(argv[1], pair, 2));
-        assert(!bmp.bits && !bmp.crs && !png.bits && !png.crs);
+        assert(!exglPackLoad(argv[1], pair, 2));
+        assert(!bmp.bits && !png.bits);
     }
-    assert(!ExglPack::load(argv[2], pair, 1));
-    assert(ExglPack::load(argv[2], pair, 2));
-    assert(bmp.width == 1024 && bmp.height == 640 && bmp.crs == &bmp);
-    assert(png.width == 1024 && png.height == 640 && png.crs == &png);
+    assert(!exglPackLoad(argv[2], pair, 1));
+    assert(exglPackLoad(argv[2], pair, 2));
+    assert(bmp.width == 1024 && bmp.height == 640 && ExglSurface::status(&bmp) == ExglStatus::Ok);
+    assert(png.width == 1024 && png.height == 640 && ExglSurface::status(&png) == ExglStatus::Ok);
     uint32 pixel = 0;
     assert(bmp.getPixel(0, 0, pixel) && pixel == 0xffd4f3f2U);
     assert(png.getPixel(0, 0, pixel) && pixel == 0xff9f6b7eU);
-    assert(!ExglPack::load(argv[2], pair, 2));
+    assert(!exglPackLoad(argv[2], pair, 2));
     assert(png.getPixel(0, 0, pixel) && pixel == 0xff9f6b7eU);
     if (!strcmp(argv[3], "compare")) {
         const auto compare = [](const ExImage& image, const char* path) {

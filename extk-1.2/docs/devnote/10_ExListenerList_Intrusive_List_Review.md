@@ -50,7 +50,7 @@
 
 [WatchPilot](../../appdemo/src/watchpilot.h)은 채널별 입력과 Main Watch의 완료 통지를 `ExCallback`으로 보관합니다. `worker->ioAdd(channel.input, channel.fd)`는 입력이 준비되면 작업 워치와 이벤트 포인터를 넘깁니다. 작업 워치가 `mainWatch.post(completion, &channel)`을 호출하면 Main Watch는 `completion`에 자신의 주소와 채널 포인터를 전달합니다. 배치에서는 `ExWatch::Post{completion, &channel}`을 사용합니다.
 
-Linux에서 [워치 큐](../refdoc/ko/api/ExWatch.md#post)는 콜백과 데이터의 주소만 복사합니다. 수신 워치에서 함수를 바꾸면 대기 중인 호출도 새 함수를 사용합니다. I/O 슬롯도 콜백 주소를 보관합니다. Linux와 Windows 모두 이미 등록한 I/O 핸들을 `ioAdd()`에 다시 넘기면 실패합니다. 등록을 교체할 때는 `ioMod()`를 사용합니다. 콜백 안에서 등록을 교체하면 이전 호출의 `Ex_Remove`는 새 등록을 해제하지 않습니다.
+Linux에서 [워치 큐](../refdoc/ko/api/ExWatch.md#post)는 콜백과 데이터의 주소만 복사합니다. 수신 워치에서 함수를 바꾸면 대기 중인 호출도 새 함수를 사용합니다. I/O 슬롯도 콜백 주소를 보관합니다. Linux와 Windows 모두 이미 등록한 I/O 핸들을 `ioAdd()`에 다시 넘기면 실패합니다. 기존 등록을 바꾸려면 `ioMod()`를 사용합니다. 콜백 안에서 등록을 교체하면 이전 호출의 `Ex_Remove`는 새 등록을 해제하지 않습니다.
 
 `registered()`와 `pendingRemoval()`은 목록 상태만 확인합니다. 워치에 빌려준 객체는 송신을 중지하고 I/O 등록과 대기 중인 작업, 실행 중인 호출을 모두 정리한 뒤에 초기화하거나 소멸시켜야 합니다.
 

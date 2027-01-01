@@ -6,7 +6,7 @@
 #ifndef __exscreen_h__
 #define __exscreen_h__
 
-#include "exglapi.h"
+#include "exgl.h"
 
 // Clockwise quarter turns followed by optional mirroring on the physical axes.
 // Points are pixel indices. Boxes and the drawing matrix use pixel boundaries.
@@ -34,7 +34,7 @@ public:
     ExPoint toLogical(const ExPoint& pixel) const noexcept;
     ExBox toPhysical(const ExBox& box) const noexcept;
     ExBox toLogical(const ExBox& box) const noexcept;
-    exgl_matrix_t matrix() const noexcept;
+    ExglMatrix matrix() const noexcept;
 
 private:
     ExSize physical{0};

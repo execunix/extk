@@ -30,7 +30,7 @@ static bool parseString(const std::string& xml, const std::string& baseDir, ExMo
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -70,7 +70,7 @@ std::string report() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -108,7 +108,7 @@ int32 intProp(const char* name, int32 def) const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -145,11 +145,11 @@ static std::string resolve(const std::string& baseDir, const std::string& file);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-상대 경로를 [ExPath::join](ExPath.md#join) 규칙으로 결합합니다. 이 호출은 파일의 존재 여부를 검사하지 않습니다.
+상대 경로를 [`ExPath::join()`](ExPath.md#join) 규칙으로 결합합니다. 이 호출은 파일의 존재 여부를 검사하지 않습니다.
 
 **Returns**
 

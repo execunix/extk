@@ -242,7 +242,7 @@ public:
     template <typename A, typename B, typename D>
     ExLink link(const ExWeakLife& life, A* receiver, uint32 (A::*method)(B*, D*));
     template <typename F>
-    ExLink link(const ExWeakLife& life, F&& function);
+    ExLink link(const ExWeakLife& life, F&& next);
     bool invoke(S* source, C* argument);
 };
 ```
@@ -252,7 +252,7 @@ public:
 - `S` — `invoke()`가 첫 번째로 전달하는 송신자 타입입니다.
 - `C` — `invoke()`가 두 번째로 전달하는 인자 타입입니다.
 - `life` — 만료되면 연결을 끝내는 토큰입니다. `ExLife`를 넘기면 그 토큰으로 변환합니다.
-- `function` — `S*`와 `C*`로 호출할 람다나 일반 함수 같은 함수 객체입니다. 이동만 가능한 함수 객체도 받습니다.
+- `next` — `S*`와 `C*`로 호출할 람다나 일반 함수 같은 함수 객체입니다. 이동만 가능한 함수 객체도 받습니다.
 
 **Library**
 

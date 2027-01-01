@@ -4,7 +4,7 @@
 
 `ExEvCnt` is an event counter for Linux and Windows. Each signal adds a specified value. A read returns the accumulated value and clears the counter.
 
-Console apps include `<excu2.h>` and GUI apps include `<extk2.h>`. Both headers also provide [ExThread](ExThread.md) and [ExMutex](ExMutex.md). The `<exux2.h>` header provides `ExEvent` for [widget events](ClassHierarchy.md#libextk).
+Console apps include `<excu2.h>` and GUI apps include `<extk2.h>`. Both headers also provide [ExThread](ExThread.md) and [ExMutex](ExMutex.md). The `<exux2.h>` header provides `ExEvent` for [widget events](ClassHierarchy.md#libexux).
 
 Linux uses `eventfd`. Windows uses a manual-reset event and a counter. On Windows, `getEvent()` and `setEvent()` use the same lock, so a concurrent signal is either included in the current read or remains pending for the next one.
 

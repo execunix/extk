@@ -14,7 +14,7 @@ namespace cai {
 
 struct Frame {
     int width, height, stride;
-    std::vector<unsigned char> pixels; // Native-endian Cairo RGB24.
+    std::vector<unsigned char> pixels; // Opaque native-endian ARGB32.
 };
 
 enum class State { Empty, Opening, Playing, Ended, Error };

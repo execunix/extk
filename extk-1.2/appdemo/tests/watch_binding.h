@@ -9,6 +9,16 @@
 #include "exwatch.h"
 #include "extimer.h"
 
+// Some benchmark revisions have the current watch API but predate ExModule.
+#if __has_include(<exmodule.h>)
+#include <exmodule.h>
+#else
+namespace ExModule {
+inline constexpr auto init = &ExInitProcess;
+inline constexpr auto fini = &ExFiniProcess;
+}
+#endif
+
 // Compile the same workload against historical headers for comparisons.
 // In the current build each binding lives with its receiver through fini().
 template <class T, uint32 (T::*Ready)(const epoll_event*)>

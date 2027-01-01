@@ -8,21 +8,21 @@
 
 #include "exbasic.h"
 #include "extextinput.h"
+#include <memory>
 #include <string_view>
 
-class ExTextLayout;
-
-// Single-line UTF-8 editor. Use insert() for composed text and onKeyDown() for
-// editing keys. Enter or losing focus commits the value, Escape restores it.
+// UTF-8 editor. Enter commits a single line or inserts LF in multiline mode.
+// Losing focus commits the value. Escape restores it.
 class ExTextField : public ExBasic, public ExTextInputTarget {
 public:
     ExTextField() noexcept;
 
-    void setValue(const std::string& v); // text and the value to revert to
-    void setText(const std::string& v) { setValue(v); }
+    void setText(const std::string& v); // text and the value to revert to
     const std::string& getText() const noexcept { return text; }
-    void setPlaceholder(const std::string& v) { placeholder = v; changed(); }
+    void setPlaceholder(const std::string& v) { placeholder = v; cached.reset(); changed(); }
     const std::string& getPlaceholder() const noexcept { return placeholder; }
+    bool isMultiline() const noexcept { return multiline; }
+    void setMultiline(bool on);
     bool isFocused() const noexcept { return focused; }
     void setFocused(bool on);
     bool acceptsHostInput() const override { return true; }
@@ -32,10 +32,11 @@ public:
     void insert(const std::string& s);
     void backspace();
     void erase();
-    void moveCaret(int dir, bool extend = false); // -1 left, +1 right, one grapheme
+    void moveCaret(int dir, bool extend = false); // -1 left, +1 right in visual order
     void home(bool extend = false);
     void end(bool extend = false);
     void selectAll();
+    bool clipboard(char32_t command);
     uint32 onKeyDown(uint32 key, bool extend = false);
     bool commit(); // validate changed text, emit Change on success or revert on rejection
     void revert();
@@ -44,18 +45,21 @@ public:
     EX_DECLARE_CLASS(ExTextField);
 
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     virtual float64 textWidth() const;
-    void paintText(Exgl& cr, const Exgl::Rect& in, uint32 color, uint32 hintColor) const;
+    void paintText(ExglCtx& gl, const ExglCtx::Rect& in, uint32 color, uint32 hintColor) const;
     uint32 onInput(ExCbInfo* cbinfo) override;
 
 private:
-    void setCaret(size_t pos, bool extend);
+    struct Layout;
+    void setCaret(size_t pos, bool extend, bool trailing = false);
+    void moveLine(uint32 key, bool extend);
     void updateScroll();
     void replaceSelection(std::string_view replacement);
-    bool layoutText(Exgl::Context* cr, ExTextLayout& line) const;
-    size_t displayCaret() const noexcept;
-    float64 scrollOffset(const ExTextLayout& line, float64 width) const noexcept;
+    const Layout* layoutText(ExglCtx::Context* gc, float64 width) const;
+    ExglRect displayCaret(const Layout& layout) const noexcept;
+    ExglPoint scrollOffset(const Layout& layout, const ExglRect& cursor) const noexcept;
+    mutable std::shared_ptr<const Layout> cached;
     std::string text;
     std::string original;
     std::string placeholder;
@@ -63,7 +67,11 @@ private:
     size_t preeditCursor = 0;
     size_t caret = 0;
     size_t selectionAnchor = 0;
-    float64 scroll = 0.;
+    ExglPoint scroll{0., 0.};
+    float64 preferredX = -1.;
+    bool multiline = false;
+    bool caretTrailing = false;
+    bool anchorTrailing = false;
     bool focusPress = false;
     bool focused = false;
     bool committing = false;

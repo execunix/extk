@@ -16,6 +16,12 @@
 #include <cmath>
 #include <cstdint>
 
+// Damage boxes are in window coordinates and lie inside the canvas.
+inline ExBox localBox(const ExCanvas& canvas, const ExBox& box) noexcept {
+    const auto& origin = canvas.origin;
+    return ExBox(box.l - origin.x, box.t - origin.y, box.r - origin.x, box.b - origin.y);
+}
+
 namespace DemoAnimation {
 
 constexpr unsigned toyDelayMs = 1U;

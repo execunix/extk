@@ -17,9 +17,6 @@
 #endif
 
 namespace {
-using Color = AppGl::Color;
-using Rect = AppGl::Rect;
-
 uint64 processUs() {
 #ifdef WIN32
     FILETIME start{}, end{}, kernel{}, user{};
@@ -86,20 +83,22 @@ unsigned StressMeter::refresh(unsigned fps, unsigned layers, const Totals& total
     return std::max(1U, core::remainingMs(due, now));
 }
 
-void StressMeter::drawTitle(AppGl& cr, const Rect& box) {
+const StressMeter::Title& StressMeter::measureTitle(AppGl& gl, char (&values)[6][32]) {
     if (pendingFrame) {
         ++frames;
         pendingFrame = false;
     }
-    const Color aqua(.38, .98, .83), white(.95, .99, 1.);
-    cr.fill_rect_rgba(box, Color(.015, .054, .095, .89));
-    const double badge = box.w >= 740 ? 96. : 68.;
-    cr.fill_rect_rgba(box.x, box.y, badge, box.h, Color(.04, .46, .41, .64));
-    cr.fill_rect_rgba(box.x, box.y + box.h - 2., badge, 2., aqua);
-    cr.set_font(res.f.gothic_B.crf, 13.);
-    cr.show_text("STRESS", white, Rect(box.x, box.y, badge, box.h));
-    const char* labels[] = {"APP CPU", "FPS", "RX pps", "RX MiB/s", "RTT ms", "ERR"};
-    char values[6][32]{};
+    if (!badgeFace || badgeFace != res.f.gothic_B.crf) {
+        gl.set_font(res.f.gothic_B.crf, 13.);
+        title.badge = gl.textMetrics("STRESS");
+        badgeFace = res.f.gothic_B.crf;
+    }
+    if (!labelFace || labelFace != res.f.gothic.crf) {
+        gl.set_font(res.f.gothic.crf, 11.);
+        for (int i = 0; i < 6; ++i)
+            title.label[i] = gl.textMetrics(Title::labels[i]);
+        labelFace = res.f.gothic.crf;
+    }
     if (cpu >= 0.) std::snprintf(values[0], sizeof(values[0]), "%.1f%%", cpu);
     else std::snprintf(values[0], sizeof(values[0]), "--");
     std::snprintf(values[1], sizeof(values[1]), "%.0f / %u", measured, target);
@@ -108,31 +107,6 @@ void StressMeter::drawTitle(AppGl& cr, const Rect& box) {
     if (pps > 0.) std::snprintf(values[4], sizeof(values[4]), "%.3f", rtt);
     else std::snprintf(values[4], sizeof(values[4]), "--");
     std::snprintf(values[5], sizeof(values[5]), "%llu", static_cast<unsigned long long>(errors));
-    const double w = (box.w - badge) / 6.;
-    for (int i = 0; i < 6; ++i) {
-        const double x = box.x + badge + i * w;
-        if (i) cr.fill_rect_rgba(x, box.y + 6., 1., box.h - 12., Color(.55, .83, .91, .2));
-        cr.set_font(res.f.gothic.crf, 11.);
-        cr.show_text(labels[i], Color(.71, .83, .90), Rect(x, box.y, w, 15.));
-        cr.set_font(res.f.gothic_B.crf, w < 90. ? 13. : 15.);
-        const Color ink = i == 5 && errors ? Color(1., .55, .38) : i == 1 || i == 3 ? aqua : white;
-        cr.show_text(values[i], ink, Rect(x, box.y + 14., w, 21.));
-    }
-}
-
-void StressMeter::drawLayers(ExCanvas* canvas, const ExRegion* damage, const ExRect& box) const {
-    if (!passes) return;
-    AppGl cr(canvas, damage);
-    const double alpha = std::min(.11, 1.6 / passes);
-    const Color colors[] = {Color(.02, .68, .70, alpha), Color(.09, .32, .86, alpha),
-                            Color(.42, .20, .75, alpha), Color(.06, .58, .42, alpha)};
-    // Every pass blends real pixels behind the controls. Keep the UI legible
-    // even when many overlapping layers are requested.
-    for (unsigned i = 0; i < passes; ++i) {
-        const double angle = phase + i * 2.399963;
-        const double x = box.x + box.w * (.10 + .10 * std::cos(angle));
-        const double y = box.y + box.h * (.14 + .14 * std::sin(angle * 2.));
-        cr.fill_rect_rgba(x, y, box.w * .80, box.h * .72, colors[i % 4]);
-        cr.fill_rect_rgba(x, y, box.w * .80, 1., Color(.48, .94, .96, .32));
-    }
+    title.hasErrors = errors != 0;
+    return title;
 }

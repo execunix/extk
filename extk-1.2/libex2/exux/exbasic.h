@@ -7,8 +7,11 @@
 #define __exbasic_h__
 
 #include "excore.h"
+#include "extextlayout.h"
 
 #include <functional>
+#include <memory>
+#include <string_view>
 #include <utility>
 
 enum ExHAlign : int32 { ExAlignLeft = 0, ExAlignCenter, ExAlignRight };
@@ -26,7 +29,7 @@ enum ExAnchor : uint32 {
 // ExBasic - base of the standard widgets.
 //
 // A widget is an ExWidget with reflected properties (see uiClass()), a paint() method that
-// draws through Exgl, and named events. Setters repaint the widget; geometry setters
+// draws through ExglCtx, and named events. Setters repaint the widget; geometry setters
 // rebuild the layout through ExRender.
 //
 class ExBasic : public ExWidget {
@@ -101,21 +104,21 @@ protected:
     void updateOpaque();
     virtual void textStyleChanged() { changed(); }
 
-    virtual void paint(Exgl& cr, const Exgl::Rect& rc);
+    virtual void paint(ExglCtx& gl, const ExglCtx::Rect& rc);
     virtual uint32 onInput(ExCbInfo* cbinfo);
 
     // paint helpers
-    static Exgl::Color toColor(uint32 argb) noexcept;
+    static ExglCtx::Color toColor(uint32 argb) noexcept;
     uint32 textColor() const noexcept;
     const ExRes& resources() const;
     bool hasIsolatedResources() const noexcept { return static_cast<bool>(resourceScope); }
-    Exgl::FontFace* fontFace() const;
+    ExglCtx::FontFace* fontFace() const;
     float64 fontPx() const noexcept;
-    void pathRoundRect(exgl_t* cr, const Exgl::Rect& r, float64 rad) const;
-    void fillRoundRect(exgl_t* cr, const Exgl::Rect& r, float64 rad, uint32 argb) const;
-    void strokeRoundRect(exgl_t* cr, const Exgl::Rect& r, float64 rad, float64 lw, uint32 argb) const;
-    void paintFrame(Exgl& cr, const Exgl::Rect& rc) const;
-    void drawText(Exgl& cr, const std::string& text, const Exgl::Rect& rc,
+    void pathRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad) const;
+    void fillRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, uint32 argb) const;
+    void strokeRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, float64 lw, uint32 argb) const;
+    void paintFrame(ExglCtx& gl, const ExglCtx::Rect& rc) const;
+    void drawText(ExglCtx& gl, std::string_view text, const ExglCtx::Rect& rc,
                   ExHAlign ha, ExVAlign va, uint32 argb, float64 px = 0.) const; // px 0: fontPx()
     int32 localX(const ExCbInfo* cbinfo) const noexcept;
     int32 localY(const ExCbInfo* cbinfo) const noexcept;
@@ -217,11 +220,14 @@ public:
     int32 getFit() const noexcept { return fit; }
     void setFit(int32 v) { fit = v; changed(); }
     const std::string& getText() const noexcept { return text; }
-    void setText(const std::string& v) { text = v; changed(); }
+    void setText(std::string_view v);
+    void setText(const char* text) { setText(std::string_view(text ? text : "")); }
     int32 getAlign() const noexcept { return align; }
     void setAlign(int32 v) { align = v; changed(); }
     int32 getVAlign() const noexcept { return valign; }
     void setVAlign(int32 v) { valign = v; changed(); }
+    bool getWrap() const noexcept { return paragraph != nullptr; }
+    void setWrap(bool v);
     static const ExClass klass;
     static const ExClass imageClass;
     const ExClass* uiClass() const override { return imageOnly ? &imageClass : &klass; }
@@ -229,15 +235,19 @@ public:
     static ExLabel* createImage(ExWidget* parent);
     Ex_DECLARE_TYPEINFO(ExLabel, ExBasic);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
-    void paintImage(Exgl& cr, const Exgl::Rect& rc) const;
-    void paintContent(Exgl& cr, const Exgl::Rect& rc, uint32 color) const;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paintImage(ExglCtx& gl, const ExglCtx::Rect& rc) const;
+    void paintContent(ExglCtx& gl, const ExglCtx::Rect& rc, uint32 color) const;
+    bool assignText(std::string_view value);
     std::string src;
     int32 fit;
     std::string text;
     int32 align;
     int32 valign;
 private:
+    struct LineCache;
+    mutable std::shared_ptr<LineCache> line;
+    std::unique_ptr<ExTextLayout::Block> paragraph;
     bool imageOnly = false;
 };
 
@@ -250,7 +260,7 @@ public:
     void setText(const std::string& v) { text = v; changed(); }
     EX_DECLARE_CLASS(ExXmlButton);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     std::string text;
 };
@@ -266,7 +276,7 @@ public:
     void setChecked(bool v) { checked = v; changed(); }
     EX_DECLARE_CLASS(ExCheckBox);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     std::string text;
     bool checked;
@@ -281,7 +291,7 @@ public:
     void setChecked(bool v) { checked = v; changed(); }
     EX_DECLARE_CLASS(ExSwitch);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     bool checked;
 };
@@ -299,7 +309,7 @@ public:
     void setValue(int32 v);
     EX_DECLARE_CLASS(ExSlider);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     void trackTo(int32 x);
     int32 minv;
@@ -320,7 +330,7 @@ public:
     void setValue(int32 v) { value = v; changed(); }
     EX_DECLARE_CLASS(ExProgressBar);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     int32 minv;
     int32 maxv;
     int32 value;
@@ -343,7 +353,7 @@ public:
     const ExRadioButton* getCheckedInGroup() const;
     EX_DECLARE_CLASS(ExRadioButton);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     void clearOthers();
     std::string text;
@@ -369,7 +379,7 @@ public:
     bool stepBy(int32 dir); // -1 or +1; clamps to [min, max], emits Change; false if unchanged
     EX_DECLARE_CLASS(ExSpinBox);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     int32 partAt(int32 x) const noexcept; // -1 minus, +1 plus, 0 value area
     int32 minv;
@@ -402,7 +412,7 @@ public:
     void ensureVisible(int32 index);
     EX_DECLARE_CLASS(ExListBox);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     int32 rowHeight() const noexcept;
     int32 viewHeight() const noexcept;
@@ -415,6 +425,9 @@ protected:
     int32 pressY;
     int32 pressScroll;
     bool  dragging;
+private:
+    struct RowCache;
+    std::shared_ptr<RowCache> rowCache;
 };
 
 class ExComboPopup;
@@ -442,7 +455,7 @@ public:
     EX_DECLARE_CLASS(ExComboBox);
 protected:
     friend class ExComboPopup;
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     void choose(int32 index);
     uint32 onDestroyed(ExComboBox* w, ExCbInfo* cbinfo);
@@ -490,7 +503,7 @@ public:
     std::string getItem(int32 index) const;
     EX_DECLARE_CLASS(ExTabBar);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     int32 tabAt(int32 x) const noexcept;
     std::string items;
@@ -515,7 +528,7 @@ public:
     void setSuffix(const std::string& v) { suffix = v; changed(); }
     EX_DECLARE_CLASS(ExGauge);
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     int32 minv;
     int32 maxv;
     int32 value;

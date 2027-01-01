@@ -4,7 +4,7 @@
 
 [API 레퍼런스](../refdoc/ko/api/README.md)와 [Embedded GUI 툴킷 소개 30편](intro/README.md)의 원고를 Markdown으로 읽을 수 있습니다. [29번 API 레퍼런스](intro/ref-api.md)와 [30번 APP 예제](intro/ref-app.md)에는 각 문서의 한국어판과 영어판 링크를 나란히 실었습니다.
 
-**콘솔**에서 장치와 통신하고 처리 결과를 확인하려면 [libec2](intro/libec2-01.md)와 [appcore](intro/appcore-01.md)부터 읽으면 됩니다. **사용자 경험(UX)**에 관심이 있다면 [libex2](intro/libex2-01.md)와 [appdemo](intro/appdemo-01.md)에서 버튼 입력이 화면 변화로 이어지는 과정을 따라가면 됩니다. [appdemo2](intro/appdemo2-01.md)는 [libextk](../../libex2/exux/exux2.h)의 버튼, 리스트뷰와 레이아웃을 함께 사용합니다.
+**콘솔**에서 장치와 통신하고 처리 결과를 확인하려면 [libec2](intro/libec2-01.md)와 [appcore](intro/appcore-01.md)부터 읽으면 됩니다. **사용자 경험(UX)**에 관심이 있다면 [libex2](intro/libex2-01.md)와 [appdemo](intro/appdemo-01.md)에서 버튼 입력이 화면 변화로 이어지는 과정을 따라가면 됩니다. [appdemo2](intro/appdemo2-01.md)는 [libexux](../../libex2/exux/exux2.h)의 버튼, 리스트뷰와 레이아웃을 함께 사용합니다.
 
 | 주제 | 한국어 | English |
 |---|---|---|
@@ -16,7 +16,7 @@
 | 다채널 영상 모니터 | [appcai](../refdoc/ko/app/appcai.md) | [appcai](../refdoc/en/app/appcai.md) |
 | XML 화면 편집기 | [extkbldr](../refdoc/ko/app/extkbldr.md) | [extkbldr](../refdoc/en/app/extkbldr.md) |
 
-[libextk 빌드와 사용법](../../libex2/exux/README.md) · [변경 이력](../refdoc/libextk.md) · [빌더 위젯 목록](../../extkbldr/WIDGETS.md)
+[libexux 빌드와 사용법](../../libex2/exux/README.md) · [변경 이력](../refdoc/libexux.md) · [빌더 위젯 목록](../../extkbldr/WIDGETS.md)
 
 ## 코드와 예제를 함께 읽기
 
@@ -27,15 +27,16 @@
 | 한글 이름을 입력하고 저장하거나 취소하기 | [모달 팝업](intro/appdemo2-08.md) | [입력란 검증](../refdoc/ko/api/ExTextField.md#commit) · [한글 자모와 NFC 예제](../refdoc/ko/api/ExTextLayout.md#한글-자모와-nfc-확인하기) |
 | 입력 재생과 화면 갱신 확인하기 | [명령과 입력 자동화](intro/appdemo2-09.md) · [동작 검증](intro/appdemo2-11.md) | [appdemo2 명령](../refdoc/ko/app/appdemo2.md#controls) · [그리기](../refdoc/ko/api/ExWindow.md#render) |
 
-[빌드 환경별 글자 배치](../refdoc/ko/app/README.md#글자-배치와-빌드-환경)에서 ICU와 HarfBuzz
+[빌드 환경별 글자 배치](../refdoc/ko/app/README.md#글자-배치와-빌드-환경)에서 ICU와 FreeType
 설정을 확인하면 됩니다.
-Linux·i.MX8·MSYS2는 기본적으로 FreeType 글꼴에 HarfBuzz를 사용합니다.
-`appdemo2`의 Visual Studio 2022·2026 프로젝트는 Windows 내장 ICU와 Cairo를 기본으로 사용하며,
-[HarfBuzz 선택 방법](../refdoc/ko/app/appdemo2.md#windows에서-빌드하고-실행하기)도 제공합니다.
+공용 위젯과 `appdemo2`는 지원하는 FreeType 글꼴의 글리프를 `libexux`의 HanShape로 배치합니다.
+Visual Studio 2022·2026의 기본 구성은 Windows 내장 ICU를 사용합니다.
+[Windows 빌드 방법](../refdoc/ko/app/appdemo2.md#windows에서-빌드하고-실행하기)에서 외부 ICU를
+선택하는 방법을 확인하면 됩니다.
 
 ## Linux에서 빌드와 실행
 
-x86-64 Linux에서 C++17 컴파일러, GNU Make, `pkg-config`와 X11, GTK 3, Cairo, FreeType, libpng, libjpeg, HarfBuzz, ICU 개발 패키지를 준비해주세요. X11 세션에서 `extk-1.2/`로 이동해 실행합니다.
+x86-64 Linux에서 C++17 컴파일러, GNU Make, `pkg-config`와 X11, Cairo, FreeType, libpng, libjpeg, ICU 개발 패키지를 준비해주세요. X11 세션에서 `extk-1.2/`로 이동해 실행합니다.
 
 ```sh
 make CONF_X11=y -j"$(nproc)" appdemo appdemo2 apptetris
@@ -44,6 +45,8 @@ make CONF_X11=y -j"$(nproc)" extkbldr
 ```
 
 `appdemo`는 기본적으로 EXGL로 빌드합니다. Cairo 구성은 `make CONF_X11=y CONF_CAIRO=y appdemo`로, 두 구성은 `make -C appdemo CONF_X11=y both`로 빌드합니다. 기본 출력 경로는 `out/dbg/`입니다. `RELEASE_BUILD=y`를 지정하면 같은 이름으로 `out/rel/`에 빌드합니다. 정적 링크 실행 파일은 `_a.bin`, 공유 링크 실행 파일은 `.bin`으로 끝납니다. [appdemo 설계서](../../appdemo/SDD.md)와 [appdemo2 빌드 안내](../../appdemo2/README.md#빌드)에서 플랫폼별 옵션을 확인하면 됩니다.
+
+`appdemo2`와 `extkbldr`의 기본값은 `CONF_CAIRO=y`이고 `apptetris`의 기본값은 `n`입니다. 예를 들어 `make CONF_CAIRO=n CONF_X11=y appdemo2`는 EXGL로 빌드합니다. 세 앱은 설정을 바꿔도 실행 파일 이름이 같습니다.
 
 ## 게시용 문서
 
@@ -94,7 +97,7 @@ python3 -B docs/extk.api/intro/tools/build.py --lang both --zip
 | `preview/index.html` | 게시 순서대로 정리한 30편의 목차와 로컬 미리보기 |
 | `intro/libex2-01-제목.txt`, `intro/libex2-01.html` 등 | 게시판 제목과 본문 |
 | `intro/libex2-01/` 등 | 원본 크기 그대로 변환한 도식과 화면 캡처 PNG |
-| `app/libex2-api.html` 등 | 소개 글 30편의 Blogger 본문 |
+| `app/libex2-api.html` 등 | 소개 글 30편의 Blogger 본문을 한 편에 한 파일씩 저장합니다. |
 | `en/preview/index.html`, `en/intro/libex2-01-title.txt` 등 | 영어판 미리보기와 게시판 제목입니다. 본문과 그림도 `en/` 아래에 같은 구조로 저장합니다. |
 | `libex2-appdemo.zip` | 기본 명령으로 만든 한국어판 묶음입니다. `--lang both --zip`은 같은 경로에 한영 통합 묶음을 만듭니다. |
 | `en/libex2-appdemo.zip` | `--lang en --zip`으로 만든 영어판 묶음 |
@@ -107,7 +110,7 @@ python3 -B docs/extk.api/intro/tools/build.py --lang both --zip --image-base htt
 
 `--lang both`는 한국어판 그림 주소에 지정한 경로를 사용하고 영어판 그림 주소에는 `/en`을 덧붙입니다. 한 언어만 만들 때는 `--image-base`에 그 언어의 공개 주소를 직접 지정합니다. 로컬 미리보기는 두 경우 모두 묶음 안의 그림을 사용합니다.
 
-Linux의 `extk-1.2/`에서 `python3 -B docs/extk.api/intro/tools/test_build.py`를 실행하면 임시 폴더에 한영 통합 묶음과 영어판 묶음을 만들고 미리보기의 언어 전환과 상대 링크를 검사합니다.
+Linux에서 `extk-1.2/`로 이동해 `python3 -B docs/extk.api/intro/tools/test_build.py`를 실행해주세요. 이 시험은 임시 폴더에 한영 통합 묶음과 영어판 묶음을 만든 뒤 미리보기의 언어 전환과 상대 링크를 검사합니다.
 
 ### 게시판과 블로그 54편의 링크
 

@@ -6,8 +6,13 @@
 #include "../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "res.h"
+#if !CONF_CAIRO
+#include <excore.h>
+#include <utility>
+#endif
 #include <cstring>
-#include <extools.h>
+#include <exmodule.h>
+#include <explat.h>
 #include <exception>
 #include "env.h"
 #include "appdemo2.h"
@@ -23,7 +28,7 @@ Res res;
  * @param[in] g 녹색 성분. 0~255.
  * @param[in] b 파란색 성분. 0~255.
  * @param[in] alpha 불투명도. 기본값 255는 불투명.
- * @return 변환한 Cairo 색상 값.
+ * @return 변환한 RGBA 색상 값.
  */
 static AppGl::Color color(const int32 r, const int32 g, const int32 b, const int32 alpha = 255) noexcept
 {
@@ -327,9 +332,8 @@ static bool find_res_path() noexcept
 #else
         if (search(env.cwd)) return true;
 #endif
-        std::string executable;
-        if (ExPath::executablePath(executable)) {
-            const auto directory = ExPath::dirName(executable);
+        const auto directory = ExModule::getPath();
+        if (!directory.empty()) {
 #ifdef WIN32
             if (search(directory)) return true;
 #else
@@ -355,20 +359,40 @@ bool initRes() noexcept
     const bool hasResPath = find_res_path();
     dprint("%s: res.path = %s\n", _func_, &res.path[0]);
 
+#if CONF_CAIRO
     AppGl::Face::initFtLib();
 
-    // font
-    //
-    if (hasResPath == true) {
-        (void)res.f.gothic.load(&res.path[0], "font/NanumGothic.ttf");
-        (void)res.f.gothic_B.load(&res.path[0], "font/NanumGothicBold.ttf");
+    if (hasResPath) {
+        (void)res.f.gothic.load(res.path, "font/NanumGothic.ttf");
+        (void)res.f.gothic_B.load(res.path, "font/NanumGothicBold.ttf");
     }
+#else
+    // Keep the scalable faces alive while widgets borrow them.
+    try {
+        auto fonts = ExRes::makeIsolated();
+        std::string error;
+        if (hasResPath) {
+            (void)fonts->loadFont("regular", ExPath::join(res.path, "font/NanumGothic.ttf"), error);
+        }
+        // Resolve the fallback before loading the bold face.
+        (void)fonts->ensureDefaultFont(res.path);
+        if (hasResPath) {
+            (void)fonts->loadFont("bold", ExPath::join(res.path, "font/NanumGothicBold.ttf"), error);
+        }
+        res.f.gothic.crf = fonts->font("");
+        res.f.gothic_B.crf = fonts->font("bold");
+        res.f.resources = std::move(fonts);
+    } catch (const std::exception& e) {
+        dprint1("%s: cannot initialize fonts: %s\n", _func_, e.what());
+        res.f.gothic.destroy();
+        res.f.gothic_B.destroy();
+        res.f.resources.reset();
+    }
+#endif
 
     applyUiSettings(env.ui);
 
-    // image
-    //
-    if (hasResPath == true) {
+    if (hasResPath) {
         (void)img_load(&res.i.logo, "img/S01051.PNG");
     }
 
@@ -377,7 +401,7 @@ bool initRes() noexcept
 
 /**
  * @brief 폰트 자원을 해제하고 FreeType 사용을 종료한다.
- * @details Cairo 글꼴을 정리한 뒤 FreeType 라이브러리를 닫는다.
+ * @details 글꼴 참조를 정리한 뒤 글꼴을 보유한 리소스를 해제한다.
  * 공용 이미지 자원은 전역 `Res` 객체의 수명 동안 유지된다.
  * @return 폰트 정리 완료를 뜻하는 true.
  */
@@ -386,7 +410,11 @@ bool finiRes() noexcept
     res.f.gothic.destroy();
     res.f.gothic_B.destroy();
 
+#if CONF_CAIRO
     AppGl::Face::finiFtLib();
+#else
+    res.f.resources.reset();
+#endif
 
     return true;
 }

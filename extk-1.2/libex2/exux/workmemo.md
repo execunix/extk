@@ -1,9 +1,9 @@
-# libextk 작업 메모
+# libexux 작업 메모
 
 [English](workmemo.en.md)
 
-[변경 이력](../../docs/refdoc/libextk.md) · [API 색인](../../docs/refdoc/ko/api/README.md) ·
-[App 색인](../../docs/refdoc/ko/app/README.md) · [빌드와 검증](README.md#빌드와-검증)
+[변경 이력](../../docs/refdoc/libexux.md) · [API 색인](../../docs/refdoc/ko/api/README.md) ·
+[앱 색인](../../docs/refdoc/ko/app/README.md) · [빌드와 검증](README.md#빌드와-검증)
 
 **개발 시작일** 2026-12-19 · **경로** `extk-1.2/`
 
@@ -23,28 +23,30 @@
   [exbuilder.h](exbuilder.h)를 포함합니다.
   두 헤더에는 `libex2/exux/`를 검색 경로에 추가한 `EXUX_INCS`를 사용합니다.
   공용 위젯과 XML 화면은 [EXGL](README.md#버튼과-리스트뷰의-렌더러-선택)로 그립니다.
-  정적 링크 순서는 `libextk`, `libex2`, 시스템 라이브러리 순입니다.
+  정적 링크 순서는 `libexux`, `libex2`, 시스템 라이브러리 순입니다.
 - [`extk-1.2/libex2/exux/`](./)의 [Makefile](Makefile)은 확장 위젯과 빌더 런타임을
-  `libextk`로 함께 빌드합니다.
-  [테스트](tests/)와 안내서도 이 디렉터리에 둡니다.
-  편집기와 예제는 [`extk-1.2/extkbldr/`](../../extkbldr/)에 둡니다.
+  `libexux`로 함께 빌드합니다.
+  [테스트](tests/)와 안내서도 같은 디렉터리에 둡니다.
+  편집기와 예제는 [`extk-1.2/extkbldr/`](../../extkbldr/)에서 관리합니다.
   [상위 Makefile](../../Makefile)에서 `make extkbldr`로 편집기를 빌드합니다.
 
 ## 화면과 프로젝트
 
-- [위젯 갤러리](../../extkbldr/ui/widgets.xml)에서 [표준 위젯 20종](../../extkbldr/WIDGETS.md)의
+- [위젯 갤러리](../../extkbldr/ui/widgets.xml)에서 [표준 위젯 21종](../../extkbldr/WIDGETS.md)의
   속성과 이벤트를 확인해주세요.
   `<Image>`는 `ExLabel::createImage()`로, `<Label>`은 `ExLabel::create()`로 생성합니다.
   [ExClass](excore.h)를 바꿀 때는 XML 로더의 `create`와 [생성 코드](excodegen.cpp)의
   `cppFactory`가 같은 생성 함수를 선택하는지 확인합니다.
   두 태그 모두 `src`와 `fit`을 지원하며 `text`, `align`, `valign`은 `<Label>`에서만 지정합니다.
   XML의 `<Button>`은 `ExXmlButton`에 대응합니다.
-  [ExTextField](extextfield.h)는 한 줄 UTF-8 입력을 처리합니다.
+  [ExTextField](extextfield.h)는 한 줄과 여러 줄 입력을 처리하고
+  [ExTextEditor](extexteditor.h)는 문서 편집을 지원합니다.
 - [exRegisterBuiltins()](exbasic.cpp)에 위젯을 등록하면 편집기가
   [UiEditor::canPlace()](../../extkbldr/src/editor.cpp)로 배치 대상을 고릅니다.
   `Screen`은 새 문서에만 씁니다.
   초기 크기와 속성은 같은 파일의 `kDefaults`에 지정하고, x86-64 호스트의 `extk-1.2/`에서
   `out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md`로 목록을 갱신해주세요.
+  표는 그대로 두고 위젯 설명은 문장마다 줄을 바꿔주세요.
 - [ExXmlListView](exxmllistview.cpp)는 내부 모델이 행 문자열을 보관합니다.
   [ExListView](exlistview.cpp)와 위아래 버튼은 초기화할 때
   [ExBasic::inheritedResources()](exbasic.cpp)로 가장 가까운 `ExBasic`의 리소스를 공유합니다.
@@ -70,7 +72,8 @@
 
 ## 편집기와 파일 저장
 
-- [ExTk 아이콘](../../extkbldr/src/editoricon.cpp)은 글꼴에 의존하지 않도록 Cairo 경로로 그립니다.
+- [ExTk 아이콘](../../extkbldr/src/editoricon.cpp)은 설치된 글꼴에 의존하지 않습니다.
+  `CONF_CAIRO=y`에서는 Cairo로, `n`에서는 EXGL로 그립니다.
   [X11 호스트](exhost_x11.cpp)는 `_NET_WM_NAME`에 UTF-8 제목을 쓰고 기존 윈도우 관리자용 `WM_NAME`도
   함께 갱신합니다.
 - [글자 크기 조절](../../extkbldr/src/workbench.cpp)에서 설계 캔버스는 제외합니다.
@@ -105,19 +108,25 @@
   [검색](../../extkbldr/src/workfiles.cpp)은 NFC로 비교한 뒤 원문의 같은 줄과
   글자 순서로 돌아갑니다.
   NFC로 변환한 문자열의 바이트 위치를 원문에 그대로 적용하지 말아주세요.
-- 공용 [ExTextLayout](extextlayout.cpp)은 ICU로 확장 자소 군집 경계를 구하고
-  EXGL로 너비를 측정해 한 줄을 왼쪽에서 오른쪽으로 배치합니다.
-  양방향 문단 조판과 글리프별 자동 글꼴 대체는 지원하지 않습니다.
-- appdemo2의 [AppTextLayout](../../appdemo2/src/view/drawing.cpp)은 Cairo를 사용합니다.
-  Visual Studio의 [공통 설정](../../mkcore/extk-text.props)은 기본적으로 `EXTK_USE_HARFBUZZ=0`을
-  정의하므로 FreeType 글꼴에도 `shapeNative()`를 사용합니다.
-  `/p:ExtkUseHarfBuzz=true`를 지정하면 `EXTK_USE_HARFBUZZ=1`로 전환해 FreeType 글꼴에
-  HarfBuzz를 사용합니다.
-- Visual Studio 2022와 2026의 x64 Debug·Release에서 두 설정을 각각 빌드해보면 됩니다.
-  HarfBuzz를 켜면 `EXTK_TEXT_ROOT` 또는 솔루션의 `extk` 디렉터리에서 x64 라이브러리를 찾는지
+- [ExTextLayout](extextlayout.cpp)과 appdemo2의
+  [AppTextLayout](../../appdemo2/src/view/drawing.cpp)은 ICU로 원문 글자 경계를 구하고
+  표시용 NFC 문자열의 각 글자를 원문의 UTF-8 바이트 위치에 대응시킵니다.
+  [HanShape](exhanshape.cpp)는 지원하는 FreeType 글꼴로 현대 한글, 라틴 문자와 숫자를 한 줄에
+  왼쪽에서 오른쪽으로 배치합니다.
+  한글 구간에서는 기본적으로 문맥 대체(`calt`)를 끄고 기존 `kern` 표의 보정량은 이웃한 두
+  글리프에 나눠 적용합니다.
+  합자 안에서도 원문 글자 경계로 커서를 옮길 수 있는지 확인해주세요.
+- FreeType 글꼴은 같은 글꼴의 글리프 번호로 그리고, EXGL 글꼴 팩은 코드 포인트로 조회합니다.
+  선택한 글꼴에 글자가 없을 때 같은 `ExRes`의 기본 FreeType 글꼴로 표시할 수 있는지 확인해주세요.
+  HanShape가 지원하지 않는 글꼴은 각 렌더러의 기본 배치 경로를 사용합니다.
+- [Visual Studio 설정](../../mkcore/msvc/extk-text.props)의 기본값은
+  `EXTK_USE_EXTERNAL_ICU=0`입니다.
+  MSBuild에 `/p:ExtkUseExternalIcu=true`를 지정하면 `EXTK_USE_EXTERNAL_ICU=1`로 빌드합니다.
+  Visual Studio 2022와 2026의 x64 Debug·Release에서 두 구성을 각각 빌드해보면 됩니다.
+  외부 ICU는 `EXTK_TEXT_ROOT` 또는 솔루션의 `extk` 디렉터리에서 x64 라이브러리를 찾는지
   확인해주세요.
-  기본 구성에서는 개발자 명령 프롬프트에서 `dumpbin /dependents`로 `appdemo2.exe`와 `extkbldr.exe`를
-  검사해 `icu.dll`이 있고 HarfBuzz DLL은 없는지 확인해주세요.
+  기본 구성은 개발자 명령 프롬프트에서 `dumpbin /dependents`로 `appdemo2.exe`와 `extkbldr.exe`를
+  검사해 `icu.dll`이 있는지 확인해주세요.
 - Linux에서 IBus 한글 엔진, Xvfb, X 인증·정보 도구, D-Bus, xdotool이 있으면 아래 선택 시험을
   실행해주세요.
   임시 홈과 별도 세션에서 한영 전환, 연속 한글, Backspace와 포커스 해제를 확인합니다.
@@ -135,7 +144,7 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
   실제 한국어 IME에서 한영 전환, 한자 후보창 위치, 조합 중 탭 전환, 글자 크기 변경도 확인해주세요.
   Wine에서는 메시지와 후보 영역 값까지 모의 검증합니다.
 - i.MX8 SDK 3.3에서 정적·공유 링크를 확인했습니다.
-  정적으로 링크한 앱도 HarfBuzz와 ICU 공유 라이브러리를 사용합니다.
+  `libexux`와 `libex2`를 정적으로 링크한 앱도 ICU 공유 라이브러리를 사용합니다.
   배포 전에 `readelf -d out/dbg/appdemo2_fb0_a64_a.bin`의 `NEEDED` 항목과 대상 이미지의 라이브러리를
   대조해주세요.
   실제 보드의 입력 지연과 메모리 사용량은 따로 측정해야 합니다.
@@ -195,10 +204,12 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
 교차 빌드는 `make CONF_SDK=MX8 CONF_X11=n appdemo2`로 확인합니다.
 기본 실행 파일은 `out/dbg/appdemo2_fb0_a64_a.bin`입니다.
 공유 링크를 확인하려면 같은 명령에 `LINK_LIBEX2_AR=n`을 추가한 뒤
-`readelf -d out/dbg/appdemo2_fb0_a64.bin`에서 `libextk_fb0_a64.so`와 `libex2_fb0_a64.so`가 모두
+`readelf -d out/dbg/appdemo2_fb0_a64.bin`에서 `libexux_fb0_a64.so`와 `libex2_fb0_a64.so`가 모두
 `NEEDED`에 있는지 확인합니다.
 
 빌더는 사용자가 편집할 수 있는 기존 앱의 `.mk` 파일을 덮어쓰지 않습니다.
+[생성한 Makefile](../../extkbldr/README.md#생성-코드-사용)이 같은 `OUTDIR`에서
+설정이 일치하는 `libexux`와 `libex2`를 선택하는지 확인합니다.
 기존 파일에서 `$(EXTK)/out`을 직접 참조한다면 빌드 구성에 맞춰 `OUTDIR`에 라이브러리 경로를
 지정합니다.
 릴리스 전용 접미사를 붙이는 파일은 `SUFFIX = $(CONF)$(MACH)`로 수정합니다.

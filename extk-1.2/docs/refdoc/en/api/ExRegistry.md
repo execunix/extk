@@ -26,7 +26,7 @@ static void add(const ExClass* klass);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -63,11 +63,11 @@ static const std::vector<const ExClass*>& all();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-The first call to `all()` registers the built-in widgets. `find()` consults the same list. The [built-in tags](../../../../extkbldr/WIDGETS.md) include the `Screen` root and 19 types available for placement. `Button` maps to [ExXmlButton](ExXmlButton.md).
+The first call to `all()` registers the built-in widgets. `find()` consults the same list. The [built-in tags](../../../../extkbldr/WIDGETS.md) include the `Screen` root and 20 types available for placement. `Button` maps to [ExXmlButton](ExXmlButton.md).
 
 **Returns**
 
@@ -103,7 +103,7 @@ void collectProps(std::vector<const ExProp*>& out) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -146,7 +146,7 @@ std::string exFormatValue(const ExProp& prop, const ExValue& v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -184,7 +184,7 @@ std::string exFormatColor(uint32 argb);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -223,7 +223,7 @@ bool exIsIdentifier(const std::string& s) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

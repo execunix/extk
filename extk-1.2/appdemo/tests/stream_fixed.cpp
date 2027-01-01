@@ -372,7 +372,7 @@ void testBytes(ExWatch& watch) {
 
 int main(int, char** argv) {
     TestWatch watch;
-    assert(ExInitProcess(&watch, argv[0]));
+    assert(ExModule::init(&watch, argv[0]));
     assert(watch.init(16, 0) && watch.enter());
     testPeers(watch);
     testEmpty(watch);
@@ -382,6 +382,6 @@ int main(int, char** argv) {
     testHalfClose(watch);
 #endif
     assert(watch.leave() && watch.fini());
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("Fixed stream queues, limits, peer isolation and reuse passed");
 }

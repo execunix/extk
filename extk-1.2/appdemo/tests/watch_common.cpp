@@ -4,6 +4,7 @@
  */
 
 // Shared Linux and Windows watch tests. No display or native window needed.
+#include <exmodule.h>
 #include "exwatch.h"
 #include "extimer.h"
 #if defined(WIN32) && !defined(EX_CORE_ONLY)
@@ -354,7 +355,7 @@ void interruptedBatch(ExWatch& owner) {
 
 int main(int, char** argv) {
     ExWatch owner("main");
-    assert(ExInitProcess(&owner, argv[0]));
+    assert(ExModule::init(&owner, argv[0]));
 #if defined(COUNT_ALLOC) && defined(__cpp_aligned_new)
     watch_alloc::start();
     void* block = ::operator new(64, std::align_val_t{64}, std::nothrow);
@@ -375,6 +376,6 @@ int main(int, char** argv) {
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     interruptedBatch(owner);
 #endif
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("watch_common PASS");
 }

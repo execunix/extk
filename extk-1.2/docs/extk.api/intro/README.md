@@ -6,7 +6,7 @@
 
 [libec2](#libec2) → [appcore](#appcore) → [libex2](#libex2) → [appdemo](#appdemo) → [appdemo2](#appdemo2-실습) 순서로 읽은 뒤 [한영 레퍼런스 목록](#한영-레퍼런스-목록)에서 필요한 문서를 찾으면 됩니다.
 
-표의 번호는 30편 전체의 게시 순서입니다. 연재별 편 번호는 01부터 시작합니다. 예를 들어 게시글 15번은 `appdemo` 연재의 01편입니다. 제목을 누르면 최신 원고가 열립니다. 게시판 원문은 이 목록의 순서와 제목을 따릅니다.
+표의 번호는 30편 전체의 게시 순서입니다. 연재별 편 번호는 01부터 시작합니다. 예를 들어 게시글 15번은 `appdemo` 연재의 01편입니다. 제목을 누르면 최신 원고가 열립니다. 게시판과 블로그 열은 한국어판의 원문으로 연결됩니다. [영어판 목록](en/README.md)에서는 두 매체의 영어판 게시 여부를 따로 확인할 수 있습니다.
 
 블로그 01~20번은 기존 글의 주소를 처음 발행한 순서대로 사용합니다. 31~54번의 게시판과 블로그 주소는 [개발 노트 목록](../../devnote/README.md#게시판과-블로그)에서 확인하면 됩니다.
 
@@ -15,7 +15,7 @@
 | 콘솔 · 01~08번 | [libec2](libec2-01.md) · `<excu2.h>` | [appcore](appcore-04.md)를 빌드하고 TCP 요청 두 건의 송수신 결과를 확인합니다. |
 | 사용자 경험(UX) · 09~28번 | [libex2](libex2-01.md) · `<extk2.h>` | [appdemo](appdemo-01.md)에서 버튼을 길게 눌러 패널을 움직이고, [appdemo2](appdemo2-01.md)에서 리스트뷰 항목을 선택합니다. |
 
-`libec2`와 `libex2`는 이벤트 루프, 콜백, 타이머와 통신 API를 공유합니다. [appcore와 appdemo를 연결](../../refdoc/ko/app/appdemo.md#appcore)하면 콘솔 서버와 통신하는 동안 `appdemo` 화면에서 송수신 건수와 왕복 시간을 확인할 수 있습니다.
+`libec2`와 `libex2`는 이벤트 루프, 콜백, 타이머와 통신 API를 공유합니다. [appcore와 appdemo를 연결](../../refdoc/ko/app/appdemo.md#appcore)하면 `appdemo` 화면에 콘솔 서버와 주고받은 메시지 수와 왕복 시간이 표시됩니다.
 
 ## libec2
 
@@ -83,7 +83,7 @@
 | 27 | [[appdemo2-10] 특수 이벤트 처리기](appdemo2-10.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=27) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-10.html) |
 | 28 | [[appdemo2-11] 동작 검증과 성능 분석](appdemo2-11.md) | [게시판 원문](https://api.execunix.net/board/bbs/board.php?bo_table=free&wr_id=28) | [블로그 원문](https://www.execunix.net/2026/12/extk-appdemo2-11.html) |
 
-[img/](img/)에서 실습 도식은 SVG로, 화면 캡처는 PNG로 관리합니다. 예를 들어 [appdemo2-02-01-architecture.svg](img/appdemo2-02-01-architecture.svg)는 02편의 첫 그림입니다. 01편의 [초기화 화면](img/appdemo2-01-01-reset.png)은 카운터가 0일 때의 버튼 상태를, 02편의 [증가 결과](img/appdemo2-02-02-counter.png)는 카운터가 41일 때의 게이지를 보여 줍니다.
+한국어판 도식은 [img/](img/)에, 영어판 도식은 [en/img/](en/img/)에 SVG로 저장합니다. 두 언어판에서 함께 쓰는 화면 캡처는 한국어판의 원본 PNG를 사용합니다. 예를 들어 [appdemo2-02-01-architecture.svg](img/appdemo2-02-01-architecture.svg)는 02편의 첫 그림입니다. 01편의 [초기화 화면](img/appdemo2-01-01-reset.png)은 카운터가 0일 때의 버튼 상태를, 02편의 [증가 결과](img/appdemo2-02-02-counter.png)는 카운터가 41일 때의 게이지를 보여 줍니다.
 
 게시판에 올릴 도식은 SVG에서 지정한 크기를 유지해 PNG로 변환합니다. Linux에서 PyGObject와 GdkPixbuf의 SVG 로더를 설치한 뒤 `extk-1.2/`에서 `python3 docs/extk.api/intro/tools/render_diagrams.py`를 실행해주세요. 변환한 파일은 `out/extk.api/intro/appdemo2-02/`처럼 편별 폴더에 저장됩니다. 화면 캡처는 원본 PNG를 그대로 사용합니다.
 

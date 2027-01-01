@@ -8,7 +8,7 @@
 
 **appdemo** shows how to build a user experience (UX) with windows and widgets in `libex2`. Press `Right Panel` at the bottom of the screen to show the panel, then hold `Move Left` or `Move Right`. The panel moves 10 pixels on each repeat. See [Building your own app from the example patterns](appdemo-03.md#1-creating-member-widgets-and-buttons) for the callback that implements this behavior.
 
-For `libextk` widgets such as `ExButton`, see [appdemo2](appdemo2-01.md). The two apps use different build targets and commands. The `appdemo` example in this article uses `ex2demo.ini` and `/tmp/appdemo.fifo`.
+For `libexux` widgets such as `ExButton`, see [appdemo2](appdemo2-01.md). The two apps use different build targets and commands. The `appdemo` example in this article uses `ex2demo.ini` and `/tmp/appdemo.fifo`.
 
 See the [libex2 API reference (extk 1.2)](libex2-01.md) for function signatures and arguments.
 
@@ -31,7 +31,7 @@ See the [libex2 API reference (extk 1.2)](libex2-01.md) for function signatures 
 
 This example builds and runs `appdemo` with Cairo on X11 under x86-64 Linux. On Debian and Ubuntu, install the [development packages for libex2](libex2-06.md#2-default-build-settings) and `libcairo2-dev`. To build the [default EXGL configuration](../../../../appdemo/EXGL.en.md), run `make CONF_X11=y appdemo`. The executable is `out/dbg/appdemo_x11_x64_exgl_a.bin`.
 
-Run the build commands in this article from the distribution’s `extk-1.2/` directory. You can request just the `appdemo` target in the [top-level Makefile](../../../../Makefile) or run `make -C appdemo` directly. Both commands build [libex2](../../../../libex2/Makefile) in the linking mode selected by the [app’s Makefile](../../../../appdemo/Makefile). Even with an empty output directory, `-j` compiles the app and library in parallel and links the executable once both builds finish. The app does not link against `libec2` or `libextk`.
+Run the build commands in this article from the distribution’s `extk-1.2/` directory. You can request just the `appdemo` target in the [top-level Makefile](../../../../Makefile) or run `make -C appdemo` directly. Both commands build [libex2](../../../../libex2/Makefile) in the linking mode selected by the [app’s Makefile](../../../../appdemo/Makefile). Even with an empty output directory, `-j` compiles the app and library in parallel and links the executable once both builds finish. The app does not link against `libec2` or `libexux`.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y CONF_CAIRO=y appdemo
@@ -48,15 +48,15 @@ To compare the two versions, run `make -C appdemo CONF_X11=y both`. GNU Make bui
 
 The default option for debug build is `-O0 -g`. With `CONF_CAIRO=y`, the application requires the Cairo and FreeType shared libraries at runtime even when linked statically to `libex2`. The following figure shows how the settings are reflected in the filename. The second example specified `LINK_LIBEX2_AR=n` in the release build for i.MX8 so that we could compare it to the link method.
 
-![Compare the path of the X11 debug executable and the i.MX8 framebuffer release executable to build configuration, destination, output method, architecture and link.](img/appdemo-01-01-build-paths.svg)
+![The X11 debug and i.MX8 framebuffer release executable paths show the build configuration, target, display backend, architecture, and linkage.](img/appdemo-01-01-build-paths.svg)
 
-The app's Makefile attaches `$(RENDER_SUFFIX)` to [Common Object Paths](libex2-06.md#33-output-names-and-paths). In the X11 debug build, objects and header dependencies are created in `out/dbg/appdemo_x11_x64/` by Cairo and EXGL by `out/dbg/appdemo_x11_x64_exgl/`.
+The app’s Makefile appends `$(RENDER_SUFFIX)` to the [common object path](libex2-06.md#33-output-names-and-paths). X11 debug builds store objects and header dependencies in separate directories for each renderer. Cairo uses `out/dbg/appdemo_x11_x64/` and EXGL uses `out/dbg/appdemo_x11_x64_exgl/`.
 
 To keep the output separate from the default build, set `OUTDIR` in the [common build settings](../../../../mkcore/config.mk). For example, `make CONF_X11=y OUTDIR=out/demo CONF_CAIRO=y appdemo` puts both the library and the executable in `out/demo/`. Use separate paths for debug and release builds.
 
 ### Static and shared linking
 
-[appdemo/Makefile](../../../../appdemo/Makefile) compiles `appdemo/src/*.cpp` and `appdemo/src/view/*.cpp` as C++17. With `CONF_CAIRO=y`, [cairo.mk](../../../../mkcore/cairo.mk) adds [appgl.cpp](../../../../appcommon/appgl.cpp) to the build and sets `CAIRO_OBJ` to the resulting object file. Find the header with `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc` and define `-DEX2DEMO -DLOG_BACKTRACE=1`. The location of `wndmain.o` is `out/dbg/appdemo_x11_x64/src/view/wndmain.o`, as it maintains the subdirectory structure of the source.
+[appdemo/Makefile](../../../../appdemo/Makefile) compiles `appdemo/src/*.cpp` and `appdemo/src/view/*.cpp` as C++17. With `CONF_CAIRO=y`, [cairo.mk](../../../../mkcore/cairo.mk) adds [appgl.cpp](../../../../appcommon/appgl.cpp) to the build and sets `CAIRO_OBJ` to the resulting object file. The compiler uses the include paths `-I../libex2/excu -I../libex2/exgl -I../libex2/extk -Isrc` and definitions `-DEX2DEMO -DLOG_BACKTRACE=1`. The output tree mirrors the source directories, so `wndmain.o` goes in `out/dbg/appdemo_x11_x64/src/view/wndmain.o`.
 
 ```makefile
 $(TARGET): $(COBJS) $(CXXOBJS) $(CAIRO_OBJ) $(EX2_FILE) Makefile
@@ -72,7 +72,7 @@ In X11 build, both ways the app specifies `-lX11` directly. Two builds can write
 
 ### Building for the i.MX8 framebuffer
 
-If `CONF_X11` is omitted, build it for framebuffer. The example below uses static linking, which is the default. If you installed the SDK for i.MX8, you can go from the separate shell of Linux to `extk-1.2/` and cross-compile it as follows:
+Omitting `CONF_X11` selects the framebuffer. The example uses the default static linking. With the i.MX8 SDK installed, open a separate Linux shell, change to `extk-1.2/`, and run the following commands to cross-compile the app.
 
 ```sh
 . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
@@ -85,11 +85,11 @@ With `CONF_X11=n`, the app’s link command omits `-lX11`. See [cross-compiling 
 
 ### Building on Windows
 
-On Windows, open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and specify `appdemo` as your startup project. Visual Studio's default renderer is EXGL. To use Cairo, pass `/p:CONF_CAIRO=y` to MSBuild. The following terminal commands, FIFO, and device paths are for Linux.
+On Windows, open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-vs2022.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and specify `appdemo` as your startup project. Visual Studio's default renderer is EXGL. To use Cairo, pass `/p:CONF_CAIRO=y` to MSBuild. The following terminal commands, FIFO, and device paths are for Linux.
 
 ## 2. Running appdemo
 
-Open a terminal that can connect to the X server on Linux and run the following command on `extk-1.2/`. If you change the working directory inside brackets, the app will return to the original directory after it has finished.
+In a Linux terminal connected to the X server, run the following command from `extk-1.2/`. The parentheses run `cd` in a subshell, leaving your original working directory unchanged.
 
 ```sh
 (cd appdemo && ../out/dbg/appdemo_x11_x64_a.bin)
@@ -106,15 +106,15 @@ readelf -d out/dbg/appdemo_x11_x64.bin | grep -E 'NEEDED|RUNPATH|RPATH'
 
 ### Building and installing a release
 
-To install only release executables, first build cores and apps at the top and call `install` in your app. If you specify only `RELEASE_BUILD=y`, build the optimized file into `out/rel/`. The second command below removes the debug information with `strip -d` and copies the executable to `pkg/bin_x11_x64/`.
+On Linux, run these commands from `extk-1.2/` to install and run a release build of `appdemo` with Cairo. The first command uses `RELEASE_BUILD=y` to build the optimized core and app in `out/rel/`. The second command runs `strip -d` to remove debug information from the executable, then copies the executable and its resources to `pkg/bin_x11_x64/`.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y appdemo
 make -C appdemo CONF_X11=y RELEASE_BUILD=y CONF_CAIRO=y install
-(cd appdemo && ../pkg/bin_x11_x64/appdemo_x11_x64_a.bin)
+(cd pkg/bin_x11_x64 && ./appdemo_x11_x64_a.bin)
 ```
 
-In the Cairo configuration, the app's `install` only copies executables. Copy [appdemo/res/](../../../../appdemo/res/) and `res/` to working directory where you want to run the app. In the entire installation, two fonts and one PNG that `appdemo2` copies are part of the resources that `appdemo` reads. In the default EXGL configuration, `install` copies `.fonts` and `.images` along with the executable.
+For Cairo, `install` copies four fonts from [appdemo/res/](../../../../appdemo/res/) to `res/font/` and the two images `S01090.bmp` and `S01051.PNG` to `res/img/` under the installation directory. `appdemo2` also uses two of these fonts and the PNG image. For the default EXGL build, `install` copies `.fonts` and `.images` alongside the executable.
 
 For a shared build, place the `.so` built with the same settings in the executable’s directory. If the dynamic loader does not search the directory containing the `.so`, add its path to `LD_LIBRARY_PATH`. When installing or cleaning the shared build, specify `LINK_LIBEX2_AR=n` as you did when building it.
 
@@ -161,7 +161,7 @@ wnd.h=480
 
 ### Remote debugging
 
-[mkcore/deploy.sh](../../../../mkcore/deploy.sh) is a public script that copies executables from the debug settings in VS Code and starts `gdbserver`. Use `cp` locally and `scp` and `ssh` remotely. If you specify `EXTK.GDB_PORT` differently for each window, you can debug multiple VS Code windows at the same time, and the script will only exit `gdbserver` starting with the same port. Check the destination host and directory before running and prepare the resources separately.
+The VS Code debug configuration uses [mkcore/deploy.sh](../../../../mkcore/deploy.sh) to copy the executable and start `gdbserver`. The script uses `cp` locally and `scp` and `ssh` remotely. Set a different `EXTK.GDB_PORT` in each VS Code window to run concurrent debugging sessions. The script stops only the `gdbserver` started on the same port. Check the target host and directory before running it and prepare the resources separately.
 
 ## 3. Screen layout and controls
 

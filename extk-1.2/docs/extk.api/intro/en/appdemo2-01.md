@@ -6,8 +6,8 @@
 
 ## Overview
 
-**appdemo2** combines the device handling in `appdemo` with the common UX widgets in `libextk`.
-`libex2` handles input and drawing. `libextk` provides buttons, list views, and dialogs.
+**appdemo2** combines the device handling in `appdemo` with the common UX widgets in `libexux`.
+`libex2` handles input and drawing. `libexux` provides buttons, list views, and dialogs.
 When the counter reaches 0, **Reset** becomes disabled. Press **+** once. Which indicators change together?
 Check the button states, then record the keystrokes that select a row in the list view. Replay the recording to check that the same row is selected.
 
@@ -27,7 +27,8 @@ Check the button states, then record the keystrokes that select a row in the lis
 ## 1. Check the counter on the opening screen
 
 On the X11 desktop in Linux x86-64, navigate to the folder where you downloaded the storage.
-C++17 compiler and development packages such as Make, X11, Cairo, GTK 3, ICU, HarfBuzz and more are required.
+The default build requires a C++17 compiler, GNU Make, and development packages for X11, Cairo, FreeType, and ICU.
+For EXGL, add `CONF_CAIRO=n` to the `make` command below. The EXGL build uses the same executable name and does not require the Cairo development package.
 The command below creates a new practice folder and leaves the existing `appdemo2.ini` intact.
 
 ```sh
@@ -42,14 +43,14 @@ make CONF_X11=y -j"$(nproc)"
 
 Without a configuration file, the app starts with English menus and the night skin. On Windows, see the [build and run instructions](#get-started-on-windows) first.
 
-1. Select the left **Widgets** or press F1. The counter is 40 and the toggle is off.
-2. Press **Toggle off** once and press **Reset**. The counter is zero, and the gauge is empty and the toggle is on.
-3. Press the **−** briefly. The value stays at 0 and **Reset** continues to be inactive.
+1. Select **Widgets** on the left or press F1. The counter reads 40 and the toggle is off.
+2. Press **Toggle off** once, then press **Reset**. The counter drops to zero, the gauge empties, and the toggle stays on.
+3. Briefly press **−**. The value stays at 0 and **Reset** remains disabled.
 
 ![The counter reads 0 and the gauge is empty. Reset is disabled and the toggle is on.](../img/appdemo2-01-01-reset.png)
 
 Tap **+** once. The counter reaches 1, the left edge of the gauge fills in, and **Reset** becomes available again.
-The **Toggle on** is the same. [Button Handler](../../../../appdemo2/src/view/wgtpages.cpp) manages counters and toggles separately.
+The toggle still reads **Toggle on**. The [button handler](../../../../appdemo2/src/view/wgtpages.cpp) manages the counter and toggle independently.
 
 ## 2. Build and run on each platform
 
@@ -59,20 +60,24 @@ The distribution includes solutions for **Visual Studio 2022 and 2026**. If you 
 
 #### Run the distribution from Visual Studio
 
-Open `build-vs2022\extk-1.2-x64.sln` or `build-vs2026\extk-1.2-vs2026.sln` under `extk-1.2/` as described in the [Windows build guide](../../../../appdemo2/README.en.md#building-on-windows).
+Open `build-vs2022\extk-1.2-vs2022.sln` or `build-vs2026\extk-1.2-vs2026.sln` under `extk-1.2/` as described in the [Windows build guide](../../../../appdemo2/README.en.md#building-on-windows).
 Specify `appdemo2` as the startup project, select `Debug | x64`, and press F5.
 
-With the default setting, `ExtkUseHarfBuzz=false`, the app uses the ICU library built into Windows 10 version 1903 and later to determine text boundaries and normalize text to NFC. Cairo handles text layout.
-The app requires `icu.h` and `icu.lib` from the Windows SDK. To shape text in FreeType fonts with HarfBuzz, set `EXTK_TEXT_ROOT` to the x64 installation directory for HarfBuzz with FreeType support and ICU. Pass `/p:ExtkUseHarfBuzz=true` to MSBuild.
+With the default setting, `ExtkUseExternalIcu=false`, the app uses the ICU library built into Windows 10 version 1903 and later to find grapheme boundaries and normalize text to NFC. The build requires `icu.h` and `icu.lib` from the Windows SDK.
+To use external ICU, set `EXTK_TEXT_ROOT` to the x64 ICU installation directory and pass `/p:ExtkUseExternalIcu=true` to MSBuild. Both ICU configurations use HanShape in `libexux` to lay out text for supported FreeType fonts. The app draws with Cairo by default. Pass `/p:CONF_CAIRO=n` to MSBuild to use EXGL.
 
 #### Build with MSYS2 MINGW64
 
-In MSYS2, both HarfBuzz and ICU are required according to [Common build settings](../../../../mkcore/extk-win32.mk).
+MSYS2 requires ICU as specified in the [shared build settings](../../../../mkcore/extk-win32.mk).
 Install a C++17 compiler with POSIX thread support, GNU Make, and `pkg-config`. Make sure `PATH` includes the DLLs from the same MINGW64 environment.
 In the MINGW64 shell, change to `extk-1.2/` and run the following command.
 
+The commands below use the default configuration.
+For EXGL, omit `cairo` from the `pkg-config` command and add `CONF_CAIRO=n` to the `make`
+commands for both builds and tests.
+
 ```sh
-pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n
+pkg-config --modversion cairo freetype2 libjpeg libpng icu-uc icu-i18n
 make -C appdemo2 -f win32.mk
 ./out/dbg/appdemo2_win32_x64_a.exe
 ```
@@ -84,7 +89,7 @@ Close the app and run `make -C appdemo2 -f win32.mk test` in the same shell to c
 
 ### Choose a Linux build target
 
-The following command is based on `extk-1.2/appdemo2/`. [Makefile](../../../../appdemo2/Makefile) builds libextk and libex2 together.
+The following command is based on `extk-1.2/appdemo2/`. [Makefile](../../../../appdemo2/Makefile) builds libexux and libex2 together.
 The default output directory is `../out/dbg/`. Both `make release` and `RELEASE_BUILD=y` produce an optimized executable in `../out/rel/`. The `release` target also strips debug symbols.
 
 | Target | Build Command | Executable Files |
@@ -94,8 +99,8 @@ The default output directory is `../out/dbg/`. Both `make release` and `RELEASE_
 | i.MX8 fb0 | `make CONF_SDK=MX8 CONF_X11=n` | `appdemo2_fb0_a64_a.bin` |
 | X11 with shared libraries | `make CONF_X11=y LINK_LIBEX2_AR=n` | `appdemo2_x11_x64.bin` |
 
-The default setting, `LINK_LIBEX2_AR=y`, links libextk and libex2 statically and adds `_a` before the executable’s file extension. Static builds on Linux and i.MX8 still require ICU and HarfBuzz.
-The shared build uses `libextk_x11_x64.so` and `libex2_x11_x64.so` next to the executable.
+The default setting, `LINK_LIBEX2_AR=y`, links libexux and libex2 statically and adds `_a` before the executable’s file extension. Static builds on Linux and i.MX8 still require ICU.
+The shared build uses `libexux_x11_x64.so` and `libex2_x11_x64.so` next to the executable.
 X11 receives keyboard and mouse input, and fb0 receives evdev touch input.
 
 ### Install Linux packages
@@ -188,7 +193,7 @@ Press **Stop**, switch to the Widgets page with F1, and return with F2. The robo
 
 Return to F1 and open the list view demo with F4.
 Press Home, then press the down arrow key once to select **02 Display settings**.
-Check the **2 / 36** indicator below the list and the outline around **OK**.
+Check the **2 / 36** indicator below the list view and the outline around **OK**.
 
 ![Row 02 Display settings is selected among the first seven rows. The status reads 2 / 36 and OK has keyboard focus.](../img/appdemo2-01-02-selection.png)
 
@@ -269,12 +274,12 @@ The [recording exercise in Part 09](appdemo2-09.md#select-the-last-item-in-the-l
 
 ## 8. The cost of partial updates and translucent popups
 
-Launch the app again to open **Settings** and drag the title to move the panel to the top right.
-At first, the clock outside the panel looks faint behind the panel.
-The clock changes every 1 second after the pointer has disappeared.
+Restart the app, open **Settings**, and drag the panel by its title to the top right.
+The clock appears faintly behind the panel.
+The clock continues to update once per second after the pointer indicator disappears.
 
-When you move the panel, it restores the screen from the previous location and composites the background and panel from the new location.
-If the panel stops but the view changes from the back, the overlap needs to be redrawn.
+Moving the panel restores the background at the previous position and composites the panel with the background at its new position.
+Even when the panel is stationary, each clock update redraws the overlapping area.
 Compare the [update region diagram in Part 06](appdemo2-06.md#4-calculate-the-area-sent-for-one-clock-update) and the [transfer methods in Part 11](appdemo2-11.md#7-compare-a-single-transfer-with-separate-region-transfers) to see how much area the app transfers and how often.
 
 ## 9. Find libex2 usage patterns in the source
@@ -289,7 +294,7 @@ Compare the [update region diagram in Part 06](appdemo2-06.md#4-calculate-the-ar
 ### Source files by feature
 
 To change the Korean labels or the color scheme, see `Res::Strings` and `Res::Colors` in `res.cpp`.
-When you draw a screen, refer to `res.s` and `res.c` for your current language and skin.
+The drawing code uses `res.s` and `res.c` for the current language and skin.
 
 ```text
 extk-1.2/appdemo2/

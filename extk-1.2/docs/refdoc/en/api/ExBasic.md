@@ -6,7 +6,7 @@ Find an [ExLabel](ExLabel.md) with `findById("status")` on its screen after decl
 
 [libex2/exux/exbasic.h](../../../../libex2/exux/exbasic.h) · [libex2/exux/exbasic.cpp](../../../../libex2/exux/exbasic.cpp) · [libex2/exux/excore.h](../../../../libex2/exux/excore.h)
 
-[`setId`](#setid) · [`findById`](#findbyid) · [`setProp`](#setprop) · [`setGeometry`](#setgeometry) · [`setAnchor`](#setanchor) · [`setEnabled`](#setenabled) · [`setFont`](#setfont) · [`setBg`](#setbg) · [`ExEvent`](#exevent) · [`on`](#on) · [`ExContainer`](#excontainer)
+[`setId`](#setid) · [`findById`](#findbyid) · [`setProp`](#setprop) · [`setGeometry`](#setgeometry) · [`setAnchor`](#setanchor) · [`setEnabled`](#setenabled) · [`setFont`](#setfont) · [`setBg`](#setbg) · [`drawText`](#drawtext) · [`ExEvent`](#exevent) · [`on`](#on) · [`ExContainer`](#excontainer)
 
 ## setId
 
@@ -25,7 +25,7 @@ const std::string& getId() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -39,7 +39,7 @@ Calling `setName()` alone leaves `getId()` unchanged. The integer `id` of [ExBut
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -62,7 +62,7 @@ const ExBasic* findById(const std::string& wid) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -76,7 +76,7 @@ The first matching widget, or `nullptr` if none matches. Calling the const overl
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -100,7 +100,7 @@ bool getProp(const char* name, std::string& out) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -114,7 +114,7 @@ Both property functions return `true` on success. An unknown name returns `false
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -144,7 +144,7 @@ int32 getH() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -156,7 +156,7 @@ The getters return the current coordinates or dimensions in pixels. The setters 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -179,7 +179,7 @@ uint32 getAnchor() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -193,7 +193,7 @@ If the parent shrinks below the sum of both margins, the size clamps to zero. En
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -217,7 +217,7 @@ Set `v` to `false` to block input.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -229,7 +229,7 @@ Set `v` to `false` to block input.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -256,7 +256,7 @@ uint32 getFg() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -268,7 +268,7 @@ Getters return the configured ID, size, or color. Fallbacks used for drawing can
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -297,7 +297,7 @@ int32 getRadius() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -309,11 +309,49 @@ Getters return the configured color or pixel value. Setters return no value.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
 [`setFont`](#setfont) · [`ExRender`](ExRender.md) · [Examples](#examples)
+
+## drawText
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+// protected
+void drawText(ExglCtx& gl, std::string_view text, const ExglCtx::Rect& rc,
+              ExHAlign ha, ExVAlign va, uint32 argb, float64 px = 0.) const;
+```
+
+**Arguments**
+
+`gl` is the drawing object passed to `paint()`. `text` refers to UTF-8 bytes that must remain valid for the duration of the call. The text needs no null terminator.
+
+`rc` is the alignment rectangle. `ha` specifies horizontal alignment (`ExAlignLeft`, `ExAlignCenter`, or `ExAlignRight`), and `va` specifies vertical alignment (`ExAlignTop`, `ExAlignMiddle`, or `ExAlignBottom`). `argb` is a color including alpha in `0xAARRGGBB` format. `px` is the font size in pixels.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+Call `drawText()` from a derived widget’s `paint()` to draw a single line in the widget’s font. If `px` is zero or negative, the function uses the widget’s font size or the theme default if the widget has no size set. The function lays out the line with [`ExTextLayout`](ExTextLayout.md#shape) and aligns it within `rc`. It draws nothing if the text is empty, the font is unavailable, or layout fails.
+
+**Returns**
+
+No return value.
+
+**Classification**
+
+Protected member of the common widget base class. Use when painting on the GUI thread.
+
+**See also**
+
+[`setFont`](#setfont) · [`ExTextLayout`](ExTextLayout.md) · [`exDrawText`](AppGl.md#exdrawtext) · [Examples](#examples)
 
 ## ExEvent
 
@@ -335,7 +373,7 @@ bool exEventFromAttr(const char* attr, ExEvent& out) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -377,13 +415,13 @@ void setHandlerName(ExEvent ev, const std::string& n);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
 `on()` stores one handler per event on each widget. Another call replaces it, and an empty handler removes it. `setHandlerName()` stores only the name. For example, `ExCheckBox` passes 1 or 0 with `Change` when its checked state changes.
 
-`emit()` returns immediately on a destroyed widget. It calls `globalHook` first if set, then calls the current handler only if the widget survives. A running handler can replace itself. The caller manages the lifetimes of captured objects.
+`emit()` returns immediately on a destroyed widget. On a live widget, `emit()` calls `globalHook` first if set. The current handler runs only if the widget survives the hook. A running handler can replace itself. The caller manages the lifetimes of captured objects.
 
 **Returns**
 
@@ -391,7 +429,7 @@ void setHandlerName(ExEvent ev, const std::string& n);
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -427,7 +465,7 @@ void setTitle(const std::string& v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -441,7 +479,7 @@ The factories return pointers to the new panel, group, or screen. `getTitle()` r
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -473,3 +511,17 @@ bool checkScreen(ExWidget& parent) {
 ```
 
 The duplicate `status` request fails, leaving the second label’s ID as `hint`. The first label keeps 10 pixels on each side and grows to 280 pixels wide. `checkScreen()` returns `true` when all checks pass.
+
+With the widget’s font loaded, this `paint()` override draws `Online` in translucent white at the center of the rectangle.
+
+```cpp
+#include <exux2.h>
+
+class StatusBadge final : public ExBasic {
+protected:
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+        paintFrame(gl, rc);
+        drawText(gl, "Online", rc, ExAlignCenter, ExAlignMiddle, 0xc0ffffffU, 14.);
+    }
+};
+```

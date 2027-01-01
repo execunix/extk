@@ -4,6 +4,7 @@
  */
 
 #include "appcore.h"
+#include <exmodule.h>
 #include <csignal>
 #include <cstdio>
 #include <cstring>
@@ -186,7 +187,8 @@ int main(int argc, char** argv) {
     std::signal(SIGINT, handleInterrupt);
     std::signal(SIGTERM, handleInterrupt);
     ExWatch mainWatch("Main");
-    if (!ExInitProcess(&mainWatch, argv[0])) return 1;
+    const std::string_view pathname = argc > 0 && argv && argv[0] ? argv[0] : "";
+    if (!ExModule::init(&mainWatch, pathname)) return 1;
     int result = 1;
     if (exWatchMain != &mainWatch || exWatchDisp) {
         std::fputs("Unexpected core watch configuration\n", stderr);
@@ -200,6 +202,6 @@ int main(int argc, char** argv) {
         std::string last;
         result = runTests(mainWatch, Args(argv + 1, argv + argc), last);
     }
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }

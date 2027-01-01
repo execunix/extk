@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -63,7 +63,7 @@ const std::string& getText() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -98,7 +98,7 @@ const std::string& getGroup() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -135,7 +135,7 @@ bool getChecked() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -172,7 +172,7 @@ const ExRadioButton* getCheckedInGroup() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

@@ -6,7 +6,7 @@ Give each screen its own resource scope to display different images under the sa
 
 [libex2/exux/excore.h](../../../../libex2/exux/excore.h) · [libex2/exux/excore.cpp](../../../../libex2/exux/excore.cpp) · [libex2/exux/exdoc.cpp](../../../../libex2/exux/exdoc.cpp)
 
-[`get`](#get) · [`makeIsolated`](#makeisolated) · [`loadFont`](#loadfont) · [`ensureDefaultFont`](#ensuredefaultfont) · [`font`](#font) · [`loadImage`](#loadimage) · [`image`](#image) · [`clear`](#clear)
+[`get`](#get) · [`makeIsolated`](#makeisolated) · [`loadFont`](#loadfont) · [`setFallbackFonts`](#setfallbackfonts) · [`ensureDefaultFont`](#ensuredefaultfont) · [`font`](#font) · [`loadImage`](#loadimage) · [`image`](#image) · [`clear`](#clear)
 
 ## get
 
@@ -20,7 +20,7 @@ static ExRes& get();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -52,7 +52,7 @@ static std::shared_ptr<ExRes> makeIsolated();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -91,13 +91,15 @@ bool hasFont(const std::string& id) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
 The loader first checks for a matching filename in the loaded EXGL font pack. If none matches, it reads the file and creates a FreeType face. A successful load replaces the previous font under the same ID. If the default ID is empty, the new font becomes the default.
 
-`setDefaultFont()` stores an ID without checking the registry. Use `hasFont()` to test for an exact registration.
+For FreeType faces with a character map, EXGL shares the glyph mask cache between [direct text drawing](AppGl.md#exdrawtext) and [drawing a laid-out line](ExTextLayout.md#draw). A small mask can be reused for the same face, glyph index, and size even if the color changes.
+
+`setDefaultFont()` stores an ID without checking the registry. Use `hasFont()` to test for an exact registration. [ExTextLayout](ExTextLayout.md#shape) can use the default FreeType font in the same registry for a grapheme missing from the selected FreeType font. If the default font also lacks the grapheme, the layout checks the [additional fallback fonts](#setfallbackfonts) in order.
 
 **Returns**
 
@@ -110,6 +112,42 @@ Widget resources. Manage them during initialization or on the GUI thread and kee
 **See also**
 
 [`font`](#font) · [`ensureDefaultFont`](#ensuredefaultfont) · [Examples](#examples)
+
+## setFallbackFonts
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+void setFallbackFonts(const std::vector<std::string>& ids);
+```
+
+**Arguments**
+
+`ids` lists additional font IDs in priority order within this registry. An empty list clears the additional fallbacks.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+[ExTextLayout](ExTextLayout.md#shape) and [ExTextLayout::Block](ExTextLayout.md#block) keep all characters in each grapheme in one face. HanShape checks the selected face, the default face, and the IDs in `ids` in order. It uses the first face that covers the entire grapheme. The additional list also applies when the selected face is the default.
+
+Each call replaces the list. The lookup skips unregistered IDs and fonts that HanShape does not support. [`loadFont()`](#loadfont) rebuilds the lookup order from the saved IDs when registering or replacing a font. Call `shape()` or `layout()` again to use the new faces after changing the list. ID lookup in [`font()`](#font) stays the same.
+
+**Returns**
+
+Returns no value.
+
+**Classification**
+
+Set the list during initialization or on the GUI thread. Keep it stable while drawing.
+
+**See also**
+
+[`loadFont`](#loadfont) · [`ExTextLayout::Block`](ExTextLayout.md#block) · [Examples](#examples)
 
 ## ensureDefaultFont
 
@@ -127,7 +165,7 @@ bool ensureDefaultFont(const std::string& baseDir, std::string* fallbackFile = n
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -159,7 +197,7 @@ Widget resources. Manage them during initialization or on the GUI thread and kee
 ```cpp
 #include <exux2.h>
 
-Exgl::FontFace* font(const std::string& id) const;
+ExglCtx::FontFace* font(const std::string& id) const;
 ```
 
 **Arguments**
@@ -168,7 +206,7 @@ An empty `id` requests the default font.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -202,11 +240,13 @@ bool loadImage(const std::string& id, const std::string& file, std::string& err)
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
 The registry loads the file into a new [ExImage](ExImage.md) and replaces the previous image under that ID only after the new image is usable. Pass the same ID to [ExLabel::setSrc()](ExLabel.md#setsrc) for lookup at draw time.
+
+The registry accepts the formats supported by [ExImage::load()](ExImage.md#load). By default, it stores the first frame of a `.gif` at the logical screen size and the first page of a Classic TIFF file with a `.tif` or `.tiff` extension. Both `<Image>` entries in XML `<Resources>` and the C++ code generated by the builder use this loader. Loading a GIF fails with `CONF_IMM_GIF=n`, and loading a TIFF fails with `CONF_IMM_TIFF=n`. Either failure leaves any existing image under the same ID intact.
 
 **Returns**
 
@@ -237,7 +277,7 @@ ExImage* image(const std::string& id) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -267,11 +307,11 @@ void clear();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-Removes all fonts, images, and the default font ID from this registry. Widgets keep their assigned IDs. A separately loaded EXGL font pack may still supply a face to `font("")`.
+Clears all fonts, images, the default font ID, and the additional fallback list from this registry. Widgets keep their assigned IDs. A separately loaded EXGL font pack may still supply a face to `font("")`.
 
 **Returns**
 
@@ -308,3 +348,17 @@ ExScreen* addPreview(ExWidget& parent, const std::string& file) {
 ```
 
 The screen and label retain the same registry after the function returns, so the label shows `Preview` over the `logo` image. Registering another image under that ID in `ExRes::get()` leaves this screen unchanged.
+
+Register the body font in the screen’s `scope` first. Pass paths to FreeType fonts with Hebrew and Arabic coverage to supply missing graphemes.
+
+```cpp
+#include <exux2.h>
+
+bool addFallbacks(ExRes& scope, const std::string& hebrew,
+                  const std::string& arabic, std::string& err) {
+    if (!scope.loadFont("he", hebrew, err) || !scope.loadFont("ar", arabic, err))
+        return false;
+    scope.setFallbackFonts({"he", "ar"});
+    return true;
+}
+```

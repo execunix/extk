@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="694" viewBox="0 0 960 694" role="img" aria-labelledby="title desc" xml:lang="ko">
   <title id="title">GUI 메시지가 화면에 반영되는 과정</title>
-  <desc id="desc">ExPostMessage가 메시지를 복사합니다. GUI 워치는 메시지와 만료 타이머를 처리한 뒤 화면을 그리며 수거할 위젯을 정리합니다. 워치에 게시한 콜백은 별도 큐에서 처리합니다.</desc>
+  <desc id="desc">ExPostMessage가 메시지를 복사합니다. exWatchDisp가 메시지와 만료된 타이머를 처리한 뒤 화면을 그리고 위젯을 정리합니다. 워치에 게시한 콜백은 별도 큐에서 처리합니다.</desc>
   <rect width="960" height="694" fill="#fff"/>
   <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
     <text x="26" y="40" fill="#12344e" font-size="25" font-weight="700" text-anchor="start">GUI 메시지가 화면에 반영되는 과정</text>
@@ -18,7 +18,7 @@
     <text x="480" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">만료된 수신자는 건너뜀</text>
     <rect x="663" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
     <text x="798" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">exWatchDisp</text>
-    <text x="798" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">GUI 워치에 알림</text>
+    <text x="798" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">필요할 때 깨우기</text>
     <text x="798" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">대기 중인 알림은 재사용</text>
     <path d="M297 165H336" fill="none" stroke="#6989a3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M345 165l-9 -5v10Z" fill="#6989a3"/>

@@ -9,6 +9,7 @@
 #define EXTK_PROJECTBUILD_X11 1
 
 #include "builder.h"
+#include <explat.h>
 
 #include <cerrno>
 #include <csignal>
@@ -328,8 +329,8 @@ bool ProjectBuildJob::start(const std::string& projectFile, const std::string& o
     // Resolve explicit relative overrides before make changes to the generated directory.
     for (const char* key : {"EXTK", "OUTDIR"}) {
         const char* value = std::getenv(key);
-        if (value && *value && !exIsAbsolutePath(value)) {
-            args.push_back(std::string(key) + "=" + exAbsolutePath(value));
+        if (value && *value && !ExPath::isAbsolute(value)) {
+            args.push_back(std::string(key) + "=" + ExPath::absolute(value));
         }
     }
     args.push_back(base);

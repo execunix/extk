@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -65,7 +65,7 @@ int32 getMax() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -96,11 +96,11 @@ int32 getValue() const noexcept;
 
 **Arguments**
 
-`v`는 저장할 정수입니다. 초기값은 `0`입니다.
+`v`는 저장할 정수입니다. 초깃값은 `0`입니다.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

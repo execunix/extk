@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -40,7 +40,7 @@ Use [setGeometry()](ExBasic.md#setgeometry) to position and size the widget retu
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -63,7 +63,7 @@ const std::string& getText() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -75,7 +75,7 @@ The label appears to the right of the box, vertically centered. `setText()` copi
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -98,7 +98,7 @@ Pass `true` to show the check mark or `false` to clear it.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -112,7 +112,7 @@ Activating the check box toggles its state and sends the new value, `1` or `0`, 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

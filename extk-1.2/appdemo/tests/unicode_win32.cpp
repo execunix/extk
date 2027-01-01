@@ -5,6 +5,7 @@
 
 #include <extk2.h>
 #include <exiconv.h>
+#include <explat.h>
 #include <exwproc.h>
 #include <exgdiobj.h>
 #include <cassert>
@@ -75,7 +76,7 @@ int main()
     wchar_t small[2];
     assert(!mbs2wcs(small, 2, text.c_str(), -1, CP_UTF8) && small[0] == 0);
     std::wstring path;
-    assert(exWin32Path(text + ".tmp", path));
+    assert(ExPath::toWin32(text + ".tmp", path));
     const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                     FILE_FLAG_DELETE_ON_CLOSE, nullptr);
     assert(file != INVALID_HANDLE_VALUE && CloseHandle(file));
@@ -84,7 +85,10 @@ int main()
     char args[] = "";
     ExApp::init(&watch, instance, nullptr, args, SW_HIDE);
     assert(watch.init(8, 0) && watch.enter());
-    assert(dprint_charset == CP_UTF8 && exValidUtf8(exModulePath));
+    const auto directory = ExModule::getPath();
+    const auto name = ExModule::getName();
+    assert(dprint_charset == CP_UTF8 && !directory.empty() && exValidUtf8(directory));
+    assert(!name.empty() && exValidUtf8(name));
     ExGdiFont font;
     assert(font.CreateFont(16, FW_NORMAL, text.c_str()) == 0);
     LOGFONTW log {};
@@ -96,6 +100,6 @@ int main()
     assert(memory && ExShmemDestroy(memory) == 0);
     checkMessages(instance, text, wide);
     assert(watch.leave() && watch.fini());
-    ExFiniProcess();
+    ExModule::fini();
     std::printf("Win32 Unicode PASS (ACP %u)\n", GetACP());
 }

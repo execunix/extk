@@ -8,8 +8,8 @@ pkg-config --atleast-version=1.20 wayland-server
 pkg-config --exists glib-2.0
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-make -s -C libex2/target-ar CONF_X11=n CONF_IMAGE_PACK=y \
-    CONF_IMAGE_PNG=n CONF_IMAGE_JPEG=n RELEASE_BUILD=y OUTDIR="$work/out" -j4 all >&2
+make -s -C libex2/target-ar CONF_X11=n CONF_IMM_PACK=y \
+    CONF_IMM_PNG=n CONF_IMM_JPEG=n RELEASE_BUILD=y OUTDIR="$work/out" -j4 all >&2
 g++ -std=c++17 -O2 -Wall -Wextra -fno-exceptions -fno-rtti \
     -DEX_IMAGE_PACK -DEX_NO_PNG -DEX_NO_JPEG \
     -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk $(pkg-config --cflags glib-2.0 wayland-server) \

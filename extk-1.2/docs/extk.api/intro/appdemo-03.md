@@ -91,7 +91,7 @@ void bindMoveLeft(ExWidget& button, ExWidget& panel) {
 
 ## 2. 레이아웃 콜백
 
-[WndMain::start()](../../../appdemo/src/view/wndmain.cpp)가 등록한 첫 배치 필터는 `WM_CREATE`를 한 번만 처리합니다. Linux에서는 설정에서 읽은 크기를, Windows에서는 `GetClientRect()`로 얻은 크기를 사용합니다. 아래는 Linux 경로에서 람다 본문을 따로 옮긴 예입니다. `env.h`는 [extk-1.2/appdemo/src/](../../../appdemo/src/env.h)에 있습니다. `Ex_Break`로 현재 메시지 처리를 끝내고 `Ex_Remove`로 필터를 제거합니다.
+[WndMain::start()](../../../appdemo/src/view/wndmain.cpp)가 등록한 첫 배치 필터는 `WM_CREATE`를 한 번만 처리합니다. Linux에서는 설정에서 읽은 크기를, Windows에서는 `GetClientRect()`로 얻은 크기를 사용합니다. 아래 예제는 Linux에서 실행하는 람다의 본문을 별도 함수로 옮긴 것입니다. `env.h`는 [extk-1.2/appdemo/src/](../../../appdemo/src/env.h)에 있습니다. `Ex_Break`로 현재 메시지 처리를 끝내고 `Ex_Remove`로 필터를 제거합니다.
 
 ```cpp
 #include <extk2.h>
@@ -107,7 +107,7 @@ uint32 firstLayout(void*, ExWindow* window, ExCbInfo* info) {
 }
 ```
 
-윈도우와 패널에는 각각 `Ex_CbLayout` 리스너가 있습니다. 윈도우의 `onLayout()`에서 제목 영역과 여백을 빼고 `panes[0].layout()`을 호출하면 패널 쪽 리스너가 아래 버튼 5개를 배치합니다. 배치가 끝나면 `cbinfo->subtype`을 `Ex_LayoutDone`으로 설정합니다.
+윈도우와 패널에는 각각 `Ex_CbLayout` 리스너가 있습니다. 윈도우의 `onLayout()`은 제목 영역과 여백을 뺀 사각형으로 `panes[0].layout()`을 호출합니다. 그러면 패널의 리스너가 아래쪽 버튼 5개를 배치합니다. 배치가 끝나면 `cbinfo->subtype`을 `Ex_LayoutDone`으로 설정합니다.
 
 ### 불투명 영역과 자체 캔버스
 
@@ -147,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-메인 스레드가 25 ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`는 `wndBackBuf.render()`가 성공했을 때만 `wgtBackViewer.damage()`로 뷰어 갱신을 요청합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppGl::paint_with_alpha(.75)`로 합성합니다. [AppGl](../../../appcommon/appgl.h)은 기본 구성에서 `Exgl`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
+메인 스레드가 25 ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`는 `wndBackBuf.render()`가 성공했을 때만 `wgtBackViewer.damage()`로 뷰어 갱신을 요청합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppGl::paint_with_alpha(.75)`로 합성합니다. [AppGl](../../../appcommon/appgl.h)은 기본 구성에서 `ExglCtx`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
 
 글자 애니메이션의 20 Hz와 백버퍼의 40 Hz는 타이머 설정에서 계산한 호출 빈도입니다. 실제 초당 화면 갱신 횟수는 그리기 비용과 이벤트 처리 시간에 따라 달라집니다.
 
@@ -191,19 +191,16 @@ ExRegion painted
 
 ```cpp
 #include <extk2.h>
-#include <appgl.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
-    exgl_surface_flush(canvas->gc.crs);
     static int id = 0;
     static const uint32 color[] = { 0xff, 0xff00, 0xff0000, 0xffff,
                                     0xff00ff, 0xffff00, 0xffffff };
     for (int i = 0; i < damage->n_boxes; ++i) {
         ExBox box = damage->boxes[i];
         box.move(-canvas->origin.x, -canvas->origin.y);
-        canvas->gc.drawBox(&box, color[id]);
+        exglBitmapDrawBox(canvas->fbo, box, color[id]);
     }
-    exgl_surface_mark_dirty(canvas->gc.crs);
     id = (id + 1) % 7;
 }
 
@@ -279,8 +276,8 @@ void registerHello(ExCallbackList& commands) {
 
 ## 10. 내 앱으로 시작하기
 
-1. Linux의 `extk-1.2/`에서 `cp -R appdemo myapp`으로 예제를 복사하고 [최상위 Makefile](../../../Makefile)의 `SUBDIRS := libex2 libextk appdemo` 끝에 `myapp`을 추가해주세요.
-2. 하위 디렉터리에서 `make`를 실행하는 규칙의 첫 줄을 `libex2 libextk appdemo appdemo2 apptetris appkodi appcai myapp:`으로 바꿔주세요. 병렬 빌드에서도 코어가 먼저 준비되도록 `libextk: libex2` 다음 줄에 `myapp: libex2`를 추가해주세요.
+1. Linux의 `extk-1.2/`에서 `cp -R appdemo myapp`으로 예제를 복사하고 [최상위 Makefile](../../../Makefile)의 `SUBDIRS := libex2 libexux appdemo` 끝에 `myapp`을 추가해주세요.
+2. 하위 디렉터리에서 `make`를 실행하는 규칙의 첫 줄을 `libex2 libexux appdemo appdemo2 apptetris appkodi appcai myapp:`으로 바꿔주세요. 병렬 빌드에서도 코어가 먼저 준비되도록 `libexux: libex2` 다음 줄에 `myapp: libex2`를 추가해주세요.
 3. `make -n CONF_X11=y myapp`의 출력에 `make -C myapp all`이 있는지 확인한 뒤 `make CONF_X11=y myapp`으로 빌드해주세요. Linux x86-64의 기본 EXGL 디버그 빌드에서는 `out/dbg/myapp_x11_x64_exgl_a.bin`이 생성됩니다.
 4. `appdemo.cpp`의 예제 호출을 정리하고 설정 파일 이름, FIFO 경로, 사용할 화면·입력 장치와 리소스를 정해주세요.
 5. `gWndMain->start(gWatchApp)`의 초기화 순서와 `flushFunc` 연결은 유지하면서 필요한 위젯과 레이아웃을 구성해주세요.
@@ -290,7 +287,7 @@ void registerHello(ExCallbackList& commands) {
 
 버튼과 패널, 백버퍼, 명령 처리기는 모두 `libex2`의 위젯과 콜백으로 만들었습니다. 필요한 패턴만 골라 옮기고 `gWndMain->start(gWatchApp)`의 초기화 순서를 유지하면 두 스레드 구조를 그대로 사용할 수 있습니다.
 
-이것으로 appdemo 편을 마칩니다. 다음 글부터는 libextk 위젯을 함께 쓰는 appdemo2 예제를 11편에 걸쳐 살펴봅니다. 읽어 주셔서 감사합니다.
+이것으로 appdemo 편을 마칩니다. 다음 글부터는 libexux 위젯을 함께 쓰는 appdemo2 예제를 11편에 걸쳐 살펴봅니다. 읽어 주셔서 감사합니다.
 
 ## 참고
 

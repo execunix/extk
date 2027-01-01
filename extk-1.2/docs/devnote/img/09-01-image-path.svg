@@ -18,7 +18,7 @@
   <text x="147" y="120" text-anchor="middle" class="b">load  ·  loadFd</text>
   <text x="147" y="144" text-anchor="middle" class="label">경로 또는 ExIoFd</text>
   <rect x="313" y="91" width="254" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="440" y="120" text-anchor="middle" class="b">BMP  ·  JPEG  ·  PNG</text>
+  <text x="440" y="120" text-anchor="middle" class="b" style="font-size:15px">BMP · GIF · JPEG · PNG · TIFF</text>
   <text x="440" y="144" text-anchor="middle" class="label">헤더 조회 또는 픽셀 디코딩</text>
   <rect x="615" y="91" width="275" height="72" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="752" y="120" text-anchor="middle" class="b">ExImage</text>
@@ -30,7 +30,7 @@
   <text x="290" y="218" text-anchor="start" class="label">메인루프   /   확보한 버퍼 재사용</text>
   <rect x="30" y="239" width="392" height="72" rx="10" fill="#e3f4f0" stroke="#b6cbd9"/>
   <text x="226" y="268" text-anchor="middle" class="b">직접 연산    ExImage</text>
-  <text x="226" y="292" text-anchor="middle" class="label">블록 복사 · 색상 변환 · blitAlphaOver</text>
+  <text x="226" y="292" text-anchor="middle" class="label" style="font-size:13px">exglBitmapFill · exglBitmapDrawBox · exglBitmapBlit</text>
   <rect x="498" y="239" width="392" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
   <text x="694" y="268" text-anchor="middle" class="b">표면 연산    AppGl</text>
   <text x="694" y="292" text-anchor="middle" class="label">좌표 원점 · 손상 영역 · 그리기 상태</text>

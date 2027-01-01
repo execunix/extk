@@ -174,9 +174,13 @@ int main() {
         return 1;
     }
     ExWatch loop("serial");
-    ExInitProcess(&loop, "./serial");
+    if (!ExModule::init(&loop, "./serial")) {
+        close(master);
+        return 1;
+    }
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
+        close(master);
         return 1;
     }
     loop.enter();
@@ -200,7 +204,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     close(master);
     return result;
 }

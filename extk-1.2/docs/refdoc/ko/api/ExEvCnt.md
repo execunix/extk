@@ -4,7 +4,7 @@
 
 `ExEvCnt`는 Linux와 Windows에서 사용하는 이벤트 카운터입니다. 신호를 보낼 때마다 지정한 값을 더하고, 읽을 때 누적값을 한 번에 가져와 카운터를 비웁니다.
 
-콘솔 앱은 `<excu2.h>`를, GUI 앱은 `<extk2.h>`를 포함합니다. [ExThread](ExThread.md)와 [ExMutex](ExMutex.md)도 같은 헤더에서 제공합니다. [위젯 이벤트](ClassHierarchy.md#libextk)를 구분하는 `ExEvent`는 `<exux2.h>`에서 제공합니다.
+콘솔 앱은 `<excu2.h>`를, GUI 앱은 `<extk2.h>`를 포함합니다. [ExThread](ExThread.md)와 [ExMutex](ExMutex.md)도 같은 헤더에서 제공합니다. [위젯 이벤트](ClassHierarchy.md#libexux)를 구분하는 `ExEvent`는 `<exux2.h>`에서 제공합니다.
 
 Linux에서는 `eventfd`를, Windows에서는 수동 재설정 이벤트와 카운터를 사용합니다. Windows에서 `getEvent()`와 `setEvent()`는 같은 잠금을 사용하므로 다른 스레드가 동시에 보낸 신호는 이번 읽기에 포함되거나 다음 읽기까지 남습니다.
 

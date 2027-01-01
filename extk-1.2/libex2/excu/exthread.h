@@ -101,16 +101,14 @@ typedef struct {
 // class ExThread
 //
 class ExThread : public ExObject {
-public:
-    static ExThread* getTlsSelf() noexcept;
-    static void setTlsSelf(ExThread* self) noexcept;
-
+private:
 #ifdef WIN32
     static DWORD WINAPI start(_In_ LPVOID arg);
 #endif // WIN32
 #ifdef __linux__
     static void* start(void* arg);
 #endif // __linux__
+public:
     // Keep the original pointer representation, including any this adjustment.
     class Proc {
         friend class ExThread;
@@ -197,6 +195,7 @@ private:
     std::atomic<State> state{State::Idle};
     ExMutex startup; // used only to publish creation results
     Proc userproc;
+    static thread_local ExThread* currentThread;
     static void finish(ExThread* thread) noexcept;
     static uint32 runProc(ExThread* thread);
 public:
@@ -229,29 +228,15 @@ public:
 #ifdef __linux__
     static void exit(void* retval);
 #endif // __linux__
-    static ExThread* self() noexcept { return getTlsSelf(); }
+    static ExThread* self() noexcept;
 public:
-    friend void ExFiniProcess();
-    friend bool ExInitProcess(ExWatch* self, const char* pathname);
+    friend class ExModule;
 public:
     Ex_DECLARE_TYPEINFO(ExThread, ExObject);
 };
 
-// module exports
-//
-#define ExThreadExit ExThread::exit
-#define ExThreadSelf ExThread::self
-
-// variables for the exlib
-//
-extern const char* exModulePath;
-extern const char* exModuleName;
-
-// functions for the exlib
-//
+// Wall clock.
 void ExGetCurrentTime(ExTimeVal* result) noexcept;
 uint64 ExThreadGetTime() noexcept;
-void ExFiniProcess();
-bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
 
 #endif//__exthread_h__

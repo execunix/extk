@@ -6,6 +6,8 @@
 #include "../../appcommon/appgl.h"
 #include "gui.h"
 #include "windows.h"
+#include <explat.h>
+#include <extextdraw_p.h>
 
 #include <algorithm>
 #include <cctype>
@@ -37,7 +39,7 @@ GuiWindow::GuiWindow(App& a, WinId id, const char* skinFile) noexcept
 }
 
 bool GuiWindow::load(const std::string& skinDir, ExWidget* parent, std::string& report) {
-    const std::string path = exJoinPath(skinDir, skin);
+    const std::string path = ExPath::join(skinDir, skin);
     const bool ok = doc.load(path, parent);
     report = doc.report();
     if (!ok) {
@@ -96,46 +98,19 @@ void GuiWindow::prepareNavigation() {
 //
 namespace Gui {
 
-namespace {
-
-size_t prevCodepoint(const std::string& s, size_t end) {
-    size_t i = end;
-    while (i > 0U) {
-        --i;
-        if ((static_cast<unsigned char>(s[i]) & 0xC0U) != 0x80U) {
-            break;
-        }
-    }
-    return i;
-}
-
-} // namespace
-
 std::string fit(const ExBasic* w, const std::string& text, int32 width) {
-    if (width <= 0) {
+    if (width == 0) {
         width = w->getW() - 2 * w->getBorderWidth();
+        if (ExIsBase<ExLabel>(w) && static_cast<const ExLabel*>(w)->getAlign() != ExAlignCenter) width -= 8;
     }
-    auto* face = ExRes::get().font(w->getFont());
-    if (face == nullptr || width <= 0 || text.empty()) {
-        return text;
-    }
-    const double size = w->getFontSize() > 0 ? w->getFontSize() : ExTheme::get().fontSize;
-    exgl_text_extents_t te{};
-    exglTextExtents(face, size, text.c_str(), &te);
-    if (te.x_advance <= width) {
-        return text;
-    }
-    static const std::string ell = "…";
-    size_t end = text.size();
-    while (end > 0U) {
-        end = prevCodepoint(text, end);
-        const std::string t = text.substr(0, end) + ell;
-        exglTextExtents(face, size, t.c_str(), &te);
-        if (te.x_advance <= width) {
-            return t;
-        }
-    }
-    return ell;
+    if (width <= 0 || text.empty()) return {};
+    ExglCtx gc;
+    gc.font = ExRes::get().font(w->getFont());
+    if (!gc.font) return text;
+    gc.fontSize = w->getFontSize() > 0 ? w->getFontSize() : ExTheme::get().fontSize;
+    ExTextLayout line;
+    if (!line.shape(&gc, text) || line.width() <= width) return text;
+    return exEllipsizeText(&gc, line, text, width, u8"\u2026");
 }
 
 std::string items(const ExListBox* list, const std::vector<std::string>& rows) {
@@ -147,7 +122,7 @@ std::string items(const ExListBox* list, const std::vector<std::string>& rows) {
         if (i > 0U) {
             out += '|';
         }
-        out += fit(list, r, width);
+        if (width > 0) out += fit(list, r, width);
     }
     return out;
 }
@@ -243,7 +218,7 @@ SettingsWindow& App::settingsWin() {
 }
 
 bool App::loadDayPalette(const std::string& dir, std::string& err) {
-    const std::string path = exJoinPath(dir, "day.palette");
+    const std::string path = ExPath::join(dir, "day.palette");
     std::error_code ec;
     dayPalette.clear();
     if (!std::filesystem::exists(path, ec) && !ec) {
@@ -280,7 +255,7 @@ bool App::loadDayPalette(const std::string& dir, std::string& err) {
 }
 
 uint32 App::themeColor(uint32 nightColor) const {
-    // Zero is libextk's sentinel for a widget that inherits the theme default.
+    // Zero is libexux's sentinel for a widget that inherits the theme default.
     if (settings.theme == SkinTheme::Day && nightColor != 0U) {
         const auto it = dayPalette.find(nightColor & kRgbMask);
         if (it != dayPalette.end()) return (nightColor & ~kRgbMask) | it->second;
@@ -337,14 +312,14 @@ bool App::loadSkin(const std::string& dir, std::string& err) {
     for (auto& w : windows) {
         std::string report;
         if (!w->load(skinDir, host.window(), report)) {
-            err += "\nskin error: " + exJoinPath(skinDir, w->skinFile()) + "\n" + report;
+            err += "\nskin error: " + ExPath::join(skinDir, w->skinFile()) + "\n" + report;
             continue;
         }
         if (!report.empty()) {
             fputs(report.c_str(), stderr);
         }
         if (!w->missing.empty()) {
-            err += "\nskin " + exJoinPath(skinDir, w->skinFile()) + " lacks:";
+            err += "\nskin " + ExPath::join(skinDir, w->skinFile()) + " lacks:";
             for (const std::string& m : w->missing) {
                 err += "\n  " + m;
             }
@@ -632,9 +607,13 @@ bool App::setImage(const std::string& id, const std::string& file) {
 }
 
 bool App::render(const std::string& file) {
+#if CONF_CAIRO
     ExWindow* win = host.window();
     if (win->render() != 0U) return false;
-    return AppGl::writePng(AppGl::surface(win->canvas->gc).get(), file.c_str()) == CAIRO_STATUS_SUCCESS;
+    return AppGl::writePng(AppGl::surface(win->canvas->fbo).get(), file.c_str()) == CAIRO_STATUS_SUCCESS;
+#else
+    return host.renderPng(file);
+#endif
 }
 
 bool App::snapshot(const std::string& dir, std::string& err) {
@@ -651,7 +630,7 @@ bool App::snapshot(const std::string& dir, std::string& err) {
         }
         toastTimer.stop();
         toast->setVisible(false); // notifications of the previous step
-        const std::string path = exJoinPath(dir, name);
+        const std::string path = ExPath::join(dir, name);
         if (!render(path)) {
             err = "cannot write " + path;
             return false;
@@ -687,7 +666,7 @@ bool App::snapshot(const std::string& dir, std::string& err) {
     if (!capture(WinId::Media, "pictures.png")) return false;
     media().playSelected();
     if (active() != WinId::Slideshow || !slideshow().hasLoadedPicture()) {
-        err = "cannot capture slideshow.png: the selected file must be a readable PNG, baseline JPEG or BMP";
+        err = "cannot capture slideshow.png: cannot decode the selected picture";
         return false;
     }
     if (!capture(WinId::Slideshow, "slideshow.png")) return false;

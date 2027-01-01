@@ -22,7 +22,7 @@
     <g id="end"><circle r="12" fill="#FFF" stroke="#17334C" stroke-width="2"/><circle r="7" fill="#17334C"/></g>
   </defs>
   <rect width="920" height="824" rx="14" fill="#F5F8FB"/>
-  <text x="28" y="41" class="title">사용자가 설정을 저장하거나 취소하면 어떻게 될까?</text>
+  <text x="28" y="41" class="title">사용자가 설정을 저장하거나 취소하면 어떻게 될까요?</text>
   <text x="892" y="40" text-anchor="end" class="code dim">appdemo2</text>
   <rect x="24" y="68" width="872" height="732" rx="9" fill="#FFF" stroke="#CBDCE8"/>
   <path fill="#E4F1FF" d="M24 118V77Q24 68 33 68H266V118Z"/>

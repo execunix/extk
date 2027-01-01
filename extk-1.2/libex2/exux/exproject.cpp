@@ -59,13 +59,13 @@ bool attrsAre(const ExXmlNode& node, std::initializer_list<const char*> names,
 }
 
 bool isRelativeFile(const std::string& file) {
-    return !file.empty() && file.find('\0') == std::string::npos && !exIsAbsolutePath(file) &&
+    return !file.empty() && file.find('\0') == std::string::npos && !ExPath::isAbsolute(file) &&
            file[0] != '\\' && (file.size() < 2U || file[1] != ':');
 }
 
 bool parseScreen(const std::string& xml, const std::string& path, ExModel& model, std::string& err) {
     model.path = path;
-    if (ExModel::parseString(xml, exDirName(path), model)) return true;
+    if (ExModel::parseString(xml, std::string(ExPath::dirName(path)), model)) return true;
     err = model.report();
     return false;
 }
@@ -138,6 +138,14 @@ struct StagedWrite {
     }
 
     bool write(const std::string& text, std::string& err, bool allowRollback = true) {
+        const auto writer = [&](std::ostream& out) { return bool(out << text); };
+        if (!stage(writer, err, allowRollback)) return false;
+        if (allowRollback) replacement = text;
+        return true;
+    }
+
+    template<class Writer>
+    bool stage(const Writer& writer, std::string& err, bool allowRollback) {
         const std::string file = dest.u8string();
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
         const fs::path parent = dest.has_parent_path() ? dest.parent_path() : fs::path(".");
@@ -156,11 +164,14 @@ struct StagedWrite {
         temp = dir / "data";
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
         if (!out) return fail(err, file, 1, "cannot open temporary file for writing");
-        out.write(text.data(), static_cast<std::streamsize>(text.size()));
+        if (!writer(out)) {
+            if (!err.empty()) return false;
+            return fail(err, file, 1, "write failed; the original file was not replaced");
+        }
         out.close();
         if (!out) return fail(err, file, 1, "write failed; the original file was not replaced");
 
-        const fs::file_status original = fs::status(dest, ec);
+        const fs::file_status original = fs::symlink_status(dest, ec);
         if (ec && ec != std::errc::no_such_file_or_directory) {
             return fail(err, file, 1, "cannot inspect save destination: " + ec.message());
         }
@@ -174,7 +185,6 @@ struct StagedWrite {
                 if (ec) return fail(err, file, 1, "cannot back up original: " + ec.message());
             }
         }
-        if (allowRollback) replacement = text;
         return true;
     }
 
@@ -241,12 +251,26 @@ bool exWriteTextFile(const std::string& file, const std::string& text, std::stri
 }
 
 bool exCreateTextFile(const std::string& file, const std::string& text, std::string& err) {
+    return exWriteStagedFile(file, false, [&](std::ostream& out) { return bool(out << text); }, err);
+}
+
+bool exWriteStagedFile(const std::string& file, bool overwrite,
+                       const std::function<bool(std::ostream&)>& writer, std::string& err) {
     err.clear();
     if (!validFileName(file)) return fail(err, file, 1, "invalid file name");
+    if (!writer) return fail(err, file, 1, "no file writer");
     // Keep the last path component intact. Even a newly created symlink is a conflict.
     StagedWrite write(fs::u8path(file));
-    if (!write.write(text, err, false)) return false;
     std::error_code ec;
+    const auto status = fs::symlink_status(write.dest, ec);
+    if (ec && ec != std::errc::no_such_file_or_directory)
+        return fail(err, file, 1, "cannot inspect save destination: " + ec.message());
+    const bool existing = fs::exists(status);
+    if (existing && (!overwrite || !fs::is_regular_file(status)))
+        return fail(err, file, 1, "destination exists or is not a regular file");
+    if (!write.stage(writer, err, false)) return false;
+    if (existing) return write.commit(err);
+    ec.clear();
 #ifdef WIN32
     if (!MoveFileW(write.temp.c_str(), write.dest.c_str())) {
         ec = std::error_code(GetLastError(), std::system_category());
@@ -361,7 +385,7 @@ bool ExProject::parse(const std::string& manifest, const std::string& projectFil
         if (m.kind == ExProjectModule::Window && ++windows > 1) {
             return fail(err, projectFile, entry.line, "the project must contain exactly one <Window>");
         }
-        m.path = ExModel::resolve(exDirName(projectFile), m.file);
+        m.path = ExPath::join(ExPath::dirName(projectFile), m.file);
         if (exSameFile(m.path, projectFile) ||
             std::any_of(result.modules.begin(), result.modules.end(), [&](const ExProjectModule& existing) {
                 return exSameFile(existing.path, m.path);

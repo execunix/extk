@@ -18,7 +18,7 @@ counts and round-trip times in a `libex2` interface.
 ### Running in a Windows console
 
 Use Visual Studio 2022 or 2026 with the Desktop development with C++ workload and the Windows SDK.
-From `extk-1.2/`, open the [VS2022 solution](../build-vs2022/extk-1.2-x64.sln) or the
+From `extk-1.2/`, open the [VS2022 solution](../build-vs2022/extk-1.2-vs2022.sln) or the
 [VS2026 solution](../build-vs2026/extk-1.2-vs2026.sln).
 Set `appcore` as the startup project, select x64, and press Ctrl+F5.
 Visual Studio builds `libec2` first, then the console displays `appcore>`.
@@ -40,7 +40,7 @@ msbuild .\build-vs2026\extk-1.2-vs2026.sln /t:appcore /p:Configuration=Release /
 .\build-vs2026\appcore\x64\Release\appcore.exe --selftest
 ```
 
-For VS2022, build `build-vs2022\extk-1.2-x64.sln` and run the executable under `build-vs2022`.
+For VS2022, build `build-vs2022\extk-1.2-vs2022.sln` and run the executable under `build-vs2022`.
 In either version, replace `Release` with `Debug` for a debug build.
 MSVC links the C++ runtime statically and reports `alloc=unmeasured` because it omits GNU linker
 allocation tracking.
@@ -123,7 +123,7 @@ out/dbg/appcore_linux_x64_a.bin --client 127.0.0.1:5000 --count 100 --reconnect 
 The server handles up to 16 simultaneous TCP connections on one port.
 By default, one `WatchNet` thread monitors the connected sockets with `IoMux`.
 When all 16 slots are in use, the server closes only the new connection.
-It can accept another connection as soon as a slot becomes available.
+The server accepts new connections as soon as a slot becomes available.
 
 Connect [appdemo](../docs/refdoc/en/app/appdemo.md#appcore) to the same server to see send and
 receive counts and the round-trip time in the title widget.
@@ -212,8 +212,8 @@ On Linux, `make test-appcore-full` runs the self-tests, then checks
 [pipes and virtual serial ports](tests/device.sh), and
 [stress tests and command processing](tests/stress.sh).
 The [concurrent TCP test](tests/tcp_peers.py) uses Python 3 on both Linux and Windows.
-It connects 16 clients to one server, then sends and receives 64 KiB payloads on four connections in
-the stress test.
+The test connects 16 clients to one server, then exchanges 64 KiB payloads on four connections
+under load.
 Linux also requires Bash and GNU coreutils.
 Without `socat`, only the virtual serial port test that connects two processes is skipped.
 With large UDP payloads and many outstanding requests, the kernel receive queue may drop packets.

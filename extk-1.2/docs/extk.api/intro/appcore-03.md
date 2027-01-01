@@ -6,7 +6,7 @@
 
 ## 개요
 
-이번에는 `appcore`를 서버로 쓰고 클라이언트를 직접 만들어봅니다. 프로그램은 본문 16바이트짜리 요청을 한 번 보냅니다. 1초 안에 올바른 응답이 오면 `PASS UDP reply (16-byte payload)`, 응답이 없으면 `UDP timeout`을 출력하고 종료합니다.
+이번에는 `appcore`를 서버로 쓰고 클라이언트를 직접 만들어봅니다. 클라이언트는 본문이 16바이트인 요청을 한 번 보냅니다. 1초 안에 올바른 응답이 오면 `PASS UDP reply (16-byte payload)`를 출력합니다. 응답이 없으면 `UDP timeout`을 출력하고 종료합니다.
 
 예제의 통신과 시간 처리는 [libec2](../../../libex2/CORE.md)가 맡습니다. 서버가 알아볼 수 있는 요청을 만들기 위해 `appcore`의 [protocol.h](../../../appcore/src/protocol.h)를 함께 사용합니다. `core::Header`에 시험용 헤더 값을 담고 `core::encode()`로 전송할 프레임을 만듭니다.
 
@@ -30,12 +30,12 @@
 
 | 단계 | 호출 | 확인할 사항 |
 | --- | --- | --- |
-| 프로세스 등록 | `ExInitProcess()` | `main()`에서 만든 `ExWatch`를 Main Watch로 등록합니다. |
+| 프로세스 등록 | `ExModule::init()` | `main()`에서 만든 `ExWatch`를 Main Watch로 등록합니다. |
 | Main Watch 준비 | [init()](../../refdoc/ko/api/ExWatch.md#init) · [enter()](../../refdoc/ko/api/ExWatch.md#enter) | 첫 인자 8은 내부 감시 항목을 포함한 입출력 감시 용량입니다. 두 번째 인자가 0이면 현재 스레드를 사용합니다. |
 | 수신 준비 | [linkFramerDirect()](../../refdoc/ko/api/ExStream.md#linkframer) · [linkDirect()](../../refdoc/ko/api/ExIoHandle.md#link) · [open()](../../refdoc/ko/api/ExDatagram.md#open) | 데이터그램을 구분할 함수와 이벤트를 받을 함수를 연결한 다음 로컬 주소에 바인드합니다. |
 | 송신 | [ExTimer::start()](../../refdoc/ko/api/ExTimer.md#start) · [sendTo()](../../refdoc/ko/api/ExDatagram.md#sendto) | 만료 시각을 기록하고 타이머를 시작합니다. 보낸 길이는 헤더를 포함해 40바이트여야 합니다. |
 | 완료 | [receiveFrom()](../../refdoc/ko/api/ExDatagram.md#receivefrom) · [setHalt()](../../refdoc/ko/api/ExWatch.md#sethalt) | 응답이나 시간 초과로 결과를 정하면 소켓을 닫고 루프 종료를 요청합니다. |
-| 정리 | [leave()](../../refdoc/ko/api/ExWatch.md#leave) · [fini()](../../refdoc/ko/api/ExWatch.md#fini) · `ExFiniProcess()` | Main Watch에 등록한 객체부터 정리하고 마지막에 프로세스 등록을 해제합니다. |
+| 정리 | [leave()](../../refdoc/ko/api/ExWatch.md#leave) · [fini()](../../refdoc/ko/api/ExWatch.md#fini) · `ExModule::fini()` | Main Watch에 등록한 객체부터 정리하고 마지막에 프로세스 등록을 해제합니다. |
 
 ## 2. 요청 한 건을 보내는 전체 코드
 
@@ -118,16 +118,16 @@ struct UdpOnce {
     }
 };
 
-int main(int, char** argv) {
+int main(int argc, char** argv) {
     ExWatch watch("Main");
-    if (!ExInitProcess(&watch, argv[0])) return 1;
+    if (!ExModule::init(&watch, argc > 0 ? argv[0] : "")) return 1;
     int result = 1;
     if (watch.init(8, 0) && watch.enter()) {
         result = UdpOnce(watch).run(); // Destroy the timer and socket before leave().
         if (!watch.leave()) result = 1;
     }
     if (!watch.fini()) result = 1;
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

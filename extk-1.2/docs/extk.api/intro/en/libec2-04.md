@@ -80,9 +80,9 @@ static ExWatch gMain("Main");
 static std::unique_ptr<Meter> gMeter;
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     if (!gMain.init(16U, 0U)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 2;
     }
     gMain.enter();
@@ -112,7 +112,7 @@ int main(int argc, char* argv[]) {
     stop.fini();
     gMain.leave();
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
 }
 ```
 
@@ -120,7 +120,7 @@ Receivers with a `lifetime()` method, such as widgets, need no separate token. F
 
 ## 3. ExEvCnt, ExMutex, and ExAutoLock
 
-[`exthread.h`](../../../../libex2/excu/exthread.h) declares all three classes alongside `ExThread`. [`exthread.cpp`](../../../../libex2/excu/exthread.cpp) implements the platform-specific operations. `ExEvCnt` counts signals between threads. [ExEvent](../../../../libex2/exux/excore.h) in `libextk` identifies widget events such as `Click` and `Change`.
+[`exthread.h`](../../../../libex2/excu/exthread.h) declares all three classes alongside `ExThread`. [`exthread.cpp`](../../../../libex2/excu/exthread.cpp) implements the platform-specific operations. `ExEvCnt` counts signals between threads. [ExEvent](../../../../libex2/exux/excore.h) in `libexux` identifies widget events such as `Click` and `Change`.
 
 | Classes | API | Description |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ static uint32 onSquare(void*, ExWatch*, const int* value) {
 }
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     ExCallback square(&onSquare, static_cast<void*>(nullptr));
     bool ok = gMain.init(16U, 0U) && gWorker.init(16U);
 
@@ -201,7 +201,7 @@ int main(int argc, char* argv[]) {
 
     gWorker.fini();                            // Request shutdown and join while square is alive
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return ok ? 0 : 1;
 }
 ```
@@ -283,7 +283,7 @@ static uint32 onDone(void*, ExWatch*, const epoll_event*) { // Main thread
 }
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     ExCallback doneHandler(&onDone, static_cast<void*>(nullptr));
     if (gMain.init(16U, 0U) && evDone.init() && gWorker.evJob.init()) {
         gMain.enter();
@@ -303,7 +303,7 @@ int main(int argc, char* argv[]) {
     gMain.fini();
     evDone.fini();
     gWorker.evJob.fini();
-    ExFiniProcess();
+    ExModule::fini();
     if (gWorker.done != 3) return 1;
     printf("[main] exit\n");
     return 0;
@@ -331,7 +331,7 @@ The following output omits the library's debug logs. The completion count may in
 [main] exit
 ```
 
-> - `ExInitProcess()` registers the main thread in the `Borrowed` state. Call `leave()` and then `fini()`. You can leave `tid` and `hThread` unchanged.
+> - `ExModule::init()` registers the main thread in the `Borrowed` state. Call `leave()` and then `fini()`. You can leave `tid` and `hThread` unchanged.
 > - Once the termination flag is set, only the watch's owner thread can remove a registration with [`ioDel()`](../../../../libex2/excu/exwatch.h). The example closes the events after `fini()` has cleared both watches' registrations.
 > - The output was verified on Linux. Windows uses the same public API and handles waits on HANDLEs in [`exwatch_w32.cpp`](../../../../libex2/excu/exwatch_w32.cpp).
 > - Create `evJob` **before** starting the worker thread so a signal from an early call to `post()` survives until the worker starts.

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutDir>$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(OutDir)obj\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebugDLL</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Release'">MultiThreadedDLL</RuntimeLibrary>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>../../libex2/excu;../../libex2/exgl;../../libex2/extk;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;NOMINMAX;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Debug'">DPRINT;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="'$(Configuration)'=='Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(ConfigurationType)'=='Application'">
+    <ClCompile>
+      <PreprocessorDefinitions>EX_BAKE_IMAGES;EX_NO_JPEG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>../extk/include/freetype2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalLibraryDirectories>../extk/$(Platform)/$(Configuration);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>libft.lib;libpng.lib;libz.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(ConfigurationType)'=='Application'">
+    <ClCompile Include="..\..\appdemo\tools\exgl_bake.cpp;..\..\appdemo\tools\exgl_images.cpp" />
+    <ClCompile Include="..\..\libex2\extk\eximage.cpp;..\..\libex2\extk\exim-io-bmp.cpp;..\..\libex2\extk\exim-io-png.cpp;..\..\libex2\extk\exim-io-jpg.cpp" />
+    <ClCompile Include="..\..\libex2\extk\exim-io-gif.cpp;..\..\libex2\extk\exim-io-tiff.cpp" />
+    <ClCompile Include="..\..\libex2\exgl\exglbitmap.cpp;..\..\libex2\extk\exgeomet.cpp;..\..\libex2\excu\exiconv.cpp;..\..\libex2\excu\exobject.cpp" />
+    <ClCompile Include="..\..\libex2\excu\explat.cpp;..\..\libex2\excu\explat_w32.cpp" />
+    <ProjectReference Include="..\libft\libft.vcxproj">
+      <Project>{10EB310C-0C66-4327-AA1D-9418589FCCCA}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+    <ProjectReference Include="..\libpng\libpng.vcxproj">
+      <Project>{CE7AA068-FA63-46B1-BE8D-C68196952EB5}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
+  </ItemGroup>
+</Project>

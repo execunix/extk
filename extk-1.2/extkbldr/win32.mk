@@ -8,9 +8,10 @@
 TOPDIR := ..
 include $(TOPDIR)/mkcore/extk-win32.mk
 
-LIBS += -lcomdlg32
+INCS += $(shell $(PKG_CONFIG) --cflags zlib)
+LIBS += -lcomdlg32 $(shell $(PKG_CONFIG) --libs zlib)
 WORKFILES_TEST := $(OBJDIR)/workfiles_test.exe
-EDITOR_TEST := $(OBJDIR)/texteditor_test.exe
+TEXT_TESTS := $(addprefix $(OBJDIR)/,texteditor_test.exe textprint_test.exe textsession_test.exe)
 
 $(TARGET): $(APPOBJS) $(CAIRO_OBJ) $(TOOLKIT) $(CORE)
 	$(CXX) -mconsole $^ $(LDFLAGS) $(LIBS) -o $@
@@ -18,10 +19,12 @@ $(TARGET): $(APPOBJS) $(CAIRO_OBJ) $(TOOLKIT) $(CORE)
 $(WORKFILES_TEST): test/workfiles_test.cpp $(OBJDIR)/src/workfiles.o $(CAIRO_OBJ) $(TOOLKIT) $(CORE)
 	$(CXX) $(CXXFLAGS) -mconsole $^ $(LDFLAGS) $(LIBS) -o $@
 
-$(EDITOR_TEST): test/texteditor_test.cpp $(OBJDIR)/src/texteditor.o $(OBJDIR)/src/workfiles.o $(CAIRO_OBJ) $(TOOLKIT) $(CORE)
+$(TEXT_TESTS): $(OBJDIR)/%_test.exe: test/%_test.cpp $(OBJDIR)/src/%.o $(OBJDIR)/src/workfiles.o $(CAIRO_OBJ) $(TOOLKIT) $(CORE)
 	$(CXX) $(CXXFLAGS) -mconsole $^ $(LDFLAGS) $(LIBS) -o $@
 
-test: $(TARGET) $(WORKFILES_TEST) $(EDITOR_TEST)
+test: $(TARGET) $(WORKFILES_TEST) $(TEXT_TESTS)
 	$(RUNNER) "$(WORKFILES_TEST)"
 	@set -e; work=$$(mktemp -d); trap 'rm -rf -- "$$work"' EXIT; \
-	    $(RUNNER) "$(EDITOR_TEST)" "$$work"
+	    $(RUNNER) "$(OBJDIR)/texteditor_test.exe" "$$work/editor"; \
+	    $(RUNNER) "$(OBJDIR)/textprint_test.exe" "$$work/print"; \
+	    $(RUNNER) "$(OBJDIR)/textsession_test.exe" "$$work/session"

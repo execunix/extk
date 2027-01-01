@@ -22,22 +22,21 @@ $(TESTDEPS):
 else
 include $(TOPDIR)/mkcore/config.mk
 TARGET := $(OBJDIR)_a.bin
-TOOLKIT := $(OUTDIR)/libextk$(CONF)$(MACH).a
+TOOLKIT := $(OUTDIR)/libexux$(CONF)$(MACH).a
 CORE := $(OUTDIR)/libex2$(CONF)$(MACH).a
 APPSRCS := $(sort $(wildcard src/*.cpp src/view/*.cpp))
 APPOBJS := $(addprefix $(OBJDIR)/,$(APPSRCS:.cpp=.o))
 CXXSRCS := $(APPSRCS) $(TESTSRCS)
 DFLAG := -Wall $(if $(filter y,$(RELEASE_BUILD)),-O2 -D_FORTIFY_SOURCE=2,-O0 -g -D_DEBUG -DDPRINT)
 DFLAG += $(if $(filter _a64 _arm,$(MACH)),-DSTDCPP_EABI)
-INCS := $(EXUX_INCS) -Isrc -I$(SDKTARGETSYSROOT)/usr/include/cairo
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/pixman-1
+INCS := $(EXUX_INCS) -Isrc
 ifeq ($(CONF_X11),y)
 DFLAG += -DCONF_X11
 LIBS += -lX11
 endif
-LIBS += -lcairo -lpthread -lm -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
-LIBS += -lharfbuzz -licui18n -licuuc -licudata
-include $(TOPDIR)/mkcore/cairo.mk
+LIBS += -lpthread -lm -lz -lpng16 -ljpeg
+CONF_CAIRO ?= y
+include $(TOPDIR)/mkcore/renderer.mk
 CXXFLAGS += $(DFLAG) $(INCS) $(CPPFLAGS) -std=c++17
 endif
 
@@ -82,8 +81,8 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-# libextk also refreshes the matching libex2 archive.
-$(TOOLKIT): force-libextk
+# libexux also refreshes the matching libex2 archive.
+$(TOOLKIT): force-libexux
 	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(OUTDIR)"
 
 clean:
@@ -137,4 +136,4 @@ install: all strip
 	@mkdir -p $(PKGDIR)
 	cp -v $(TARGET) $(PKGDIR)/
 
-.PHONY: all clean release install strip force-libextk test
+.PHONY: all clean release install strip force-libexux test

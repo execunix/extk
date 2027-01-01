@@ -5,6 +5,7 @@
 
 #include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
+#include "wndmain.h"
 #include "wndtest.h"
 #include "message.h"
 #include "watch.h"
@@ -13,27 +14,31 @@
 
 void WndTest::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     if (wgtres == this) {
-        ExRegion rgn(*damage);
-        for (int i = 0; i < rgn.n_boxes; i++)
-            canvas->gc.fillBox(&rgn.boxes[i], ((uint64)wgtres) & 0xffffff);
+        const uint32 rgb = static_cast<uint32>(reinterpret_cast<uintptr_t>(wgtres)) & 0xffffffU;
+        for (int i = 0; i < damage->n_boxes; i++)
+            exglBitmapFill(canvas->fbo, localBox(*canvas, damage->boxes[i]), rgb, ExglFillMode::Rgb);
     }
 }
 
 void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     AppGl::Rect rc(wgtres->calcRect());
     AppGl::Point p2(rc.p2());
 
-    cr.new_path();
-    cr.move_to(rc.x + 4, rc.y + 1);
-    cr.line_to(p2.x - 4, rc.y + 1);
-    cr.line_to(p2.x - 1, rc.y + 4);
-    cr.line_to(p2.x - 1, p2.y - 4);
-    cr.line_to(p2.x - 4, p2.y - 1);
-    cr.line_to(rc.x + 4, p2.y - 1);
-    cr.line_to(rc.x + 1, p2.y - 4);
-    cr.line_to(rc.x + 1, rc.y + 4);
-    cr.close_path();
+    gl.new_path();
+    gl.move_to(rc.x + 4, rc.y + 1);
+    gl.line_to(p2.x - 4, rc.y + 1);
+    gl.line_to(p2.x - 1, rc.y + 4);
+    gl.line_to(p2.x - 1, p2.y - 4);
+    gl.line_to(p2.x - 4, p2.y - 1);
+    gl.line_to(rc.x + 4, p2.y - 1);
+    gl.line_to(rc.x + 1, p2.y - 4);
+    gl.line_to(rc.x + 1, rc.y + 4);
+    gl.close_path();
 
     AppGl::Color pc0; // pattern color offset 0.f
     AppGl::Color pc1; // pattern color offset 1.f
@@ -44,11 +49,11 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc0.setv(64, 128, 128, 255);
         pc1.setv(16, 64, 64, 128);
     }
-    auto* crp = cr.linear(rc.x, rc.y, p2.x, p2.y);
-    cr.pattern_add_color_stop_rgba(crp, 0.f, pc0.r, pc0.g, pc0.b, pc0.a);
-    cr.pattern_add_color_stop_rgba(crp, 1.f, pc1.r, pc1.g, pc1.b, pc1.a);
-    cr.set_source(crp);
-    cr.fill_preserve();
+    ExglPattern pattern(rc.x, rc.y, p2.x, p2.y);
+    pattern.addColorStop(0.f, pc0.r, pc0.g, pc0.b, pc0.a);
+    pattern.addColorStop(1.f, pc1.r, pc1.g, pc1.b, pc1.a);
+    gl.set_source(pattern);
+    gl.fill_preserve();
 
     AppGl::Color lc; // line color
     if (wgtres->getFlags(Ex_Focused)) {
@@ -59,16 +64,15 @@ void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         uint32 c = ((uint64)wgtres) & 0xffffff;
         lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 255);
     }
-    cr.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
-    cr.round_stroke();
-    cr.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
-    cr.stroke();
+    gl.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
+    gl.round_stroke();
+    gl.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
+    gl.stroke();
 
     const char* text = wgtres == &btns0[4] ? "Close" : wgtres->getName();
-    cr.set_font(res.f.gothic.crf, 12.f);
-    cr.show_text(text, AppGl::Color(0.f), rc);
-
-    cr.pattern_destroy(crp);
+    gl.set_font(res.f.gothic.crf, 12.f);
+    exDrawText(gl, text, AppGl::Color(0.f), rc);
+    gl.restoreDraw();
 }
 
 uint32 WndTest::onLayout(WndTest* widget, ExCbInfo* cbinfo) {

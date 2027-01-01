@@ -4,7 +4,7 @@
  */
 
 #include "library.h"
-#include <extools.h>
+#include <explat.h>
 
 #include <algorithm>
 #include <cctype>
@@ -42,8 +42,16 @@ const char* const kVideoExt[] = { "mp4", "m4v", "mkv", "avi", "mov", "webm", "mp
                                   "wmv", "flv", "ogv", "3gp", "vob", nullptr };
 const char* const kMusicExt[] = { "mp3", "flac", "wav", "ogg", "oga", "m4a", "aac", "opus", "wma", "ape",
                                   "aiff", "mka", nullptr };
-// Linux ExImage has PNG, baseline JPEG and BMP decoders, but no GIF decoder.
-const char* const kPictureExt[] = { "jpg", "jpeg", "png", "bmp", nullptr };
+const char* const kPictureExt[] = {
+    "jpg", "jpeg", "png", "bmp",
+#ifndef EX_NO_GIF
+    "gif",
+#endif
+#ifndef EX_NO_TIFF
+    "tif", "tiff",
+#endif
+    nullptr
+};
 
 // case-insensitive, digit runs compared by value ("track2" < "track10")
 bool naturalLess(const std::string& a, const std::string& b) {
@@ -92,7 +100,9 @@ int rank(EntryType t) {
 
 uint32 be32(const uint8* p) { return (uint32(p[0]) << 24) | (uint32(p[1]) << 16) | (uint32(p[2]) << 8) | p[3]; }
 uint32 le32(const uint8* p) { return (uint32(p[3]) << 24) | (uint32(p[2]) << 16) | (uint32(p[1]) << 8) | p[0]; }
+#ifndef EX_NO_GIF
 uint32 le16(const uint8* p) { return (uint32(p[1]) << 8) | p[0]; }
+#endif
 
 void walk(const std::string& dir, MediaKind kind, bool showHidden, int depth, size_t& budget,
           std::vector<MediaEntry>& out) {
@@ -265,9 +275,18 @@ std::vector<MediaEntry> recent(const std::vector<std::string>& roots, MediaKind 
 }
 
 std::string findCover(const std::string& dir) {
-    static const char* const names[] = { "folder.jpg", "folder.png", "cover.jpg", "cover.png", "front.jpg",
-                                         "front.png", "poster.jpg", "poster.png", "Folder.jpg", "Cover.jpg",
-                                         nullptr };
+    static const char* const names[] = {
+        "folder.jpg", "folder.png", "cover.jpg", "cover.png", "front.jpg",
+        "front.png", "poster.jpg", "poster.png", "Folder.jpg", "Cover.jpg",
+#ifndef EX_NO_GIF
+        "folder.gif", "cover.gif", "front.gif", "poster.gif", "Folder.gif", "Cover.gif",
+#endif
+#ifndef EX_NO_TIFF
+        "folder.tif", "cover.tif", "front.tif", "poster.tif", "Folder.tif", "Cover.tif",
+        "folder.tiff", "cover.tiff", "front.tiff", "poster.tiff", "Folder.tiff", "Cover.tiff",
+#endif
+        nullptr
+    };
     for (const char* const* n = names; *n != nullptr; ++n) {
         const std::string p = ExPath::join(dir, *n);
         struct stat st;
@@ -311,6 +330,17 @@ int64 wavDurationMs(const std::string& path) {
 }
 
 bool imageSize(const std::string& path, int32& w, int32& h) {
+#ifndef EX_NO_TIFF
+    // The first TIFF directory can be anywhere in the file.
+    const std::string ext = lowerExt(path);
+    if (ext == "tif" || ext == "tiff") {
+        ExImage image;
+        if (!image.load(path.c_str(), true)) return false;
+        w = image.width;
+        h = image.height;
+        return true;
+    }
+#endif
     std::ifstream in(path, std::ios::binary);
     uint8 b[32];
     if (!in.read(reinterpret_cast<char*>(b), 26)) {
@@ -321,11 +351,13 @@ bool imageSize(const std::string& path, int32& w, int32& h) {
         h = static_cast<int32>(be32(b + 20));
         return true;
     }
-    if (memcmp(b, "GIF8", 4) == 0) {
+#ifndef EX_NO_GIF
+    if (memcmp(b, "GIF87a", 6) == 0 || memcmp(b, "GIF89a", 6) == 0) {
         w = static_cast<int32>(le16(b + 6));
         h = static_cast<int32>(le16(b + 8));
-        return true;
+        return w > 0 && h > 0;
     }
+#endif
     if (b[0] == 'B' && b[1] == 'M') {
         w = static_cast<int32>(le32(b + 18));
         h = std::abs(static_cast<int32>(le32(b + 22)));

@@ -17,9 +17,9 @@ appcore는 [libec2](../libex2/CORE.md)의 이벤트 처리와 통신을 검증�
 ### Windows 콘솔에서 바로 실행하기
 
 Visual Studio 2022 또는 2026에서 C++ 데스크톱 개발 도구와 Windows SDK를 사용합니다.
-`extk-1.2/`에서 [VS2022 솔루션](../build-vs2022/extk-1.2-x64.sln)이나
+`extk-1.2/`에서 [VS2022 솔루션](../build-vs2022/extk-1.2-vs2022.sln)이나
 [VS2026 솔루션](../build-vs2026/extk-1.2-vs2026.sln)을 열어주세요.
-`appcore`를 시작 프로젝트로 지정하고 플랫폼을 x64로 선택한 뒤 Ctrl+F5를 누릅니다.
+`appcore`를 시작 프로젝트로 지정하고 플랫폼을 x64로 선택한 뒤 Ctrl+F5를 눌러주세요.
 `libec2`가 먼저 빌드되고 콘솔에 `appcore>`가 표시됩니다.
 
 ```text
@@ -39,7 +39,7 @@ msbuild .\build-vs2026\extk-1.2-vs2026.sln /t:appcore /p:Configuration=Release /
 .\build-vs2026\appcore\x64\Release\appcore.exe --selftest
 ```
 
-VS2022에서는 `build-vs2022\extk-1.2-x64.sln`을 빌드하고 `build-vs2022`에서 실행합니다.
+VS2022에서는 `build-vs2022\extk-1.2-vs2022.sln`을 빌드하고 `build-vs2022`에서 실행합니다.
 두 버전 모두 `Release`를 `Debug`로 바꾸면 디버그 구성을 사용합니다.
 MSVC 빌드는 C++ 런타임을 정적으로 링크하며, GNU 링커의 할당 계측은 사용하지 않아
 `alloc=unmeasured`로 표시합니다.

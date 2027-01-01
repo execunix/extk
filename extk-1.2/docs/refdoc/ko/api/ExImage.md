@@ -2,13 +2,15 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExImage.md)
 
-이미지를 불러오고 픽셀을 채우거나 복사합니다. `crs`는 EXGL 표면입니다. 픽셀을 직접 수정한 뒤에는 `exgl_surface_mark_dirty()`를 호출해 EXGL에 변경을 알려주세요.
+`ExImage`는 이미지를 읽고 픽셀 버퍼를 관리합니다. EXGL 함수 `exglBitmapFill()`, `exglBitmapDrawBox()`, `exglBitmapBlit()`은 이미지 좌표로 버퍼를 직접 수정합니다. 이 함수들은 캔버스의 원점과 변경 영역을 자동으로 적용하지 않습니다. 행 끝 여백은 유지하고 대상 이미지의 알파 분류 기록은 픽셀을 쓸 때 지웁니다.
 
-기본 빌드는 BMP·PNG·JPEG 읽기와 PNG 쓰기를 지원합니다. `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG`로 각 코덱을 끌 수 있습니다.
+`ExglCtx::Surface`는 `ExImage`의 별칭입니다. 32비트 ARGB 이미지를 표면으로 사용할 때는 `&image`를 넘깁니다. `bits`로 픽셀을 직접 수정한 뒤에는 `ExglSurface::markDirty(&image)`를 호출해 EXGL에 변경을 알려주세요.
 
-[libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp)
+기본 빌드는 BMP·GIF·PNG·JPEG·TIFF를 읽고 PNG로 저장합니다. `CONF_IMM_BMP`, `CONF_IMM_GIF`, `CONF_IMM_PNG`, `CONF_IMM_JPEG`, `CONF_IMM_TIFF`의 기본값은 각각 `y`입니다. `n`으로 지정한 형식은 조회와 디코딩을 할 수 없습니다. EXGL과 Cairo 구성은 같은 내장 GIF·TIFF 디코더를 사용합니다.
 
-[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`flushSurface`](#flushsurface) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
+[libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exgl.h](../../../../libex2/exgl/exgl.h) · [libex2/exgl/exgltypes.h](../../../../libex2/exgl/exgltypes.h) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp) · [libex2/extk/exim-io-gif.cpp](../../../../libex2/extk/exim-io-gif.cpp) · [libex2/extk/exim-io-tiff.cpp](../../../../libex2/extk/exim-io-tiff.cpp)
+
+[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`ExglSurface::markDirty`](ExglSurface.md#markdirty) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [`ExglCtx::drawImage`](#exglctxdrawimage)
 
 ## create
 
@@ -84,18 +86,20 @@ bool init(int32 width, int32 height, uint32 type, Buffer buffer);
 
 `bits + y * bpl`은 y번째 행의 시작 주소입니다.
 `bpp`는 픽셀당 비트 수, `bpl`은 행당 바이트 수입니다.
-두 방식 모두 `crs`를 만들지 않습니다.
+`Ex_IMAGE_DIRECT_555`와 `Ex_IMAGE_DIRECT_444`는 픽셀마다 16비트를 저장합니다.
+두 형식 모두 너비가 17픽셀이면 행 끝 여백을 포함한 최소 행 간격은 36바이트입니다.
+정보만 조회한 뒤 `init()`에 성공하면 파일 형식과 `Ex_ImageQuery` 플래그가 초기화됩니다.
 `clear()` 호출 또는 소멸 전까지 빌려준 저장소의 수명과 주소를 유지해주세요.
 읽기 전용 플래그 `Ex_ShmemBits`를 바꾸면 안 됩니다.
-행 끝 여백을 포함한 버퍼가 서로 겹치면 복사를 건너뛰고
+행 끝 여백을 포함한 버퍼가 서로 겹치면 `exglBitmapBlit()`은 복사를 건너뛰고
 `scaleFrom()`과 `rotateFrom()`은 `false`를 반환합니다.
 객체를 복사하거나 이동할 수 없습니다.
-재사용할 때는 먼저 `clear()`를 호출해주세요.
+이미 픽셀 버퍼가 있으면 `init()`을 다시 호출하기 전에 `clear()`를 호출해주세요.
 
 **Returns**
 
 초기화에 성공하면 `true`입니다.
-이미 버퍼나 표면이 있거나 크기, 형식, 주소, 행 간격, 용량이 유효하지 않으면
+이미 버퍼가 있거나 크기, 형식, 주소, 행 간격, 용량이 유효하지 않으면
 기존 상태를 유지하고 `false`를 반환합니다.
 인자가 세 개일 때 할당에 실패하면 객체를 비우고 `false`를 반환합니다.
 
@@ -105,7 +109,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 
 **See also**
 
-[`create`](#create) · [`clear`](#clear) · [`fillBox`](#fillbox) · [`ExCanvas::init`](ExCanvas.md#init) · [예제](#examples)
+[`create`](#create) · [`clear`](#clear) · [`exglBitmapFill`](#exglbitmapfill) · [`ExCanvas::init`](ExCanvas.md#init) · [예제](#examples)
 
 ## getBitsSize
 
@@ -137,39 +141,6 @@ size_t getBitsSize() const noexcept;
 
 [`init`](#init) · [`loadFd`](#loadfd) · [`ExCanvas::resize`](ExCanvas.md#resize) · [예제](#examples)
 
-## flushSurface
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void flushSurface() const;
-void dirtySurface() const;
-```
-
-**Library**
-
-`libex2`
-
-**Description**
-
-두 함수는 [EXGL 표면 함수](../../../../libex2/exgl/exglctx.cpp)에 `crs`를 전달합니다. EXGL은 동기식으로 그리므로 `flushSurface()`는 별도의 대기나 전송을 하지 않습니다. `dirtySurface()`는 연결한 표면의 알파 분류 기록을 지웁니다. 화면 갱신은 별도로 [`damage()`](ExWidget.md#damage)로 요청합니다.
-
-캔버스의 `gc`와 픽셀까지 읽은 이미지는 `crs`가 자기 자신을 가리킵니다. `init()`만 호출한 이미지에서는 `crs`가 `nullptr`이므로 두 함수 모두 아무 작업도 하지 않습니다. 이때 [`exglMarkReadOnly()`](#exglmarkreadonly)를 적용한 이미지의 픽셀을 직접 변경했다면 `exgl_surface_mark_dirty(&image)`로 분류 기록을 지워주세요.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-같은 이미지에 여러 스레드가 동시에 접근하지 않도록 동기화합니다.
-
-**See also**
-
-[`exglMarkReadOnly`](#exglmarkreadonly) · [`ExCanvas::init`](ExCanvas.md#init) · [예제](#examples)
-
 ## clear
 
 **Synopsis**
@@ -186,10 +157,10 @@ void clear();
 
 **Description**
 
-표면을 해제하고 이미지가 직접 할당한 픽셀 버퍼만 반환합니다.
+이미지가 직접 할당한 픽셀 버퍼만 해제합니다.
 빌린 저장소의 소유권은 호출자에게 있습니다.
-`crs`와 `bits`를 `nullptr`로, 크기와 형식을 0으로 초기화합니다.
-빌려 둔 주소나 이전 표면을 참조하는 그리기 컨텍스트를 먼저 정리해주세요.
+`bits`를 `nullptr`로, 크기와 형식을 0으로 초기화합니다.
+기존 버퍼를 참조하는 그리기 컨텍스트를 먼저 정리해주세요.
 파일에서 새 이미지를 읽을 때도 기존 저장소의 연결을 먼저 해제합니다.
 
 **Returns**
@@ -225,15 +196,34 @@ bool load(const char* fname, bool query = false);
 
 **Description**
 
-기존 픽셀과 표면을 먼저 해제합니다. 확장자로 디코더를 고르므로 파일 내용과 확장자를 맞춰주세요. 빌드에서 켠 디코더에 따라 `.png`, `.bmp`, `.jpg`, `.jpeg`, `.jpe`를 읽습니다. 확장자의 대소문자는 구분하지 않습니다. GIF는 지원하지 않습니다. 일반 JPEG는 가로와 세로에 각각 1/2 배율을 요청하며 조회에도 같은 배율을 씁니다. 프로그레시브 JPEG는 거부합니다. 원본 크기가 필요하면 PNG를 사용해주세요. 비압축 BMP는 8·16·24·32비트와 위에서 아래로 저장된 행을 지원합니다.
+기존 픽셀 버퍼를 먼저 비웁니다. 확장자로 디코더를 고르므로 파일 내용과 확장자를 맞춰주세요. 빌드에서 켠 디코더에 따라 `.png`, `.bmp`, `.gif`, `.jpg`, `.jpeg`, `.jpe`, `.tif`, `.tiff`를 읽습니다. 확장자의 대소문자는 구분하지 않습니다.
 
-조회 후 `width`와 `height`는 사용할 수 있지만 `bits`와 `crs`는 `nullptr`입니다. 같은 객체에 `load(fname)`을 호출하면 32비트 ARGB 픽셀과 렌더러의 표면을 준비합니다. PNG는 감마 변환이나 배경색 합성 없이 투명도를 보존하고 색 성분에 알파를 한 번 곱합니다.
+일반 JPEG는 가로와 세로에 각각 1/2 배율을 요청하며 조회에도 같은 배율을 씁니다. 프로그레시브 JPEG는 거부합니다. 원본 크기가 필요하면 PNG를 사용해주세요. 비압축 BMP는 8·16·24·32비트와 위에서 아래로 저장된 행을 지원합니다.
 
-`load(path, true)`는 정보 조회가 끝나면 바로 반환합니다. 이때 PNG 색상에 알파를 곱하거나 표면을 만들지 않습니다. 정보 조회에 성공해도 전체 픽셀을 읽을 때 실패할 수 있으므로 실제로 그리기 전에 `load(path)`의 결과를 다시 확인해주세요.
+GIF87a와 GIF89a는 첫 프레임만 논리 화면 크기의 정지 이미지로 읽습니다. 프레임이 화면보다 작으면 파일에 지정된 위치에 배치합니다. 지역 색상표가 있으면 전역 색상표보다 우선하며 투명 인덱스와 인터레이스를 지원합니다. 애니메이션 재생과 GIF 저장은 지원하지 않습니다.
+
+GIF 입력은 파일 시작부터 첫 이미지 데이터가 끝날 때까지 최대 64 MiB, 출력은 논리 화면의 32비트 픽셀 버퍼 기준으로 최대 64 MiB입니다. `query = true`이면 논리 화면 크기, 첫 이미지 영역, 사용할 색상표와 LZW 최소 코드 크기를 확인하고 픽셀 데이터는 디코딩하지 않습니다. 전체 디코딩도 첫 이미지까지만 검사하므로 후속 프레임의 유효성은 확인할 수 없습니다.
+
+Classic TIFF는 첫 이미지 파일 디렉터리(IFD)가 가리키는 첫 페이지만 읽습니다. `query = true`이면 크기, 첫 IFD의 태그와 스트립의 파일 내 범위를 확인합니다. 압축 데이터와 후속 페이지는 검증하지 않습니다.
+
+| TIFF 항목 | 지원 범위 |
+| --- | --- |
+| 바이트 순서와 배치 | 리틀 엔디언(`II`)과 빅 엔디언(`MM`), 단일·다중 스트립, 한 픽셀의 채널을 연속해서 저장하는 방식(chunky), 상위 비트 우선(`FillOrder=1`) |
+| 방향 | `Orientation` 1~4. 좌우·상하 반전을 적용해 이미지를 바로 세웁니다. |
+| 압축 | 무압축, PackBits, LZW. 8비트 LZW는 수평 차분(`Predictor=2`)도 복원합니다. |
+| 회색조와 팔레트 | 픽셀당 1·2·4·8비트 |
+| RGB와 RGBA | 채널당 8비트. 일반 알파(`ExtraSamples=2`)는 색상에 한 번 곱하고 사전 곱한 색상(`ExtraSamples=1`)은 다시 곱하지 않습니다. |
+| 크기 제한 | 입력 파일, 전체 스트립 길이의 합과 32비트 출력 버퍼 각각 64 MiB, 압축을 푼 원본 한 행 1 MiB, 첫 IFD 항목 1,024개, 스트립 65,536개 |
+
+BigTIFF, 타일, 채널별 분리 평면, 방향 5~8, 16비트 채널, CMYK, Deflate·CCITT·JPEG 압축은 지원하지 않습니다. 페이지 선택과 TIFF 저장도 지원하지 않습니다.
+
+정보 조회에 성공하면 `width`와 `height`를 사용할 수 있고 `Ex_ImageQuery` 플래그가 설정됩니다. 이때 `bits`는 `nullptr`입니다. 같은 객체에 `load(fname)`을 호출해 32비트 ARGB 픽셀을 읽으면 조회 플래그가 해제됩니다. PNG는 감마 변환이나 배경색 합성 없이 투명도를 보존하고 색 성분에 알파를 한 번 곱합니다.
+
+`load(path, true)`는 정보 조회가 끝나면 바로 반환합니다. 이때 PNG 색상에 알파를 곱하지 않습니다. 정보 조회에 성공해도 전체 픽셀을 읽을 때 실패할 수 있으므로 실제로 그리기 전에 `load(path)`의 결과를 다시 확인해주세요.
 
 **Returns**
 
-조회나 읽기에 성공하면 `true`입니다. 빈 경로, 확장자 누락, 열기 실패, 미지원 형식, 디코딩 또는 표면 생성 실패 시 `false`입니다.
+조회나 읽기에 성공하면 `true`입니다. 빈 경로, 확장자 누락, 열기 실패, 미지원 형식, 디코딩 실패 시 `false`입니다.
 
 **Classification**
 
@@ -241,7 +231,7 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 
 **See also**
 
-[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppGl.md#cairo_surface_flush) · [예제](#examples)
+[`clear`](#clear) · [`exglBitmapBlit`](#exglbitmapblit) · [`cairo_surface_flush()`](AppGl.md#cairo_surface_flush) · [예제](#examples)
 
 ## loadFd
 
@@ -256,7 +246,7 @@ bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 **Arguments**
 
 - `file` — 호출자가 연 파일입니다. Linux에서는 파일 디스크립터를, Windows에서는 동기 읽기용 `HANDLE`을 넘깁니다.
-- `imageFormat` — `Ex_IMM_BMP`, `Ex_IMM_PNG`, `Ex_IMM_JPG` 중 하나입니다.
+- `imageFormat` — `Ex_IMM_BMP`, `Ex_IMM_GIF`, `Ex_IMM_PNG`, `Ex_IMM_JPG`, `Ex_IMM_TIFF` 중 하나입니다.
 - `query` — `true`이면 크기와 형식만 조회합니다.
 
 **Library**
@@ -265,7 +255,7 @@ bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 
 **Description**
 
-파일 위치를 저장한 뒤 파일 처음부터 읽습니다. 같은 파일을 다시 열거나 닫지 않습니다. 조회와 디코딩에 실패했을 때도 원래 위치로 복원을 시도합니다. 파이프처럼 위치를 바꿀 수 없는 입력은 지원하지 않습니다. 픽셀 형식과 JPEG 배율은 [`load()`](#load)와 같습니다.
+파일 위치를 저장한 뒤 파일 처음부터 읽습니다. 같은 파일을 다시 열거나 닫지 않습니다. 조회와 디코딩에 실패했을 때도 원래 위치로 복원을 시도합니다. 파이프처럼 위치를 바꿀 수 없는 입력은 지원하지 않습니다. 픽셀 형식, GIF 첫 프레임과 TIFF 첫 페이지 처리, 크기 제한과 JPEG 배율은 [`load()`](#load)와 같습니다.
 
 **Returns**
 
@@ -380,7 +370,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## setPixel
 
@@ -415,7 +405,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## fill
 
@@ -437,7 +427,7 @@ bool fill(uint32 argb) noexcept;
 
 **Description**
 
-보이는 모든 픽셀의 알파와 RGB를 교체합니다. `fill(0)`은 버퍼를 유지하고 픽셀을 투명하게 만듭니다. `fillBox()`는 기존 알파에 비트 OR을 적용합니다.
+보이는 모든 픽셀의 알파와 RGB를 교체합니다. `fill(0)`은 버퍼를 유지하고 픽셀을 투명하게 만듭니다. 영역이나 채널을 지정해 채우려면 [`exglBitmapFill()`](#exglbitmapfill)를 사용합니다.
 
 **Returns**
 
@@ -449,7 +439,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapFill`](#exglbitmapfill) · [예제](#examples)
 
 ## makeTrans
 
@@ -483,41 +473,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
-
-## makeGhost
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-bool makeGhost() noexcept;
-```
-
-**Arguments**
-
-없습니다.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-`applyOpacity(128)`과 같습니다. 호출할 때마다 현재 픽셀의 불투명도가 줄어듭니다.
-
-**Returns**
-
-유효한 ARGB32 버퍼가 있으면 `true`, 없으면 `false`를 반환합니다.
-
-**Classification**
-
-Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
-
-**See also**
-
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## applyOpacity
 
@@ -539,7 +495,7 @@ bool applyOpacity(uint8 opacity) noexcept;
 
 **Description**
 
-알파와 사전 곱한 RGB 각각에 `opacity / 255`를 곱하고 가장 가까운 정수로 반올림합니다. 원본을 보존하면서 합성하려면 그리기 시점에 `exgl_paint_with_alpha()`를 사용합니다.
+알파와 사전 곱한 RGB 각각에 `opacity / 255`를 곱하고 가장 가까운 정수로 반올림합니다. 원본을 보존하면서 합성하려면 그리기 시점에 `ExglCtx::paintWithAlpha()`를 사용합니다.
 
 **Returns**
 
@@ -551,7 +507,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## grayscale
 
@@ -585,7 +541,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## invert
 
@@ -619,7 +575,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## flip
 
@@ -654,7 +610,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## scaleFrom
 
@@ -681,7 +637,7 @@ bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
 
 **Returns**
 
-복사에 성공하면 `true`를 반환합니다. ARGB32 버퍼가 유효하지 않거나 원본과 대상 버퍼의 시작 주소가 같으면 `false`입니다. 원본 영역이 비었거나 이미지 범위를 벗어나도 `false`를 반환합니다.
+복사에 성공하면 `true`를 반환합니다. ARGB32 버퍼가 유효하지 않거나 원본과 대상 버퍼가 행 끝 여백을 포함해 서로 겹치면 `false`입니다. 원본 영역이 비었거나 이미지 범위를 벗어나도 `false`를 반환합니다.
 
 **Classification**
 
@@ -689,7 +645,7 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
 ## rotateFrom
 
@@ -716,7 +672,7 @@ bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
 
 **Returns**
 
-회전에 성공하면 `true`를 반환합니다. ARGB32 버퍼가 유효하지 않거나 원본과 대상 버퍼의 시작 주소가 같으면 `false`입니다. 각도가 90도의 정수배가 아니거나 대상 크기가 회전 결과와 달라도 `false`를 반환합니다.
+회전에 성공하면 `true`를 반환합니다. ARGB32 버퍼가 유효하지 않거나 원본과 대상 버퍼가 행 끝 여백을 포함해 서로 겹치면 `false`입니다. 각도가 90도의 정수배가 아니거나 대상 크기가 회전 결과와 달라도 `false`를 반환합니다.
 
 **Classification**
 
@@ -724,21 +680,21 @@ Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [예제](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
-## exglMarkReadOnly
+## markReadOnly
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void exglMarkReadOnly(ExImage& src) noexcept;
+void ExImage::markReadOnly() noexcept;
 ```
 
 **Arguments**
 
-- `src` — 초기화를 마친 32비트 원본 이미지입니다.
+인자가 없습니다.
 
 **Library**
 
@@ -746,7 +702,7 @@ void exglMarkReadOnly(ExImage& src) noexcept;
 
 **Description**
 
-초기화할 때 한 번 호출합니다. 원본의 알파를 검사해 완전 투명, 불투명, 이진 알파를 구분합니다. 이 정보로 합성 중 불필요한 연산을 줄입니다. 픽셀을 복사하거나 메모리를 할당하지 않습니다. 소유자는 `clear()` 또는 다음 `load()`까지 픽셀을 유지합니다. `bits`나 외부 표면에서 픽셀을 수정하는 이미지에는 이 함수를 호출하지 않습니다.
+32비트 원본 이미지를 초기화한 뒤 `src.markReadOnly()`를 한 번 호출합니다. 원본의 알파를 검사해 완전 투명, 불투명, 이진 알파를 구분합니다. 이 정보로 합성 중 불필요한 연산을 줄입니다. 픽셀을 복사하거나 메모리를 할당하지 않습니다. 소유자는 `clear()` 또는 다음 `load()`까지 픽셀을 유지합니다. `bits`나 외부 표면에서 픽셀을 수정하는 이미지에는 이 함수를 호출하지 않습니다.
 
 **Returns**
 
@@ -758,22 +714,30 @@ Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스�
 
 **See also**
 
-[`load`](#load) · [`blitAlphaOver`](#blitalphaover) · [예제](#examples)
+[`load`](#load) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
-## fillBox
+## exglBitmapFill
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void fillBox(const ExBox* box, uint32 color);
+enum class ExglFillMode { Replace, Rgb, Alpha, AlphaOr };
+
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 value,
+                    ExglFillMode mode = ExglFillMode::Replace) noexcept;
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 inside, uint32 outside,
+                    ExglFillMode mode = ExglFillMode::Replace) noexcept;
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
-- `color` — `0xAARRGGBB` 형식의 색입니다.
+- `dst` — 쓰기 가능한 32비트 ARGB 대상 이미지입니다.
+- `box` — 왼쪽과 위쪽 경계는 포함하고 오른쪽과 아래쪽 경계는 제외하는 픽셀 영역입니다.
+- `value` — 상자 안에 쓸 값입니다.
+- `inside`, `outside` — 각각 상자 안과 밖에 쓸 값입니다.
+- `mode` — 값의 형식과 교체할 채널을 정합니다. 기본값은 `ExglFillMode::Replace`입니다.
 
 **Library**
 
@@ -781,36 +745,46 @@ void fillBox(const ExBox* box, uint32 color);
 
 **Description**
 
-유효한 상자를 이미지 경계에 맞춰 자르고 RGB를 교체합니다. 현재 구현은 `(old & 0xFF000000U) | color`를 저장합니다. 이전 알파와 새 알파를 비트 OR로 합치기 때문에 `color = 0`으로 기존 알파를 지울 수 없습니다. 투명 배경은 버퍼를 먼저 0으로 초기화하거나 `fillBoxAlpha()`로 알파를 따로 지정해주세요.
+값을 하나 지정하면 상자 안만 채웁니다. `inside`와 `outside`를 모두 지정하면 이미지 전체를 한 번 순회하며 상자 안팎을 채웁니다. `outside`가 0이어도 상자 밖에 값을 씁니다. 위젯의 일부만 갱신할 때는 변경 영역 안에서 값 하나를 지정하는 형식을 사용해주세요.
 
-이 함수와 아래 세 함수는 32비트 픽셀 버퍼가 있을 때만 동작합니다. 계산한 상자가 비어 있으면 호출을 건너뛰어주세요.
+| `ExglFillMode` | 픽셀 처리 |
+| --- | --- |
+| `Replace` | 알파와 RGB를 모두 `0xAARRGGBB` 값으로 교체합니다. |
+| `Rgb` | 하위 24비트로 RGB를 교체하고 대상의 알파를 유지합니다. |
+| `Alpha` | 0~255 값을 알파로 쓰고 대상의 RGB를 유지합니다. |
+| `AlphaOr` | RGB를 교체하고 대상 알파와 입력 알파를 비트 OR로 합칩니다. 예를 들어 `0x80`과 `0x40`을 합치면 `0xC0`입니다. |
+
+색상에 알파를 자동으로 곱하지 않습니다. 알파만 낮추면 RGB 성분이 알파보다 커질 수 있습니다. 이미지 전체의 불투명도를 낮추려면 [`applyOpacity()`](#applyopacity)로 알파와 RGB를 함께 조정합니다. 유효한 상자는 이미지 경계에서 자릅니다. 이미지와 겹치지 않으면 값 하나를 받는 형식은 아무것도 쓰지 않고, 값 두 개를 받는 형식은 전체에 `outside`를 적용합니다.
+
+처음부터 빈 상자이면 값 하나를 받는 형식은 전체에 `value`를, 값 두 개를 받는 형식은 전체에 `outside`를 적용합니다. 교집합이 없을 때 그리기를 건너뛰려면 호출 전에 [`box.empty()`](ExBox.md#empty)를 확인해주세요.
 
 **Returns**
 
-반환값이 없습니다.
+픽셀을 쓰면 `true`를 반환합니다. 대상 이미지가 유효하지 않거나 값 하나를 받는 형식에서 유효한 상자가 이미지와 겹치지 않으면 `false`를 반환합니다.
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
 
 **See also**
 
-[`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [예제](#examples)
+[`fill`](#fill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [예제](#examples)
 
-## fillBoxRgb
+## exglBitmapDrawBox
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void fillBoxRgb(const ExBox* box, uint32 rgb);
+void exglBitmapDrawBox(ExImage& dst, const ExBox& box, uint32 argb) noexcept;
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
-- `rgb` — 상위 바이트가 0인 `0xRRGGBB` 값입니다.
+- `dst` — 쓰기 가능한 32비트 ARGB 대상 이미지입니다.
+- `box` — 테두리를 그릴 상자입니다. 오른쪽과 아래쪽 경계는 포함하지 않습니다.
+- `argb` — 테두리에 쓸 `0xAARRGGBB` 값입니다.
 
 **Library**
 
@@ -818,7 +792,11 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Description**
 
-알파를 유지하고 RGB만 교체합니다. 입력의 상위 바이트는 무시합니다. 반투명 표면에는 알파를 미리 곱한 색을 넣어주세요.
+상자를 이미지 경계에서 자른 뒤 남은 영역의 안쪽에 1픽셀 두께의 테두리를 그립니다. 테두리 픽셀의 알파와 RGB를 합성 없이 교체하고 내부 픽셀은 그대로 둡니다.
+
+잘린 영역이 1×1이면 점 하나, 1×N이면 세로선, N×1이면 가로선을 그립니다. 예를 들어 `ExBox(10, 20, 11, 21)`은 `(10, 20)` 한 픽셀만 지정합니다.
+
+유효한 상자가 이미지와 겹치지 않으면 그리지 않습니다. 처음부터 빈 상자를 넘기면 이미지 전체의 테두리를 그립니다.
 
 **Returns**
 
@@ -826,26 +804,32 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
 
 **See also**
 
-[`fillBox`](#fillbox) · [`fillBoxAlpha`](#fillboxalpha) · [예제](#examples)
+[`exglBitmapFill`](#exglbitmapfill) · [`ExBox::intersect`](ExBox.md#intersect) · [예제](#examples)
 
-## fillBoxAlpha
+## exglBitmapBlit
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void fillBoxAlpha(const ExBox* box, uint8 alpha);
+enum class ExglBlitMode { Copy, Alpha, Over };
+
+void exglBitmapBlit(ExImage& dst, const ExRect& area, const ExImage& src,
+                    const ExPoint& from = {0, 0}, ExglBlitMode mode = ExglBlitMode::Copy) noexcept;
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
-- `alpha` — 0은 완전 투명, 255는 불투명입니다.
+- `dst` — 쓰기 가능한 32비트 ARGB 대상 이미지입니다.
+- `area` — 대상에서 그리기를 시작할 좌표와 복사할 크기입니다. `ExRect(x, y, w, h)`로 지정합니다.
+- `src` — 대상과 버퍼가 겹치지 않는 32비트 ARGB 원본 이미지입니다.
+- `from` — 원본에서 읽기를 시작할 좌표입니다. 기본값은 `{0, 0}`입니다.
+- `mode` — 복사 또는 합성 방식입니다. 기본값은 `ExglBlitMode::Copy`입니다.
 
 **Library**
 
@@ -853,7 +837,13 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Description**
 
-알파만 덮어쓰며 RGB는 다시 계산하지 않습니다. Cairo에 사용할 때는 알파를 바꾼 뒤 RGB가 새 알파에 맞게 미리 곱해져 있는지 확인해주세요.
+원본의 `from`을 대상의 `(area.x, area.y)`에 맞추고 `area.w × area.h` 픽셀을 크기 변환 없이 옮깁니다. 원본이나 대상의 경계에서 한쪽 영역을 자르면 다른 쪽도 같은 만큼 잘라 좌표 대응을 유지합니다. 너비나 높이가 0 이하이거나 잘라 낸 영역이 비어 있으면 아무것도 쓰지 않습니다. 같은 이미지를 넘기거나 행 끝 여백을 포함한 두 버퍼가 겹칠 때도 쓰지 않습니다.
+
+| `ExglBlitMode` | 픽셀 처리 |
+| --- | --- |
+| `Copy` | 원본의 알파와 RGB를 모두 복사합니다. |
+| `Alpha` | 원본의 알파만 복사하고 대상의 RGB를 유지합니다. |
+| `Over` | 색상에 알파를 미리 곱한 원본을 대상 위에 합성합니다. 완전히 투명한 픽셀은 대상을 유지하고 불투명한 픽셀은 대상을 교체합니다. |
 
 **Returns**
 
@@ -861,26 +851,27 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
+Linux, Windows. 힙 메모리를 추가로 할당하지 않습니다. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
 
 **See also**
 
-[`fillBoxRgb`](#fillboxrgb) · [`blitAlpha`](#blitalpha) · [예제](#examples)
+[`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`ExglCtx::drawImage`](#exglctxdrawimage) · [`scaleFrom`](#scalefrom) · [예제](#examples)
 
-## drawBox
+## ExglCtx::drawImage
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void drawBox(const ExBox* box, uint32 color);
+void ExglCtx::drawImage(const ExImage& src, double x, double y, double w, double h) noexcept;
 ```
 
 **Arguments**
 
-- `box` — 대상 상자입니다. `nullptr`이나 빈 상자를 전달하면 이미지 전체를 선택합니다.
-- `color` — `0xAARRGGBB` 형식의 색입니다.
+- `src` — 알파를 미리 곱한 ARGB32 원본입니다. 대상과 버퍼가 겹치지 않아야 합니다.
+- `x`, `y` — 캔버스 원점을 적용하기 전의 대상 사각형 왼쪽 위 좌표입니다.
+- `w`, `h` — 대상 사각형의 양수인 너비와 높이입니다. 단위는 픽셀입니다.
 
 **Library**
 
@@ -888,7 +879,9 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Description**
 
-잘린 상자의 경계 안쪽에 1픽셀 테두리를 직접 씁니다. 색을 섞지 않습니다. 유효한 상자가 이미지 밖에 있으면 그리지 않습니다.
+[EXGL](../../../../libex2/exgl/exglraster.cpp)은 원본 전체를 대상 사각형에 맞춰 대상 위에 합성합니다. 캔버스 원점, 클립과 변경 영역을 적용합니다. 현재 변환 행렬과 합성 연산자는 사용하지 않습니다. 이 상태를 적용하려면 `ExglCtx::setSourceSurface()`로 원본을 지정한 뒤 `ExglCtx::paint()`로 그립니다.
+
+정수 좌표에 원본 크기 그대로 그리면 [`exglBitmapBlit()`](#exglbitmapblit)의 `Over` 모드와 같은 행 단위 합성 함수를 사용합니다. 크기를 바꿀 때는 대상 픽셀의 중심에 가장 가까운 원본 픽셀을 선택합니다. 각 채널의 합은 255까지로 제한합니다. 같은 이미지나 행 끝 여백까지 포함해 서로 겹치는 버퍼 사이에서는 그리기를 건너뜁니다.
 
 **Returns**
 
@@ -896,169 +889,22 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Classification**
 
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
+Linux, Windows. 버퍼를 공유할 때는 호출자가 접근을 동기화합니다.
 
 **See also**
 
-[`fillBox`](#fillbox) · [`ExBox::intersect`](ExBox.md#intersect) · [예제](#examples)
-
-## blit
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blit(int32 dx, int32 dy, int32 w, int32 h,
-          const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — 대상의 시작 좌표입니다.
-- `w`, `h` — 복사할 너비와 높이입니다.
-- `srcimg` — 대상과 다른 32비트 원본 이미지입니다.
-- `sx`, `sy` — 원본의 시작 좌표입니다.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-현재 이미지에 ARGB 전체를 복사합니다. 네 복사 함수는 공통으로 두 버퍼 경계에서 자르며 크기를 바꾸지 않습니다. 두 이미지 모두 픽셀이 있고 서로 달라야 합니다. 단언 검사만으로 잘못된 입력의 처리가 중단된다고 가정하지 말아주세요.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
-
-**See also**
-
-[`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover) · [예제](#examples)
-
-## blitRgb
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
-             const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — 대상의 시작 좌표입니다.
-- `w`, `h` — 복사할 너비와 높이입니다.
-- `srcimg` — 대상과 다른 32비트 원본 이미지입니다.
-- `sx`, `sy` — 원본의 시작 좌표입니다.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-현재 구현은 `blit()`처럼 원본의 알파까지 복사합니다. 대상의 알파가 필요하면 덮어쓰기 전에 보관해주세요.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
-
-**See also**
-
-[`blit`](#blit) · [`fillBoxRgb`](#fillboxrgb) · [예제](#examples)
-
-## blitAlpha
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
-               const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — 대상의 시작 좌표입니다.
-- `w`, `h` — 복사할 너비와 높이입니다.
-- `srcimg` — 대상과 다른 32비트 원본 이미지입니다.
-- `sx`, `sy` — 원본의 시작 좌표입니다.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-원본의 알파만 복사합니다. 대상의 RGB는 유지됩니다. 반투명 이미지를 합성하기 전에 새 알파에 맞게 RGB를 조정해주세요.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
-
-**See also**
-
-[`blit`](#blit) · [`fillBoxAlpha`](#fillboxalpha) · [예제](#examples)
-
-## blitAlphaOver
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
-                   const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — 대상의 시작 좌표입니다.
-- `w`, `h` — 복사할 너비와 높이입니다.
-- `srcimg` — 대상과 다른 32비트 원본 이미지입니다.
-- `sx`, `sy` — 원본의 시작 좌표입니다.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-색상에 알파를 미리 곱한 원본을 대상 위에 합성합니다. 원본 픽셀이 불투명하면 대상 픽셀을 원본으로 바꾸고, 값이 0인 완전 투명 픽셀은 건너뜁니다. 반투명한 픽셀은 원본 색상에 투명도만큼의 대상 색상을 더합니다.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-Linux와 Windows의 이미지 처리. 같은 이미지에는 한 번에 한 스레드만 접근해야 합니다.
-
-**See also**
-
-[`load`](#load) · [`blit`](#blit) · [예제](#examples)
+[`exglBitmapBlit`](#exglbitmapblit) · [`scaleFrom`](#scalefrom) · [`ExglCtx::create`](AppGl.md#exglctxcreate) · [예제](#examples)
 
 ## Examples
 
-투명한 32 × 32 아이콘에 주황색 사각형을 넣고 바둑판 위에 합성합니다. 왼쪽 위의 배경색과 중앙 색을 확인합니다.
+투명한 32×32 아이콘에 주황색 사각형을 채우고 빨간 점 하나를 찍은 뒤 바둑판 위에 합성합니다.
 
 ```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
 #include <extk2.h>
 #include <cstdio>
 
@@ -1068,45 +914,81 @@ int main() {
     if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888, {iconPixels, sizeof(iconPixels)}) ||
         !dst.init(32, 32, Ex_IMAGE_DIRECT_8888, {background, sizeof(background), 36 * 4}))
         return 1;
-    if (!icon.fill(0) || !dst.fill(0)) return 1;
-    const ExBox dot(8, 8, 24, 24);
-    icon.fillBox(&dot, 0xFFE08020U);
-    exglMarkReadOnly(icon);
+
+    if (!exglBitmapFill(icon, ExBox(8, 8, 24, 24), 0xFFE08020U, 0U)) return 1;
+    exglBitmapDrawBox(icon, ExBox(10, 20, 11, 21), 0xFFFF0000U);
+    icon.markReadOnly();
     for (int32 y = 0; y < 32; y += 8) {
         for (int32 x = 0; x < 32; x += 8) {
             const ExBox cell(x, y, x + 8, y + 8);
-            dst.fillBox(&cell, ((x + y) / 8) % 2 ? 0xFFCCCCCCU : 0xFFFFFFFFU);
+            const uint32 color = ((x + y) / 8) % 2 ? 0xFFCCCCCCU : 0xFFFFFFFFU;
+            if (!exglBitmapFill(dst, cell, color)) return 1;
         }
     }
-    dst.blitAlphaOver(0, 0, 32, 32, &icon, 0, 0);
-    uint32 corner, center;
-    if (!dst.getPixel(0, 0, corner) || !dst.getPixel(16, 16, center)) return 1;
-    std::printf("%08X %08X\n", corner, center);
-    return corner == 0xFFFFFFFFU && center == 0xFFE08020U ? 0 : 2;
+    exglBitmapBlit(dst, ExRect(0, 0, 32, 32), icon, {0, 0}, ExglBlitMode::Over);
+
+    uint32 corner, point, neighbor;
+    if (!dst.getPixel(0, 0, corner) || !dst.getPixel(10, 20, point) ||
+        !dst.getPixel(11, 20, neighbor))
+        return 1;
+    std::printf("%08X %08X %08X\n", corner, point, neighbor);
+    return corner == 0xFFFFFFFFU && point == 0xFFFF0000U && neighbor == 0xFFE08020U ? 0 : 2;
 }
 ```
 
-`FFFFFFFF FFE08020`을 출력하면 투명한 모서리 아래의 흰색과 중앙의 주황색이 모두 유지된 것입니다.
+`FFFFFFFF FFFF0000 FFE08020`을 출력하면 투명한 모서리 아래의 흰색이 보이고, `(10, 20)`은 빨간색이며 바로 오른쪽 픽셀은 주황색을 유지합니다.
 
 [독립 예제 실행](README.md#독립-예제-실행)에서 `example=ExImage`로 설정해주세요.
 
-원본의 왼쪽 위 32×32 영역을 미리 준비한 대상 크기에 맞춰 비활성 아이콘으로 만듭니다. 원본과 대상의 버퍼는 달라야 합니다.
+호출자가 연 파일에서 조회한 크기가 1024 × 768 이내일 때만 미리보기를 읽습니다. GIF의 첫 프레임은 `loadPreview(file, Ex_IMM_GIF, image)`로, TIFF의 첫 페이지는 `loadPreview(file, Ex_IMM_TIFF, image)`로 읽습니다. 두 경우 모두 `image`는 `ExImage` 객체입니다. 조회와 디코딩은 각각 파일 위치 복원을 시도합니다. 함수가 반환된 뒤 호출자가 파일을 닫습니다.
+
+```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
+#include <extk2.h>
+
+bool loadPreview(ExIoFd file, uint32 format, ExImage& preview) {
+    if (!preview.loadFd(file, format, true))
+        return false;
+    if (preview.width > 1024 || preview.height > 768)
+        return false;
+    return preview.loadFd(file, format);
+}
+```
+
+원본의 왼쪽 위 32×32 영역을 미리 준비한 대상 크기에 맞춰 비활성 아이콘으로 만듭니다. 원본과 대상의 버퍼는 겹치지 않아야 합니다.
 
 ```cpp
 #include <extk2.h>
 
 bool prepareIcon(ExImage& dst, const ExImage& src) {
     const ExBox crop(0, 0, 32, 32);
-    if (src.crs)
-        exgl_surface_flush(src.crs);
-    if (dst.crs)
-        exgl_surface_flush(dst.crs);
-    if (!dst.scaleFrom(src, &crop))
-        return false;
-    const bool ok = dst.grayscale() && dst.makeGhost();
-    if (dst.crs)
-        exgl_surface_mark_dirty(dst.crs);
-    return ok;
+    return dst.scaleFrom(src, &crop) && dst.grayscale() && dst.applyOpacity(128);
+}
+```
+
+전달받은 변경 영역에 맞춰 위젯의 사각형 안에 이미지 전체를 그립니다. 정수 좌표에서 원본과 표시 크기가 같으면 행 단위로 합성합니다.
+
+```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
+#include <extk2.h>
+
+void drawImage(ExImage* image, ExCanvas* canvas, const ExWgtRes* widget,
+               const ExRegion* damage) {
+    const ExRect rect(widget->calcRect());
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    gl.drawImage(*image, rect.x, rect.y, rect.w, rect.h);
+    gl.restoreDraw();
 }
 ```
 
@@ -1121,15 +1003,18 @@ struct Icon {
 
     static void draw(Icon* icon, ExCanvas* canvas, const ExWgtRes* widget,
                      const ExRegion* damage) {
-        if (!icon->image.crs || damage->empty()) return;
+        if (!icon->image.bits) return;
         const ExRect rect(widget->calcRect());
         const int32 size = icon->image.height;
-        ExRegion clip(ExBox(rect.x, rect.y, rect.x + size, rect.y + size));
-        clip.intersect(*damage);
-        if (clip.empty()) return;
-        Exgl cr(canvas, &clip);
-        exgl_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
-        exgl_paint(cr);
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.rectangle(rect.x, rect.y, size, size);
+        gl.clip();
+        gl.set_source_surface(&icon->image, rect.x - icon->index * size, rect.y);
+        gl.paint();
+        gl.restoreDraw();
     }
 
     ExDrawFunc callback() { return ExDrawFunc(draw, this); }

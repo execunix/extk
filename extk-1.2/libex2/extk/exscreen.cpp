@@ -55,13 +55,13 @@ ExBox ExScreenTransform::toLogical(const ExBox& box) const noexcept
     return result;
 }
 
-exgl_matrix_t ExScreenTransform::matrix() const noexcept
+ExglMatrix ExScreenTransform::matrix() const noexcept
 {
     // Integer coefficients keep rotated pixel boundaries exactly on the grid.
     const float64 sx = reverseX() ? -1. : 1.;
     const float64 sy = reverseY() ? -1. : 1.;
     const float64 tx = reverseX() ? physical.w : 0.;
     const float64 ty = reverseY() ? physical.h : 0.;
-    return swapped() ? exgl_matrix_t{0., sy, sx, 0., tx, ty}
-                     : exgl_matrix_t{sx, 0., 0., sy, tx, ty};
+    return swapped() ? ExglMatrix{0., sy, sx, 0., tx, ty}
+                     : ExglMatrix{sx, 0., 0., sy, tx, ty};
 }

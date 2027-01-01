@@ -11,6 +11,7 @@
 #include "builder.h"
 #include "exprojectview.h"
 #include "projectbuild.h"
+#include <explat.h>
 
 #include <algorithm>
 #include <cctype>
@@ -112,7 +113,7 @@ class EditorMenuBar final : public ExBasic {
         }
 
         bool isSelectable(const ExPoint&) noexcept override { return false; }
-        void paint(Exgl& cr, const Exgl::Rect&) override { owner.paintPopup(cr); }
+        void paint(ExglCtx& gl, const ExglCtx::Rect&) override { owner.paintPopup(gl); }
     };
 
 public:
@@ -215,68 +216,68 @@ protected:
         redrawPopup();
     }
 
-    void paint(Exgl& cr, const Exgl::Rect& rc) override {
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
         const auto rect = [&rc](const ExRect& r) {
-            return Exgl::Rect(rc.x + r.x, rc.y + r.y, static_cast<float64>(r.w), static_cast<float64>(r.h));
+            return ExglCtx::Rect(rc.x + r.x, rc.y + r.y, static_cast<float64>(r.w), static_cast<float64>(r.h));
         };
-        fillRoundRect(cr.cr(), rect(ExRect(0, 0, getW(), kMenuH)), 0., cPanel);
-        fillRoundRect(cr.cr(), rect(ExRect(0, kMenuH - 1, getW(), 1)), 0., cButton);
-        drawLogo(AppGl(cr).cr(), rect(ExRect(6, 5, kRailW - 12, 20)));
+        fillRoundRect(&gl, rect(ExRect(0, 0, getW(), kMenuH)), 0., cPanel);
+        fillRoundRect(&gl, rect(ExRect(0, kMenuH - 1, getW(), 1)), 0., cButton);
+        drawLogo(gl, rect(ExRect(6, 5, kRailW - 12, 20)));
         for (int i = 0; i < static_cast<int>(groups.size()); ++i) {
             const auto h = rect(header(i));
             if (i == active || i == hoverHeader) {
-                fillRoundRect(cr.cr(), h, 3., i == active ? cAccent : cButton);
+                fillRoundRect(&gl, h, 3., i == active ? cAccent : cButton);
             }
-            drawText(cr, groups[static_cast<size_t>(i)].label, h, ExAlignCenter, ExAlignMiddle, cText);
+            drawText(gl, groups[static_cast<size_t>(i)].label, h, ExAlignCenter, ExAlignMiddle, cText);
         }
         if (getW() > 650) {
-            drawText(cr, "extkbldr", rect(ExRect(getW() - 150, 0, 134, kMenuH)), ExAlignRight, ExAlignMiddle, cDim);
+            drawText(gl, "extkbldr", rect(ExRect(getW() - 150, 0, 134, kMenuH)), ExAlignRight, ExAlignMiddle, cDim);
         }
     }
 
-    void paintPopup(Exgl& cr) {
+    void paintPopup(ExglCtx& gl) {
         if (!isOpen()) return;
         const ExRect& box = popupBox;
-        fillRoundRect(cr.cr(), box, 4., cPanel);
-        strokeRoundRect(cr.cr(), box, 4., 1., cButton);
+        fillRoundRect(&gl, box, 4., cPanel);
+        strokeRoundRect(&gl, box, 4., 1., cButton);
         const auto& rows = groups[static_cast<size_t>(active)].items;
-        const ExRegion* const clip = cr.cr()->damage;
+        const ExRegion* const clip = gl.damage;
         for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
             const ExBox row = rowBox(i);
             if (clip && clip->contain(row) == Ex_OverlapOut) continue;
             const Item& item = rows[static_cast<size_t>(i)];
             const int32 y = row.t, h = row.height();
             if (item.label.empty()) {
-                fillRoundRect(cr.cr(), Exgl::Rect(box.x + 8, y + h / 2, box.w - 16, 1), 0., cButton);
+                fillRoundRect(&gl, ExglCtx::Rect(box.x + 8, y + h / 2, box.w - 16, 1), 0., cButton);
             } else {
                 // A short window can compress a row below the text height.
-                auto* const c = cr.cr();
-                exgl_save(c);
-                exgl_rectangle(c, row.l, y, row.width(), h);
-                exgl_clip(c);
+                auto* const gc = &gl;
+                gc->save();
+                gc->rectangle(row.l, y, row.width(), h);
+                gc->clip();
                 const bool enabled = item.enabled();
                 if (enabled && i == focusRow) {
-                    fillRoundRect(cr.cr(), Exgl::Rect(box.x + 3, y, box.w - 6, h), 3., cAccent);
+                    fillRoundRect(&gl, ExglCtx::Rect(box.x + 3, y, box.w - 6, h), 3., cAccent);
                 }
                 const int32 shortcutW = *item.shortcut != '\0' ? std::min(120, box.w / 2) : 0;
                 const uint32 fg = enabled ? cText : 0xFF818691U;
                 if (item.checked && item.checked()) {
                     // The default Korean font does not always include a check mark.
                     const double x = box.x + 14., cy = y + h * .5;
-                    source(c, fg);
-                    exgl_set_line_width(c, 1.8);
-                    exgl_move_to(c, x - 5., cy);
-                    exgl_line_to(c, x - 1., cy + 4.);
-                    exgl_line_to(c, x + 6., cy - 4.);
-                    exgl_stroke(c);
+                    source(gc, fg);
+                    gc->setLineWidth(1.8);
+                    gc->moveTo(x - 5., cy);
+                    gc->lineTo(x - 1., cy + 4.);
+                    gc->lineTo(x + 6., cy - 4.);
+                    gc->stroke();
                 }
-                drawText(cr, item.label, Exgl::Rect(box.x + 26, y, box.w - 34 - shortcutW, h),
+                drawText(gl, item.label, ExglCtx::Rect(box.x + 26, y, box.w - 34 - shortcutW, h),
                          ExAlignLeft, ExAlignMiddle, fg);
                 if (shortcutW > 0) {
-                    drawText(cr, item.shortcut, Exgl::Rect(box.x + box.w - shortcutW - 8, y, shortcutW, h),
+                    drawText(gl, item.shortcut, ExglCtx::Rect(box.x + box.w - shortcutW - 8, y, shortcutW, h),
                              ExAlignRight, ExAlignMiddle, enabled && i != focusRow ? cDim : fg);
                 }
-                exgl_restore(c);
+                gc->restore();
             }
         }
     }
@@ -464,26 +465,26 @@ float64 EdField::textWidth() const {
     return std::max(1., ExTextField::textWidth() - (show ? swatchWidth : 0.));
 }
 
-void EdField::paint(Exgl& cr, const Exgl::Rect& rc) {
-    exgl_t* c = cr.cr();
-    fillRoundRect(c, rc, radius, bg);
-    strokeRoundRect(c, rc, radius, 1., isFocused() ? cAccent : bg);
+void EdField::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+    ExglCtx* const gc = &gl;
+    fillRoundRect(gc, rc, radius, bg);
+    strokeRoundRect(gc, rc, radius, 1., isFocused() ? cAccent : bg);
     float64 right = rc.x + rc.w - 6.;
     if (swatch) {
         uint32 col = 0U;
         const std::string& v = getText().empty() ? getPlaceholder() : getText();
         if (exParseColor(v, col)) {
-            const Exgl::Rect sw(right - 16., rc.y + (rc.h - 16.) / 2., 16., 16.);
-            fillRoundRect(c, sw, 2., 0xFFFFFFFFU);
-            fillRoundRect(c, Exgl::Rect(sw.x, sw.y, 8., 8.), 0., 0xFFC0C0C0U);
-            fillRoundRect(c, Exgl::Rect(sw.x + 8., sw.y + 8., 8., 8.), 0., 0xFFC0C0C0U);
-            fillRoundRect(c, sw, 2., col);
-            strokeRoundRect(c, sw, 2., 1., 0xFF5A5A5AU);
+            const ExglCtx::Rect sw(right - 16., rc.y + (rc.h - 16.) / 2., 16., 16.);
+            fillRoundRect(gc, sw, 2., 0xFFFFFFFFU);
+            fillRoundRect(gc, ExglCtx::Rect(sw.x, sw.y, 8., 8.), 0., 0xFFC0C0C0U);
+            fillRoundRect(gc, ExglCtx::Rect(sw.x + 8., sw.y + 8., 8., 8.), 0., 0xFFC0C0C0U);
+            fillRoundRect(gc, sw, 2., col);
+            strokeRoundRect(gc, sw, 2., 1., 0xFF5A5A5AU);
             right -= swatchWidth;
         }
     }
-    const Exgl::Rect in(rc.x + 6., rc.y, std::max(1., right - (rc.x + 6.)), rc.h);
-    paintText(cr, in, getEnabled() ? cText : cDim, 0xFF929292U);
+    const ExglCtx::Rect in(rc.x + 6., rc.y, std::max(1., right - (rc.x + 6.)), rc.h);
+    paintText(gl, in, getEnabled() ? cText : cDim, 0xFF929292U);
 }
 
 uint32 EdField::onInput(ExCbInfo* cbinfo) {
@@ -508,8 +509,8 @@ DesignOverlay* DesignOverlay::create(ExWidget* parent, EditorView* v) {
     return o;
 }
 
-void DesignOverlay::paint(Exgl& cr, const Exgl::Rect& rc) {
-    view->paintOverlay(cr, rc);
+void DesignOverlay::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+    view->paintOverlay(gl, rc);
 }
 
 uint32 DesignOverlay::onInput(ExCbInfo* cbinfo) {
@@ -575,17 +576,21 @@ EditorView::EditorView(UiEditor& editor, ExHost& h, std::unique_ptr<ExProject> i
     // The editor and document use separate registries. Keep an explicit EX_FONT.
     std::string fallback;
     auto& fonts = ExRes::get();
-    const auto base = exJoinPath(exBuilderSourceDir(), "appdemo/res");
+    const auto base = ExPath::join(exBuilderSourceDir(), "appdemo/res");
     if (fonts.ensureDefaultFont(base, &fallback) && !fallback.empty()) {
         (void)exSetEnv("EX_FONT", fallback, false);
     }
-    const auto coding = exJoinPath(base, "font/NanumGothicCoding.ttf");
+    const auto coding = ExPath::join(base, "font/NanumGothicCoding.ttf");
     if (!fonts.hasFont("__editorCode") && exFileExists(coding)) {
         std::string error;
         (void)fonts.loadFont("__editorCode", coding, error);
     }
-    workDir = project ? exDirName(project->path) : ed.baseDir();
+    workDir = project ? std::string(ExPath::dirName(project->path)) : ed.baseDir();
     buildChrome();
+    if (host.hasDisplay()) {
+        textTimer.init(exWatchDisp, this, &EditorView::pollText);
+        textTimer.start(5000U, 5000U);
+    }
     host.textTarget = [this]() -> ExTextInputTarget* {
         if (!dialogOpen() && focus && host.window()->getFocused() == focus) return focus;
         return nullptr;
@@ -601,6 +606,7 @@ EditorView::~EditorView() {
 void EditorView::shutdown() {
     life.invalidate(); // the host gates stop calling this view
     host.textTarget = nullptr;
+    textTimer.stop();
     projectBuildTimer.stop();
     projectBuild.reset();
     fileDlg.cancel();
@@ -673,7 +679,7 @@ void EditorView::buildChrome() {
     fldPath->setGeometry(0, 6, 120, 28);
     fldPath->setBg(cPanel);
     fldPath->setPlaceholder("파일 경로 (예: ui/main.xml)");
-    fldPath->setValue(ed.getPath());
+    fldPath->setText(ed.getPath());
     fldPath->key = "__path";
 
     // left: palette and tree
@@ -799,7 +805,7 @@ void EditorView::buildMenuBar() {
             { "리소스 탭", "", [this] { setTab(2); }, {}, checkedTab(2) },
             {},
             { "파일 탐색기", "", [this] { showSide(SideView::Files); } },
-            { "폴더 검색", "Ctrl+F", [this] { showSide(SideView::Search); } },
+            { "폴더 검색", "Ctrl+Shift+F", [this] { showSide(SideView::Search); } },
             { "위젯 팔레트", "", [this] { showSide(SideView::Widgets); } },
             { "프로젝트 설정", "", [this] { showSide(SideView::Settings); } },
             { "미리보기", "", [this] { showSide(SideView::Preview); } },
@@ -833,6 +839,48 @@ void EditorView::buildMenuBar() {
             { "테스트 모드", "Ctrl+T", [this] { cmdTest(!testMode); }, {}, [this] { return testMode; } },
         } },
     };
+    const auto writing = [this] { return textMode; };
+    groups.push_back({ "텍스트", {
+        { "찾기", "Ctrl+F", [this] { setTextSearch(true); }, writing },
+        { "바꾸기", "Ctrl+H", [this] { setTextSearch(true, true); }, writing },
+        { "다음 탭", "Ctrl+Tab", [this] { selectTextTab((currentTab + 1) % tabs.size()); }, [this] { return hasText; } },
+        { "세션 복원", "", [this] { restoreText(); } },
+        {},
+        { "자동 줄바꿈", "", [this] { textEditor->setWrap(!textEditor->getWrap()); }, writing,
+            [this] { return textEditor->getWrap(); } },
+        { "줄 번호", "", [this] { textEditor->setLineNumbers(!textEditor->getLineNumbers()); }, writing,
+            [this] { return textEditor->getLineNumbers(); } },
+        { "공백 표시", "", [this] { textEditor->setWhitespace(!textEditor->getWhitespace()); }, writing,
+            [this] { return textEditor->getWhitespace(); } },
+        { "구문 강조", "", [this] { textEditor->setHighlight(!textEditor->getHighlight()); }, writing,
+            [this] { return textEditor->getHighlight(); } },
+        { "읽기 전용", "", [this] { textEditor->setReadOnly(!textEditor->isReadOnly()); }, writing,
+            [this] { return textEditor->isReadOnly(); } },
+        { "탭 너비 2칸", "", [this] { textEditor->setTabWidth(textEditor->getTabWidth() == 2 ? 4 : 2); }, writing,
+            [this] { return textEditor->getTabWidth() == 2; } },
+        { "UTF-8 단어 목록 열기", "", [this] { openDictionary(); }, writing },
+        { "다음 미등록 단어", "", [this] { nextUnknownWord(); },
+            [this] { return textMode && !dictionary.empty(); } },
+        { "PDF로 인쇄", "Ctrl+P", [this] { printText(); }, writing },
+    } });
+    EditorMenuBar::Group formats{ "인코딩", {
+        { "CP949로 열기", "", [this] { openEncoded(); } },
+    } };
+    for (const std::string codec : {"UTF-8", "UTF-8 BOM", "UTF-16LE", "UTF-16BE", "CP949"})
+        formats.items.emplace_back(codec + "로 저장", "", [this, codec] { saveTextAs(codec); }, writing);
+    groups.push_back(std::move(formats));
+    EditorMenuBar::Group recent{"최근", {}};
+    if (host.hasDisplay()) {
+        for (const auto& item : session.recent()) {
+            recent.items.emplace_back(std::string(ExPath::baseName(item.first)), "", [this, item] {
+                const auto& codec = item.second;
+                openEncodedText(item.first, 0, 1, codec == "UTF-8" ? "" : codec);
+            });
+        }
+    }
+    if (recent.items.empty()) recent.items.emplace_back("최근 파일 없음", "", [] {}, [] { return false; });
+    groups.push_back(std::move(recent));
+    recentChanged = false;
     if (project != nullptr) {
         EditorMenuBar::Group group{ "프로젝트", {
             { "프로젝트 저장", "Ctrl+S", [this] { saveProject(); }, [this] { return !textMode; } },
@@ -942,6 +990,7 @@ uint32 EditorView::onResize(ExHost*, const ExHostSize* s) {
 
 // frame: deferred rebuilds run here, outside any widget callback
 void EditorView::frame() {
+    if (recentChanged && !menuIsOpen() && !dialogOpen()) buildMenuBar();
     if (needDesign) {
         needDesign = false;
         if (testProject == nullptr) rebuildDesign();
@@ -1032,9 +1081,9 @@ void EditorView::updateToolbar() {
 
 void EditorView::updateTitle() {
     const std::string name = textMode ? (textEditor->path().empty() ? "새 텍스트 파일" : textEditor->path()) : project != nullptr
-        ? (project->title.empty() ? exBaseName(project->path) : project->title) + " [" + activeModule + "] — " + ed.getPath()
+        ? (project->title.empty() ? std::string(ExPath::baseName(project->path)) : project->title) + " [" + activeModule + "] — " + ed.getPath()
         : (ed.getPath().empty() ? std::string("새 문서") : ed.getPath() + (ed.hasDiskCopy() ? "" : " (저장 안 됨)"));
-    const std::string t = "extkbldr - " + name + (isDirty() || textEditor->isDirty() ? " *" : "");
+    const std::string t = "extkbldr - " + name + (isDirty() || dirtyTabs() ? " *" : "");
     if (t != lastTitle) {
         lastTitle = t;
         host.setTitle(t);
@@ -1316,9 +1365,9 @@ void EditorView::rebuildInspector() {
         gen->on(ExEvent::Click, [this](ExBasic&, int32) { cmdGenerate(); });
         y += 44;
         const std::string where = project != nullptr
-            ? exJoinPath(exDirName(project->path), std::string(ExPath::fileStem(project->path)) + "_project.{h,cpp}")
+            ? ExPath::join(ExPath::dirName(project->path), std::string(ExPath::fileStem(project->path)) + "_project.{h,cpp}")
             : (ed.getPath().empty() ? std::string("(먼저 저장하세요)")
-                                    : exJoinPath(ed.baseDir(), std::string(ExPath::fileStem(ed.getPath())) + "*.{h,cpp}"));
+                                    : ExPath::join(ed.baseDir(), std::string(ExPath::fileStem(ed.getPath())) + "*.{h,cpp}"));
         (void)mkLabel(inspRows, 12, y, kRightW - 24, 20, "위치: " + where, 0xFF929292U, 11);
         y += 24;
     } else {
@@ -1494,7 +1543,7 @@ void EditorView::addPropRow(ExBasic* rows, int32 y, const ExProp* p, const ExXml
         default: {
             EdField* f = EdField::create(rows, this);
             f->setGeometry(ex, y + 1, ew, 26);
-            f->setValue(mixed ? std::string() : UiEditor::attr(n, name));
+            f->setText(mixed ? std::string() : UiEditor::attr(n, name));
             std::string ph = (p->defval != nullptr && *p->defval != '\0') ? p->defval : liveVal;
             if (mixed) {
                 ph = "— 여러 값 —";
@@ -1524,7 +1573,7 @@ void EditorView::addEventRow(ExBasic* rows, int32 y, ExEvent ev, const ExXmlNode
     (void)mkLabel(rows, 12, y, 104, 26, attrName, cur.empty() ? 0xFFC8CCD4U : cSet, 13);
     EdField* f = EdField::create(rows, this);
     f->setGeometry(116, y + 1, kRightW - 116 - 40, 26);
-    f->setValue(cur);
+    f->setText(cur);
     f->setPlaceholder(ed.suggestHandler(sel, ev));
     f->key = attrName;
     f->onCommit = [this, attrName](const std::string& v) { return applyAttr(attrName, v); };
@@ -2062,38 +2111,38 @@ void EditorView::canvasRelease(int32 x, int32 y) {
     }
 }
 
-void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
-    exgl_t* c = cr.cr();
+void EditorView::paintOverlay(ExglCtx& gl, const ExglCtx::Rect& rc) {
+    ExglCtx* const gc = &gl;
     const float64 ox = rc.x + kPad;
     const float64 oy = rc.y + kPad;
     if (gridEnabled) {
-        source(c, 0x1CFFFFFFU);
-        exgl_set_line_width(c, 1.);
-        exgl_new_path(c);
+        source(gc, 0x1CFFFFFFU);
+        gc->setLineWidth(1.);
+        gc->newPath();
         for (int32 x = 16; x < screenW; x += 16) {
-            exgl_move_to(c, ox + x + .5, oy);
-            exgl_line_to(c, ox + x + .5, oy + screenH);
+            gc->moveTo(ox + x + .5, oy);
+            gc->lineTo(ox + x + .5, oy + screenH);
         }
         for (int32 y = 16; y < screenH; y += 16) {
-            exgl_move_to(c, ox, oy + y + .5);
-            exgl_line_to(c, ox + screenW, oy + y + .5);
+            gc->moveTo(ox, oy + y + .5);
+            gc->lineTo(ox + screenW, oy + y + .5);
         }
-        exgl_stroke(c);
+        gc->stroke();
     }
     // every widget gets a faint outline so empty panels and labels stay visible
-    exgl_set_line_width(c, 1.);
+    gc->setLineWidth(1.);
     for (const EditorItem& it : items) {
         if (it.path.empty() || it.clip.w <= 0 || it.clip.h <= 0 || !it.isVisible()) {
             continue;
         }
-        source(c, 0x30FFFFFFU);
-        exgl_new_path(c);
-        exgl_rectangle(c, ox + it.rc.x + .5, oy + it.rc.y + .5, std::max(0, it.rc.w - 1), std::max(0, it.rc.h - 1));
-        exgl_stroke(c);
+        source(gc, 0x30FFFFFFU);
+        gc->newPath();
+        gc->rectangle(ox + it.rc.x + .5, oy + it.rc.y + .5, std::max(0, it.rc.w - 1), std::max(0, it.rc.h - 1));
+        gc->stroke();
     }
     // screen size under the screen
-    overlay->textAt(cr, std::to_string(screenW) + " × " + std::to_string(screenH),
-             Exgl::Rect(ox, oy + screenH + 2., 200., 18.), ExAlignLeft, ExAlignTop, 0xFF929292U);
+    overlay->textAt(gl, std::to_string(screenW) + " × " + std::to_string(screenH),
+             ExglCtx::Rect(ox, oy + screenH + 2., 200., 18.), ExAlignLeft, ExAlignTop, 0xFF929292U);
 
     // Outline visible members even when a hidden sibling prevents group resizing.
     const bool rootSelected = selectedPaths.size() == 1U && selectedPaths.front().empty();
@@ -2111,11 +2160,11 @@ void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
             const ExRect& local = previewRects[i];
             member = ExRect(po.x + local.x, po.y + local.y, local.w, local.h);
         }
-        source(c, selectedPaths[i] == sel ? cAccent : cSet);
-        exgl_set_line_width(c, 1.5);
-        exgl_new_path(c);
-        exgl_rectangle(c, ox + member.x - .5, oy + member.y - .5, member.w + 1., member.h + 1.);
-        exgl_stroke(c);
+        source(gc, selectedPaths[i] == sel ? cAccent : cSet);
+        gc->setLineWidth(1.5);
+        gc->newPath();
+        gc->rectangle(ox + member.x - .5, oy + member.y - .5, member.w + 1., member.h + 1.);
+        gc->stroke();
 
         if (!selectedPaths[i].empty()) {
             const ExProp* anchor = ExBasic::klass.findProp("anchor");
@@ -2124,26 +2173,26 @@ void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
             const int parentIdx = itemIndex(parentPath);
             if (parentIdx >= 0) {
                 const ExRect parent = items[static_cast<size_t>(parentIdx)].rc;
-                source(c, 0xD050E3C2U);
-                exgl_set_line_width(c, 1.);
-                exgl_new_path(c);
+                source(gc, 0xD050E3C2U);
+                gc->setLineWidth(1.);
+                gc->newPath();
                 if ((anchors & ExAnchorLeft) != 0U) {
-                    exgl_move_to(c, ox + parent.x, oy + member.y + member.h / 2.);
-                    exgl_line_to(c, ox + member.x, oy + member.y + member.h / 2.);
+                    gc->moveTo(ox + parent.x, oy + member.y + member.h / 2.);
+                    gc->lineTo(ox + member.x, oy + member.y + member.h / 2.);
                 }
                 if ((anchors & ExAnchorRight) != 0U) {
-                    exgl_move_to(c, ox + member.x + member.w, oy + member.y + member.h / 2.);
-                    exgl_line_to(c, ox + parent.x + parent.w, oy + member.y + member.h / 2.);
+                    gc->moveTo(ox + member.x + member.w, oy + member.y + member.h / 2.);
+                    gc->lineTo(ox + parent.x + parent.w, oy + member.y + member.h / 2.);
                 }
                 if ((anchors & ExAnchorTop) != 0U) {
-                    exgl_move_to(c, ox + member.x + member.w / 2., oy + parent.y);
-                    exgl_line_to(c, ox + member.x + member.w / 2., oy + member.y);
+                    gc->moveTo(ox + member.x + member.w / 2., oy + parent.y);
+                    gc->lineTo(ox + member.x + member.w / 2., oy + member.y);
                 }
                 if ((anchors & ExAnchorBottom) != 0U) {
-                    exgl_move_to(c, ox + member.x + member.w / 2., oy + member.y + member.h);
-                    exgl_line_to(c, ox + member.x + member.w / 2., oy + parent.y + parent.h);
+                    gc->moveTo(ox + member.x + member.w / 2., oy + member.y + member.h);
+                    gc->lineTo(ox + member.x + member.w / 2., oy + parent.y + parent.h);
                 }
-                exgl_stroke(c);
+                gc->stroke();
             }
         }
     }
@@ -2154,11 +2203,11 @@ void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
             localBounds = dragLocal;
         }
         const ExRect r(po.x + localBounds.x, po.y + localBounds.y, localBounds.w, localBounds.h);
-        source(c, cAccent);
-        exgl_set_line_width(c, rootSelected ? 2. : 1.5);
-        exgl_new_path(c);
-        exgl_rectangle(c, ox + r.x - .5, oy + r.y - .5, r.w + 1., r.h + 1.);
-        exgl_stroke(c);
+        source(gc, cAccent);
+        gc->setLineWidth(rootSelected ? 2. : 1.5);
+        gc->newPath();
+        gc->rectangle(ox + r.x - .5, oy + r.y - .5, r.w + 1., r.h + 1.);
+        gc->stroke();
         if (!rootSelected && previewScale == 100) {
             const float64 xs[3] = { ox + r.x, ox + r.x + r.w / 2., ox + r.x + r.w };
             const float64 ys[3] = { oy + r.y, oy + r.y + r.h / 2., oy + r.y + r.h };
@@ -2167,37 +2216,37 @@ void EditorView::paintOverlay(Exgl& cr, const Exgl::Rect& rc) {
             for (int h = 0; h < 8; ++h) {
                 const float64 hx = std::round(xs[kPos[h][0]] - hs / 2.);
                 const float64 hy = std::round(ys[kPos[h][1]] - hs / 2.);
-                source(c, 0xFFFFFFFFU);
-                exgl_new_path(c);
-                exgl_rectangle(c, hx, hy, hs, hs);
-                exgl_fill(c);
-                source(c, cAccent);
-                exgl_set_line_width(c, 1.);
-                exgl_new_path(c);
-                exgl_rectangle(c, hx + .5, hy + .5, hs - 1., hs - 1.);
-                exgl_stroke(c);
+                source(gc, 0xFFFFFFFFU);
+                gc->newPath();
+                gc->rectangle(hx, hy, hs, hs);
+                gc->fill();
+                source(gc, cAccent);
+                gc->setLineWidth(1.);
+                gc->newPath();
+                gc->rectangle(hx + .5, hy + .5, hs - 1., hs - 1.);
+                gc->stroke();
             }
             if (draggingSelection) {
                 const std::string tip = std::to_string(dragLocal.x) + ", " + std::to_string(dragLocal.y) + "  " +
                                         std::to_string(dragLocal.w) + "×" + std::to_string(dragLocal.h);
-                const Exgl::Rect tr(ox + r.x, oy + r.y - 22., 150., 18.);
-                overlay->fill(c, tr, 3., 0xE0000000U);
-                overlay->textAt(cr, tip, Exgl::Rect(tr.x + 6., tr.y, tr.w - 12., tr.h), ExAlignLeft, ExAlignMiddle, cText);
+                const ExglCtx::Rect tr(ox + r.x, oy + r.y - 22., 150., 18.);
+                overlay->fill(gc, tr, 3., 0xE0000000U);
+                overlay->textAt(gl, tip, ExglCtx::Rect(tr.x + 6., tr.y, tr.w - 12., tr.h), ExAlignLeft, ExAlignMiddle, cText);
             }
         }
     }
     // rubber band while placing a new widget
     if (drag == DragCreate && moved) {
-        const Exgl::Rect rr(ox + rubber.x, oy + rubber.y, static_cast<float64>(rubber.w), static_cast<float64>(rubber.h));
-        overlay->fill(c, rr, 0., 0x303D7EFFU);
-        source(c, cAccent);
-        exgl_set_line_width(c, 1.);
-        exgl_new_path(c);
-        exgl_rectangle(c, rr.x + .5, rr.y + .5, std::max(0., rr.w - 1.), std::max(0., rr.h - 1.));
-        exgl_stroke(c);
+        const ExglCtx::Rect rr(ox + rubber.x, oy + rubber.y, static_cast<float64>(rubber.w), static_cast<float64>(rubber.h));
+        overlay->fill(gc, rr, 0., 0x303D7EFFU);
+        source(gc, cAccent);
+        gc->setLineWidth(1.);
+        gc->newPath();
+        gc->rectangle(rr.x + .5, rr.y + .5, std::max(0., rr.w - 1.), std::max(0., rr.h - 1.));
+        gc->stroke();
         if (armedClass != nullptr) {
-            overlay->textAt(cr, std::string(armedClass->tag) + "  " + std::to_string(rubber.w) + "×" + std::to_string(rubber.h),
-                     Exgl::Rect(rr.x, rr.y - 20., 200., 18.), ExAlignLeft, ExAlignMiddle, cText);
+            overlay->textAt(gl, std::string(armedClass->tag) + "  " + std::to_string(rubber.w) + "×" + std::to_string(rubber.h),
+                     ExglCtx::Rect(rr.x, rr.y - 20., 200., 18.), ExAlignLeft, ExAlignMiddle, cText);
         }
     }
 }
@@ -2278,7 +2327,7 @@ bool EditorView::key(const ExKey& k) {
         arm(nullptr);
         return true;
     }
-    const bool ctrl = (k.mods & ExModCtrl) != 0U;
+    const bool ctrl = (k.mods & (ExModCtrl | ExModAlt)) == ExModCtrl && k.text.empty();
     const bool shift = (k.mods & ExModShift) != 0U;
     if (auto* combo = openCombo()) {
         if (!ctrl && k.code != ExKeyCode::Tab) {
@@ -2294,6 +2343,8 @@ bool EditorView::key(const ExKey& k) {
         if (ctrl && k.code == ExKeyCode::Char) {
             if (k.ch == 'a') {
                 f->selectAll();
+            } else if (k.ch == 'x' || k.ch == 'c' || k.ch == 'v') {
+                f->clipboard(k.ch);
             } else if (k.ch == 'g') {
                 if (commitFocused()) cmdGenerate();
 
@@ -2445,11 +2496,13 @@ bool EditorView::closeRequest() {
     if (menus != nullptr) menus->dismiss();
     (void)commitFocused();
     if (dialogOpen()) { fileDlg.cancel(); generateAfterSave = false; return false; }
-    if ((isDirty() || textEditor->isDirty()) && confirmPending != "close") {
+    if ((isDirty() || dirtyTabs()) && confirmPending != "close") {
         confirmPending = "close";
         status("저장하지 않은 변경 사항이 있습니다. 한 번 더 닫으면 저장하지 않고 종료합니다.", true);
         return false;
     }
+    checkpointText();
+    session.close();
     return true;
 }
 
@@ -2534,7 +2587,7 @@ bool EditorView::saveProject() {
         savedManifest = validated.toXml();
         (void)readDesignFile(project->path, manifestOnDisk);
     }
-    fldPath->setValue(ed.getPath());
+    fldPath->setText(ed.getPath());
     confirmPending.clear();
     needPanels = true;
     status("프로젝트 저장: " + activeModule + " — " + project->path);
@@ -2565,7 +2618,7 @@ void EditorView::cmdSwitchModule(const std::string& id) {
     }
     if (testMode) cmdTest(false);
     setProject(std::move(fresh), next);
-    fldPath->setValue(ed.getPath());
+    fldPath->setText(ed.getPath());
     select(UiPath());
     arm(nullptr);
     edited();
@@ -2576,10 +2629,10 @@ void EditorView::cmdSwitchModule(const std::string& id) {
 std::string EditorView::untitledPath(const std::string& dir) {
     std::string d = dir.empty() ? std::string(".") : dir;
     if (d == ".") {
-        d = exCurrentDir();
+        (void)ExPath::currentDirectory(d);
     }
     for (int i = 1;; ++i) {
-        const std::string f = exJoinPath(d, "untitled" + (i == 1 ? std::string() : std::to_string(i)) + ".xml");
+        const std::string f = ExPath::join(d, "untitled" + (i == 1 ? std::string() : std::to_string(i)) + ".xml");
         if (!exFileExists(f)) {
             return f;
         }
@@ -2599,7 +2652,7 @@ void EditorView::cmdNew() {
     ed.setPath(untitledPath(dir));
     untitled = true;
     showSide(SideView::Widgets);
-    fldPath->setValue(ed.getPath());
+    fldPath->setText(ed.getPath());
     arm(nullptr);
     select(UiPath());
     selectedPaths.assign(1U, sel);
@@ -2617,7 +2670,7 @@ bool EditorView::openFile(const std::string& file) {
             status("프로젝트를 열 수 없습니다: " + err, true);
             return false;
         }
-        if (textEditor->isDirty()) {
+        if (dirtyTabs()) {
             for (const auto& module : loaded->modules) {
                 if (!canSaveDesign(module.path)) return false;
             }
@@ -2634,7 +2687,7 @@ bool EditorView::openFile(const std::string& file) {
     untitled = false;
     showDesigner();
     arm(nullptr);
-    fldPath->setValue(ed.getPath());
+    fldPath->setText(ed.getPath());
     select(UiPath());
     selectedPaths.assign(1U, sel);
     edited();
@@ -2657,7 +2710,7 @@ bool EditorView::saveFile(const std::string& file, bool confirmed) {
         return false;
     }
     untitled = false;
-    fldPath->setValue(ed.getPath());
+    fldPath->setText(ed.getPath());
     if (oldBase != ed.baseDir()) needDesign = true; // relative resources now have a new base
     needPanels = true; // the callback tab shows where code goes
     status("저장했습니다: " + ed.getPath());
@@ -2737,10 +2790,10 @@ void EditorView::dialogDone(bool save, FileDialog::Result result, std::string fi
         return;
     }
     if (!save) {
-        if (chooseFile(file)) browse(exDirName(file));
+        if (chooseFile(file)) browse(std::string(ExPath::dirName(file)));
         return;
     }
-    if (exBaseName(file).find('.') == std::string::npos) {
+    if (ExPath::baseName(file).find('.') == std::string_view::npos) {
         file += ".xml";
         result = FileDialog::Result::Select;
     }
@@ -2969,7 +3022,7 @@ void EditorView::cmdGenerate() {
         ExProject validated;
         ExCodegenResult result;
         ExCodegenOptions options;
-        options.outDir = exDirName(project->path);
+        options.outDir = ExPath::dirName(project->path);
         options.mainFile = true;
         std::string err;
         if (!snapshotProject(validated, err) || !generateProject(validated, options, result, err)) {
@@ -2977,7 +3030,7 @@ void EditorView::cmdGenerate() {
             return;
         }
         std::vector<std::string> files;
-        for (const auto& path : result.written) files.push_back(exBaseName(path));
+        for (const auto& path : result.written) files.emplace_back(ExPath::baseName(path));
         status("프로젝트 코드 생성 (" + options.outDir + "): " +
                (files.empty() ? std::string("새 파일 없음") : joinNames(files)));
         return;
@@ -3011,7 +3064,7 @@ void EditorView::cmdGenerate() {
     }
     std::vector<std::string> names;
     for (const std::string& f : res.written) {
-        names.push_back(exBaseName(f));
+        names.emplace_back(ExPath::baseName(f));
     }
     std::string msg = "코드 생성 (" + opt.outDir + "): " + (names.empty() ? std::string("새 파일 없음") : joinNames(names));
     if (!res.added.empty()) {
@@ -3074,7 +3127,7 @@ void EditorView::reportProjectBuild() {
     fprintf(stderr, "extkbldr: %s\n", detail.empty() ? brief.c_str() : detail.c_str());
     if (!log.empty()) {
         fprintf(stderr, "extkbldr: 로그 %s\n", log.c_str());
-        brief += "  |  로그 " + exJoinPath(exBaseName(exDirName(log)), exBaseName(log));
+        brief += "  |  로그 " + ExPath::join(ExPath::baseName(ExPath::dirName(log)), ExPath::baseName(log));
     }
     status(brief, failed);
     if (menus != nullptr) menus->redrawPopup();
@@ -3309,7 +3362,7 @@ int cmdEdit(const std::string& file, const EditOptions& opt) {
     {
         EditorView view(ed, host, std::move(project));
         if (!text && !file.empty() && !existing) {
-            view.pathField()->setValue(file);
+            view.pathField()->setText(file);
         }
         view.frame();
         if (!opt.selectId.empty() && !view.selectById(opt.selectId)) {
@@ -3317,7 +3370,7 @@ int cmdEdit(const std::string& file, const EditOptions& opt) {
         }
         view.setTab(opt.tab);
         if (text) {
-            if (!file.empty()) view.browse(exDirName(file));
+            if (!file.empty()) view.browse(std::string(ExPath::dirName(file)));
             if (file.empty()) view.newText();
             else if (!view.openText(file)) rc = EXIT_FAILURE;
         }

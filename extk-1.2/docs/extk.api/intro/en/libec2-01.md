@@ -13,7 +13,7 @@ The program prints `tick 1` through `tick 3` at 100 ms intervals and then exits.
 **Key points**
 
 - `excu2.h` exposes the entire public core API. You can use it without X11, Cairo, or font libraries.
-- Register the Main Watch with `ExInitProcess()` and initialize it with `init(n, 0)` to run the loop on the current thread without creating another thread.
+- Register the Main Watch with `ExModule::init()` and initialize it with `init(n, 0)` to run the loop on the current thread without creating another thread.
 - The console library `libec2` omits `ExMsg`, widgets, windows, and modal loops. Use `post()` or `ExEvCnt` to notify another watch of pending work.
 
 **Contents**
@@ -61,9 +61,9 @@ The following program prints three lines at 100 ms intervals and then exits.
 static ExWatch gMain("Main");
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     if (!gMain.init(16U, 0U)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 2;
     }
     gMain.enter();
@@ -82,7 +82,7 @@ int main(int argc, char* argv[]) {
     tick.fini();
     gMain.leave();
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
 }
 ```
 
@@ -105,27 +105,27 @@ tick 3
 
 Including [excu2.h](../../../../libex2/excu/excu2.h) as your first EXTK header defines `EX_CORE_ONLY` automatically. If your console program spans multiple source files, compile all of them with `-DEX_CORE_ONLY` as shown above. The definition changes the layout of [ExWatch](../../../../libex2/excu/exwatch.h) by excluding the GUI modal loop state.
 
-To build the [source SDK](../../../../libex2/SDK.en.md) on Linux with Python 3.8 or later, run `make sdk-core` in `extk-1.2/`. The default archive, `out/libec2.zip`, includes the core sources, build rules, and tests. Use `<excu2.h>` in the SDK because it omits GUI headers such as `<extk2.h>`.
+To build the [source SDK](../../../../libex2/SDK.en.md) on Linux with Python 3.8 or later, run `make sdk-core` in `extk-1.2/`. The default archive, `pkg/sdk/libec2.zip`, includes the core sources, build rules, and tests. Use `<excu2.h>` in the SDK because it omits GUI headers such as `<extk2.h>`.
 
 ## 3. Process startup and shutdown
 
-The core program starts with [ExInitProcess()](../../../../libex2/excu/exthread.cpp) instead of `ExApp::init()`.
+The core program starts with [ExModule::init()](../../../../libex2/excu/exmodule.cpp) instead of `ExApp::init()`. On Linux, the example passes `argv[0]` as the log path (`pathname`). If no arguments are available, it passes an empty string to use the executable’s full path.
 
 ```text
-ExInitProcess(&gMain, argv[0])   // Register the current thread as the Main Watch
+ExModule::init(&gMain, pathname) // Register the current thread as the Main Watch
 gMain.init(16U, 0U)              // Prepare the watch list and wake event on the current thread
 gMain.enter()                    // Lock before running the loop
 gMain.process()                  // Handle timers and I/O until setHalt()
 gMain.leave()
 gMain.fini()                     // Release the watch list and post queue
-ExFiniProcess()                  // Unregister the process
+ExModule::fini()                 // Unregister the process
 ```
 
 On the main thread initialized with `init(n, 0)`, call `leave()` and then `fini()`. If you started a worker thread, call `fini()` on its watch before cleaning up the Main Watch. `fini()` waits for the worker to exit.
 
 | Global pointer | Value in the core |
 | --- | --- |
-| `exWatchMain` | The Main Watch passed to `ExInitProcess()` |
+| `exWatchMain` | The Main Watch passed to `ExModule::init()` |
 | `exWatchLast` | The same Main Watch, which is the default target for `ExTimer::init(nullptr, …)` |
 | `exWatchDisp` | `nullptr` because the core has no watch for GUI messages |
 
@@ -175,7 +175,7 @@ The next article examines `ExCallback`, the callback type shared by timers and I
 ## References
 
 - [Integrated design and migration guide](../../../devnote/en/22_Integrated_Design.md)
-- Source code on [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `excu2.h`, `exthread.cpp`, `exobject.h`)
+- Source code on [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `excu2.h`, `exmodule.cpp`, `exobject.h`)
 - [Using libec2 in console applications](../../../../libex2/CORE.en.md)
 - [API reference](../../../refdoc/en/api/README.md)
 - License: MPL-2.0

@@ -4,6 +4,7 @@
  */
 
 #include "windows.h"
+#include <explat.h>
 
 #include <algorithm>
 #include <ctime>
@@ -120,7 +121,7 @@ void HomeWindow::showSection(int32 item) {
             Gui::setText(lblSection, std::string("최근 추가된 ") + Library::kindTitle(kind));
             Gui::setText(lblSourceInfo, "소스: " + joinSources(s.sourcesOf(kind)));
             for (const MediaEntry& e : recentItems) {
-                rows.push_back(stem(e.name) + "   ·   " + exBaseName(Library::parentDir(e.path)));
+                rows.push_back(stem(e.name) + "   ·   " + std::string(ExPath::baseName(Library::parentDir(e.path))));
             }
             empty = std::string(Library::kindTitle(kind)) + " 파일이 없습니다. 소스 폴더에 파일을 넣거나 설정 파일에서 경로를 바꾸세요.";
             break;

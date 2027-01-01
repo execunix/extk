@@ -59,32 +59,32 @@ Use coordinates to verify the name, placement, and input filters when testing th
 
 ## 2. How window width changes the click target
 
-**If the window width is 862~909 pixels when running `click 350 210` once, the counter remains 40.**
-Each time you change the width, you open a new window, the height is 480 pixels, and the counter is set to 40. The window size is standard inside except for the border.
-Turn off temporary filters and close popup.
-I checked the placement with `enum` and contrasted `dp cbtrk 0`'s `Ex_CbActivate` record with the screenshot.
+**At window widths of 862–909 pixels, one `click 350 210` command leaves the counter at 40.**
+Each test opened a new window at the chosen width, with a height of 480 pixels and the counter set to 40. The dimensions refer to the client area, excluding the window border.
+The temporary filter was off, and all popups were closed.
+We checked the layout with `enum` and compared the `Ex_CbActivate` entries from `dp cbtrk 0` with the screenshots.
 
-| Window Width (pixel) | The last x of the `−` button | First x of the `+` button | Position of x=350 | After Click | After running the `btn_inc` |
+| Window width (px) | Last x of `−` | First x of `+` | Location of x=350 | After click | After subsequent `btn_inc` |
 | ---: | ---: | ---: | --- | ---: | ---: |
 | 640 | 282 | 295 | `+` | 41 | 42 |
 | 800 | 322 | 335 | `+` | 41 | 42 |
-| **861** | 337 | 350 | `+`'s First Pixel | 41 | 42 |
+| **861** | 337 | 350 | First pixel of `+` | 41 | 42 |
 | **862** | 338 | 351 | Between buttons | 40 | 41 |
 | **909** | 349 | 362 | Between buttons | 40 | 41 |
-| **910** | 350 | 363 | `−`'s Last Pixel | 39 | 40 |
+| **910** | 350 | 363 | Last pixel of `−` | 39 | 40 |
 | 960 | 362 | 375 | `−` | 39 | 40 |
 | 1280 | 442 | 455 | `−` | 39 | 40 |
 
 ### Why does a single pixel make a difference?
 
-If the window width is `W`, then [Text Width](../../../../appdemo2/src/view/wndmain.cpp) is `W − 174`.
+For a window of width `W`, the [content width](../../../../appdemo2/src/view/wndmain.cpp) is `W − 174`.
 Subtract 40 pixels for the two margins and 36 pixels for the three gaps between buttons. The integer quotient after division by 4 gives the [width of one button](../../../../appdemo2/src/view/wgtpages.cpp), `b`.
 
-- `b = ⌊(W − 250) ÷ 4⌋`, the y range of both buttons is 195-230.
-- The `−` button starts at x=186. The last pixel of [It doesn't include the right boundary.](../../../../libex2/extk/exgeomet.h) is `185 + b`.
-- The `+` button starts at `198 + b` with a spacing of 12 pixels. If the window width changes from 861 to 862, `b` will stretch from 152 to 153, and the first pixel will move from 350 to 351.
+- `b = ⌊(W − 250) ÷ 4⌋`. Both buttons span y=195–230.
+- The `−` button starts at x=186. Since [the right edge is exclusive](../../../../libex2/extk/exgeomet.h), the last pixel is at `185 + b`.
+- The `+` button starts at `198 + b` after a 12-pixel gap. Increasing the window width from 861 to 862 changes `b` from 152 to 153 and moves the first pixel from 350 to 351.
 
-When you apply the same calculation, x=350 is placed between the two buttons in the **862~909 pixels** section.
+The same calculation shows that x=350 falls between the two buttons at window widths of **862–909 pixels**.
 `WM_LBUTTONUP` does not activate the button in this case. Activating the increment button by name still works, as the last column shows.
 In the 960×600 window, the reduction button with the same coordinates was pressed to display 39.
 
@@ -212,7 +212,7 @@ onFlush: clip 658,176-263x266
 The first two lines are the clock and status indicator. Send each of the two fallen areas. The third row is the entire stage, and the last row is the example of the robot moving. The position and width of the clip depend on the distance and direction of travel.
 A frame can contain several rectangles, so counting `clip` lines can overestimate the frame count.
 
-[`clip` Log](appdemo2-06.md#5-compare-the-x11-and-fb0-output-paths) on Windows is the area where you requested to update to `InvalidateRect()`. Multiple requests can be combined into one `WM_PAINT`, so the calculation of the number of X11 transfers below cannot be applied to Windows.
+On Windows, the [`clip` log](appdemo2-06.md#5-compare-the-x11-and-fb0-output-paths) shows the region requested with `InvalidateRect()`. Several requests can produce a single `WM_PAINT`, so the X11 transfer counts below do not apply to Windows.
 
 ![A 32×32 cursor moves 16 pixels to the right. The old and new positions overlap by 16×32 pixels.](img/appdemo2-11-03-cursor-damage.svg)
 
@@ -297,7 +297,7 @@ The [current X11 output code](../../../../appdemo2/src/lcdout.cpp) calls `XPutIm
 | 960×600 | 280×600 = 168,000 pixels | 17,200 pixels | 150,800 pixels |
 
 At 800×480, the transmission area is reduced by 87.2%. The running time depends on the cost of additional calls.
-Both X11 and fb0 combine the rectangles into a Cairo clip and copy them with a single `cairo_paint()` call. The table counts calls to the X11 transfer function in the next step.
+On both X11 and fb0, the Cairo build combines the rectangles into a clip and copies them with a single `cairo_paint()` call. The EXGL build uses `ExglPresenter` to copy each rectangle. The table counts calls to the X11 transfer function in the next step.
 
 ![In a 960×600 window, transferring the clock and status display together sends 168,000 pixels. Two separate rectangles send 17,200 pixels.](img/appdemo2-11-04-transfer-methods.svg)
 
@@ -317,7 +317,7 @@ Let `F` be the fixed cost of one transfer request (µs) and `P` the cost of copy
 In the 960×600 example, both approaches cost the same when `F = 150,800 × P`. Below that cost per request, sending the two rectangles separately with method ② is faster.
 The model assumes sequential requests and a constant cost per pixel. On the target board, memory access patterns, row stride, and rotation can affect the cost.
 
-In `appdemo2`'s fb0 path, compare the time it takes to copy and write the memory.
+In the fb0 path, `appdemo2` writes directly to memory. Compare how long each renderer takes to copy pixels and write them to memory.
 
 On the target board, check the standby screen that only moves the clock and the robot that moves it.
 To see where the cost increases, record **the number of output calls, the total pixels copied, and the time spent on output** with the same update sequence and screen rotation settings.

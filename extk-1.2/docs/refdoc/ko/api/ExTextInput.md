@@ -25,7 +25,7 @@ struct ExTextInput {
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -67,15 +67,17 @@ static ExTextInputTarget* focused(ExWidget& boundary);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-컴파일러 RTTI를 끈 구성에서 `focused()`는 `ExTextField`와 그 파생 클래스만 찾습니다. 다른 사용자 편집기는 `target` 함수로 지정합니다.
+컴파일러 RTTI를 끈 구성에서 `focused()`는 `ExTextField`, [ExTextEditor](ExTextEditor.md)와 두 위젯의 파생 클래스만 찾습니다. 다른 사용자 편집기는 `target` 함수로 지정합니다.
 
 사용자 편집기는 이 인터페이스를 구현해주세요. 기본적으로 `acceptsHostInput()`은 `true`입니다. 별도 입력 경로를 사용할 때는 `false`를 반환하고 [ExHost::textTarget](ExHost.md#dispatchtextinput)에 대상 선택 함수를 지정할 수 있습니다. 모달 대화상자가 열려 있으면 기본 탐색 범위는 대화상자 안으로 제한됩니다.
 
 `focused()`는 [ExFocusScope::available()](ExFocusScope.md#available)로 포커스 대상과 조상의 표시 및 입력 상태를 검사합니다. 대상에는 `Ex_Selectable` 또는 `Ex_FocusRender`가 있어야 합니다. `acceptsHostInput()`이 `false`이면 자동 탐색 결과에서 제외됩니다.
+
+[여러 줄 입력란](ExTextField.md#setmultiline)에서는 자동 줄바꿈과 세로 스크롤을 반영한 커서 좌표를 사용합니다.
 
 **Returns**
 
@@ -110,7 +112,7 @@ std::function<ExTextInputTarget*()> target;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -152,7 +154,7 @@ std::string lookupX11(void* event, unsigned long& keysym);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

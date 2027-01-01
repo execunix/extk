@@ -119,8 +119,8 @@ Applying the [04 Coordinate calculation](appdemo2-04.md) in the default 800×480
 
 | Rectangle | Upper left | Included x values | Included y values |
 | --- | --- | --- | --- |
-| Drawn small buttons | (413, 260) | 413~440 | 260~281 |
-| Extended input area | (391, 250) | 391~462 | 250~291 |
+| Visible button | (413, 260) | 413–440 | 260–281 |
+| Extended hit area | (391, 250) | 391–462 | 250–291 |
 
 [ExBox::contain()](../../../../libex2/extk/exgeomet.h) includes the left and top boundaries and excludes the right and bottom boundaries.
 Therefore, `(400, 270)` is outside the button picture and inside the input area.
@@ -130,9 +130,9 @@ If you press at this point, `hit_count` increases by 1.
 
 ![The widget captures the pointer on press, applies the movement delta, and releases capture on release or cancellation.](img/appdemo2-05-03-drag.svg)
 
-The window stores the widget (`getEntered()`) that the pointer has entered, the widget(`getPressed()`) that has started pressing, and the widget( `getCapture()`) that will continue to receive movement.
+The window tracks the widget under the pointer (`getEntered()`), the pressed widget (`getPressed()`), and the widget that captures further pointer movement (`getCapture()`).
 The [move handler](../../../../libex2/extk/exwproc.cpp) skips hit testing at the new coordinates when the widget with pointer capture is visible and is both the pressed widget and the one under the pointer.
-If this condition breaks, release the capture and return to default navigation.
+If this condition no longer holds, the window releases capture and resumes normal hit testing.
 
 The [list view’s press handler](../../../../libex2/exux/exlistview.cpp) captures the pointer for the row and records the starting position.
 
@@ -225,16 +225,16 @@ EOF
 printf '%s\n' "$lab"
 ```
 
-1. Check that the number of touch areas in `hit-once.png` is 1 and the counter is 40. If the window size is different from the example, check the location of `PageWidgets` and `hit_target` with `enum`, and then recalculate the touch coordinates.
-2. In `hit-twice.png`, the touch count is 2 and the counter is 41. When the button is activated by name, it fills in the central coordinates and passes only the final activation. This command cannot test the coordinate determination of the dotted margins.
-3. Remove `key enter` and run it again in the new practice directory. `widget focus` does not change the counter.
+1. In `hit-once.png`, check that the touch target shows one hit and the counter reads 40. If the window size differs from the example, use `enum` to locate `PageWidgets` and `hit_target` and recalculate the touch coordinates.
+2. In `hit-twice.png`, the hit count is 2 and the counter reads 41. Activating a button by name supplies its center coordinates and sends only the final activation event. This bypasses hit testing in the dotted margin.
+3. Remove `key enter` and run the example again in a fresh working directory. The `widget focus` command alone leaves the counter unchanged.
 
-| Command | Select Destination | Actions you can check |
+| Command | How the app selects the target | What to check |
 | --- | --- | --- |
-| `click x y` | Pointer Coordinates and `getSelectable()` | Pressing/Putting, Expanding Area Decision |
-| `widget 경로` | `Ex_Selectable` scan within the active range | Final activation of the target |
-| `widget focus 경로` | `Ex_FocusRender` scan within the active range | Moving focus |
-| `key enter` | Checks open modal or normal screen focus in window filter | Enter action on that screen |
+| `click x y` | Pointer coordinates and `getSelectable()` | Press, release, and hit testing in the extended area |
+| `widget path` | Checks `Ex_Selectable` in the active scope. | Activation of the specified widget |
+| `widget focus path` | Checks `Ex_FocusRender` in the active scope. | Focus change |
+| `key enter` | The window filter checks focus in the active dialog or on the main screen. | Action bound to Enter |
 
 [Synthetic input](../../../../appdemo2/src/appdemo2.cpp) · [When commands by name are available](../../../../appdemo2/src/widgetcommand.cpp) · [Activation and focus handling](../../../../appdemo2/src/widgetcommand.cpp) · [Commands and input automation](appdemo2-09.md)
 

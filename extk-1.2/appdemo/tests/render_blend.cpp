@@ -22,7 +22,13 @@ uint32 scale(uint32 p, uint32 a) noexcept
 
 uint32 over(uint32 s, uint32 d) noexcept
 {
-    return s + scale(d, 255U - (s >> 24));
+    const uint32 rest = scale(d, 255U - (s >> 24));
+    uint32 result = 0;
+    for (int shift = 0; shift < 32; shift += 8) {
+        const uint32 channel = ((s >> shift) & 255U) + ((rest >> shift) & 255U);
+        result |= std::min(channel, 255U) << shift;
+    }
+    return result;
 }
 
 uint32 sample(uint32 n, uint32 a) noexcept
@@ -55,20 +61,26 @@ void exhaustive()
                 dst[d] = sample(d, 255);
                 want[d] = over(scale(src[d], a), dst[d]);
             }
-            ExglBlend::composite(dst, src, 256, a, true);
+            exglBlendComposite(dst, src, 256, a, true);
             check("exhaustive", dst, want, 256, 256, a, true);
         }
     }
 }
 
-void stress(bool opaque, uint32 a, int srcOffset, int dstOffset)
+enum class Source { Opaque, Premultiplied, AlphaOnly };
+
+void stress(Source source, uint32 a, int srcOffset, int dstOffset)
 {
+    const bool opaque = source == Source::Opaque;
     constexpr int count = 56;
     alignas(16) uint32 src[count], before[count], dst[count], want[count];
     for (uint32 i = 0; i < count; ++i) {
         const uint32 sa = opaque ? 255U : (i * 73U + a) & 255U;
         const uint32 da = (i * 47U + a * 13U) & 255U;
-        src[i] = sample(i + 3U * a, sa);
+        // A separate alpha write can leave the original RGB above the new alpha.
+        src[i] = source == Source::AlphaOnly
+            ? (sa << 24) | (sample(i + 3U * a, 255) & 0x00ffffffU)
+            : sample(i + 3U * a, sa);
         before[i] = sample(i * 11U + a, da);
     }
 
@@ -80,7 +92,7 @@ void stress(bool opaque, uint32 a, int srcOffset, int dstOffset)
         std::copy_n(before, count, want);
         for (int i = 0; i < width; ++i)
             want[dstOffset+i] = over(scale(s[i], a), d[i]);
-        ExglBlend::composite(d, s, width, a, opaque);
+        exglBlendComposite(d, s, width, a, opaque);
         check("composite", dst, want, count, width, a, opaque);
 
         std::copy_n(before, count, dst);
@@ -88,15 +100,15 @@ void stress(bool opaque, uint32 a, int srcOffset, int dstOffset)
             const uint32 mixed = scale(s[i], 128) + scale(s[i+1], 127);
             want[dstOffset+i] = over(scale(mixed, a), d[i]);
         }
-        ExglBlend::halfPixel(d, s, width, a, opaque);
+        exglBlendHalfPixel(d, s, width, a, opaque);
         check("halfPixel", dst, want, count, width, a, opaque);
 
-        if (opaque) continue;
+        if (source != Source::Premultiplied) continue;
         const uint32 color = sample(a + srcOffset, a);
         std::copy_n(before, count, dst);
         for (int i = 0; i < width; ++i)
             want[dstOffset+i] = over(color, d[i]);
-        ExglBlend::solid(d, width, color);
+        exglBlendSolid(d, width, color);
         check("solid", dst, want, count, width, a, false);
     }
 }
@@ -108,8 +120,9 @@ int main()
     for (uint32 a = 0; a <= 255; ++a) {
         for (int si = 4; si < 8; ++si) {
             for (int di = 4; di < 8; ++di) {
-                stress(false, a, si, di);
-                stress(true, a, si, di);
+                stress(Source::Opaque, a, si, di);
+                stress(Source::Premultiplied, a, si, di);
+                stress(Source::AlphaOnly, a, si, di);
             }
         }
     }

@@ -412,7 +412,7 @@ void modalEvents(Watch& watch) {
 int main(int, char** argv) {
     dprint_verbose = -1;
     Watch watch;
-    ExInitProcess(&watch, argv[0]);
+    ExModule::init(&watch, argv[0]);
     ordering(watch);
     precision(watch);
     wraparound(watch);
@@ -425,6 +425,6 @@ int main(int, char** argv) {
 #elif defined(WIN32)
     modalEvents(watch);
 #endif
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("watch_timer OK");
 }

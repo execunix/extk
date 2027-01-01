@@ -76,13 +76,16 @@ with tempfile.TemporaryDirectory() as temp:
         run(["objcopy", "--redefine-sym", "main=appdemo_original_main", obj / "appdemo.o", renamed])
         objs = [renamed] + sorted(p for p in obj.rglob("*.o") if p.name != "appdemo.o")
         if v == "cairo": objs.append(obj.parent / "appcommon/appgl.o")
-        stamp = root / "libex2" / ("target-ar_fb0_" + mach) / "_" / ".cxx-profile"
+        stamp = obj.parent / ".cxx-profile"
         settings = stamp.read_text().split() if stamp.exists() else ["y", "y"]
         rtti, exceptions, *_ = settings
+        codecs = settings[5:] if v == "cairo" else settings[5:-1]
         for mode in ("time", "audit"):
             extra = ["-DCONF_CAIRO=1"] if v == "cairo" else []
             if rtti == "n": extra.append("-fno-rtti")
             if exceptions == "n": extra.append("-fno-exceptions")
+            for name, enabled in zip(("GIF", "TIFF"), codecs):
+                if enabled == "n": extra.append("-DEX_NO_" + name)
             if mach in ("a64", "arm"):
                 extra.append("-DSTDCPP_EABI")
             if profile:
@@ -105,7 +108,7 @@ with tempfile.TemporaryDirectory() as temp:
             assets = [Path("res/font") / (face + ".ttf") for face in
                       ("NanumGothic", "NanumGothicBold", "NanumSquareB", "NanumSquareEB")]
         images = [Path("res/img/S01090.bmp"), Path("res/img/S01051.PNG")]
-        if v != "cairo" and len(settings) >= 6 and settings[5] == "y":
+        if v != "cairo" and len(settings) >= 6 and settings[-1] == "y":
             images = [Path(os.environ["EXGL_IMAGES"])]
         sizes.append([v, core.stat().st_size, exe.stat().st_size, stripped.stat().st_size, *secs,
                       sum(p.stat().st_size for p in assets), sum(p.stat().st_size for p in images), " ".join(libs)])

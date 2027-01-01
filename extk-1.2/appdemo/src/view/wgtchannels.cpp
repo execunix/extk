@@ -209,22 +209,26 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
     using Color = AppGl::Color;
     using Rect = AppGl::Rect;
     using Trace = CoreClient::Trace;
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const Rect box(widget->calcRect());
     const double x = box.x, y = box.y, w = box.w, h = box.h;
     const Color white(.97, .99, 1.), muted(.78, .87, .92), warning(1., .70, .52);
     const Color accents[] = {Color(.32, .94, .83), Color(.54, .83, 1.),
                              Color(.83, .73, 1.), Color(1., .82, .50)};
     const auto& accent = accents[number - 1];
-    cr.fill_rect_rgba(box, Color(.015, .055, .10, .68));
-    cr.fill_rect_rgba(x, y, w, 25., Color(accent.r, accent.g, accent.b, .14));
-    cr.fill_rect_rgba(x, y, 3., 25., accent);
-    cr.fill_rect_rgba(x, y + h - 21, w, 21., Color(.01, .04, .07, .42));
+    gl.fill_rect_rgba(box, Color(.015, .055, .10, .68));
+    gl.fill_rect_rgba(x, y, w, 25., Color(accent.r, accent.g, accent.b, .14));
+    gl.fill_rect_rgba(x, y, 3., 25., accent);
+    gl.fill_rect_rgba(x, y + h - 21, w, 21., Color(.01, .04, .07, .42));
     char text[64];
     std::snprintf(text, sizeof(text), "CH %02u", number);
-    cr.set_font(res.f.gothic_B.crf, 16.);
-    cr.show_text(text, accent, Rect(x + 8, y, w - 16, 25.), AppGl::Left);
-    cr.set_font(res.f.gothic.crf, 12.);
+    gl.set_font(res.f.gothic_B.crf, 16.);
+    exDrawText(gl, text, accent, Rect(x + 8, y, w - 16, 25.), ExglText::Left);
+    gl.set_font(res.f.gothic.crf, 12.);
     const auto& group = *static_cast<const WgtChannels*>(getParent());
     const auto& server = group.server;
     const bool failed = !server.running() || view.state == Trace::Failed;
@@ -236,7 +240,7 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
         std::snprintf(text, sizeof(text), "TCP  %u", unsigned(server.port()));
         status = text;
     }
-    cr.show_text(status, failed || retry ? warning : white, Rect(x + 8, y, w - 16, 25.), AppGl::Right);
+    exDrawText(gl, status, failed || retry ? warning : white, Rect(x + 8, y, w - 16, 25.), ExglText::Right);
     if (failed) {
         const char* reason = group.watchError ? group.watchError :
             server.error().empty() ? "Socket init failed" : server.error().c_str();
@@ -248,41 +252,42 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
                 if (!len) len = 19;
             }
             std::snprintf(text, sizeof(text), "%.*s", int(len), reason);
-            cr.show_text(text, warning, Rect(x + 7, y + 25 + row * 16, w - 14, 16.), AppGl::Left);
+            exDrawText(gl, text, warning, Rect(x + 7, y + 25 + row * 16, w - 14, 16.), ExglText::Left);
             reason += len;
             while (*reason == ' ') ++reason;
             ++row;
         }
-        return;
+        return gl.restoreDraw();
     }
 
     // Reserve the full first column for long sequence numbers on small displays.
     const bool compact = w < 184 || (w < 242 && view.received >= 1000000U);
     const Rect footer(x + 7, y + h - 21, w - 14, 21.);
     std::snprintf(text, sizeof(text), "%u pps", pps);
-    cr.show_text(text, accent, footer, AppGl::Left);
+    exDrawText(gl, text, accent, footer, ExglText::Left);
     if (compact && view.received) {
         const auto& last = view.replies[(view.received - 1) % view.replies.size()];
         std::snprintf(text, sizeof(text), "%u B", last.bytes);
-        cr.show_text(text, white, Rect(footer.x + 14, footer.y, footer.w - 14, footer.h));
+        exDrawText(gl, text, white, Rect(footer.x + 14, footer.y, footer.w - 14, footer.h));
     }
     std::snprintf(text, sizeof(text), "ERR  %llu", static_cast<unsigned long long>(view.errors));
-    cr.show_text(text, view.errors ? warning : muted, footer, AppGl::Right);
+    exDrawText(gl, text, view.errors ? warning : muted, footer, ExglText::Right);
     const int rows = std::max(0, int((h - 48) / 16));
     const size_t count = std::min<uint64>(view.received, std::min<size_t>(rows, view.replies.size()));
     for (size_t i = 0; i < count; ++i) {
         const auto& reply = view.replies[(view.received - count + i) % view.replies.size()];
         const Rect row(x + 7, y + 26 + i * 16, w - 14, 16.);
         const bool newest = i + 1 == count;
-        if (newest) cr.fill_rect_rgba(x, row.y, w, row.h, Color(accent.r, accent.g, accent.b, .13));
+        if (newest) gl.fill_rect_rgba(x, row.y, w, row.h, Color(accent.r, accent.g, accent.b, .13));
         std::snprintf(text, sizeof(text), "RX %u", reply.seq);
-        cr.show_text(text, newest ? accent : white, row, AppGl::Left);
+        exDrawText(gl, text, newest ? accent : white, row, ExglText::Left);
         if (!compact) {
             std::snprintf(text, sizeof(text), "%u B", reply.bytes);
-            cr.show_text(text, muted, row);
+            exDrawText(gl, text, muted, row);
         }
         if (reply.us >= 10000U) std::snprintf(text, sizeof(text), "%u ms", (reply.us + 500U) / 1000U);
         else std::snprintf(text, sizeof(text), "%u us", reply.us);
-        cr.show_text(text, white, row, AppGl::Right);
+        exDrawText(gl, text, white, row, ExglText::Right);
     }
+    gl.restoreDraw();
 }

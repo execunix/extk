@@ -27,16 +27,16 @@ For build instructions and controls, see [Using the appdemo example](appdemo-01.
 
 ## 1. Source layout
 
-| appdemo Base Route | Role |
+| Path relative to appdemo | Role |
 | --- | --- |
-| `src/appdemo.cpp` | `main()` and `wWinMain()`, `WatchApp::runApp()` and `WatchGui::runGui()` start and end order, signal handling, console commands, callback API test code |
-| `src/watch.h`, `src/watch.cpp` | Two watches with common I/O and GUI input, FIFO with screen device and command, separate test watch |
-| `src/lcdout.cpp` | `flushFunc` to copy windows canvas to real screen (X11 XImage or fb0) |
-| `src/env.cpp` | `ex2demo.ini` Read and Save |
-| `src/res.cpp` | font, color, image, string resource |
-| `src/wdmgr.cpp` | timer to update `/dev/watchdog` every 1 second |
-| `src/message.h` | App-only `WM_COMMAND` command number |
-| `src/tools.cpp` | Auxiliary Functions |
+| `src/appdemo.cpp` | Entry points `main()` and `wWinMain()`, startup and shutdown in `WatchApp::runApp()` and `WatchGui::runGui()`, signal handling, console commands, and callback API tests |
+| `src/watch.h`, `src/watch.cpp` | Separate watches for shared I/O and GUI input, the display device, the command FIFO, and a test watch |
+| `src/lcdout.cpp` | The `flushFunc` that copies the window canvas to the display (X11 XImage or fb0) |
+| `src/env.cpp` | Read and save `ex2demo.ini` |
+| `src/res.cpp` | Fonts, colors, images, and strings |
+| `src/wdmgr.cpp` | Timer that refreshes `/dev/watchdog` once a second |
+| `src/message.h` | App-specific `WM_COMMAND` identifiers |
+| `src/tools.cpp` | Utility functions |
 | [`src/coretest.cpp`](../../../../appdemo/src/coretest.cpp) | Launches `appcore`, sends commands on stdin, reads test results, the port number, and settings from stdout, and checks for child process termination. |
 | [`src/coreclient.h`](../../../../appdemo/src/coreclient.h) | Sends TCP requests, validates responses, and records recent replies. |
 | [`src/watchnet.h`](../../../../appdemo/src/watchnet.h) | Monitors four TCP sockets and updates transmission settings on the worker thread started by `Connect 4`. |
@@ -130,7 +130,7 @@ After an initial delay of one second, `on_alive()` calls `keep()` every second t
 
 ### 4.1. X11 connections and touch devices on Linux
 
-X11 input is **GUI thread**. `WatchGui::startup()` connects to the X server with `ExApp::initX11(this)`, then registers `x11Handler` with the `ioAdd()` connection file descriptor. [WatchGui::onX11()](../../../../appdemo/src/watch.cpp) calls `onXeventSample()`.
+The **GUI thread** handles X11 input. `WatchGui::startup()` connects to the X server with `ExApp::initX11(this)` and registers `x11Handler` for the connection’s file descriptor with `ioAdd()`. [WatchGui::onX11()](../../../../appdemo/src/watch.cpp) calls `onXeventSample()`.
 
 ```cpp
 #ifdef CONF_X11
@@ -141,7 +141,7 @@ if (!ExApp::initX11(this) ||
 #endif
 ```
 
-Events that Xlib has already read may remain without a new signal in the connection fd. [LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) calls `onXeventSample(exWatchDisp, nullptr)` to check buffers even when update region is empty.
+Xlib may have buffered events even when the connection fd is no longer readable. [LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) calls `onXeventSample(exWatchDisp, nullptr)` to check the buffer even when the update region is empty.
 
 In the framebuffer build, `WatchGui::startup()` opens `/dev/input/event2` and checks the ranges of the touch device’s coordinate axes. If it cannot read the standard axes, it checks the multitouch axes. If either pair is valid, it registers `inputHandler`. The app then handles input in `WatchGui::on_ev2dev()`.
 
@@ -167,7 +167,7 @@ if (!ioAdd(inputHandler, ev2dev_fd)) return false;
 
 When you run `appdemo` as a debug build on Windows, it displays `hWakeupNoti signaled...` in Visual Studio's debug output approximately every 5 seconds. If you create a directory or rename it to the current drive, you can also see `hStorageNoti root fs changed...`.
 
-[`WatchApp::initIomux()`](../../../../appdemo/src/watch.cpp) is a Windows I/O example called by `startup()`. One second later, `launchInput()` registers the auto reset event and directory change notification to Main Watch. `signalInput()` mimics an external signal with `SetEvent()` every five times that the 1-second cycle timer is called.
+On Windows, `startup()` calls [`WatchApp::initIomux()`](../../../../appdemo/src/watch.cpp). One second later, `launchInput()` registers an auto-reset event and a directory change notification with the Main Watch. On every fifth tick of a one-second timer, `signalInput()` calls `SetEvent()` to simulate an external signal.
 
 ```cpp
 void WatchApp::initIomux()
@@ -256,7 +256,7 @@ See [part 06 of the appdemo code walkthrough](../../../refdoc/en/app/appdemo-06.
 
 ## 6. Shutdown sequence
 
-After the GUI loop is over, the GUI thread releases the animation timer with `gWndMain->stopFrames()`. Call `destroy()` on the main window, then clean up the lag target with `ExApp::collect()` and release `gWndMain`. When you clean up the command callback and touch history, output surface and screen device, `gWatchGui.runGui()` is returned. After the GUI thread ends, the main thread cleans up the common I/O and timer with `gWatchApp.cleanup()` and releases the resource with `finiRes()`. Only calls `saveEnv()` and `sync()` when `gWatchGui.ready` is `true`. Finally, we call `gWatchApp.fini()` and `ExApp::fini(retCode)`.
+When the GUI loop exits, the GUI thread stops the animation timer with `gWndMain->stopFrames()`. It calls `destroy()` on the main window, reclaims pending objects with `ExApp::collect()`, and releases `gWndMain`. After it removes the command callback and cleans up touch recording, the output surface, and the display device, `gWatchGui.runGui()` returns. Once the GUI thread exits, the main thread calls `gWatchApp.cleanup()` to release shared I/O and timers and `finiRes()` to free resources. It calls `saveEnv()` and `sync()` only if `gWatchGui.ready` is `true`. Finally, it calls `gWatchApp.fini()` and `ExApp::fini(retCode)`.
 
 ```text
 Gui   ExMainLoop() returns

@@ -5,6 +5,7 @@
 
 // Feed a nonblocking pipe through the fb0 reader and the actual watch. Only
 // EVIOCGABS is simulated. No framebuffer or input device is opened.
+#include <exmodule.h>
 #include "watch.h"
 #include "env.h"
 #include <exapp.h>
@@ -195,7 +196,7 @@ extern "C" int __wrap_ioctl(int fd, unsigned long request, ...) {
 int main(int argc, char** argv) {
     assert(argc == 2);
     Watch watch;
-    assert(ExInitProcess(&watch, argv[0]) && watch.ExWatch::init(8, 0) && watch.enter());
+    assert(ExModule::init(&watch, argv[0]) && watch.ExWatch::init(8, 0) && watch.enter());
     env.fb0_w = env.sm_w = 800;
     env.fb0_h = env.sm_h = 480;
     failedAttach(watch);
@@ -207,6 +208,6 @@ int main(int argc, char** argv) {
     resync(watch, argv[1]);
     ExApp::but_timer.fini();
     assert(watch.leave() && watch.ExWatch::fini());
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("touch_gui PASS");
 }

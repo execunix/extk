@@ -20,7 +20,7 @@ include $(TOPDIR)/mkcore/config.mk
 # make CONF_X11=y -j$(nproc)
 
 TARGET := $(OBJDIR)_a.bin
-TK_FILE := $(OUTDIR)/libextk$(CONF)$(MACH).a
+TK_FILE := $(OUTDIR)/libexux$(CONF)$(MACH).a
 MODEL_TEST := $(OBJDIR)-test
 UI_TEST := $(OBJDIR)/view_test.bin
 
@@ -47,9 +47,10 @@ ifeq ($(CONF_X11), y)
 LIBS += -lX11
 endif
 LIBS += -lpthread -lm
-LIBS += -lz -lpng16 -ljpeg -lfreetype
-LIBS += -licui18n -licuuc -licudata
-ALIBS += $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
+LIBS += -lz -lpng16 -ljpeg
+CONF_CAIRO ?= n
+include $(TOPDIR)/mkcore/renderer.mk
+ALIBS += $(CAIRO_OBJ) $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
 
 STRIP ?= $(CCPREFIX)strip
 
@@ -67,14 +68,14 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d Makefile $(TOPDIR)/mkcore/config.mk
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-# libextk refreshes the matching core archive before the final link.
-$(TK_FILE): force-libextk
+# libexux refreshes the matching core archive before the final link.
+$(TK_FILE): force-libexux
 	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
 
-$(TARGET): $(CXXOBJS) $(TK_FILE)
+$(TARGET): $(CXXOBJS) $(CAIRO_OBJ) $(TK_FILE)
 	$(CXX) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
-.PHONY: all strip clean release install force-libextk test test-ui
+.PHONY: all strip clean release install force-libexux test test-ui
 
 # The model test only needs the game rules and the standard C++ library.
 CXXSRCS += tests/tetris_test.cpp tests/view_test.cpp
@@ -86,7 +87,7 @@ test: $(MODEL_TEST)
 	$<
 
 UIOBJS := $(filter-out $(OBJDIR)/src/main.o,$(CXXOBJS)) $(OBJDIR)/tests/view_test.o
-$(UI_TEST): $(UIOBJS) $(TK_FILE)
+$(UI_TEST): $(UIOBJS) $(CAIRO_OBJ) $(TK_FILE)
 	$(CXX) $(UIOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
 test-ui: $(UI_TEST)

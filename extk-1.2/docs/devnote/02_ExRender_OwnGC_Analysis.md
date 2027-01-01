@@ -17,14 +17,14 @@
 
 [appdemo의 WndMain](../../appdemo/src/view/wndmain.cpp)에서 `panes[0]`의 초기화와 `onLayout()`을 함께 찾아보면 됩니다.
 세 패널에 같은 `onDrawPane()`을 등록하고 첫 패널에만 `Ex_HasOwnGC`를 설정합니다.
-Cairo를 선택한 `appdemo`는 첫 패널을 배치할 때 `ExCanvas`를 만들고 현재 너비나 높이가 작으면 `ensureSize()`를 호출합니다. 기본 EXGL 구성은 초기화할 때 최대 크기를 미리 확보하고 배치할 때 `resize()`로 그 안에서 크기를 조절합니다.
+`appdemo`는 EXGL과 Cairo 모두 초기화할 때 하단 패널의 초기 크기와 화면 크기를 기준으로 버퍼를 미리 확보합니다. 배치할 때 EXGL은 `resize()`로 예약 범위 안에서 크기를 조절합니다. Cairo는 `ensureSize()`로 버퍼를 재사용하고 예약 범위를 넘을 때만 새로 할당합니다.
 아래 [독립 예제](#3-독립-예제)에서는 처음부터 크기가 정해져 있어 `init(&pane)`으로 시작합니다.
 
 1. 부모에 붙인 패널의 크기를 정하고 전용 `ExCanvas`를 초기화해주세요. `init(&pane)`은 호출 시점의 `area` 크기를 사용합니다.
 2. 패널의 `drawFunc`에 **배경 그리기와 부모 합성** 두 경로를 마련해주세요.
    `w->canvas`가 있고 콜백의 대상과 다르면 완성된 표면을 부모에 그립니다.
    전용 캔버스가 없거나 대상이 자기 캔버스라면 패널 자체를 그립니다.
-3. `AppGl cr(target, damage)`로 클립을 설정해주세요. [AppGl 생성자](../../appcommon/appgl.cpp)는 대상 캔버스의
+3. `gl.clip(damage)`로 클립을 설정해주세요. [AppGl::clip()](../../appcommon/appgl.cpp)는 대상 캔버스의
    `origin`만큼 반대로 이동합니다. [calcRect()](../../libex2/extk/exwidget.cpp)가 돌려준 윈도우 좌표에
    표면을 놓으면 중첩한 패널에서도 같은 코드를 쓸 수 있습니다. 여기에 다시 부모 위치를 빼면 두 번 이동합니다.
 
@@ -51,7 +51,7 @@ Cairo를 선택한 `appdemo`는 첫 패널을 배치할 때 `ExCanvas`를 만들
 | `ExWindow`의 가림 계산 | `ExWindow`의 `Ex_Rebuild`가 켜져 있으면 `Culling4ST::startCull()`이 실행됩니다. | `visit()`이 이전·새 영역에서 앞쪽 불투명 위젯을 빼 복원할 위치를 구합니다. |
 | 전용 캔버스 경계 | 패널에 `Ex_HasOwnGC`가 설정되어 있고 패널의 캔버스가 현재 대상과 다르면 `visit()`이 `layer()`를 호출합니다. | `copyRgn`은 패널의 `extent`에서 외부 위젯이 가린 영역을 뺀 결과입니다. 내부 가림은 별도의 `opaqueAcc`로 계산하므로 외부 덮개 뒤에 있는 자식의 픽셀도 남습니다. |
 | 재사용 판정 | 이전 `extent`를 원점의 이동량만큼 옮겨 새 `extent`와 비교합니다. | 옮긴 이전 영역이 새 영역을 포함하고 자체 재계산 요청과 대기 중인 갱신이 없으면 패널 표면을 그대로 씁니다. |
-| 그리기와 합성 | `ExWindow`에 갱신할 영역이 있으면 `Drawing4ST::drawRecurs()`가 자식 캔버스의 `update`를 확인합니다. | 갱신이 있으면 그 부분만 `EXGL_OPERATOR_CLEAR`로 지우고 다시 그립니다. 부모에서 `copyRgn`과 부모의 `update`가 겹치는 부분만 합성합니다. |
+| 그리기와 합성 | `ExWindow`에 갱신할 영역이 있으면 `Drawing4ST::drawRecurs()`가 자식 캔버스의 `update`를 확인합니다. | 갱신이 있으면 그 부분만 `ExglOperator::Clear`로 지우고 다시 그립니다. 부모에서 `copyRgn`과 부모의 `update`가 겹치는 부분만 합성합니다. |
 
 ### 2.1. 패널과 덮개 중 어느 쪽이 움직였나요?
 
@@ -63,7 +63,7 @@ Cairo를 선택한 `appdemo`는 첫 패널을 배치할 때 `ExCanvas`를 만들
 | 첫 화면에서 한 가지씩 변경 | 내부에서 계산할 영역 | 부모에 합성할 영역 |
 | --- | --- | --- |
 | 패널만 `(8, 5)`로 옮깁니다. | `local.contents()`가 자식의 원점과 가림을 다시 계산합니다. 기존 픽셀을 쓸 수 있어 내부 그리기는 생략합니다. | 덮개에 가려진 `17 × 14`픽셀을 빼고 62픽셀을 합성합니다. |
-| 덮개만 `(48, 3)`으로 옮깁니다. | 패널의 `Ex_Rebuild`가 꺼져 있고 표면이 유효하면 내부 탐색을 생략하고 기존 `gc->opaque`를 씁니다. | `copyRgn`은 300픽셀로 늘어납니다. 그중 부모의 `update`와 겹치는 100픽셀만 새로 합성합니다. |
+| 덮개만 `(48, 3)`으로 옮깁니다. | 패널의 `Ex_Rebuild`가 꺼져 있고 표면이 유효하면 내부 탐색을 생략하고 기존 `layerCanvas->opaque`를 씁니다. | `copyRgn`은 300픽셀로 늘어납니다. 그중 부모의 `update`와 겹치는 100픽셀만 새로 합성합니다. |
 | 패널 안에서 자식만 옮깁니다. | `local.exposeAcc`를 내부 `update`에 합친 뒤 패널의 `extent`로 자릅니다. | 자식 이동으로 생긴 영역 중 `copyRgn`에 속한 부분만 부모의 복원 영역에 더합니다. |
 
 세 번째 경우를 두 프레임에 걸쳐 확인하면 됩니다. 자식을 패널 기준 `(10, 5)`로 옮겨 한 번 그리고,
@@ -93,23 +93,33 @@ struct PanelPainter {
     int copies = 0;
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppGl cr(target, damage);
+        if (!target->prepare<AppGl>()) return;
+        AppGl& gl = target->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
         if (target == w->canvas) {
             ++paints;
-            cairo_set_source_rgb(cr, 0., 1., 0.);
+            cairo_set_source_rgb(gl, 0., 1., 0.);
         } else {
             ++copies;
             const ExRect r = w->calcRect();
-            cr.set_source_surface(&w->canvas->gc, r.x, r.y);
+            gl.set_source_surface(&w->canvas->fbo, r.x, r.y);
         }
-        cairo_paint(cr);
+        cairo_paint(gl);
+        gl.restoreDraw();
     }
 };
 
 void background(void*, ExCanvas* target, const ExWgtRes*, const ExRegion* damage) {
-    AppGl cr(target, damage);
-    cairo_set_source_rgb(cr, 0., 0., 0.);
-    cairo_paint(cr);
+    if (!target->prepare<AppGl>()) return;
+    AppGl& gl = target->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    cairo_set_source_rgb(gl, 0., 0., 0.);
+    cairo_paint(gl);
+    gl.restoreDraw();
 }
 
 int main() {
@@ -211,4 +221,4 @@ int main() {
 전용 캔버스 두 장을 번갈아 쓰며 위젯 자체를 작업 스레드에서 그리는 방식은 별도 설계가 필요합니다.
 먼저 작업 스레드에 넘길 그리기 데이터는 변경할 수 없도록 하고 버퍼 소유자를 정해주세요. 작업 중 위젯의 크기가 바뀌거나 위젯이 파괴될 때
 어떤 조건에서 완성된 프레임을 폐기할지도 정해야 합니다. 현재 [코어](../refdoc/ko/api/ClassHierarchy.md#libex2)와
-[툴킷](../refdoc/ko/api/ClassHierarchy.md#libextk)은 각각 위젯 렌더링과 완성 프레임 전달을 담당합니다.
+[툴킷](../refdoc/ko/api/ClassHierarchy.md#libexux)은 각각 위젯 렌더링과 완성 프레임 전달을 담당합니다.

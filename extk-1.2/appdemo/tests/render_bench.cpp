@@ -52,23 +52,18 @@ struct Scene {
         win.attachTail(&w);
     }
     bool init() {
-        if (!canvas.init(width, height) || canvas.gc.bpl != width * 4 ||
-            !res.f.gothic.crf || !res.f.gothic_B.crf || !res.i.bg0.bits || !res.i.bg1.crs ||
+        if (!canvas.init(width, height) || canvas.fbo.bpl != width * 4 ||
+            !res.f.gothic.crf || !res.f.gothic_B.crf || !res.i.bg0.bits || !res.i.bg1.bits ||
             res.i.bg0.width < width || res.i.bg0.height < height ||
             res.i.bg1.width < width || res.i.bg1.height < height) return false;
 #ifdef RENDER_PROFILE
-        if (!mixed.init(width, height) || mixed.gc.bpl != width * 4) return false;
-#if CONF_CAIRO
-        mixed.gc.flushSurface();
-#endif
-        auto* pixels = reinterpret_cast<uint32*>(mixed.gc.bits);
+        if (!mixed.init(width, height) || mixed.fbo.bpl != width * 4) return false;
+        auto* pixels = reinterpret_cast<uint32*>(mixed.fbo.bits);
         for (unsigned i = 0; i < width*height; ++i) {
             const unsigned a = (73*i + i/width) & 255;
             pixels[i] = (a << 24) | ((a/2) << 16) | ((a/3) << 8) | a;
         }
-#if CONF_CAIRO
-        mixed.gc.dirtySurface();
-#endif
+        ExglSurface::markDirty(&mixed.fbo);
 #endif
         win.area.set(0, 0, width, height);
         place(win.wgtBkgd, 0, 0, width, height);
@@ -78,7 +73,7 @@ struct Scene {
         const char* labels[] = {"File", "Edit", "View", "Window", "Help"};
         for (int i = 0; i < 5; ++i) {
             Menu* m = win.wgtMenu.rootMenu.add(labels[i], i);
-            AppGl::text_extent(AppGl(&canvas, nullptr).cr(), res.f.gothic.crf, 12., labels[i], &m->extents);
+            m->measure(&canvas, 12.);
             place(menu[i], i * 80, 36, 80, 30);
             menu[i].setData(m);
         }
@@ -128,27 +123,24 @@ struct Scene {
 #ifdef RENDER_PROFILE
         // Isolate one operation. The measured draw does not reset the target.
         if (kind == Direct || kind == Gray || kind == Zoom) {
-            canvas.gc.flushSurface();
             if (kind == Direct) {
-                mixed.gc.flushSurface();
-                canvas.gc.blitAlphaOver(0, 0, width, height, &mixed.gc, 0, 0);
+                exglBitmapBlit(canvas.fbo, {0, 0, width, height}, mixed.fbo, {0, 0}, ExglBlitMode::Over);
             } else if (kind == Gray) {
-                if (!canvas.gc.grayscale())
+                if (!canvas.fbo.grayscale())
                     std::abort();
             } else {
                 const ExBox crop(100, 70, 500, 310);
-                if (!canvas.gc.scaleFrom(res.i.bg1, &crop))
+                if (!canvas.fbo.scaleFrom(res.i.bg1, &crop))
                     std::abort();
             }
-            canvas.gc.dirtySurface();
             return;
         }
         if (kind > Copy) {
             {
-                AppGl cr(&canvas, &full);
+                AppGl gl(&canvas, &full);
                 const bool perPixel = kind == Mixed || kind == Mixed173 || kind == Surface;
-                auto* src = perPixel ? mixed.gc.crs : res.i.bg1.crs;
-                cr.set_source_surface(src, kind == Scroll ? -.5 : 0., 0.);
+                auto* src = perPixel ? &mixed.fbo : &res.i.bg1;
+                gl.set_source_surface(src, kind == Scroll ? -.5 : 0., 0.);
                 double opacity = .75;
                 switch (kind) {
                 case Low: opacity = 37./255; break;
@@ -160,26 +152,17 @@ struct Scene {
                 default: break;
                 }
                 if (kind == Surface)
-                    cr.paint();
+                    gl.paint();
                 else
-                    cr.paint_with_alpha(opacity);
+                    gl.paint_with_alpha(opacity);
             }
-#if CONF_CAIRO
-            canvas.gc.flushSurface();
-#endif
             return;
         }
 #endif
         const ExRegion& clip = kind == Button ? keys[5] : kind == Title ? title :
                                kind == Toy ? toy : full;
         const ExBox& b = clip.extent;
-#if CONF_CAIRO
-        canvas.gc.flushSurface();
-#endif
-        canvas.gc.blitRgb(b.l, b.t, b.width(), b.height(), &res.i.bg0, b.l, b.t);
-#if CONF_CAIRO
-        canvas.gc.dirtySurface();
-#endif
+        exglBitmapBlit(canvas.fbo, b, res.i.bg0, {b.l, b.t});
 #ifdef RENDER_PROFILE
         if (kind == Copy) return;
 #endif
@@ -206,9 +189,6 @@ struct Scene {
             win.toyFrame.delta = (frame % 9 - 4) * .125f;
             win.onDrawToy(&canvas, &win.toy, &toy);
         }
-#if CONF_CAIRO
-        canvas.gc.flushSurface();
-#endif
     }
 };
 
@@ -297,14 +277,14 @@ bool measure(Scene& s, const char* path) {
             if (len < 0 || size_t(len) >= sizeof filename) return false;
             FILE* image = fopen(filename, "wb");
             if (!image) return false;
-            const auto written = fwrite(s.canvas.gc.bits, width*4, height, image);
+            const auto written = fwrite(s.canvas.fbo.bits, width*4, height, image);
             if (fclose(image) || written != height) return false;
         }
 #endif
         s.draw(Full, 5);
         FILE* f = fopen(path, "w+b");
         if (!f) return false;
-        const auto n = fwrite(s.canvas.gc.bits, width * 4, height, f);
+        const auto n = fwrite(s.canvas.fbo.bits, width * 4, height, f);
         if (n != height) { fclose(f); return false; }
         // Frame 4 differs only in button state and toy text. Repair those
         // layers and the title, then compare with the full rendering of 5.
@@ -317,7 +297,7 @@ bool measure(Scene& s, const char* path) {
         int worst = 0;
         for (int y = 0; y < height; ++y) {
             if (fread(row, sizeof row, 1, f) != 1) { fclose(f); return false; }
-            const uint8* p = s.canvas.gc.bits + y * sizeof row;
+            const uint8* p = s.canvas.fbo.bits + y * sizeof row;
             for (size_t i = 0; i < sizeof row; ++i) {
                 int delta = std::abs(int(row[i]) - int(p[i]));
                 if (delta > worst) worst = delta;
@@ -328,9 +308,9 @@ bool measure(Scene& s, const char* path) {
     }
 #endif
 #if !CONF_CAIRO
-    return !ExRegion::poolFailed() && s.canvas.cr->target == &s.canvas.gc;
+    return !ExRegion::poolFailed() && s.canvas.isReady();
 #else
-    return exgl_status(s.canvas.cr) == EXGL_STATUS_SUCCESS;
+    return s.canvas.isReady();
 #endif
 }
 } // namespace

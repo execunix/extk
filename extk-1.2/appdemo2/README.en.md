@@ -3,8 +3,8 @@
 [한국어](README.md)
 
 appdemo2 demonstrates how to build a user interface with
-[libex2 and libextk](../libex2/exux/README.en.md).
-`libex2` handles input and drawing, and `libextk` provides shared widgets such as list views and
+[libex2 and libexux](../libex2/exux/README.en.md).
+`libex2` handles input and drawing, and `libexux` provides common widgets such as list views and
 dialogs.
 Select a page from the two-level menu on the left to change the main content.
 Use the buttons on each page to adjust a counter or play an animation.
@@ -18,7 +18,7 @@ The screen shows a clock at the top and status information at the bottom.
 
 The [introduction to appdemo2](../docs/extk.api/intro/en/appdemo2-01.md) explains how to
 run the example.
-The [tutorial index](../docs/extk.api/intro/en/appdemo2-02.md) links to libex2 and libextk code and
+The [tutorial index](../docs/extk.api/intro/en/appdemo2-02.md) links to libex2 and libexux code and
 diagrams for widget setup, input, drawing, timers, modal dialogs, and automation.
 
 ## Directory structure
@@ -134,20 +134,25 @@ See [frame swapping](../docs/extk.api/intro/en/appdemo2-07.md) and
 ## Editing users
 
 Select `Edit users` (`사용자 편집`) on the left to manage up to 100 profiles.
-Click Add to create a profile.
-To edit or delete a profile, select its row and click Edit or Delete.
-In the user list view, Save writes the changes to `appdemo2.ini` in UTF-8.
-Cancel or Esc discards all pending changes in the list view.
+Click Add to create a profile, or select a row and click Edit to change one.
+Both actions open the editor for the profile’s name and role.
+To delete a profile, select its row and click Delete.
+
+| Where | Save | Cancel or Esc |
+| --- | --- | --- |
+| Profile editor | Apply the changes to the current row. | Discard edits to the current row. |
+| User list view | Write the list to `appdemo2.ini` in UTF-8. | Discard all unsaved changes in the list. |
+
 If an older configuration contains a single profile, the app displays it in the first row.
-Save converts even an unchanged profile to the current list format.
-If two instances edit the user list and the latest version on disk differs from the pending
-changes, the status bar reports a conflict when you save.
+Save in the list view converts even an unchanged profile to the current list format.
+
+When several instances edit the user list, the [save routine](src/env.cpp) compares three versions.
+If the latest list on disk differs from both the original list and the edited list, the app cancels
+the save and reports a conflict in the status bar.
 Reopen the user list view to continue editing the latest version.
 
-Add and Edit open the editor for the profile’s name and role.
-Display names can include Latin letters, digits, Hangul, and other characters.
-The length of the display name is limited to 32 Unicode code points.
-Switch between Operator and Observer with the role button.
+Display names can contain up to 32 Unicode code points, including Latin letters, digits, and Hangul.
+Use the role button to switch between Operator and Observer.
 
 - **English** uses a standard English keyboard layout.
 - **Dubeolsik** uses [ExHangulInput](../libex2/exux/exhangulinput.h).
@@ -163,8 +168,6 @@ Switch between Operator and Observer with the role button.
 
 Use Tab and Shift+Tab to move focus between fields and buttons, and F6 to switch input modes.
 Backspace removes the most recent Hangul component from the active composition first.
-Save in the editor applies changes to the current row.
-Cancel or Esc discards edits to that row.
 
 ## List view demo
 
@@ -189,43 +192,57 @@ Results are displayed in the status bar.
 
 ## Build
 
-appdemo2 uses ICU for character boundaries and NFC normalization.
-On Linux, HarfBuzz positions glyphs from FreeType fonts.
-Install the `libicu-dev` and
-`libharfbuzz-dev` development packages.
+On Linux, run `make CONF_CAIRO=n appdemo2` in `extk-1.2/` for EXGL.
+Run `make CONF_CAIRO=y appdemo2` for the default Cairo build.
+Both configurations use the same executable name.
+In Visual Studio, pass `/p:CONF_CAIRO=n` or `/p:CONF_CAIRO=y` to MSBuild.
+In MSYS2, run `make -C appdemo2 -f win32.mk CONF_CAIRO=n` to select EXGL.
+
+[HanShape](../libex2/exux/exhanshape.cpp) in `libexux` lays out modern Hangul, Latin letters,
+and digits from left to right for supported FreeType fonts.
+Both builds use ICU to map the NFC text used for display to the original UTF-8 grapheme boundaries.
+If the selected font lacks a grapheme, the app uses the default NanumGothic font when it
+covers the entire grapheme.
+[AppTextLayout](src/view/drawing.cpp) delegates layout to Cairo for fonts that HanShape
+does not support in the Cairo build.
+The EXGL build loads fonts with `ExRes` and lays out text with
+[ExTextLayout](../libex2/exux/extextlayout.cpp).
+Both builds reuse the line advance when aligning ordinary labels with
+[`ExglText::align()`](../docs/refdoc/en/api/ExglText.md#align).
+The Cairo build uses ink bounds for lines with leading or trailing spaces, tabs,
+fixed-width cells, or multiple fonts.
+Both builds include leading spaces when mapping clicks and positioning the IME caret in a name.
+On Debian and Ubuntu, install `libicu-dev` and `libfreetype-dev`.
+The Cairo build also requires `libcairo2-dev`.
 
 ### Building on Windows
 
 #### Build and run in Visual Studio 2022 and 2026
 
-In the [Visual Studio 2022](../build-vs2022/extk-1.2-x64.sln) or
+In the [Visual Studio 2022](../build-vs2022/extk-1.2-vs2022.sln) or
 [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) solution, select `appdemo2` as the startup
 project.
-Building `Debug | x64` also builds `libex2` and `libextk`.
+Building `Debug | x64` also builds `libex2` and `libexux`.
 Launch the demo with F5.
 
-Both solutions default to `ExtkUseHarfBuzz=false`.
-On Windows 10 version 1903 and later, appdemo2 uses [built-in ICU][windows-icu] to find character
-boundaries and Cairo to position glyphs.
-This configuration uses `icu.h` and `icu.lib` in the Windows SDK.
+Both solutions default to `ExtkUseExternalIcu=false`.
+On Windows 10 version 1903 and later, the default build uses [built-in ICU][windows-icu].
+This configuration requires `icu.h` and `icu.lib` from the Windows SDK.
 
-To use HarfBuzz with FreeType fonts, pass `/p:ExtkUseHarfBuzz=true` to MSBuild or set the
-`ExtkUseHarfBuzz` environment variable to `true` before starting Visual Studio.
-Install x64 versions of ICU and a FreeType-enabled build of HarfBuzz.
-
-Set the `EXTK_TEXT_ROOT` environment variable or MSBuild property to the installation directory
-containing `include/harfbuzz/hb-ft.h`, `include/unicode/`, and `lib/`.
-If you omit the path, the [shared build settings](../mkcore/extk-text.props) look for
-`extk/include/harfbuzz/hb-ft.h` under each solution and use that `extk` directory.
-Set `ExtkTextLibraries` if your library names differ from `harfbuzz.lib`, `icuuc.lib`, and
-`icuin.lib`.
+To use an external ICU installation, pass `/p:ExtkUseExternalIcu=true` to MSBuild or set the
+`ExtkUseExternalIcu` environment variable to `true` before starting Visual Studio.
+Set the `EXTK_TEXT_ROOT` environment variable or MSBuild property to the x64 ICU installation
+directory containing `include/unicode/` and `lib/`.
+If you omit the path, the [shared build settings](../mkcore/msvc/extk-text.props) look for
+`extk/include/unicode/unorm2.h` under each solution and use that `extk` directory.
+Set `ExtkTextLibraries` if your library names differ from `icuuc.lib` and `icuin.lib`.
 Ensure that `PATH` includes the directory containing the DLLs.
 
 In the Visual Studio 2022 Developer Command Prompt, change to `extk-1.2/` and run the build command
 below.
 
 ```bat
-msbuild build-vs2022\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
+msbuild build-vs2022\extk-1.2-vs2022.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
 ```
 
 #### MSYS2 MINGW64
@@ -235,13 +252,21 @@ Install a C++17 compiler with POSIX thread support, GNU Make, and `pkg-config`.
 Verify that the same
 environment can locate the libraries in [win32.mk](win32.mk).
 
+The commands below use the default configuration.
+For EXGL, omit `cairo` from the `pkg-config` command and add `CONF_CAIRO=n` to the `make`
+commands for both builds and tests.
+
+The FreeType DLL can load HarfBuzz in either configuration.
+See [deployment dependencies](../docs/TEXT-DEPLOY.en.md) to build a private FreeType DLL and
+check the package.
+
 ```sh
-pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n
+pkg-config --modversion cairo freetype2 libjpeg libpng icu-uc icu-i18n
 make -C appdemo2 -f win32.mk
 ./out/dbg/appdemo2_win32_x64_a.exe
 ```
 
-The executable links `libextk` and `libex2` statically.
+The executable links `libexux` and `libex2` statically.
 The runtime `PATH` must include the directories containing external library DLLs.
 The app loads fonts and images from [appdemo/res](../appdemo/res/).
 Exit the app and run `make -C appdemo2 -f win32.mk test` from the same shell.
@@ -260,7 +285,7 @@ pipes, standard input redirection, recording, and replay.
 
 Run `make appdemo2 CONF_X11=y` from `extk-1.2/` or run a command from the table below in
 `extk-1.2/appdemo2/`.
-The build also compiles `libex2` and `libextk` for the same backend and architecture.
+The build also compiles `libex2` and `libexux` for the same backend and architecture.
 Output paths in the table are relative to `extk-1.2/`.
 The default output directory is `out/dbg/`.
 Run `make release` or set `RELEASE_BUILD=y` in the
@@ -280,7 +305,7 @@ Both methods use the same object directory.
 | `make CONF_X11=y -j$(nproc)` | `out/dbg/appdemo2_x11_x64_a.bin` | Host X11, for development |
 | `make -j$(nproc)` | `out/dbg/appdemo2_fb0_x64_a.bin` | Host fb0 backend |
 | `make CONF_SDK=MX8 CONF_X11=n -j$(nproc)` | `out/dbg/appdemo2_fb0_a64_a.bin` | i.MX8, AArch64, fb0 |
-| `make CONF_X11=y LINK_LIBEX2_AR=n -j$(nproc)` | `out/dbg/appdemo2_x11_x64.bin` | Host X11, `libextk_x11_x64.so` and `libex2_x11_x64.so` in the same directory |
+| `make CONF_X11=y LINK_LIBEX2_AR=n -j$(nproc)` | `out/dbg/appdemo2_x11_x64.bin` | Host X11, `libexux_x11_x64.so` and `libex2_x11_x64.so` in the same directory |
 | `make CONF_X11=y RELEASE_BUILD=y` | `out/rel/appdemo2_x11_x64_a.bin` | `-O2`, `dprint` disabled |
 | `make CONF_X11=y release` | `out/rel/appdemo2_x11_x64_a.bin` | Same as above, with symbols stripped |
 | `make CONF_X11=y LINK_LIBEX2_AR=n release` | `out/rel/appdemo2_x11_x64.bin` | Host X11 with release builds of both shared libraries |
@@ -388,7 +413,7 @@ If you specify the environment variable `OUTDIR`, its path takes precedence.
 After transferring the binary and `appdemo/res`, the script stops the app and debugger in the
 existing deployment directory and installs the new files.
 Installation stops if another process is using the command FIFO.
-For a shared build, deploy `appdemo2_fb0_a64.bin` and place `libextk_fb0_a64.so` and
+For a shared build, deploy `appdemo2_fb0_a64.bin` and place `libexux_fb0_a64.so` and
 `libex2_fb0_a64.so` from the same build beside the executable on the board.
 
 ## Controls
@@ -409,6 +434,9 @@ For a shared build, deploy `appdemo2_fb0_a64.bin` and place `libextk_fb0_a64.so`
 
 An open dialog receives all keyboard input.
 In the list view dialog, Up/Down, PgUp/PgDn, and Home/End navigate the list.
+The [message popup](src/view/wgtpopup.cpp) wraps the message and adjusts its height.
+If the text exceeds the available space, scroll with the up and down arrow keys.
+Home and End jump to the beginning and end.
 Enter and Space activate the focused button, and Esc cancels.
 Tab and the left and right arrow keys move focus between OK and Cancel.
 About 5% of the background shows through the popup panel.
@@ -549,11 +577,13 @@ by libex2 and each widget's visible region.
    [ExWidget::damage](../libex2/extk/exwidget.cpp) · [Culling](../libex2/extk/exrender.cpp) ·
    [Opaque region calculation](../libex2/extk/exwidget.cpp)
 2. The drawing pass skips callbacks for widgets outside the dirty region.
-   `AppGl` applies `cairo_clip()` to the rectangles in the region passed to the callback.
+   In the Cairo build, `AppGl` calls `cairo_clip()` with the rectangles passed to the callback.
+   In the EXGL build, `ExglCtx` restricts drawing to the same region.
    Overlapping translucent widgets blend with the layer beneath them only inside the clip.
    [ExRender drawing](../libex2/extk/exrender.cpp) · [AppGl clipping](../appcommon/appgl.cpp) ·
    [Cairo clipping](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
-3. `LcdOut::onFlush()` combines the rectangles from `render(painted)` into a Cairo clip for copying.
+3. On Linux, `LcdOut::onFlush()` copies the rectangles returned by `render(painted)`.
+   Cairo combines them into one clip, and EXGL copies each rectangle with `ExglPresenter`.
    On X11, `XPutImage()` transfers each rectangle.
    When only the clock at the top and the status display at the bottom change, the transfer skips
    the pixels between them.
@@ -587,11 +617,10 @@ The renderer redraws the underlying content when compositing rounded corners and
 By default, [ExButton](../libex2/exux/exbutton.cpp) calls `ExLabel::paintContent()` to draw the
 image and text.
 [WgtButton::init()](src/view/wgtbutton.cpp) replaces the drawing callback.
-The app’s `onDraw()` draws the button background and text with Cairo.
+The app’s `onDraw()` draws the button background and text with the selected renderer.
 
 - Bind the drawing callback with `ExDrawFunc(this, &C::onDraw)` and create one `AppGl` per draw
   call.
-  The constructor calls `cairo_save`, and the destructor calls `cairo_restore`.
   Draw callbacks read widget state and paint only within the supplied region.
   Change widgets and call `damage()` outside Draw callbacks.
 - For each button, `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)` registers a copy

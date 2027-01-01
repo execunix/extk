@@ -10,6 +10,7 @@
 
 #ifdef WIN32
 
+#include <explat.h>
 #include <windows.h>
 #include <commdlg.h>
 

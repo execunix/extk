@@ -9,11 +9,12 @@ The launch settings in appdemo/.vscode/ also default to EXGL.
 [ Debugging with F5 ]
 * The F5 list in .vscode/launch.json selects a file from out/dbg/.
   The pre-launch task in .vscode/tasks.json runs the same build for every choice on that CPU.
-  For a file outside the default build, run the matching command below before pressing F5.
+  If the task skips the selected file, run its build command below before pressing F5.
   Rebuild that file after changing its sources.
 * mkcore/deploy.sh copies the program to EXTK.DEPLOY_DIR and starts gdbserver on EXTK.GDB_PORT.
   Both pre-launch tasks also build appcore for the selected architecture.
-  When deploying appdemo, the script copies appcore alongside it for Run appcore and Connect 4.
+  When appcore is present, the script copies it next to appdemo for Run appcore and Connect 4.
+  For EXGL builds of appdemo, the script also copies the font pack and any matching image pack.
 * To debug in several VS Code windows at once, open a different folder in each window.
   Set a different EXTK.GDB_PORT in each folder’s .vscode/settings.json.
   appdemo and appdemo2 use separate command FIFOs (/tmp/appdemo.fifo and /tmp/appdemo2.fifo).
@@ -22,7 +23,7 @@ The launch settings in appdemo/.vscode/ also default to EXGL.
 * In .vscode/settings.json, set EXTK.TARGET_IP to the board address.
 * "ARM Remote GDB Debug" runs "build arm" for X11 appdemo (EXGL), appdemo2, and appcore.
   The default selection is appdemo_x11_a64_exgl_a.bin.
-  The appdemo2 entry in the F5 list uses fb0.
+  The F5 list offers appdemo2 for fb0, so build appdemo2_fb0_a64_a.bin before pressing F5.
 * In a separate terminal, load the i.MX8 SDK and run the command for the selected file.
 
     . /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux
@@ -46,7 +47,7 @@ The launch settings in appdemo/.vscode/ also default to EXGL.
     extkbldr_x11_x64_a.bin  make CONF_X11=y extkbldr
 
 * For the shared appdemo2 build, deploy.sh copies libex2_x11_x64.so with the executable.
-  Also place the matching out/dbg/libextk_x11_x64.so in EXTK.DEPLOY_DIR or include its absolute
+  Also place the matching out/dbg/libexux_x11_x64.so in EXTK.DEPLOY_DIR or include its absolute
   path in DEPLOY_FILES in the environment that starts VS Code.
 
 [ Output directories ]

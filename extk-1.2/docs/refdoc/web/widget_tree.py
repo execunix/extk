@@ -7,7 +7,7 @@ CONTAINERS = ("ExScreen", "ExPanel", "ExGroup", "ExXmlDialog")
 COLUMNS = (
     ("ExLabel", "ExButton", "ExContainer", *CONTAINERS),
     ("ExCheckBox", "ExRadioButton", "ExSwitch", "ExSlider", "ExSpinBox", "ExProgressBar", "ExGauge"),
-    ("ExTextField", "ExListBox", "ExComboBox", "ExTabBar", "ExXmlButton", "ExXmlListView", "ExXmlSurface"),
+    ("ExTextField", "ExTextEditor", "ExListBox", "ExComboBox", "ExTabBar", "ExXmlButton", "ExXmlListView", "ExXmlSurface"),
 )
 PARENTS = {"ExWidget": "", **dict.fromkeys(DIRECT, "ExWidget"),
            **{name: "ExBasic" for column in COLUMNS for name in column},
@@ -63,11 +63,12 @@ def diagram(lang, *, inline=False, markdown=False):
     prefix = "api/" if inline else "../"
     ext = "md" if markdown else "html"
     positions, paths = layout()
+    height = 156 + 56 * max(map(len, COLUMNS))
     # The compact diagram uses the same viewBox width and one row per class.
     compact_style = f' style="--tree-ratio:760 / {54 * len(positions) * 2.4:g}"' if inline else ""
     lines = [
-        '<svg xmlns="http://www.w3.org/2000/svg" class="widget-tree" width="760" height="548" '
-        f'viewBox="0 0 760 548" preserveAspectRatio="xMinYMin meet" role="group" aria-label="{title}"{compact_style}>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" class="widget-tree" width="760" height="{height}" '
+        f'viewBox="0 0 760 {height}" preserveAspectRatio="xMinYMin meet" role="group" aria-label="{title}"{compact_style}>',
         f'<title>{title}</title><desc>{desc}</desc>',
         '<style>',
         '.widget-tree a {cursor:pointer;text-decoration:none}',

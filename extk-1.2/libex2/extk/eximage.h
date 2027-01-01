@@ -9,7 +9,7 @@
 #include "exobject.h"
 #include "excompat.h"
 #include "exregion.h"
-#include "exglapi.h"
+#include "exgl.h"
 
 // Graphics macro functions
 //
@@ -218,16 +218,15 @@ public:
     uint32      chroma;         /* color to mask out when drawing */
     uint32      flags;          /* image flags */
     uint8*      bits;           /* image bitmap data */
-    exgl_surface_t* crs;
-    void flushSurface() const { exgl_surface_flush(crs); }
-    void dirtySurface() const { exgl_surface_mark_dirty(crs); }
-    // Nonzero only for a surface created by exgl_image_surface_create*().
+private:
+    friend class ExglSurface;
+    // Zero for images whose lifetime is managed by the caller.
     unsigned egRefs = 0;
 public:
     ~ExImage() noexcept override;
     explicit ExImage() noexcept : ExObject(), type(0U), bpp(0), bpl(0)
         , width(0), height(0), format(0U), chroma(0U)
-        , flags(0U), bits(nullptr), crs(nullptr) {}
+        , flags(0U), bits(nullptr) {}
     ExImage(const ExImage&) = delete;
     ExImage& operator=(const ExImage&) = delete;
     ExImage(ExImage&&) = delete;
@@ -253,9 +252,10 @@ public:
     // Native premultiplied ARGB32. All destinations are supplied by the caller.
     bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
     bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
+    // Cache alpha classification only for pixels kept immutable until clear().
+    void markReadOnly() noexcept;
     bool fill(uint32 argb) noexcept;
     bool makeTrans(uint32 transColor) noexcept;
-    bool makeGhost() noexcept;
     bool applyOpacity(uint8 opacity) noexcept;
     bool grayscale() noexcept;
     bool invert() noexcept;
@@ -263,50 +263,27 @@ public:
     bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
     bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
     void clear();
-    void fillBoxAlphaEx(const ExBox* box, uint8 alpha, uint8 a_out);
-    void fillBoxAlpha(const ExBox* box, uint8 alpha);
-    void fillBoxRgbEx(const ExBox* box, uint32 rgb, uint32 rgb_out);
-    void fillBoxRgb(const ExBox* box, uint32 rgb);
-    void fillBoxEx(const ExBox* box, uint32 color, uint32 c_out);
-    void fillBox(const ExBox* box, uint32 color);
-    void drawBox(const ExBox* box, uint32 color);
-    void blit(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy) {
-        Blit(this, dx, dy, w, h, srcimg, sx, sy);
-    }
-    void blitRgb(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy) {
-        BlitRgb(this, dx, dy, w, h, srcimg, sx, sy);
-    }
-    void blitAlpha(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy) {
-        BlitAlpha(this, dx, dy, w, h, srcimg, sx, sy);
-    }
-    void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy) {
-        BlitAlphaOver(this, dx, dy, w, h, srcimg, sx, sy);
-    }
-    static void Blit(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    static void BlitRgb(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    static void BlitAlpha(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    static void BlitAlphaOver(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
 protected:
     bool setInfo(int32 width, int32 height, uint32 type);
     bool loadBmp(ExIoFd file, bool query);
     bool loadGif(ExIoFd file, bool query);
     bool loadJpg(ExIoFd file, bool query);
     bool loadPng(ExIoFd file, bool query);
+    bool loadTiff(ExIoFd file, bool query);
     void preMultiply();
 public:
+    // Storage width includes unused high bits in xRGB555 and xxxxRGB444.
     static int32 getBitsPerPixel(uint32 type) noexcept {
-        int32 bpp;
         switch (type) {
-            case Ex_IMAGE_DIRECT_8888: { bpp = 32; break; }
-            case Ex_IMAGE_DIRECT_888:  { bpp = 24; break; }
-            case Ex_IMAGE_DIRECT_565:  { bpp = 16; break; }
-            case Ex_IMAGE_DIRECT_555:  { bpp = 15; break; }
-            case Ex_IMAGE_DIRECT_444:  { bpp = 12; break; }
-            case Ex_IMAGE_DIRECT_4444: { bpp = 16; break; }
-            case Ex_IMAGE_DIRECT_1555: { bpp = 16; break; }
-            default: { bpp = 0; break; }
+        case Ex_IMAGE_DIRECT_8888: return 32;
+        case Ex_IMAGE_DIRECT_888: return 24;
+        case Ex_IMAGE_DIRECT_565:
+        case Ex_IMAGE_DIRECT_555:
+        case Ex_IMAGE_DIRECT_444:
+        case Ex_IMAGE_DIRECT_4444:
+        case Ex_IMAGE_DIRECT_1555: return 16;
+        default: return 0;
         }
-        return bpp;
     }
     static int32 getBytesPerLine(int32 w, int32 bpp) noexcept {
         if (w <= 0 || bpp <= 0)
@@ -317,9 +294,6 @@ public:
 public:
     Ex_DECLARE_TYPEINFO(ExImage, ExObject);
 };
-
-// Only classify assets kept immutable until clear() or the next load().
-void exglMarkReadOnly(ExImage& src) noexcept;
 
 /*
 ExImage::create()

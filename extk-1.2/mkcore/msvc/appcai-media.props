@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Each MSVC package has its own include/ and bin/ under the FFmpeg build tree. -->
+  <PropertyGroup>
+    <AppcaiExternal>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\..\..\external'))</AppcaiExternal>
+    <AppcaiFfmpegBin>$(AppcaiExternal)\ffmpeg-110526\bin</AppcaiFfmpegBin>
+    <AppcaiMedia Condition="'$(AppcaiMedia)'=='' and ('$(AppcaiMediaDir)'!='' or Exists('$(AppcaiFfmpegBin)\ffmpeg') or Exists('$(AppcaiFfmpegBin)\ffmpeg-d'))">true</AppcaiMedia>
+    <AppcaiMedia Condition="'$(AppcaiMedia)'==''">false</AppcaiMedia>
+    <AppcaiMediaDir Condition="'$(AppcaiMediaDir)'=='' and '$(Configuration)'=='Debug'">$(AppcaiFfmpegBin)\ffmpeg-d</AppcaiMediaDir>
+    <AppcaiMediaDir Condition="'$(AppcaiMediaDir)'==''">$(AppcaiFfmpegBin)\ffmpeg</AppcaiMediaDir>
+    <AppcaiImports>avformat.lib;avcodec.lib;avutil.lib;swscale.lib;swresample.lib</AppcaiImports>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AppcaiMedia)'=='true'">
+    <AppcaiLibrary Include="$(AppcaiImports)" />
+  </ItemGroup>
+  <ItemDefinitionGroup Condition="'$(AppcaiMedia)'=='true'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(AppcaiMediaDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>APPCAI_MEDIA;APPCAI_WINMM;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(AppcaiMediaDir)\bin;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(AppcaiImports);winmm.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <Target Name="CheckAppcaiMedia" BeforeTargets="PrepareForBuild">
+    <Message Condition="'$(AppcaiMedia)'=='false'" Importance="high" Text="appcai: grid only (FFmpeg disabled or external packages absent)" />
+    <Message Condition="'$(AppcaiMedia)'=='true'" Importance="high" Text="appcai: FFmpeg from $(AppcaiMediaDir), WinMM audio" />
+    <Error Condition="'$(AppcaiMedia)'=='true' and !Exists('$(AppcaiMediaDir)\include\libavformat\avformat.h')" Text="Missing FFmpeg headers in $(AppcaiMediaDir)\include. Set AppcaiMediaDir or use /p:AppcaiMedia=false for the grid only." />
+  </Target>
+  <!-- Resolve each versioned DLL separately. Mixing two ABI versions is ambiguous. -->
+  <Target Name="ResolveAppcaiRuntime" AfterTargets="CheckAppcaiMedia"
+          Condition="'$(AppcaiMedia)'=='true'" Outputs="%(AppcaiLibrary.Identity)">
+    <Error Condition="!Exists('$(AppcaiMediaDir)\bin\%(AppcaiLibrary.Identity)')" Text="Missing $(AppcaiMediaDir)\bin\%(AppcaiLibrary.Identity)" />
+    <ItemGroup>
+      <AppcaiRuntime Include="$(AppcaiMediaDir)\bin\%(AppcaiLibrary.Filename)-*.dll" />
+    </ItemGroup>
+    <Error Condition="'@(AppcaiRuntime->Count())'!='1'" Text="Expected exactly one %(AppcaiLibrary.Filename)-*.dll in $(AppcaiMediaDir)\bin." />
+  </Target>
+  <Target Name="CopyAppcaiRuntime" AfterTargets="Link" Condition="'$(AppcaiMedia)'=='true'">
+    <Copy SourceFiles="@(AppcaiRuntime)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true">
+      <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+</Project>

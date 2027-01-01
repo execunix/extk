@@ -256,7 +256,7 @@ int main(int argc, char** argv) {
     const unsigned r = std::atoi(argv[1]);
     dprint_verbose = -1;
     ExWatch owner("main");
-    ExInitProcess(&owner, argv[0]);
+    ExModule::init(&owner, argv[0]);
     for (unsigned j = 0; j < 4; ++j) {
         const unsigned n = 1U << ((j + r) % 4);
         for (unsigned k = 0; k < 2; ++k) {
@@ -267,5 +267,5 @@ int main(int argc, char** argv) {
             }
         }
     }
-    ExFiniProcess();
+    ExModule::fini();
 }

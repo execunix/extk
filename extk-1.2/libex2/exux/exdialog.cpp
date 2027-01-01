@@ -22,10 +22,14 @@ public:
 
     void draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
     {
-        Exgl cr(canvas, damage);
-        cr.fill_rect_rgba(Exgl::Rect(widget->calcRect()),
-            Exgl::Color(FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U),
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.fill_rect_rgba(ExglCtx::Rect(widget->calcRect()),
+            ExglCtx::Color(FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U),
                            FD8V(color & 255U), FD8V(color >> 24)));
+        gl.restoreDraw();
     }
 
     bool isSelectable(const ExPoint& pt) override {

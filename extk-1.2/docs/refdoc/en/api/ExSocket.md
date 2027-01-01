@@ -278,9 +278,9 @@ struct Echo {
 
 int main() {
     ExWatch loop("socket");
-    ExInitProcess(&loop, "./socket");
+    if (!ExModule::init(&loop, "./socket")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -300,7 +300,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

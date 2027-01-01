@@ -2,7 +2,7 @@
 
 [App index](README.md) · [API index](../api/README.md) · [Examples](#examples) · [Implementation walkthrough](#implementation-walkthrough) · [한국어](../../ko/app/appdemo2.md)
 
-The `appdemo2` UX example combines `libex2` with the shared widgets in `libextk`. Record input as you interact with widgets and dialogs, then replay it later. You can also send a command to save the screen as a PNG.
+The `appdemo2` UX example combines `libex2` with the common widgets in `libexux`. Record input as you interact with widgets and dialogs, then replay it later. You can also send a command to save the screen as a PNG.
 
 ## Implementation walkthrough
 
@@ -49,8 +49,8 @@ The defaults are Night and English.
 
 Use **Edit users** to manage up to 100 profiles. In the user editor, **Save** updates only the row you edited.
 To write the changes to disk, press **Save** in the user list view as well. In that view, press **Cancel** or
-`Esc` to discard changes made since you opened it. If another instance has already updated the profiles
-and a save conflict occurs, reopen the list to see the latest data.
+`Esc` to discard changes made since you opened it. When you save a modified list, a [save conflict](appdemo2-05.md)
+occurs if the list on disk differs from both the original list and your edited copy. Reopen the list view to see the latest profiles.
 
 The [user list view](../../../../appdemo2/src/view/wgtuserlistpopup.cpp) keeps a working copy in `draft`. [ExListView](../api/ExListView.md#setmodel) reads the names being edited from the model. When the list view closes, it detaches the model with `setModel(nullptr)` before clearing the draft. Try saving and canceling in the [modal dialog tutorial](../../../extk.api/intro/en/appdemo2-08.md).
 
@@ -66,6 +66,7 @@ In the name editor, select the [built-in Dubeolsik keyboard](../api/ExHangulInpu
 | `F4` | Open the list view dialog. Use `↑`, `↓`, `Page Up`, `Page Down`, `Home`, and `End` to move the selection. |
 | `Tab`, `Shift+Tab` | Move focus to the next or previous widget. In the list view dialog, move between the confirm and cancel buttons. |
 | `Enter`, `Space` | Activate the focused button. |
+| `↑`, `↓`, `Home`, `End` | Scroll an overflowing popup message up or down, or jump to the beginning or end. |
 | `F6` | Cycle through English, Dubeolsik, and Cheonjiin input modes in the name editor. |
 | `Esc` | Cancel the open dialog or clear the temporary input filter on the widgets page. On a normal screen, exit without confirmation. |
 
@@ -91,6 +92,8 @@ When you switch pages, the [left menu](../../../../appdemo2/src/view/wgtmenu.cpp
 
 ## Environment
 
+The default build (`CONF_CAIRO=y`) draws with Cairo. With `CONF_CAIRO=n`, EXGL draws the screen, `ExglPresenter` copies updated regions on Linux, and `ExImage::savePngFd()` saves PNG captures. Both builds read the same two fonts and PNG image. To select EXGL, run `make CONF_CAIRO=n CONF_X11=y appdemo2` from `extk-1.2/` on Linux or `make -C appdemo2 -f win32.mk CONF_CAIRO=n` in MSYS2. In Visual Studio, pass `/p:CONF_CAIRO=n` to MSBuild.
+
 - On Windows the initial client area is 800 × 480 pixels by default. Resizing replaces the canvas. On exposure, `WM_PAINT` restores the last frame. The list scrolls three rows per wheel detent and accumulates smaller deltas.
 - The X11 build connects to the X server specified by `DISPLAY`. The default is `:0.0`. [X11 initialization](../../../../libex2/extk/exapp.cpp) requires a 24-bit or 32-bit `TrueColor` screen. The default window size is 800 × 480 pixels and the minimum is 640 × 360.
 - The fb0 build requires read and write access to `/dev/fb0` with 32-bit pixels. If the application cannot read touch events from `/dev/input/event2`, use commands to control it.
@@ -109,7 +112,7 @@ When you switch pages, the [left menu](../../../../appdemo2/src/view/wgtmenu.cpp
 
 1. Start in the working directory and check `res`, `../res`, and `../../res` in order.
 2. Check `appdemo/res` there and in each parent directory, up to three levels above on Linux or five on Windows.
-3. If the search fails, start from the executable directory. Linux checks `res` and `../../appdemo/res` in that order. Windows repeats steps 1 and 2 and checks Unicode paths using the wide-character API.
+3. If the search fails, the app calls [`ExModule::getPath()`](../api/ExModule.md#getpath) and resumes the search from the executable’s directory. Linux checks `res` and `../../appdemo/res` in that order. Windows repeats steps 1 and 2 and checks Unicode paths using the wide-character API.
 
 See the [resource and timer tutorial](../../../extk.api/intro/en/appdemo2-07.md) for examples of how the launch directory affects font and image selection.
 
@@ -183,18 +186,28 @@ Both Windows builds accept `--record FILE` and `--replay FILE`. See the [automat
 
 #### Visual Studio 2022 and 2026
 
-Set `appdemo2` as the startup project in the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution. Select `Debug | x64` or `Release | x64` and press `F5`. The default build uses Cairo and the ICU library included in Windows 10 version 1903 and later.
+Set `appdemo2` as the startup project in the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-vs2022.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution. Select `Debug | x64` or `Release | x64` and press `F5`. The default build uses Cairo and the ICU library included in Windows 10 version 1903 and later.
 
-`drawText()` positions glyphs with [AppTextLayout](../../../../appdemo2/src/view/drawing.cpp). To use HarfBuzz with FreeType fonts, pass `/p:ExtkUseHarfBuzz=true` to MSBuild or set the `ExtkUseHarfBuzz` environment variable to `true` before starting Visual Studio. Set [EXTK_TEXT_ROOT](../../../../mkcore/extk-text.props) to the x64 installation directory for HarfBuzz with FreeType support and ICU. If you leave it unset, the build uses the solution’s `extk` directory when it finds `extk/include/harfbuzz/hb-ft.h` there.
+`drawText()` uses [AppTextLayout](../../../../appdemo2/src/view/drawing.cpp) in the Cairo build and [ExTextLayout](../api/ExTextLayout.md#shape) in the EXGL build. Both use [HanShape](../../../../libex2/exux/exhanshape.cpp) in `libexux` for supported FreeType fonts. The Cairo build delegates layout to Cairo for other fonts. If the selected font lacks a grapheme, the app uses the default NanumGothic font when it covers the entire grapheme. See the [text layout example](../api/ExTextLayout.md#examples) to compare the original Hangul jamo boundaries with the NFC result.
 
-The default `ExtkUseHarfBuzz=false` configuration uses `icu.h` and `icu.lib` from the Windows SDK. Setting the option to `true` requires `harfbuzz.lib` with FreeType support, `icuuc.lib`, and `icuin.lib`. Rebuild the library and application with the same setting. See the [text layout example](../api/ExTextLayout.md#examples) for Hangul boundaries and NFC results.
+Buttons reuse the glyph layout when the caption and font settings stay the same. The [list view demo](../../../../appdemo2/src/view/wgtlist.cpp) looks up row layouts by data index as the view scrolls. [Refreshing the list](../api/ExListView.md#clearrowcache) clears the saved layouts. The name field shares one layout for drawing, pointer input, and IME caret placement while the displayed text is unchanged.
+
+Both builds call [`ExglText::align()`](../api/ExglText.md#align) to compute the baseline origin. Ordinary labels use the [line advance](../api/ExTextLayout.md#align) for alignment. The Cairo build uses ink bounds for lines with leading or trailing spaces, tabs, fixed-width cells, or multiple fonts. The user editor measures drawing positions, clicks, and the IME caret from the start of the line, including leading spaces.
+
+The [message popup](../../../../appdemo2/src/view/wgtpopup.cpp) uses the same [paragraph layout rules](../api/ExTextLayout.md) in both builds. Its panel grows to fit the message within the window. Dragging the title redraws the existing lines at the new position.
+
+The default `ExtkUseExternalIcu=false` configuration uses `icu.h` and `icu.lib` from the Windows SDK. To use external ICU, pass `/p:ExtkUseExternalIcu=true` to MSBuild or set the `ExtkUseExternalIcu` environment variable to `true` before starting Visual Studio. Set [EXTK_TEXT_ROOT](../../../../mkcore/msvc/extk-text.props) to the x64 ICU installation directory containing `icuuc.lib` and `icuin.lib`. If you omit the path, the build uses the solution’s `extk` directory when it finds `extk/include/unicode/unorm2.h` there. After changing the setting, rebuild the library and application with the same configuration.
 
 #### MSYS2 MINGW64
 
 Use GNU Make and a C++17 compiler with POSIX threads in an MSYS2 MINGW64 shell. Use the matching libraries and runtime DLLs. Close other instances of `appdemo2` before testing so the command pipe is available.
 
+The commands below use the default configuration.
+For EXGL, omit `cairo` from the `pkg-config` command and add `CONF_CAIRO=n` to the `make`
+commands for both builds and tests.
+
 ```sh
-pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n
+pkg-config --modversion cairo freetype2 libjpeg libpng icu-uc icu-i18n
 make -C appdemo2 -f win32.mk
 make -C appdemo2 -f win32.mk test
 ./out/dbg/appdemo2_win32_x64_a.exe
@@ -202,7 +215,7 @@ make -C appdemo2 -f win32.mk test
 
 ## Classification
 
-GUI demo and input automation tool. Select X11 or fb0 in the Linux [Makefile](../../../../appdemo2/Makefile). On Windows, [win32.mk](../../../../appdemo2/win32.mk) statically links `libextk` and `libex2`.
+GUI demo and input automation tool. Select X11 or fb0 in the Linux [Makefile](../../../../appdemo2/Makefile). On Windows, [win32.mk](../../../../appdemo2/win32.mk) statically links `libexux` and `libex2`.
 
 ## See also
 

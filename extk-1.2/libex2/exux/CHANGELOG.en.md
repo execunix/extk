@@ -1,8 +1,8 @@
-# libextk change log
+# libexux change log
 
 [한국어](CHANGELOG.md)
 
-[Project Change History](../../docs/refdoc/libextk.en.md) · [Implementation notes](workmemo.en.md) ·
+[Project Change History](../../docs/refdoc/libexux.en.md) · [Implementation notes](workmemo.en.md) ·
 [API index](../../docs/refdoc/en/api/README.md) ·
 [Application index](../../docs/refdoc/en/app/README.md)
 
@@ -79,9 +79,10 @@
   inheritance.
 - [Queue tests](tests/connection.cpp) check expired receiver slot reclamation and message order.
 
-- Toolkit types and enumerators use `Ex`. Filenames and free functions use `ex`.
-  The [widget tests](tests/test.cpp) check the `ExWidget → ExBasic → ExLabel → ExButton`
-  inheritance chain and image rendering.
+-  Toolkit types and enumerators use `Ex`.
+  Filenames and free functions use `ex`.
+  The [widget tests](tests/test.cpp) check the `ExWidget → ExBasic → ExLabel → ExButton` inheritance
+  chain and image rendering.
 - The `src` and `fit` image properties and image rendering code moved to [ExLabel](exbasic.h).
   The [builder tests](../../extkbldr/test/gen_main.cpp) check that `<Image>` and `<Label>` both
   generate `ExLabel` and that `<Button>` generates `ExXmlButton`.
@@ -100,8 +101,10 @@
   The test checks that the next run accepts a modal response and verifies the `WM_QUIT` exit code.
 - The [Windows app test](tests/appdemo2/win32.cpp) with `--move-size` checks that the GUI thread
   keeps displaying the time computed by the Main Watch as the window moves or resizes.
-  [Development note 11](../../docs/devnote/en/11_Window_Message_Thread_Design.md#6-execution-order-and-locking-in-the-two-demos)
-  describes startup and shutdown order, lock scope, and test results for both demos.
+  [Development note 11][demo-locks] describes startup and shutdown order, lock scope, and test
+  results for both demos.
+
+[demo-locks]: ../../docs/devnote/en/11_Window_Message_Thread_Design.md#6-execution-order-and-locking-in-the-two-demos
 
 ## 2026-12-27 · Use the intrusive red-black tree for timer scheduling
 
@@ -208,17 +211,17 @@
   buffer boundary, discarded overflow data, the temporary slot in `tail()`,
   `peek_at()`, `tail_span()`, and `commit()`.
 
-## 2026-12-20 · Select HarfBuzz in Visual Studio
+## 2026-12-20 · ICU settings in Visual Studio
 
-- In the [default and HarfBuzz configurations](README.en.md#building-and-testing),
+- In the [built-in and external ICU configurations](README.en.md#building-and-testing),
   the [text layout test](tests/layout.cpp) checks width and cursor positions for precomposed
   and decomposed Hangul, halfwidth Hangul jamo, tabs, and the number of cells occupied by emoji.
 - NFC tests cover combining characters that expand during normalization and Hangul after an
   embedded NUL.
   The [search test](../../extkbldr/test/workfiles_test.cpp) checks positions
   in the original text after NFC comparison.
-- The [build checks](workmemo.en.md#hangul-input-and-display) verify that neither
-  app requires HarfBuzz in its default configuration.
+- The [build checks](workmemo.en.md#hangul-input-and-display) verify that `appdemo2` and
+  `extkbldr` use the ICU library built into Windows by default.
 
 ## 2026-12-20 · Event delivery and saving files
 
@@ -278,8 +281,8 @@
 - The [editor](../../extkbldr/README.en.md) now has a dark theme and views
   for files, search, widgets, settings, and preview.
   On Linux, the builder uses its own [file dialog](../../extkbldr/src/filedlg_posix.cpp).
-- [exWriteTextFile()](explat.h) writes a temporary file in the destination directory and renames it,
-  just as [project saving](exproject.cpp) does.
+- [exWriteTextFile()](exproject.h) writes a temporary file in the destination directory and renames
+  it, just as [project saving](exproject.cpp) does.
   It saves individual screens and UTF-8 text files.
 - The [editor regression test](../../extkbldr/test/editor_main.cpp) verifies that double-clicking
   a search result preserves edits, `Esc` cancels the switch, and `Enter` confirms it.
@@ -308,7 +311,7 @@
 - The [public header](../extk/extk2.h) exposes five types, `ExConnection`, `ExLifetime`,
   `ExWeakLifetime`, `ExFocusScope`, and `ExScreenTransform`.
   Rebuild the apps and libraries together to pick up the new API names.
-- [ExButton](exbutton.h) moved to the `libextk` build.
+- [ExButton](exbutton.h) moved to the `libexux` build.
   [ExButtonGroup](exbuttongroup.h) used `ExButton::connectGroup()` at
   the time to connect selection events.
   The function is now called `ExButton::linkGroup()`.
@@ -320,13 +323,17 @@
   and compositing onto the parent canvas.
   Reordering siblings updates the area where they overlap.
 - [ExSurface](exsurface.h) keeps the worker image separate from the image the GUI displays.
-  [appdemo2](../../appdemo2/README.en.md) can trace messages and callbacks for shared widgets.
+  [appdemo2](../../appdemo2/README.en.md) can trace messages and callbacks for common widgets.
 
-## 2026-12-19 · Development begins
+## 2026-12-19 · Initial design
 
-- The initial `libex2` build included basic buttons, connections and lifetime management,
+- [libexux](Makefile) provides common widgets and the builder runtime.
+  [HanShape](exhanshape.cpp) positions FreeType glyphs for common widgets and `appdemo2`.
+  Link `libexux`, `libex2`, and the system libraries in that order for static builds.
+- The initial design groups buttons with the common widgets.
+  The first build included `ExButton` in `libex2` alongside connection and lifetime management,
   focus navigation, and screen coordinate conversion.
-- [exux2.h](exux2.h) exposes shared widgets and layouts.
+- [exux2.h](exux2.h) exposes common widgets and layouts.
   [exbuilder.h](exbuilder.h) provides APIs for XML documents and projects,
   code generation, and window management.
 - Build [extkbldr](../../extkbldr/README.en.md) separately with `make extkbldr`.
@@ -335,6 +342,8 @@
 
 | Area | Expected behavior | Tests |
 | --- | --- | --- |
+| Library selection | Check `EXLIBNAME`, the static link order, and the installation of both shared libraries with `appdemo2`. | [Widget tests](tests/test.cpp) · [Link tests](../../appdemo/tests/library_links.sh) |
+| Build settings | Check that unchanged `.a.abi` files survive `strip` and that the build restores missing or incorrect files. Check the archive paths and mismatch diagnostics in generated projects. | [Build tests](../../mkcore/test-build.sh) · [Builder tests](../../extkbldr/test/run.sh) |
 | File navigation and editing | Search results point to the correct positions. Tests cover UTF-8 editing, external changes, overwrite confirmation, and switching between screen and text tabs. | [Files and search](../../extkbldr/test/workfiles_test.cpp) · [Text](../../extkbldr/test/texteditor_test.cpp) · [File dialog](../../extkbldr/test/filedlg_test.cpp) · [Integration](../../extkbldr/test/editor_main.cpp) |
 | Palette and XML | Tests cover every placement button, paging in small windows, protection against losing edits, saving, and reloading. They also check list view input, video pixels, modal responses, and focus restoration, and compare XML rendering with generated C++ output. | [Editor](../../extkbldr/test/editor_main.cpp) · [List view](tests/xmllistview.cpp) · [Gallery](../../extkbldr/test/widgets_main.cpp) |
 | Full screen | Tests verify logical resolution on fb0 and recovery from window creation failures. X11 tests check size, borders, full-screen state, and handle reuse when showing a hidden window again. | [fb0](tests/test.cpp) · [X11](tests/x11/fullscreen.cpp) |

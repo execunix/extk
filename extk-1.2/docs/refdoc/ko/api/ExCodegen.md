@@ -30,7 +30,7 @@ static bool generate(const ExModel& model, const ExCodegenOptions& opt,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -72,7 +72,7 @@ struct ExCodegenOptions {
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -80,7 +80,7 @@ struct ExCodegenOptions {
 
 기본 이름이 `Screen`, `Window`, `Status`, `XImage`, `XEvent` 등 [생성기가 검사하는 X11 이름](../../../../libex2/exux/excodegen.cpp)과 충돌하면 빌드 구성과 `stub` 설정에 관계없이 `Form`을 덧붙입니다. UI 클래스 이름에는 최종 이름 뒤에 `Ui`를 붙입니다. 예를 들어 `screen.xml`에서 기본 옵션으로 생성한 사용자 클래스 `ScreenForm`은 `ScreenFormUi`를 상속합니다. `stub=false`로 UI만 다시 생성해도 `ScreenFormUi`라는 이름은 그대로입니다. `className`으로 직접 지정한 이름이 X11 이름과 충돌하면 `stub=true`일 때만 `generate()`가 `false`를 반환합니다.
 
-`stub`을 켜면 사용자용 `<base>.h`와 `<base>.cpp`를, `mainFile`을 켜면 `<base>_main.cpp`를 추가합니다. `resDir`은 생성한 실행 파일의 기본 리소스 경로입니다. `resDir`이 비어 있으면 생성 시점에 [`exAbsolutePath()`](Platform.md#exabsolutepath)로 모델의 기준 디렉터리를 절대 경로로 바꿉니다. 기준 디렉터리가 비어 있으면 `.`을 사용하며, 변환에 실패하면 변환 전 경로를 유지합니다. 실행할 때 첫 번째 인자로 이 경로를 바꿀 수 있습니다.
+`stub`을 켜면 사용자용 `<base>.h`와 `<base>.cpp`를, `mainFile`을 켜면 `<base>_main.cpp`를 추가합니다. `resDir`은 생성한 실행 파일의 기본 리소스 경로입니다. `resDir`이 비어 있으면 생성 시점에 [`ExPath::absolute()`](ExPath.md#absolute)로 모델의 기준 디렉터리를 절대 경로로 바꿉니다. 기준 디렉터리가 비어 있으면 `.`을 사용하며, 변환에 실패하면 변환 전 경로를 유지합니다. 실행할 때 첫 번째 인자로 이 경로를 바꿀 수 있습니다.
 
 **Value**
 
@@ -119,7 +119,7 @@ static bool write(const std::vector<ExCodegenFile>& files, const ExCodegenOption
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -168,7 +168,7 @@ static std::vector<std::string> mergeStub(const ExCodegenFile& file,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -208,7 +208,7 @@ static std::string includeGuard(const std::string& stem);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

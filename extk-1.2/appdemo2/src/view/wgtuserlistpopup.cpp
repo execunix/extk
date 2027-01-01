@@ -29,14 +29,24 @@ static constexpr int32 footer_height = 36;
  */
 void WgtUserListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const ExRect bounds(widget->calcRect());
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const ExRect bounds(widget->calcRect());
 
-    ExRect dialog(drag.rect());
-    dialog.move(bounds.x, bounds.y);
-    drawModalPane(cr, AppGl::Rect(bounds), dialog, damage);
-    drawText(cr, res.s.user_profiles_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 190, 32),
-             20., res.c.fg, AppGl::Left | AppGl::VCenter, true);
+        ExRect dialog(drag.rect());
+        dialog.move(bounds.x, bounds.y);
+        drawModalPane(gl, AppGl::Rect(bounds), dialog, damage);
+        drawText(gl, res.s.user_profiles_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 190, 32),
+                 20., res.c.fg, ExglText::Left | ExglText::VCenter, true);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 /**
@@ -50,10 +60,20 @@ void WgtUserListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const Ex
 void WgtUserListPopup::onDrawFrame(ExCanvas* canvas, const ExWgtRes* widget,
                                   const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const bool focused = widget->getFlags(Ex_Focused) != 0U;
-    drawPane(cr, AppGl::Rect(widget->calcRect()), 6., res.c.transparent,
-             focused ? res.c.accent : res.c.line);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const bool focused = widget->getFlags(Ex_Focused) != 0U;
+        drawPane(gl, AppGl::Rect(widget->calcRect()), 6., res.c.transparent,
+                 focused ? res.c.accent : res.c.line);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 /**
@@ -67,19 +87,29 @@ void WgtUserListPopup::onDrawFrame(ExCanvas* canvas, const ExWgtRes* widget,
 void WgtUserListPopup::onDrawSummary(ExCanvas* canvas, const ExWgtRes* widget,
                                     const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    char text[64];
-    const int32 selected = list.getSelect();
-    if (selected >= 0) {
-        const auto role = draft[static_cast<std::size_t>(selected)].role;
-        const char* const role_name = role == UserProfile::Role::Operator ? res.s.role_operator : res.s.role_observer;
-        (void)std::snprintf(text, sizeof(text), "%s   %zu / %zu", role_name,
-                            draft.size(), max_user_profiles);
-    } else {
-        (void)std::snprintf(text, sizeof(text), "%zu / %zu", draft.size(), max_user_profiles);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        char text[64];
+        const int32 selected = list.getSelect();
+        if (selected >= 0) {
+            const auto role = draft[static_cast<std::size_t>(selected)].role;
+            const char* const role_name = role == UserProfile::Role::Operator ? res.s.role_operator : res.s.role_observer;
+            (void)std::snprintf(text, sizeof(text), "%s   %zu / %zu", role_name,
+                                draft.size(), max_user_profiles);
+        } else {
+            (void)std::snprintf(text, sizeof(text), "%zu / %zu", draft.size(), max_user_profiles);
+        }
+        drawText(gl, text, AppGl::Rect(widget->calcRect()), 14., res.c.fg_dim,
+                 ExglText::Right | ExglText::VCenter);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
     }
-    drawText(cr, text, AppGl::Rect(widget->calcRect()), 14., res.c.fg_dim,
-             AppGl::Right | AppGl::VCenter);
+    gl.restoreDraw();
 }
 
 /**

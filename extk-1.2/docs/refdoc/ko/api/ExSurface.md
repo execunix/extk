@@ -28,7 +28,7 @@ uint32 init(ExWidget* parent, const char* name = "ExSurface", const ExRect* area
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -62,7 +62,7 @@ ExSurface::Producer producer() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -89,7 +89,7 @@ GUI 스레드에서 `init()`을 호출한 뒤 핸들을 값으로 복사해 전�
 ```cpp
 #include <exux2.h>
 
-using Paint = std::function<bool(Exgl::Surface*)>;
+using Paint = std::function<bool(ExglCtx::Surface*)>;
 bool publish(int32 width, int32 height, const Paint& paint) const;
 ```
 
@@ -100,13 +100,13 @@ bool publish(int32 width, int32 height, const Paint& paint) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-콜백은 재사용할 수 있는 `EXGL_FORMAT_ARGB32` 이미지를 빌립니다. 이전 프레임의 내용은 보장되지 않습니다. `exgl_create()`로 만든 그리기 컨텍스트는 반환 전에 `exgl_destroy()`로 해제해주세요. 이미지 자체를 해제하거나 콜백 밖에서 포인터를 사용하지 말아주세요.
+콜백은 재사용할 수 있는 `ExglFormat::Argb32` 이미지를 빌립니다. 이전 프레임의 내용은 보장되지 않습니다. `ExglCtx::create()`로 만든 그리기 컨텍스트는 반환 전에 `ExglCtx::destroy()`로 해제해주세요. 이미지 자체를 해제하거나 콜백 밖에서 포인터를 사용하지 말아주세요.
 
-픽셀을 직접 쓸 때는 `exgl_image_surface_get_data()`와 `exgl_image_surface_get_stride()`를 사용해주세요. 리틀 엔디언에서 바이트 순서는 BGRA이며 각 색상 성분에 알파를 미리 곱합니다. `publish()`가 콜백 전후에 각각 `exgl_surface_flush()`와 `exgl_surface_mark_dirty()`를 호출합니다.
+콜백의 이미지 포인터가 `image`이면 `image->bits + y * image->bpl`이 y번째 행의 시작 주소입니다. 리틀 엔디언에서 바이트 순서는 BGRA이며 각 색상 성분에 알파를 미리 곱합니다. `publish()`는 콜백을 마친 뒤 [`ExglSurface::markDirty()`](ExglSurface.md#markdirty)를 호출합니다.
 
 GUI가 가져가기 전에 다음 프레임을 완성하면 대기 중이던 프레임을 교체합니다. 발행에 실패해도 기존 대기 프레임과 표시 중인 프레임은 유지됩니다. GUI에 이벤트를 보내거나 화면을 갱신하지 않습니다.
 
@@ -138,7 +138,7 @@ bool present();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -172,7 +172,7 @@ GUI 타이머 등에서 주기적으로 호출해주세요. 새 프레임이 있
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -211,7 +211,7 @@ bool present();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -233,7 +233,7 @@ XML의 `<Surface>`는 [ExXmlSurface](../../../../libex2/exux/exxmlsurface.h)로 
 
 ## Examples
 
-`Exgl::Surface*`는 `ExImage*`입니다. `bits`에서 시작해 행마다 `bpl`바이트씩 이동합니다.
+`ExglCtx::Surface*`는 `ExImage*`입니다. `bits`에서 시작해 행마다 `bpl`바이트씩 이동합니다.
 
 ![작업 스레드가 64와 192를 차례로 발행하면 GUI 타이머에서 마지막 값인 192를 선택합니다.](img/ExSurface.svg)
 
@@ -257,15 +257,16 @@ struct LevelMeter {
 
 bool publishLevel(ExSurface::Producer out, uint8 level)
 {
-    return out.publish(256, 24, [level](exgl_surface_t* image) {
-        exgl_t* cr = exgl_create(image);
-        exgl_set_source_rgb(cr, 0.90, 0.93, 0.96);
-        exgl_paint(cr);
-        exgl_set_source_rgb(cr, 0.06, 0.55, 0.47);
-        exgl_rectangle(cr, 0., 0., 256. * level / 255., 24.);
-        exgl_fill(cr);
-        const bool ok = exgl_status(cr) == EXGL_STATUS_SUCCESS;
-        exgl_destroy(cr);
+    return out.publish(256, 24, [level](ExImage* image) {
+        ExglCtx* const gc = ExglCtx::create(image);
+        if (!gc) return false;
+        gc->setSourceRgb(0.90, 0.93, 0.96);
+        gc->paint();
+        gc->setSourceRgb(0.06, 0.55, 0.47);
+        gc->rectangle(0., 0., 256. * level / 255., 24.);
+        gc->fill();
+        const bool ok = ExglCtx::statusOf(gc) == ExglStatus::Ok;
+        ExglCtx::destroy(gc);
         return ok;
     });
 }

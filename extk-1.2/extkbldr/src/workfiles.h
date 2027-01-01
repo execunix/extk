@@ -26,6 +26,7 @@ struct SearchHit {
 };
 
 inline constexpr size_t workFileLimit = 2U * 1024U * 1024U;
+inline constexpr size_t textFileLimit = 8U * 1024U * 1024U;
 
 bool sameWorkFile(const std::string& a, const std::string& b);
 // Keep the exact XML bytes for conflict detection, independent of the text editor's size limit.

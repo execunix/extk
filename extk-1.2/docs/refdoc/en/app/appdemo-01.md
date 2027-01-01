@@ -21,7 +21,7 @@ make -j"$(nproc)" CONF_X11=y appdemo
 (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
 
-The `appdemo` target in the [top-level Makefile](../../../../Makefile) uses the [application link rules](../../../../appdemo/Makefile) to prepare `libex2`. The `_a` suffix means the executable links `libex2` statically. The system libraries listed in those rules must be available at runtime. You can build this example independently of `libec2`, `libextk`, and `appdemo2`.
+The `appdemo` target in the [top-level Makefile](../../../../Makefile) uses the [application link rules](../../../../appdemo/Makefile) to prepare `libex2`. The `_a` suffix means the executable links `libex2` statically. The system libraries listed in those rules must be available at runtime. You can build this example independently of `libec2`, `libexux`, and `appdemo2`.
 
 1. Leave the window open and type `enum` in the launching terminal. The default view produces a tree rooted at `AppDemoWndMain` and ends with `enum: total 31 widgets`.
 2. Click `Right Panel` along the bottom to reveal the right panel. Check that both text and background images appear.

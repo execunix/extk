@@ -28,7 +28,7 @@ void apply(ExRect bounds) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

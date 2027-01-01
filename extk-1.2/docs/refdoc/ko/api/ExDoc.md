@@ -27,7 +27,7 @@ bool load(const std::string& path, ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -64,7 +64,7 @@ bool build(const ExModel& model, ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -105,7 +105,7 @@ bool buildIsolated(const ExModel& model, ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -137,7 +137,7 @@ void unload();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -169,7 +169,7 @@ ExScreen* screen() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -207,7 +207,7 @@ template <typename T> T* get(const std::string& id) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -245,7 +245,7 @@ std::vector<std::string> handlerNames() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -278,7 +278,7 @@ std::string report() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

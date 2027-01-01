@@ -6,7 +6,7 @@ Use `create()` for text alone or text over an image. The image-only factory `cre
 
 [libex2/exux/exbasic.h](../../../../libex2/exux/exbasic.h) · [libex2/exux/exbasic.cpp](../../../../libex2/exux/exbasic.cpp)
 
-[`create`](#create) · [`createImage`](#createimage) · [`setText`](#settext) · [`setSrc`](#setsrc) · [`setFit`](#setfit) · [`setAlign`](#setalign)
+[`create`](#create) · [`createImage`](#createimage) · [`setText`](#settext) · [`setSrc`](#setsrc) · [`setFit`](#setfit) · [`setAlign`](#setalign) · [`setWrap`](#setwrap)
 
 ## create
 
@@ -24,7 +24,7 @@ static ExLabel* create(ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -38,7 +38,7 @@ Returns a pointer to the dynamically allocated label. `uiClass()` returns `&ExLa
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -61,11 +61,11 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-An image-only label adds `src` and `fit` to the common properties. Its XML descriptor omits `text`, `align`, and `valign`, so [setProp()](ExBasic.md#setprop) rejects them. Calling `setText()` in C++ stores the string without drawing it.
+An image-only label adds `src` and `fit` to the common properties. Its XML descriptor omits `text`, `align`, `valign`, and `wrap`, so [setProp()](ExBasic.md#setprop) rejects them. Calling `setText()` in C++ stores the string without drawing it.
 
 An empty or unresolved source produces a rectangle with two diagonals. A regular label skips the image entirely when `src` is empty.
 
@@ -75,7 +75,7 @@ An empty or unresolved source produces a rectangle with two diagonals. A regular
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -88,29 +88,33 @@ Shared widgets. Use on the GUI thread.
 ```cpp
 #include <exux2.h>
 
-void setText(const std::string& v);
+void setText(std::string_view v);
+void setText(const char* text);
 const std::string& getText() const noexcept;
 ```
 
 **Arguments**
 
-`v` is the UTF-8 string to display. An empty string clears the text.
+- `v` is a range of UTF-8 bytes to display. It needs no null terminator.
+- `text` is a null-terminated UTF-8 string. Pass `nullptr` or an empty string to clear the caption.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-The setter copies the string and requests a redraw. The label looks up a font with [ExRes::font()](ExRes.md#font) and shapes the text with [ExTextLayout](ExTextLayout.md#shape). A missing font or failed layout skips only the text. Use [ExBasic::setFont()](ExBasic.md#setfont) and `setFontSize()` to select a font and size.
+Both overloads copy the text into the label and request a redraw only when the caption changes. The caller can reuse the original buffer after the call. The label looks up a font with [ExRes::font()](ExRes.md#font) and shapes the text with [ExTextLayout](ExTextLayout.md#shape). A missing font or failed layout skips only the text. Use [ExBasic::setFont()](ExBasic.md#setfont) and `setFontSize()` to select a font and size.
+
+For nonempty single-line labels, the widget reuses the glyph layout while the text, font, size, and font resources stay the same. Moving the label or changing its color only updates the drawing position or color.
 
 **Returns**
 
-`setText()` returns no value. `getText()` returns a const reference to the label’s string. [ExButton::getText()](ExButton.md#gettext) returns `const char*`.
+`setText()` returns no value. `getText()` returns a const reference to the label’s string. [ExButton](ExButton.md#gettext) inherits both functions.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -133,7 +137,7 @@ const std::string& getSrc() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -145,7 +149,7 @@ const std::string& getSrc() const noexcept;
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -169,7 +173,7 @@ int32 getFit() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -188,7 +192,7 @@ The rectangular widget bounds clip the image. The `radius` setting leaves the im
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -215,7 +219,7 @@ Pass a horizontal value to `setAlign()` and a vertical value to `setVAlign()`.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -227,11 +231,48 @@ Getters return the current alignment values. Setters return no value.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
 [`setText`](#settext) · [`setFit`](#setfit) · [Examples](#examples)
+
+## setWrap
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+void setWrap(bool v);
+bool getWrap() const noexcept;
+```
+
+**Arguments**
+
+Pass `true` for multiline text. The default is `false`.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+Call `setWrap(true)` or use `<Label wrap="true">` in XML to lay out text within the label’s inner width with [ExTextLayout::Block](ExTextLayout.md). The label preserves explicit line breaks, prefers breaks after spaces, and splits long words at grapheme boundaries.
+
+`setAlign()` positions each line horizontally. `setVAlign()` positions the entire block vertically. The label keeps its size and clips overflowing text. A change in color or position alone reuses the layout. Call `setWrap(false)` to return to a single line.
+
+**Returns**
+
+`setWrap()` returns no value. `getWrap()` returns `true` when multiline display is enabled.
+
+**Classification**
+
+Common widgets. Use on the GUI thread.
+
+**See also**
+
+[`setText`](#settext) · [`setAlign`](#setalign) · [Examples](#examples)
 
 ## Examples
 
@@ -245,11 +286,12 @@ ExLabel* addCaption(ExWidget& parent) {
     label->setGeometry(10, 10, 160, 80);
     label->setSrc("camera");
     label->setFit(ExFitContain);
-    label->setText("Camera 03");
+    label->setWrap(true);
+    label->setText("Camera 03\nOnline");
     label->setAlign(ExAlignCenter);
     label->setVAlign(ExAlignBottom);
     return label;
 }
 ```
 
-A square image occupies the center 80 × 80 pixels. The caption `Camera 03` appears over the image at the bottom center. Calling `label->setSrc("")` removes only the image.
+A square image occupies the center 80 × 80 pixels. The caption shows `Camera 03` above `Online` at the bottom center of the image. Calling `label->setSrc("")` removes only the image.

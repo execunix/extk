@@ -119,14 +119,14 @@ Linux x86-64, GCC 14.2.0, fb0 디버그 구성의 메모리 캔버스에서 두 
 성공한 프레임에서 출력할 영역이 남았는지는 `painted.empty()`로 확인하면 됩니다.
 [setEmpty()](../../libex2/extk/exregion.h#L130-L132)는 `clear()`를 호출해 사각형 개수, 경계와 용량 초과 표시를 초기화합니다.
 
-호출자가 연결한 고정 저장소에 갱신 영역을 다 담지 못하면 [ExRender](../../libex2/extk/exrender.cpp#L146-L238)는 전용 캔버스의 `update`를 그 위젯 전체로, 윈도우 캔버스의 `update`를 윈도우 전체로 바꿉니다. 다른 영역의 용량 초과는 [ExRegion::overflowed()](../../libex2/extk/exregion.h#L74)로 확인합니다.
+호출자가 연결한 고정 저장소에 갱신 영역이 다 들어가지 않으면 [ExRender](../../libex2/extk/exrender.cpp#L146-L238)는 전용 캔버스의 `update`를 그 위젯 전체로, 윈도우 캔버스의 `update`를 윈도우 전체로 바꿉니다. 다른 영역의 용량 초과는 [ExRegion::overflowed()](../../libex2/extk/exregion.h#L74)로 확인합니다.
 
 ---
 ## 4. 테스트 장면으로 재현하기
 
 아래 진단 프로그램은 테스트 파일 안에만 정의된 `Scene`을 사용합니다. [render.cpp](../../libex2/exux/tests/render.cpp)를
 한 번 포함하면 별도 프로그램에서도 `Scene`을 그대로 쓸 수 있습니다.
-이 테스트는 [drawing.h](../../libex2/exux/tests/exgl/drawing.h)에서 `<exux2.h>`를 포함하고 `ExButton`과 `ExHost`를 사용하므로 `libextk`를 `libex2` 앞에 링크합니다. 앱에서는 [전용 캔버스의 독립 예제](02_ExRender_OwnGC_Analysis.md#3-독립-예제)처럼 `<extk2.h>`를 사용하면 됩니다.
+이 테스트는 [drawing.h](../../libex2/exux/tests/exgl/drawing.h)에서 `<exux2.h>`를 포함하고 `ExButton`과 `ExHost`를 사용하므로 `libexux`를 `libex2` 앞에 링크합니다. 앱에서는 [전용 캔버스의 독립 예제](02_ExRender_OwnGC_Analysis.md#3-독립-예제)처럼 `<extk2.h>`를 사용하면 됩니다.
 
 ```cpp
 /*
@@ -195,7 +195,7 @@ SDK를 활성화하지 않은 셸과 [기본 디버그 출력 경로](../../mkco
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/04_ExRender_Visual_Analysis.md > "$work/frame.cpp"
     g++ -std=c++17 -I. -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
-        "$work/frame.cpp" out/dbg/libextk_fb0_x64.a out/dbg/libex2_fb0_x64.a \
+        "$work/frame.cpp" out/dbg/libexux_fb0_x64.a out/dbg/libex2_fb0_x64.a \
         $(pkg-config --libs libpng libjpeg freetype2 icu-uc) -lpthread -lm -lz -o "$work/frame"
     "$work/frame"
     rm "$work/frame.cpp" "$work/frame"
@@ -225,7 +225,7 @@ own=1 pixels=219 changed=186 paints=0
 ## 5. 버퍼 크기와 측정 범위
 
 [ExCanvas::createMemGC()](../../libex2/extk/excanvas.cpp#L70-L94)는 `Ex_IMAGE_DIRECT_8888` 이미지에 EXGL 그리기 문맥을 연결합니다.
-실제 픽셀 버퍼 크기는 `gc.bpl × gc.height`바이트입니다. 아래는 각 행의 바이트 수가 너비의 네 배인
+실제 픽셀 버퍼 크기는 `fbo.bpl × fbo.height`바이트입니다. 아래는 각 행의 바이트 수가 너비의 네 배인
 이 테스트 장면의 계산입니다. EXGL 문맥, 영역 목록, 할당 관리 정보와 실제 장치의 출력 버퍼는 제외했습니다.
 
 | 구성 | 픽셀 버퍼 | 합계 |

@@ -7,7 +7,8 @@
 #include "res.h"
 #include "env.h"
 #include <exiconv.h>
-#include <extools.h>
+#include <exmodule.h>
+#include <explat.h>
 #include <cstdio>
 #include <cstdlib>
 #if !CONF_CAIRO
@@ -34,12 +35,13 @@ static std::string packPath(const char* variable, const char* suffix)
     const char* file = std::getenv(variable);
     if (file && *file) return file;
 #endif
-    if (!ExPath::executablePath(path)) return {};
-    const auto ext = ExPath::extension(path);
+    const auto full = ExModule::getFullPath();
+    const auto ext = ExPath::extension(full);
     if (ext != "bin" && ext != "exe") return {};
-    const auto stem = ExPath::fileStem(path);
+    const auto stem = ExPath::fileStem(full);
     const bool archive = ext == "bin" && stem.size() >= 2 && stem.substr(stem.size() - 2) == "_a";
-    path.replace(path.size() - (archive ? 6 : 4), std::string::npos, suffix);
+    path.assign(full.substr(0, full.size() - (archive ? 6 : 4)));
+    path += suffix;
     return path;
 }
 #endif
@@ -95,7 +97,7 @@ bool initRes()
         res.path = ExPath::join(env.cwd, res_tbl[i]);
 #ifdef WIN32
         std::wstring path;
-        if (!exWin32Path(res.path, path))
+        if (!ExPath::toWin32(res.path, path))
             continue;
         const DWORD attr = GetFileAttributesW(path.c_str());
         if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY)) {
@@ -159,7 +161,7 @@ bool initRes()
     //
 #ifdef EX_IMAGE_PACK
     ExImage* const images[] = { &res.i.bg0, &res.i.bg1 };
-    if (!ExglPack::load(packPath("EXGL_IMAGES", ".images").c_str(), images, 2)) {
+    if (!exglPackLoad(packPath("EXGL_IMAGES", ".images").c_str(), images, 2)) {
         fprintf(stderr, "EXGL needs a valid .images pack (EXGL_IMAGES).\n");
 #else
     if (!img_init(&res.i.bg0, "img/S01090.bmp") ||
@@ -168,7 +170,7 @@ bool initRes()
         return false;
     }
 #if !CONF_CAIRO
-    exglMarkReadOnly(res.i.bg1);
+    res.i.bg1.markReadOnly();
 #endif
 
     // string

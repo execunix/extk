@@ -76,28 +76,31 @@ GLuint program()
 
 void background(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage)
 {
-    Exgl cr(canvas, damage);
-    exgl_set_source_rgb(cr, 0., 0., 0.);
-    exgl_paint(cr);
-    exgl_set_operator(cr, EXGL_OPERATOR_CLEAR);
-    exgl_rectangle(cr, hole.x, hole.y, hole.w, hole.h);
-    exgl_fill(cr);
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    gl.set_source_rgb(0., 0., 0.);
+    gl.paint();
+    gl.gc()->setOperator(ExglOperator::Clear);
+    gl.rectangle(hole.x, hole.y, hole.w, hole.h);
+    gl.fill();
+    gl.restoreDraw();
 }
 
 int upload(ExWindow& window)
 {
     ExRegion painted;
     window.render(painted);
-    const auto& gc = window.canvas->gc;
-    check(gc.bpp == 32 && gc.bpl % 4 == 0 && gc.bpl >= width * 4, "ARGB32 stride");
-    exgl_surface_flush(gc.crs);
-    glPixelStorei(GL_UNPACK_ROW_LENGTH, gc.bpl / 4);
+    const auto& fbo = window.canvas->fbo;
+    check(fbo.bpp == 32 && fbo.bpl % 4 == 0 && fbo.bpl >= width * 4, "ARGB32 stride");
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, fbo.bpl / 4);
     int pixels = 0;
     for (int i = 0; i < painted.n_boxes; ++i) {
         const auto& box = painted.boxes[i];
         check(ExBox(0, 0, width, height).contain(box), "damage bounds");
         glTexSubImage2D(GL_TEXTURE_2D, 0, box.l, box.t, box.width(), box.height(),
-                        GL_RGBA, GL_UNSIGNED_BYTE, gc.bits + box.t * gc.bpl + box.l * 4);
+                        GL_RGBA, GL_UNSIGNED_BYTE, fbo.bits + box.t * fbo.bpl + box.l * 4);
         pixels += box.width() * box.height();
     }
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
@@ -184,13 +187,14 @@ int main()
         const bool green = frame >= 2;
         const bool changed = frame % 2 == 0;
         if (changed) {
-            check(producer.publish(badge.w, badge.h, [green](exgl_surface_t* image) {
-                exgl_t* cr = exgl_create(image);
-                exgl_set_operator(cr, EXGL_OPERATOR_SOURCE);
-                exgl_set_source_rgba(cr, !green, green, 0., .5);
-                exgl_paint(cr);
-                const bool complete = exgl_status(cr) == EXGL_STATUS_SUCCESS;
-                exgl_destroy(cr);
+            check(producer.publish(badge.w, badge.h, [green](ExImage* image) {
+                ExglCtx* const gc = ExglCtx::create(image);
+                if (!gc) return false;
+                gc->setOperator(ExglOperator::Source);
+                gc->setSourceRgba(!green, green, 0., .5);
+                gc->paint();
+                const bool complete = ExglCtx::statusOf(gc) == ExglStatus::Ok;
+                ExglCtx::destroy(gc);
                 return complete;
             }), "publish badge");
         }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "cursorfeedback.h"
 #include "drawing.h"
@@ -55,8 +55,11 @@ void CursorFeedback::fini()
  */
 void CursorFeedback::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    cairo_t* const crp = cr.cr();
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const ExRect bounds = widget->calcRect();
     const float64 cx = bounds.x + bounds.w / 2.;
     const float64 cy = bounds.y + bounds.h / 2.;
@@ -65,13 +68,14 @@ void CursorFeedback::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRe
     outline.a *= .85 * opacity;
     accent.a *= opacity;
 
-    cairo_arc(crp, cx, cy, 11., 0., 2. * pi);
-    setSourceColor(crp, outline);
-    cairo_set_line_width(crp, 3.5);
-    cairo_stroke_preserve(crp);
-    setSourceColor(crp, accent);
-    cairo_set_line_width(crp, 1.75);
-    cairo_stroke(crp);
+    gl::arc(gl, cx, cy, 11., 0., 2. * pi);
+    setSourceColor(gl, outline);
+    gl.set_line_width(3.5);
+    gl::strokePreserve(gl);
+    setSourceColor(gl, accent);
+    gl.set_line_width(1.75);
+    gl.stroke();
+    gl.restoreDraw();
 }
 
 /**

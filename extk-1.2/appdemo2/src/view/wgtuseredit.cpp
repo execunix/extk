@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "wgtuseredit.h"
 #include <exlayout.h>
@@ -68,31 +68,51 @@ static AppGl::Rect nameTextRect(const ExRect& widget)
  */
 void WgtUserEdit::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const ExRect area_rect(widget->calcRect());
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const ExRect area_rect(widget->calcRect());
 
-    ExRect dialog(drag.rect());
-    dialog.move(area_rect.x, area_rect.y);
-    drawModalPane(cr, AppGl::Rect(area_rect), dialog, damage);
-    drawText(cr, res.s.user_edit_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
-             20., res.c.fg, AppGl::Left | AppGl::VCenter, true);
+        ExRect dialog(drag.rect());
+        dialog.move(area_rect.x, area_rect.y);
+        drawModalPane(gl, AppGl::Rect(area_rect), dialog, damage);
+        drawText(gl, res.s.user_edit_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
+                 20., res.c.fg, ExglText::Left | ExglText::VCenter, true);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 // Drawing, hit testing and IME positioning use the same text metrics.
 struct WgtUserEdit::NameLayout {
-    AppTextLayout line;
+    const AppTextLayout* line = nullptr;
     AppGl::Point at;
     double advance;
 
-    bool shape(AppGl& cr, const WgtUserEdit& edit, const AppGl::Rect& text)
+    bool shape(AppGl& gl, const WgtUserEdit& edit, const AppGl::Rect& text)
     {
-        cr.set_font(res.f.gothic.crf, name_font_size);
-        std::string visible = edit.draft_name;
-        visible.insert(edit.cursor, edit.name_field.preview);
-        if (!line.shape(cr.cr(), visible)) return false;
-        advance = line.xAt(edit.cursor + edit.name_field.preview_cursor);
-        at = line.align(cr.cr(), text, AppGl::Left | AppGl::VCenter);
-        at.x -= std::max(0., advance - (text.w - 2.));
+        gl.set_font(res.f.gothic.crf, name_font_size);
+        const auto& field = edit.name_field;
+        std::string composed;
+        std::string_view visible = edit.draft_name;
+        if (!field.preview.empty()) {
+            composed = edit.draft_name;
+            composed.insert(edit.cursor, field.preview);
+            visible = composed;
+        }
+        line = field.line->shape(gl.gc(), visible, res.f.gothic.crf, name_font_size);
+        if (!line) return false;
+        const size_t pos = edit.cursor + field.preview_cursor;
+        advance = !field.preview.empty() && field.preview_cursor == field.preview.size()
+            ? line->xAfter(pos) : line->xAt(pos);
+        at = line->align(gl.gc(), text, ExglText::Left | ExglText::VCenter);
+        // Editing preserves the advance of leading spaces on both backends.
+        at.x = text.x - std::max(0., advance - (text.w - 2.));
         return true;
     }
 };
@@ -100,13 +120,26 @@ struct WgtUserEdit::NameLayout {
 ExRect WgtUserEdit::NameField::textCursorRect() const
 {
     const auto* const window = getWindow();
-    if (!window || !window->canvas || !window->canvas->cr) return ExRect(0);
-    AppGl cr(window->canvas, nullptr);
-    const auto text = nameTextRect(getRect());
-    NameLayout layout;
-    if (!layout.shape(cr, editor, text)) return ExRect(0);
-    return ExRect(static_cast<int32>(layout.at.x + layout.advance), static_cast<int32>(text.y + 4.),
-                  2, static_cast<int32>(text.h - 8.));
+    if (!window || !window->canvas || !window->canvas->isReady()) return ExRect(0);
+    ExRect result(0);
+    if (!window->canvas->prepare<AppGl>()) return result;
+    AppGl& gl = window->canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return result;
+    gl.identityMatrix();
+    gl.clip(nullptr);
+    try {
+        const auto text = nameTextRect(getRect());
+        NameLayout layout;
+        if (layout.shape(gl, editor, text)) {
+            result.set(static_cast<int32>(layout.at.x + layout.advance), static_cast<int32>(text.y + 4.),
+                       2, static_cast<int32>(text.h - 8.));
+        }
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
+    return result;
 }
 
 bool WgtUserEdit::NameField::textInput(const ExTextInput& input)
@@ -133,9 +166,6 @@ bool WgtUserEdit::NameField::textInput(const ExTextInput& input)
             }
             editor.cursor += input.text.size();
             editor.draft_name = std::move(next);
-            if (editor.cursor && editor.cursor < editor.draft_name.size()) {
-                editor.cursor = exNextGrapheme(editor.draft_name, editor.cursor - 1);
-            }
         }
     }
     editor.updateName();
@@ -152,30 +182,40 @@ bool WgtUserEdit::NameField::textInput(const ExTextInput& input)
  */
 void WgtUserEdit::onDrawName(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const AppGl::Rect box(widget->calcRect());
-    const bool focused = (widget->getFlags(Ex_Focused) != 0U);
-    drawPane(cr, box, 5., res.c.bg, focused ? res.c.accent : res.c.line);
-    drawText(cr, res.s.user_display_name, AppGl::Rect(box.x + 10., box.y + 3., box.w - 20., 16.),
-             12., res.c.fg_dim, AppGl::Left | AppGl::VCenter);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const AppGl::Rect box(widget->calcRect());
+        const bool focused = (widget->getFlags(Ex_Focused) != 0U);
+        drawPane(gl, box, 5., res.c.bg, focused ? res.c.accent : res.c.line);
+        drawText(gl, res.s.user_display_name, AppGl::Rect(box.x + 10., box.y + 3., box.w - 20., 16.),
+                 12., res.c.fg_dim, ExglText::Left | ExglText::VCenter);
 
-    const AppGl::Rect text(nameTextRect(widget->calcRect()));
-    cairo_rectangle(cr.cr(), text.x, text.y, text.w, text.h);
-    cairo_clip(cr.cr());
-    const auto& preview = name_field.preview;
-    NameLayout layout;
-    if (!layout.shape(cr, *this, text)) return;
-    const auto& at = layout.at;
-    setSourceColor(cr.cr(), res.c.fg);
-    layout.line.draw(cr.cr(), at.x, at.y);
-    if (!preview.empty()) {
-        const double start = layout.line.xAt(cursor);
-        const double end = layout.line.xAt(cursor + preview.size());
-        cr.fill_rect_rgba(at.x + start, text.y + text.h - 2., end - start, 1., res.c.accent);
+        const AppGl::Rect text(nameTextRect(widget->calcRect()));
+        gl.rectangle(text.x, text.y, text.w, text.h);
+        gl::clip(gl);
+        const auto& preview = name_field.preview;
+        NameLayout layout;
+        if (!layout.shape(gl, *this, text)) return gl.restoreDraw();
+        const auto& at = layout.at;
+        setSourceColor(gl, res.c.fg);
+        layout.line->draw(gl.gc(), at.x, at.y);
+        if (!preview.empty()) {
+            const double start = layout.line->xAt(cursor);
+            const double end = layout.line->xAfter(cursor + preview.size());
+            gl.fill_rect_rgba(at.x + start, text.y + text.h - 2., end - start, 1., res.c.accent);
+        }
+        if (focused) {
+            gl.fill_rect_rgba(at.x + layout.advance, text.y + 4., 1.5, text.h - 8., res.c.accent);
+        }
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
     }
-    if (focused) {
-        cr.fill_rect_rgba(at.x + layout.advance, text.y + 4., 1.5, text.h - 8., res.c.accent);
-    }
+    gl.restoreDraw();
 }
 
 /**
@@ -246,6 +286,9 @@ int32 WgtUserEdit::layoutKeys(const ExRect& dialog)
  */
 void WgtUserEdit::updateName()
 {
+    if (cursor && cursor < draft_name.size()) {
+        cursor = exNextGrapheme(draft_name, cursor - 1); // Edits can join adjacent jamo.
+    }
     const auto& preview = name_field.preview;
     const bool valid = (draft_name.find_first_not_of(' ') != std::string::npos || !preview.empty()) &&
                        !userNameFromUtf8(draft_name + preview).empty();
@@ -492,14 +535,24 @@ void WgtUserEdit::focusNameAt(const int32 x)
     ExWindow* const window = getWindow();
     (void)window->giveFocus(&name_field);
     if (!commitComposition() || !name_field.preview.empty() ||
-        (window->canvas == nullptr) || (window->canvas->cr == nullptr)) {
+        (window->canvas == nullptr) || (!window->canvas->isReady())) {
         return;
     }
-    AppGl painter(window->canvas, nullptr);
-    NameLayout layout;
-    if (layout.shape(painter, *this, nameTextRect(name_field.getRect()))) {
-        cursor = layout.line.byteAt(x - layout.at.x);
+    if (!window->canvas->prepare<AppGl>()) return;
+    AppGl& gl = window->canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(nullptr);
+    try {
+        NameLayout layout;
+        if (layout.shape(gl, *this, nameTextRect(name_field.getRect()))) {
+            cursor = layout.line->byteAt(x - layout.at.x);
+        }
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
     }
+    gl.restoreDraw();
     (void)name_field.damage();
 }
 
@@ -667,6 +720,7 @@ bool WgtUserEdit::init(ExWidget* parent)
     if (!drag.init(*this)) return false;
 
     (void)name_field.init(this, "user_name", nullptr);
+    name_field.line = std::make_unique<AppTextCache>();
     (void)name_field.setFlags(Ex_Selectable | Ex_FocusRender);
     name_field.drawFunc = ExDrawFunc(this, &WgtUserEdit::onDrawName);
     const ExCallback activate(this, &WgtUserEdit::onActivate);

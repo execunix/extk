@@ -16,7 +16,7 @@
     <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
   </defs>
   <rect width="920" height="548" rx="14" fill="#F6F9FC"/>
-  <text x="30" y="44" class="head">안쪽 대화상자가 열려 있을 때 무엇이 남아 있을까?</text>
+  <text x="30" y="44" class="head">안쪽 대화상자가 열려 있을 때 무엇이 남아 있을까요?</text>
   <rect x="200" y="70" width="200" height="412" rx="11" fill="#FFF" stroke="#B9CEE6"/>
   <rect x="200" y="70" width="200" height="58" rx="11" fill="#E1EDFC"/>
   <text x="300" y="96" class="name blue" text-anchor="middle">중첩 루프 (현재)</text>

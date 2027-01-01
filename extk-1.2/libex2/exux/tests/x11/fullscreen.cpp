@@ -87,7 +87,7 @@ void checkWindow(bool startWindowed)
         assert(coversScreen(handle, screen));
         assert(created == 1 && window.isFullScreen() && window.getHwnd() == handle);
         assert(window.area.u.sz == screen && window.canvas);
-        assert(screen.equal(window.canvas->gc.width, window.canvas->gc.height));
+        assert(screen.equal(window.canvas->fbo.width, window.canvas->fbo.height));
         if (pass == 0) {
             assert(window.hideWindow());
             XWindowAttributes attr{};
@@ -105,6 +105,17 @@ int main()
 {
     Watch watch;
     assert(ExApp::initX11(&watch));
+    {
+        uint32 pixels[16]{};
+        ExWindow window;
+        window.init("fixed", 4, 4);
+        window.canvas = new ExCanvas;
+        assert(window.canvas->init(4, 4, {pixels, sizeof(pixels)}));
+        assert(!window.showFullScreen() && !window.isFullScreen() && window.getHwnd() == None);
+        assert(window.area.u.sz.equal(4, 4) && window.canvas->isReady());
+        window.destroy();
+        ExApp::collect();
+    }
     checkWindow(false);
     checkWindow(true);
     assert(ExApp::finiX11(&watch));

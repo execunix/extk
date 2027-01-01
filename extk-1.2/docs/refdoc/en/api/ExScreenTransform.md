@@ -304,14 +304,14 @@ Coordinate conversion. No display device or event loop is required.
 
 ## matrix
 
-Create a Cairo matrix that maps logical boundaries to physical boundaries.
+Create an EXGL matrix that maps logical boundaries to physical boundaries.
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-exgl_matrix_t matrix() const noexcept;
+ExglMatrix matrix() const noexcept;
 ```
 
 **Library**
@@ -324,7 +324,7 @@ The matrix combines the current rotation and physical axis flips. It maps pixel 
 
 **Returns**
 
-A `exgl_matrix_t` containing the transformation coefficients and translation offsets.
+An [`ExglMatrix`](AppGl.md#exglmatrix) containing the transformation coefficients and translation offsets.
 
 **Classification**
 
@@ -357,11 +357,11 @@ void checkRotation() {
 
     const auto matrix = screen.matrix();
     float64 x = 0.0, y = 0.0;
-    exgl_matrix_transform_point(&matrix, &x, &y);
+    matrix.transformPoint(x, y);
     assert(x == 800.0 && y == 0.0);
 }
 ```
 
-Pixel columns run from `0` through `799`. The right edge of the last column is `800`, so the origin maps to pixel `(799, 0)` but the Cairo matrix places the boundary at `(800, 0)`. Use `toLogical(ExPoint)` for touch coordinates.
+Pixel columns run from `0` through `799`. The right edge of the last column is `800`, so the origin maps to pixel `(799, 0)` but the EXGL matrix places the boundary at `(800, 0)`. Use `toLogical(ExPoint)` for touch coordinates.
 
 [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [Back to top](#exscreentransform-class) · [API index](README.md)

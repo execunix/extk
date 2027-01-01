@@ -25,7 +25,7 @@ std::u32string inputJamo(char32_t jamo);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -63,7 +63,7 @@ std::u32string inputCheonjiin(CheonjiinKey key, bool cycle = false);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -96,7 +96,7 @@ void reset() noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -130,7 +130,7 @@ bool dispatch(ExTextInputTarget& target, std::u32string_view committed = {}) con
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

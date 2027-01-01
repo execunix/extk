@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Each widget application sets its default before importing this sheet.
+       FreeType and ICU belong to the widget library in both configurations. -->
+  <ItemDefinitionGroup Condition="'$(CONF_CAIRO)'=='n'">
+    <ClCompile>
+      <PreprocessorDefinitions>CONF_CAIRO=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(CONF_CAIRO)'=='y'">
+    <ClCompile>
+      <PreprocessorDefinitions>CONF_CAIRO=1;CAIRO_WIN32_STATIC_BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>../extk/include/cairo;../extk/include/freetype2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>libcairo.lib;libpixman.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <Target Name="CheckCairoOption" BeforeTargets="PrepareForBuild">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CONF_CAIRO)', '^[yn]$'))" Text="CONF_CAIRO must be y or n." />
+  </Target>
+</Project>

@@ -7,35 +7,43 @@
 #define __exgltypes_h__
 
 #include "exgeomet.h"
+#include "exglmatrix.h"
+#include "exglpattern.h"
 
 struct ExglFontFace;
 struct ExglCtx;
-struct ExglGradient;
-using exgl_t = ExglCtx;
-using exgl_surface_t = ExImage;
-using exgl_font_face_t = ExglFontFace;
-using exgl_pattern_t = ExglGradient;
+struct ExRegion;
 
-enum exgl_status_t {
-    EXGL_STATUS_SUCCESS, EXGL_STATUS_NULL_POINTER, EXGL_STATUS_INVALID_PATH_DATA,
-    EXGL_STATUS_INVALID_RESTORE, EXGL_STATUS_INVALID_MATRIX, EXGL_STATUS_INVALID_CLIP,
-    EXGL_STATUS_STACK_OVERFLOW, EXGL_STATUS_INVALID_SIZE, EXGL_STATUS_WRITE_ERROR
-};
-enum exgl_operator_t { EXGL_OPERATOR_CLEAR, EXGL_OPERATOR_SOURCE, EXGL_OPERATOR_OVER };
-enum exgl_fill_rule_t { EXGL_FILL_RULE_WINDING, EXGL_FILL_RULE_EVEN_ODD };
-enum exgl_line_cap_t { EXGL_LINE_CAP_BUTT, EXGL_LINE_CAP_ROUND, EXGL_LINE_CAP_SQUARE };
-enum exgl_line_join_t { EXGL_LINE_JOIN_MITER, EXGL_LINE_JOIN_ROUND, EXGL_LINE_JOIN_BEVEL };
-enum exgl_antialias_t { EXGL_ANTIALIAS_DEFAULT, EXGL_ANTIALIAS_NONE, EXGL_ANTIALIAS_GRAY };
-enum exgl_format_t { EXGL_FORMAT_ARGB32 };
+// Alpha takes a byte. AlphaOr replaces RGB and ORs both alpha bytes.
+enum class ExglFillMode { Replace, Rgb, Alpha, AlphaOr };
+enum class ExglBlitMode { Copy, Alpha, Over };
 
-struct exgl_matrix_t {
-    double xx, yx, xy, yy, x0, y0;
+enum class ExglStatus {
+    Ok = 0, NullPointer, InvalidPathData, InvalidRestore,
+    InvalidMatrix, InvalidClip, StackOverflow, InvalidSize
 };
-struct exgl_font_extents_t {
+enum class ExglOperator { Clear, Source, Over };
+enum class ExglFillRule { Winding, EvenOdd };
+enum class ExglLineCap { Butt, Round, Square };
+enum class ExglLineJoin { Miter, Round, Bevel };
+enum class ExglAntialias { Default, Disabled, Gray };
+enum class ExglFormat { Argb32 };
+
+struct ExglFontExtents {
     double ascent, descent, height, max_x_advance, max_y_advance;
 };
-struct exgl_text_extents_t {
+struct ExglTextExtents {
     double x_bearing, y_bearing, width, height, x_advance, y_advance;
+};
+
+// Horizontal ink bounds and vertical line metrics for baseline placement.
+struct ExglTextMetrics {
+    float64 xBearing, width, height, descent;
+
+    template<class FontExtents, class TextExtents>
+    static ExglTextMetrics from(const FontExtents& fe, const TextExtents& te) noexcept {
+        return {te.x_bearing, te.width, fe.height, fe.descent};
+    }
 };
 
 #ifdef WIN32
@@ -141,30 +149,53 @@ struct ExglBox {
     }
 };
 
-struct ExglGradient {
-    double x, y, dx, dy;
-    struct Stop { double r, g, b, a, offset; } stops[8];
-    int count = 0;
-    bool owned = false;
+// Shared baseline placement for measured text and shaped lines.
+struct ExglText {
+    static constexpr uint32 Left    = (1U << 0);
+    static constexpr uint32 Right   = (2U << 0);
+    static constexpr uint32 Center  = (0U << 0);
+    static constexpr uint32 Top     = (1U << 2);
+    static constexpr uint32 Bottom  = (2U << 2);
+    static constexpr uint32 VCenter = (0U << 2);
+
+    static ExglPoint align(const ExglTextMetrics& m, const ExglRect& r, uint32 flags = 0U) noexcept {
+        double x = r.x - m.xBearing;
+        double y = r.y - m.descent;
+        switch (flags & (Left | Right)) {
+            case Center: x += (r.w - m.width) * .5; break;
+            case Right: x += r.w - m.width; break;
+        }
+        switch (flags & (Top | Bottom)) {
+            case VCenter: y += (r.h + m.height) * .5; break;
+            case Bottom: y += r.h; break;
+            default: y += m.height;
+        }
+        return ExglPoint(x, y);
+    }
 };
 
 // Coordinates in the path and clip have already passed through the matrix.
 // Saving drawing state never copies or restores the current path.
 struct ExglState {
-    exgl_matrix_t matrix{1., 0., 0., 1., 0., 0.};
+protected:
+    ExglMatrix matrix{};
+public:
     uint32 color = 0xff000000U;
-    exgl_operator_t op = EXGL_OPERATOR_OVER;
-    exgl_line_cap_t cap = EXGL_LINE_CAP_BUTT;
-    exgl_line_join_t join = EXGL_LINE_JOIN_MITER;
-    exgl_antialias_t antialias = EXGL_ANTIALIAS_DEFAULT;
-    exgl_fill_rule_t rule = EXGL_FILL_RULE_WINDING;
+    ExglOperator op = ExglOperator::Over;
+    ExglLineCap cap = ExglLineCap::Butt;
+    ExglLineJoin join = ExglLineJoin::Miter;
+    ExglAntialias antialias = ExglAntialias::Default;
+    ExglFillRule rule = ExglFillRule::Winding;
     double lineWidth = 1.;
+    int ox = 0, oy = 0;
+    const ExRegion* damage = nullptr;
+    const ExBox* clipObj = nullptr; // borrowed widget clip, independent of resetClip()
     ExBox clipBox{0, 0, 0, 0};
     bool clipped = false;
     ExImage* image = nullptr;
     double imageX = 0., imageY = 0.;
-    exgl_matrix_t sourceMatrix{1., 0., 0., 1., 0., 0.};
-    ExglGradient gradient{};
+    ExglMatrix sourceMatrix{};
+    ExglPattern gradient{};
     bool linear = false;
     ExglFontFace* font = nullptr;
     double fontSize = 0.;

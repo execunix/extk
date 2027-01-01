@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="307" viewBox="0 0 760 307" role="img" aria-labelledby="title desc">
   <title id="title">시계 방향 90° 회전과 터치 좌표</title>
-  <desc id="desc">논리 화면의 왼쪽 위 픽셀은 시계 방향으로 90도 회전하면 패널의 오른쪽 위 픽셀 (799, 0)이 된다.</desc>
+  <desc id="desc">논리 화면을 시계 방향으로 90도 회전하면 왼쪽 위 픽셀이 패널의 오른쪽 위 픽셀 (799, 0)로 이동합니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="305" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">시계 방향 90° 회전과 터치 좌표</text>
@@ -26,6 +26,6 @@
     <path d="M 246 204 l 10 -5.5 v 11 Z" fill="#339481"/>
     <text x="352" y="133.1" fill="#144f82" font-size="15" font-weight="bold">toPhysical()  ·  90°</text>
     <text x="352" y="228.1" fill="#075e54" font-size="15" font-weight="bold">toLogical()</text>
-    <text x="380" y="288.1" fill="#405368" font-size="15">픽셀의 x 좌표는 0부터 799까지다. 오른쪽 바깥 경계는 x = 800이다.</text>
+    <text x="380" y="288.1" fill="#405368" font-size="15">픽셀의 x 좌표는 0부터 799까지입니다. 오른쪽 바깥 경계는 x = 800입니다.</text>
   </g>
 </svg>

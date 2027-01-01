@@ -4,7 +4,7 @@
  */
 
 #include "excanvas.h"
-#include <new>
+#include "exglbitmap.h"
 #include "exwindow.h"
 #include "exapp.h"
 
@@ -20,9 +20,25 @@ ExCanvas::ExCanvas() noexcept
     , update()
     , opaque()
     , copyRgn()
-    , gc()
-    , cr(nullptr) {
-    memset(&fe, 0, sizeof(fe));
+    , fbo()
+    , graphics(this, nullptr) {
+}
+
+static bool validExtent(const ExPoint& origin, int32 w, int32 h) noexcept {
+    return w > 0 && h > 0 && origin.x <= INT32_MAX - w && origin.y <= INT32_MAX - h;
+}
+
+static bool validAllocation(const ExPoint& origin, int32 w, int32 h) noexcept {
+    return validExtent(origin, w, h) && w <= (INT32_MAX - 31) / 32 && w <= INT32_MAX / 4 / h;
+}
+
+bool ExCanvas::isReady() const noexcept {
+    return reservedWidth && reservedHeight && ExglSource::from(fbo).valid();
+}
+
+bool ExCanvas::covers(const ExBox& box) const noexcept {
+    return isReady() && box.valid() && box.l >= origin.x && box.t >= origin.y &&
+           int64(box.r) - origin.x <= fbo.width && int64(box.b) - origin.y <= fbo.height;
 }
 
 bool ExCanvas::init(ExWidget* widget) {
@@ -35,62 +51,71 @@ bool ExCanvas::init(int32 w, int32 h) {
 }
 
 bool ExCanvas::init(int32 w, int32 h, ExImage::Buffer buffer) {
-    if (cr || !gc.init(w, h, Ex_IMAGE_DIRECT_8888, buffer)) return false;
-    return createContext();
-}
-
-bool ExCanvas::ensureSize(int32 w, int32 h) {
-    if (resize(w, h)) return true;
-    if ((gc.flags & Ex_ShmemBits) || w <= 0 || h <= 0 || origin.x > INT32_MAX - w ||
-        origin.y > INT32_MAX - h || w > INT32_MAX / 4 / h) return false;
-    // A failed allocation must leave the layer eligible for a retry.
-    deleteMemGC();
-    if (!createMemGC(w, h)) return false;
-    update.setRect(ExBox(origin.x, origin.y, origin.x + w, origin.y + h));
+    if (drawing() || fbo.bits || !validExtent(origin, w, h) || !fbo.init(w, h, Ex_IMAGE_DIRECT_8888, buffer)) return false;
+    initBuffer();
     return true;
 }
 
+bool ExCanvas::ensureSize(int32 w, int32 h) {
+    if (drawing()) return false;
+    if (resize(w, h)) return true;
+    if ((fbo.flags & Ex_ShmemBits) || !validAllocation(origin, w, h)) return false;
+    // An override can fail before calling the base implementation. Leave the buffer
+    // empty in that case so the renderer retries the layer on the next frame.
+    if (fbo.bits) deleteMemGC();
+    return createMemGC(w, h);
+}
+
 bool ExCanvas::resize(int32 w, int32 h) {
-    if (!cr || w <= 0 || h <= 0 || w > reservedWidth || h > reservedHeight ||
-        origin.x > INT32_MAX - w || origin.y > INT32_MAX - h)
+    if (drawing() || !isReady() || w > reservedWidth || h > reservedHeight || !validExtent(origin, w, h))
         return false;
-    exgl_surface_mark_dirty(gc.crs);
-    gc.width = w;
-    gc.height = h;
+    if (w != fbo.width || h != fbo.height) detachAdapter();
+    ExglSurface::markDirty(&fbo);
+    fbo.width = w;
+    fbo.height = h;
     update.setRect(ExBox(origin.x, origin.y, origin.x + w, origin.y + h));
     return true;
 }
 
 void ExCanvas::deleteMemGC() {
-    cr = nullptr;
-    gc.clear();
+    if (drawing()) return;
+    detachAdapter();
+    graphics.reset();
+    graphics.target = nullptr;
+    fbo.clear();
     reservedWidth = reservedHeight = 0;
 }
 
 bool ExCanvas::createMemGC(int32 width, int32 height) {
-    deleteMemGC();
-    if (width <= 0 || height <= 0 || width > (INT32_MAX-31)/32 ||
-        width > INT32_MAX/4/height) return false;
-    if (!gc.init(width, height, Ex_IMAGE_DIRECT_8888)) {
+    if (drawing() || !validAllocation(origin, width, height)) return false;
+    // A window switching to full screen must keep its old image on failure.
+    // ensureSize() already releases the old storage for disposable layers.
+    ExImage next;
+    if (!next.init(width, height, Ex_IMAGE_DIRECT_8888)) {
         dprint1("%s(%d,%d) %s\n", _func_, width, height, "ExImage::create fail");
         return false;
     }
-    return createContext();
+    if (fbo.bits) deleteMemGC();
+    fbo.type = next.type;
+    fbo.bpp = next.bpp;
+    fbo.bpl = next.bpl;
+    fbo.width = next.width;
+    fbo.height = next.height;
+    fbo.flags = next.flags;
+    fbo.bits = next.bits;
+    next.bits = nullptr;
+    initBuffer();
+    return true;
 }
 
-bool ExCanvas::createContext() {
-    gc.crs = &gc;
-    base.~ExglCtx();
-    new (&base) ExglCtx;
-    cr = &base;
-    cr->target = &gc;
-    if (!(gc.flags & Ex_ShmemBits)) memset(gc.bits, 0, gc.getBitsSize());
-    reservedWidth = gc.width;
-    reservedHeight = gc.height;
-    const ExBox full(0, 0, gc.width, gc.height);
-    if (gc.flags & Ex_ShmemBits) update.setRect(full);
-    else update.combine(full);
-    return true;
+void ExCanvas::initBuffer() {
+    graphics.target = &fbo;
+    graphics.ox = origin.x;
+    graphics.oy = origin.y;
+    if (!(fbo.flags & Ex_ShmemBits)) memset(fbo.bits, 0, fbo.getBitsSize());
+    reservedWidth = fbo.width;
+    reservedHeight = fbo.height;
+    update.setRect(ExBox(origin.x, origin.y, origin.x + fbo.width, origin.y + fbo.height));
 }
 
 #ifdef WIN32

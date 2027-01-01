@@ -1,8 +1,8 @@
-# Development notes for libex2 and libextk
+# Development notes for libex2 and libexux
 
 [한국어](../README.md)
 
-[API index](../../refdoc/en/api/README.md) · [libex2 hierarchy](../../refdoc/en/api/ClassHierarchy.md#libex2) · [Toolkit hierarchy](../../refdoc/en/api/ClassHierarchy.md#libextk) · [Change history](../../refdoc/libextk.en.md) · [Board and blog posts (Korean)](#board-and-blog-posts)
+[API index](../../refdoc/en/api/README.md) · [libex2 hierarchy](../../refdoc/en/api/ClassHierarchy.md#libex2) · [Toolkit hierarchy](../../refdoc/en/api/ClassHierarchy.md#libexux) · [Change history](../../refdoc/libexux.en.md) · [Board and blog posts (Korean)](#board-and-blog-posts)
 
 The code and measurements in each note reflect the source revision and test conditions listed there. The [API reference](../../refdoc/en/api/README.md) lists current signatures and return values. The [implementation notes](../../../libex2/exux/workmemo.en.md) describe the checks to run when changing the code. See [Writing development notes](00_DevNote.md) for the structure and naming conventions.
 
@@ -12,7 +12,7 @@ The code and measurements in each note reflect the source revision and test cond
 | --- | --- |
 | Choose headers and link order for an app and check widget inheritance, XML factories, event handling, and drawing rules. | [EXTK 1.2 design and migration guide](22_Integrated_Design.md) · [Widget hierarchy](img/22-01-widget-hierarchy.svg) · [GUI message flow](img/22-02-gui-dispatch.svg) |
 | Draw a widget on a memory canvas with `<extk2.h>` and `AppGl`, destroy the receiver, and check the connection state. | [Hands-on guide to the libex2 API](01_libex2_API_Reference.md) |
-| Find declarations for `ExWindow`, messages, timers, the toolkit, and the builder. Run the `libex2` and `libextk` examples. | [Detailed API reference](01_libex2_API_Reference.md#9-detailed-api-reference) · [Sample apps](01_libex2_API_Reference.md#923-examples-and-a-minimal-app) |
+| Find declarations for `ExWindow`, messages, timers, the toolkit, and the builder. Run the `libex2` and `libexux` examples. | [Detailed API reference](01_libex2_API_Reference.md#9-detailed-api-reference) · [Sample apps](01_libex2_API_Reference.md#923-examples-and-a-minimal-app) |
 | Review CU and UX linkage and the name collisions in Proposal 1. Compare today’s event counter `ExEvCnt` with the widget event enumeration `ExEvent`. | [ExTk library design changes (Proposal 1 - Rejected)](20_ExTk_Library_Design.md) · [Three name collisions](20_ExTk_Library_Design.md#10-resolving-class-name-collisions) |
 | Compare the CU, TK, and UX library boundaries, app linkage, and deployment sizes. | [ExTk library design changes (Proposal 2)](21_ExTk_Library_Layout.md) · [Build verification](21_ExTk_Library_Layout.md#142-build-verification) |
 | Choose between direct registration and copying into a pool. Trace nested calls across the four buckets and see how the pool reclaims a slot when popup registration fails. | [Intrusive lists and fixed pools in ExCallback](10_ExListenerList_Intrusive_List_Review.md) · [Replacing a callback target at runtime](10_ExListenerList_Intrusive_List_Review.md#34-replacing-the-callback-target-at-runtime) · [Capacity and warnings](10_ExListenerList_Intrusive_List_Review.md#42-main-watch-pool-capacity-and-warnings) · [Cost comparison](10_ExListenerList_Intrusive_List_Review.md#6-registration-and-invocation-costs) · [Early experiments](10_ExListenerList_Intrusive_List_Review.md#7-initial-experiments-and-rollback-history) |
@@ -48,6 +48,7 @@ Start with the region [ExWindow::render()](../../refdoc/en/api/ExWindow.md#rende
 | The renderer skips the content drawing callback while the panel moves. | [Dedicated canvases and pixel reuse in ExRender](02_ExRender_OwnGC_Analysis.md) |
 | A hidden child reappears or the background behind a translucent widget changes. | [Showing and hiding widgets and reusing opaque regions](07_ExRender_ShowHide_OpaqueCaching_Analysis.md) |
 | A panel uses a dedicated canvas or displays an image prepared by a worker thread. | [Using and troubleshooting dedicated canvases (OwnGC)](05_ExRender_Advanced_Guide.md) |
+| Reusing the layout can reduce the time it takes to redraw the same text. | [exDrawText call paths and layout reuse](23_DrawText_Call_Paths.md) |
 
 ## Performance and regression testing
 

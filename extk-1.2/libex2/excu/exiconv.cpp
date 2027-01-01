@@ -4,9 +4,6 @@
  */
 
 #include "exiconv.h"
-#ifdef WIN32
-#include "extools.h"
-#endif
 #ifdef __linux__
 #include <iconv.h>
 #endif
@@ -180,33 +177,6 @@ bool exWideToUtf8(std::wstring_view src, std::string& out)
     return encodeUtf8(src.data(), src.size(), out);
 #endif
 }
-
-#ifdef WIN32
-bool exWin32Path(std::string_view src, std::wstring& out)
-{
-    std::wstring path;
-    if (src.empty() || src.find('\0') != src.npos || !exUtf8ToWide(src, path))
-        return false;
-    ExPath::normalizeSeparators(path);
-    if (path.compare(0, 4, L"\\\\?\\") != 0 && path.compare(0, 4, L"\\\\.\\") != 0) {
-        const DWORD size = GetFullPathNameW(path.c_str(), 0, nullptr, nullptr);
-        if (!size)
-            return false;
-        if (size > MAX_PATH) {
-            // Extended paths must be absolute and cannot contain "." or ".." components.
-            std::wstring full(size, L'\0');
-            const DWORD n = GetFullPathNameW(path.c_str(), size, full.data(), nullptr);
-            if (n == 0 || n >= size)
-                return false;
-            full.resize(n);
-            path = full.compare(0, 2, L"\\\\") == 0
-                 ? L"\\\\?\\UNC\\" + full.substr(2) : L"\\\\?\\" + full;
-        }
-    }
-    out.swap(path);
-    return true;
-}
-#endif
 
 namespace {
 

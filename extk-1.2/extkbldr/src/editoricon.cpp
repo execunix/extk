@@ -4,6 +4,7 @@
  */
 
 #include "editorstyle.h"
+#include "../../appcommon/appgl.h"
 
 #include <algorithm>
 #include <initializer_list>
@@ -18,14 +19,48 @@
 
 namespace EditorStyle {
 
-// One set of outlines for the horizontal menu mark and the square window icon.
-// Compose the letters on their own layer so only their intersections mix colours.
-void drawLogo(cairo_t* c, const Exgl::Rect& r) {
-    constexpr uint32 red = 0xFFFF464FU, green = 0xFF26E387U, blue = 0xFF3688FFU;
-    const auto source = [](cairo_t* context, uint32 color) {
-        cairo_set_source_rgba(context, FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U),
-                              FD8V(color & 255U), FD8V(color >> 24));
+static void drawBackground(AppGl& gl) {
+    const auto arc = [&gl](double x, double y, double radius, double start, double end) {
+#if CONF_CAIRO
+        cairo_arc(gl, x, y, radius, start, end);
+#else
+        gl.gc()->arc(x, y, radius, start, end);
+#endif
     };
+    arc(42., 10., 10., -1.57079633, 0.);
+    arc(42., 42., 10., 0., 1.57079633);
+    arc(10., 42., 10., 1.57079633, 3.14159265);
+    arc(10., 10., 10., 3.14159265, 4.71238898);
+    gl.set_source_rgb(FD8V(0x19U), FD8V(0x1BU), FD8V(0x22U));
+    gl.fill();
+}
+
+// The horizontal menu mark and square window icon share the same outlines.
+template <typename Composite>
+static void drawLetters(AppGl& gl, bool square, Composite composite) {
+    constexpr uint32 red = 0xFFFF464FU, green = 0xFF26E387U, blue = 0xFF3688FFU;
+    const auto glyph = [&](int x, int y, uint32 color, std::initializer_list<ExPoint> points) {
+        gl.move_to(x + points.begin()->x, y + points.begin()->y);
+        for (auto p = points.begin() + 1; p != points.end(); ++p)
+            gl.line_to(x + p->x, y + p->y);
+        gl.close_path();
+        gl.set_source_rgb(FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U), FD8V(color & 255U));
+        gl.fill();
+        composite();
+    };
+    glyph(0, 0, red, {{0,0}, {17,0}, {17,5}, {6,5}, {6,9}, {15,9}, {15,14},
+                      {6,14}, {6,19}, {17,19}, {17,24}, {0,24}});
+    glyph(square ? 14 : 13, 7, green, {{0,0}, {7,0}, {10,5}, {13,0}, {20,0}, {14,8},
+                                      {20,17}, {13,17}, {10,12}, {7,17}, {0,17}, {6,8}});
+    const int x = square ? 1 : 23, y = square ? 22 : 0;
+    glyph(x, y, blue, {{0,0}, {21,0}, {21,5}, {14,5}, {14,24}, {7,24}, {7,5}, {0,5}});
+    glyph(x + 16, y, red, {{0,0}, {6,0}, {6,13}, {11,7}, {18,7}, {11,15},
+                          {18,24}, {11,24}, {6,17}, {6,24}, {0,24}});
+}
+
+#if CONF_CAIRO
+static void paintLogo(AppGl& gl, const ExglCtx::Rect& r) {
+    cairo_t* const c = gl.gc();
     const bool square = r.w == r.h;
     cairo_save(c);
     cairo_rectangle(c, r.x, r.y, r.w, r.h);
@@ -33,13 +68,7 @@ void drawLogo(cairo_t* c, const Exgl::Rect& r) {
     cairo_translate(c, r.x, r.y);
     if (square) {
         cairo_scale(c, r.w / 52., r.h / 52.);
-        cairo_new_sub_path(c);
-        cairo_arc(c, 42., 10., 10., -1.57079633, 0.);
-        cairo_arc(c, 42., 42., 10., 0., 1.57079633);
-        cairo_arc(c, 10., 42., 10., 1.57079633, 3.14159265);
-        cairo_arc(c, 10., 10., 10., 3.14159265, 4.71238898);
-        source(c, 0xFF191B22U);
-        cairo_fill(c);
+        drawBackground(gl);
         cairo_translate(c, 10., 3.);
     } else {
         cairo_scale(c, r.w / 60., r.h / 24.);
@@ -49,37 +78,92 @@ void drawLogo(cairo_t* c, const Exgl::Rect& r) {
     cairo_set_operator(c, CAIRO_OPERATOR_SCREEN);
     const cairo_matrix_t slant{1., 0., -.105, 1., 0., 0.};
     cairo_transform(c, &slant);
-    const auto glyph = [c, source](uint32 color, std::initializer_list<ExPoint> points) {
-        cairo_move_to(c, points.begin()->x, points.begin()->y);
-        for (auto p = points.begin() + 1; p != points.end(); ++p) cairo_line_to(c, p->x, p->y);
-        cairo_close_path(c);
-        source(c, color);
-        cairo_fill(c);
-    };
-    glyph(red, {{0,0}, {17,0}, {17,5}, {6,5}, {6,9}, {15,9}, {15,14},
-                {6,14}, {6,19}, {17,19}, {17,24}, {0,24}});
-    cairo_translate(c, square ? 14. : 13., 7.);
-    glyph(green, {{0,0}, {7,0}, {10,5}, {13,0}, {20,0}, {14,8},
-                  {20,17}, {13,17}, {10,12}, {7,17}, {0,17}, {6,8}});
-    cairo_translate(c, square ? -13. : 10., square ? 15. : -7.);
-    glyph(blue, {{0,0}, {21,0}, {21,5}, {14,5}, {14,24}, {7,24}, {7,5}, {0,5}});
-    cairo_translate(c, 16., 0.);
-    glyph(red, {{0,0}, {6,0}, {6,13}, {11,7}, {18,7}, {11,15},
-                {18,24}, {11,24}, {6,17}, {6,24}, {0,24}});
+    drawLetters(gl, square, [] {});
     cairo_pop_group_to_source(c);
     cairo_paint(c);
     cairo_restore(c);
 }
 
+void drawLogo(ExglCtx& gl, const ExglCtx::Rect& r) {
+    auto* const canvas = gl.getCanvas();
+    if (!canvas || !canvas->prepare<AppGl>()) return;
+    AppGl& cr = canvas->gc<AppGl>();
+    if (!cr.saveDraw()) return;
+    cr.identityMatrix();
+    cr.clip(gl.damage);
+    paintLogo(cr, r);
+    cr.restoreDraw();
+}
+#else
+// EXGL fills polygon interiors. Average 4 x 4 samples per pixel once at
+// icon creation, keeping only the final pixels for the menu.
+static void paintLogo(ExImage& image) {
+    constexpr int samples = 4;
+    const int w = image.width * samples, h = image.height * samples;
+    const bool square = w == h;
+    ExCanvas mask, letters;
+    if (!mask.init(w, h) || !letters.init(w, h)) return;
+
+    ExglCtx gl(&mask, &mask.update);
+    auto* const gc = gl.gc();
+    gc->save();
+    gc->scale(w / (square ? 52. : 60.), h / (square ? 52. : 24.));
+    gc->save();
+    gc->translate(square ? 10. : 3., square ? 3. : 0.);
+    const ExglMatrix slant{1., 0., -.105, 1., 0., 0.};
+    gc->transform(slant);
+    drawLetters(gl, square, [&] {
+        // Screen premultiplied channels only where letters overlap.
+        for (size_t i = 0; i < mask.fbo.getBitsSize(); ++i) {
+            const unsigned a = letters.fbo.bits[i], b = mask.fbo.bits[i];
+            letters.fbo.bits[i] = static_cast<uint8>(a + b - (a * b + 127) / 255);
+            mask.fbo.bits[i] = 0;
+        }
+    });
+    gc->restore();
+    if (square) drawBackground(gl);
+    gc->restore();
+    gc->drawImage(letters.fbo, 0., 0., w, h);
+
+    for (int y = 0; y < image.height; ++y) {
+        const auto* row = mask.fbo.bits + y * samples * mask.fbo.bpl;
+        auto* dst = image.bits + y * image.bpl;
+        for (int x = 0; x < image.width; ++x) {
+            for (int channel = 0; channel < 4; ++channel) {
+                unsigned sum = 0;
+                for (int j = 0; j < samples; ++j)
+                    for (int i = 0; i < samples; ++i)
+                        sum += row[j * mask.fbo.bpl + (x * samples + i) * 4 + channel];
+                dst[x * 4 + channel] = static_cast<uint8>((sum + samples * samples / 2) / (samples * samples));
+            }
+        }
+    }
+}
+
+void drawLogo(ExglCtx& gl, const ExglCtx::Rect& r) {
+    struct MenuLogo {
+        ExCanvas layer;
+        MenuLogo() {
+            if (layer.init(kRailW - 12, 20)) paintLogo(layer.fbo);
+        }
+    };
+    static const MenuLogo logo;
+    gl.gc()->drawImage(logo.layer.fbo, r.x, r.y, r.w, r.h);
+}
+#endif
+
 #if defined(WIN32) || defined(CONF_X11)
 static std::vector<uint32> iconPixels(int32 size) {
     std::vector<uint32> pixels(size * size);
-    auto* surface = cairo_image_surface_create_for_data(reinterpret_cast<uint8*>(pixels.data()),
-                                                     CAIRO_FORMAT_ARGB32, size, size, size * 4);
-    auto* c = cairo_create(surface);
-    drawLogo(c, {0., 0., double(size), double(size)});
-    cairo_destroy(c);
-    cairo_surface_destroy(surface);
+    ExCanvas icon;
+    if (!icon.init(size, size, {pixels.data(), pixels.size() * sizeof(uint32), size * 4}))
+        return pixels;
+#if CONF_CAIRO
+    AppGl gl(&icon, &icon.update);
+    paintLogo(gl, {0., 0., double(size), double(size)});
+#else
+    paintLogo(icon.fbo);
+#endif
     return pixels;
 }
 #endif

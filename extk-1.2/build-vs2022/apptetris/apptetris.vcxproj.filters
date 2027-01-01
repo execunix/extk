@@ -48,4 +48,8 @@
       <Filter>Documentation</Filter>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../../appcommon/appgl.h" />
+    <ClCompile Include="../../appcommon/appgl.cpp" />
+  </ItemGroup>
 </Project>

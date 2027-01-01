@@ -33,8 +33,9 @@ public:
     void attach(Menu* menu);
 public:
     ExWidget* view; // ref
-    AppGl::TextExtents extents;
+    ExglTextMetrics extents{};
 public:
+    void measure(ExCanvas* canvas, double fontSize);
     ~Menu();
     Menu();
     Menu* add(const char* text, int id, int flag = 0);

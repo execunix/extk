@@ -6,6 +6,7 @@
 #include "texteditor.h"
 #include "workfiles.h"
 #include <explat.h>
+#include <exproject.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -44,8 +45,8 @@ void write(const std::string& file, const std::string& contents) {
 }
 
 void files(TextEditor& editor, const std::string& dir) {
-    const std::string file = exJoinPath(dir, "문서.cpp");
-    const std::string copy = exJoinPath(dir, "saved.cpp");
+    const std::string file = ExPath::join(dir, "문서.cpp");
+    const std::string copy = ExPath::join(dir, "saved.cpp");
     const std::string bom = "\xef\xbb\xbf";
     const std::string sample = "a한b\r\n    2\r\n";
     std::string err, disk;
@@ -80,13 +81,13 @@ void files(TextEditor& editor, const std::string& dir) {
     expect(!editor.loadFile(file, err) && !editor.saveFile(file, err, true), "refuse binary input and output");
     write(file, "\xf0\x80\x80\x80");
     expect(!editor.loadFile(file, err), "invalid UTF-8");
-    write(file, std::string(workFileLimit + 1, 'x'));
+    write(file, std::string(textFileLimit + 1, 'x'));
     expect(!editor.loadFile(file, err) && editor.text() == saved && editor.path() == copy,
            "failed loads preserve the current document");
     fs::remove(fs::u8path(copy));
     expect(!editor.saveFile("", err), "refuse to silently recreate a removed file");
 #ifndef WIN32
-    const std::string side = exJoinPath(dir, "linked.txt");
+    const std::string side = ExPath::join(dir, "linked.txt");
     fs::remove(fs::u8path(side));
     fs::create_symlink("saved.cpp", fs::u8path(side));
     expect(!exWriteTextFile(side, "x", err) && fs::is_symlink(side), "preserve a dangling symlink");
@@ -148,7 +149,7 @@ void editing(TextEditor& e) {
     expect(!e.canRedo() && e.text() == "다른 편집", "a new edit discards redo");
     bool warned = false;
     e.onError = [&warned](const std::string&) { warned = true; };
-    e.key(insert(std::string(workFileLimit, 'x')));
+    e.key(insert(std::string(textFileLimit, 'x')));
     e.onError = {};
     expect(warned && e.text() == "다른 편집", "oversize input is reported without a partial insertion");
 }
@@ -160,13 +161,28 @@ void pointer(ExHost& host, TextEditor& editor, const std::string& dir) {
     expect(host.dispatchTextInput({ExTextInput::Preedit, "한", 9}), "dispatch to focused editor");
     expect(!editor.isDirty() && !editor.canUndo(), "preedit is presentation only");
     const auto after = editor.textCursorRect();
-    expect(host.renderPng(exJoinPath(dir, "preedit.png")), "render preedit");
+    expect(host.renderPng(ExPath::join(dir, "preedit.png")), "render preedit");
     host.window()->giveFocus(nullptr);
     expect(editor.textCursorRect().x == after.x - 16, "focus loss clears two-cell Hangul");
     host.window()->giveFocus(&editor);
     const std::string longCommit(512, 'a');
     expect(host.dispatchTextInput({ExTextInput::Commit, longCommit + "한글"}) &&
            editor.text() == longCommit + "한글", "long IME commit");
+    // The existing variation selector makes the composed heart two cells wide.
+    editor.newFile();
+    editor.key(insert("\uFE0F"));
+    editor.goTo(1);
+    const int32 start = editor.textCursorRect().x;
+    expect(host.dispatchTextInput({ExTextInput::Preedit, "\u2764", 3}), "preedit before a joining suffix");
+    const auto caret = editor.textCursorRect();
+    host.window()->render();
+    uint32 ink = 0;
+    const auto& canvas = host.window()->canvas->fbo;
+    expect(caret.x == start + 16 && canvas.getPixel(caret.x, caret.y + 1, ink) && ink == 0xffaeafadU &&
+           canvas.getPixel(caret.x - 1, caret.y + caret.h - 2, ink) && ink == 0xff4fc1ffU,
+           "paint the caret and underline to the full joined boundary reported to the IME");
+    expect(host.dispatchTextInput({ExTextInput::Commit, "\u2764"}) && editor.text() == "\u2764\uFE0F" &&
+           editor.column() == 2 && editor.textCursorRect().x == caret.x, "commit keeps the joined caret");
     editor.newFile();
     editor.key(insert("int main() {\n    // UTF-8 편집기\n    return 0;\n}\n"));
     editor.goTo(1);
@@ -174,7 +190,7 @@ void pointer(ExHost& host, TextEditor& editor, const std::string& dir) {
     // A failed clip after the line numbers leaves the document area blank.
     // Check the first line away from the gutter, caret and right scrollbar.
     bool hasInk = false;
-    const auto& image = host.window()->canvas->gc;
+    const auto& image = host.window()->canvas->fbo;
     for (int y = 8; y < 29 && !hasInk; ++y) {
         for (int x = 64; x < 180; ++x) {
             uint32 pixel;
@@ -197,7 +213,7 @@ void pointer(ExHost& host, TextEditor& editor, const std::string& dir) {
     expect(host.window()->getFocused() == &editor && !host.window()->getCapture(), "mouse selection and focus");
     editor.key(insert("void"));
     expect(editor.text().find("void main()") == 0, "replace the dragged selection");
-    expect(host.renderPng(exJoinPath(dir, "texteditor.png")), "render code in a headless window");
+    expect(host.renderPng(ExPath::join(dir, "texteditor.png")), "render code in a headless window");
     editor.key(key(ExKeyCode::End, ExModCtrl));
     editor.key(insert(std::string(100, '\n')));
     editor.scroll(-1000);
@@ -254,7 +270,7 @@ int main(int argc, char** argv) {
     fs::create_directories(fs::u8path(dir));
     ExHost host(argc, argv);
     if (!host.open("texteditor_test", 540, 240, ExHost::Headless)) return host.finish(EXIT_FAILURE);
-    (void)ExRes::get().ensureDefaultFont(exJoinPath("..", "appdemo/res"));
+    (void)ExRes::get().ensureDefaultFont(ExPath::join("..", "appdemo/res"));
     auto* editor = TextEditor::create(host.window());
     editor->setGeometry(0, 0, 540, 240);
     files(*editor, dir);

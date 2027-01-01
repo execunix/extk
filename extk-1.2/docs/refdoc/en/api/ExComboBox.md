@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -38,7 +38,7 @@ The popup starts closed and the selected index is `-1`. Supply the items and siz
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -64,7 +64,7 @@ std::string getSelectedText() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -76,7 +76,7 @@ An empty string clears the items. Consecutive and trailing separators preserve e
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -99,7 +99,7 @@ int32 getSelected() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -113,7 +113,7 @@ Programmatic selection does not emit `ExEvent::Change`. When the user confirms a
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -136,7 +136,7 @@ const std::string& getPlaceholder() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -148,7 +148,7 @@ The prompt defaults to an empty string. Selecting an empty item hides the prompt
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -171,7 +171,7 @@ int32 getMaxVisible() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -183,7 +183,7 @@ The next time the popup opens, it uses at least one row and at most the item cou
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -207,7 +207,7 @@ None.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -215,7 +215,7 @@ None.
 
 The popup draws within the list bounds and uses [setSelect()](ExWidget.md#setselect) to extend its input area for outside taps. In an isolated document, the popup ignores input outside the screen or in areas clipped by an ancestor. When [setGeometry()](ExBasic.md#setgeometry) resizes the screen and applies child anchors, the popup checks again whether to place the list above or below the box. Resizing the screen directly with [ExWidget::setSize()](ExWidget.md#setsize) or [setArea()](ExWidget.md#setarea) leaves the list in place.
 
-With the popup open, use the arrow keys to preview an item and Enter or Space to confirm it. Escape or a tap outside the list closes it without committing the change. `close()` does nothing when the popup is already closed.
+With the popup open, use `↑`, `↓`, `Page Up`, `Page Down`, `Home`, or `End` to preview an item. Press `Enter` or `Space` to confirm it. The `←` and `→` keys leave the preview unchanged. Pressing `Esc` or tapping outside the list closes the popup without committing the change. Pressing `Tab` also closes the popup without committing and lets focus navigation continue. `close()` does nothing if the popup is already closed.
 
 **Returns**
 
@@ -223,7 +223,7 @@ With the popup open, use the arrow keys to preview an item and Enter or Space to
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

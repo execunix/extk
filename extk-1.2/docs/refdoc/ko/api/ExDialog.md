@@ -28,7 +28,7 @@ using Completion = std::function<void(bool)>;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -65,7 +65,7 @@ uint32 initDialog(ExWidget* parent, const char* name);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -104,7 +104,7 @@ static ExDialog* createBackdrop(ExWidget* parent, uint32 argb = 0x99000000U);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -145,7 +145,7 @@ void setVisible(bool show) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -185,7 +185,7 @@ template <typename F>
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -226,7 +226,7 @@ bool exec(ExWatch& watch, ExWidget* initialFocus = nullptr);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -262,7 +262,7 @@ void accept();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -294,7 +294,7 @@ void reject();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -326,7 +326,7 @@ bool isActive() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -362,7 +362,7 @@ static ExDialog* active(const ExWindow& window);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -398,7 +398,7 @@ void setDefaultButton(ExWidget* widget);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -434,7 +434,7 @@ void setCancelButton(ExWidget* widget);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -471,7 +471,7 @@ virtual uint32 onKeyDown(ExMsg& message, bool shift);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -507,7 +507,7 @@ virtual uint32 onChar(uint32);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -543,7 +543,7 @@ virtual bool onWheel(const ExMsg&);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -584,7 +584,7 @@ void setVisible(bool show) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" role="img" aria-labelledby="title desc" xml:lang="ko">
   <title id="title">앱이 링크하는 라이브러리와 소스 구성</title>
-  <desc id="desc">appcore는 libec2, appdemo는 libex2를 사용합니다. appdemo2와 빌더는 libextk와 libex2를 함께 링크합니다. 공통 소스인 excu는 콘솔과 GUI 설정으로 각각 컴파일합니다.</desc>
+  <desc id="desc">appcore는 libec2, appdemo는 libex2를 사용합니다. appdemo2와 빌더는 libexux와 libex2를 함께 링크합니다. 공통 소스인 excu는 콘솔과 GUI 설정으로 각각 컴파일합니다.</desc>
   <rect width="960" height="620" rx="10" fill="#fff"/>
   <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
     <text x="28" y="41" fill="#12344e" font-size="24" font-weight="700" text-anchor="start">앱이 링크하는 라이브러리와 소스 구성</text>
@@ -36,7 +36,7 @@
     <text x="171" y="475" fill="#514693" font-size="16" font-weight="400" text-anchor="middle">&lt;exux2.h&gt;   ·   &lt;exbuilder.h&gt;</text>
     <path d="M315 453H358" stroke="#708ba3" stroke-width="2.2"/><path d="M357 448l10 5 -10 5Z" fill="#708ba3"/>
     <rect x="368" y="405" width="206" height="96" rx="9" stroke="none" stroke-width="1.4" fill="#514693"/>
-    <text x="471" y="445" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">libextk</text>
+    <text x="471" y="445" fill="#ffffff" font-size="22" font-weight="700" text-anchor="middle">libexux</text>
     <text x="471" y="475" fill="#ffffff" font-size="16" font-weight="400" text-anchor="middle">공용 위젯</text>
     <path d="M575 453H617" stroke="#708ba3" stroke-width="2.2"/><path d="M616 448l10 5 -10 5Z" fill="#708ba3"/>
     <rect x="627" y="405" width="305" height="96" rx="9" stroke="#c9c3e5" stroke-width="1.4" fill="#f5f3fd"/>
@@ -46,7 +46,7 @@
     <text x="486" y="380" fill="#075950" font-size="15" font-weight="700" text-anchor="start">의존</text>
     <rect x="28" y="529" width="904" height="72" rx="9" stroke="none" stroke-width="1.4" fill="#f0f5f9"/>
     <text x="48" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">정적 링크 순서</text>
-    <text x="224" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">앱 오브젝트   →   libextk   →   libex2   →   시스템 라이브러리</text>
-    <text x="48" y="583" fill="#405c71" font-size="15" font-weight="400" text-anchor="start">libextk가 필요한 앱의 순서입니다. 콘솔과 GUI에서 excu/는 서로 다른 설정으로 컴파일합니다.</text>
+    <text x="224" y="557" fill="#12344e" font-size="16" font-weight="700" text-anchor="start">앱 오브젝트   →   libexux   →   libex2   →   시스템 라이브러리</text>
+    <text x="48" y="583" fill="#405c71" font-size="15" font-weight="400" text-anchor="start">libexux가 필요한 앱의 순서입니다. 콘솔과 GUI에서 excu/는 서로 다른 설정으로 컴파일합니다.</text>
   </g>
 </svg>

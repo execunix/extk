@@ -401,7 +401,7 @@ int main(int argc, char** argv) {
     }
     dprint_verbose = -1;
     MainWatch main;
-    ExInitProcess(&main, argv[0]);
+    ExModule::init(&main, argv[0]);
     pin(cpus[0]);
 #ifdef COUNT_ALLOC
     begin(CLOCK_THREAD_CPUTIME_ID);
@@ -429,5 +429,5 @@ int main(int argc, char** argv) {
     transfer(cpus + 1, Mode::Cluster);
     transfer(cpus + 1, Mode::Spread);
     assert(main.fini());
-    ExFiniProcess();
+    ExModule::fini();
 }

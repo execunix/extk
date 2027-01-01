@@ -43,7 +43,7 @@ make CONF_X11=y -j"$(nproc)"
 
 `stdin`은 새로 실행하는 앱에 스크립트를 전달할 때 편리합니다. 이미 실행 중인 앱은
 Linux에서는 `/tmp/appdemo2.fifo`, Windows에서는 `\\.\pipe\appdemo2`로 제어해주세요.
-**응답은 앱을 실행한 쪽의 표준 출력**에 기록됩니다.
+앱은 캡처 성공 메시지를 **표준 출력**(`stdout`)에, 캡처 실패와 위젯 경로 오류 메시지를 **표준 오류**(`stderr`)에 기록합니다.
 
 | 입력 방식 | 읽기 방식 |
 | --- | --- |
@@ -58,7 +58,7 @@ FIFO와 명명된 파이프는 각각 한 인스턴스만 사용할 수 있습�
 
 ### FIFO로 명령 보내기
 
-Linux X11의 첫 번째 터미널에서 `extk-1.2/appdemo2/`로 이동한 뒤 `../out/dbg/appdemo2_x11_x64_a.bin`을 실행하고 메인 화면이 나타날 때까지 기다려주세요.
+Linux X11 세션의 첫 번째 터미널에서 `extk-1.2/appdemo2/`로 이동해주세요. `../out/dbg/appdemo2_x11_x64_a.bin`을 실행한 뒤 메인 화면이 나타날 때까지 기다려주세요.
 두 번째 터미널에서 다음 명령을 실행합니다.
 
 ```sh
@@ -186,7 +186,7 @@ Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)에 다음 �
 
 [지원 키 이름](../../../appdemo2/src/appdemo2.cpp)은 `up`, `down`, `left`, `right`, `tab`, `shift+tab`, `home`, `end`,
 `pgup`, `pgdn`, `backspace`, `delete`, `enter`, `space`, `esc`, `f1`, `f2`, `f3`, `f4`, `f6`입니다.
-숫자로 보낼 때는 [atoi32()](../../../libex2/excu/extools.h)가 10진수로 읽으므로 F4에 해당하는 값은 `key 115`입니다.
+[`key` 명령 처리기](../../../appdemo2/src/appdemo2.cpp#L318-L335)는 `std::from_chars`로 키 코드를 읽습니다. `0x`나 `0X`로 시작하면 16진수로, 그 밖에는 10진수로 읽습니다. `key f4`, `key 115`, `key 0x73`은 모두 F4를 보냅니다. 키 코드가 `0`이거나 `115g`처럼 숫자 뒤에 잘못된 문자가 붙으면 입력을 거부합니다.
 
 ### 로그 설정
 
@@ -194,7 +194,7 @@ Windows에서는 [명령 파이프](../../../appdemo2/src/watch.cpp)에 다음 �
 | --- | --- | --- |
 | `dp` | 전체 상세도와 각 로그 레벨을 조회합니다. | Debug·Release |
 | `dp <level>` | 전체 상세도 `dprint_verbose`를 변경합니다. | 현재 실행에만 적용 |
-| `dp evt [level]` | 장치 입력과 휠에 따른 목록 오프셋 변화를 확인합니다. | Debug |
+| `dp evt [level]` | 장치 입력과 휠을 굴릴 때의 리스트뷰 오프셋 변화를 확인합니다. | Debug |
 | `dp fps [level]` | 화면을 갱신할 때 출력하는 사각형 정보를 확인합니다. | Debug |
 | `dp msg [level]` | `WM_COMMAND`와 앱 정의 메시지를 추적합니다. | Debug·Release |
 | `dp cbtrk [level]` | 뷰 콜백 이름, 대상 위젯과 호출 유형을 확인합니다. | Debug·Release |
@@ -342,7 +342,7 @@ if (!ExPostMessage(ExMsg(getHwnd(), WM_APP_CAPTURE, id), lifetime())) {
 두 경우 모두 메시지 발행에 실패하면 방금 복사한 경로를 제거합니다. `lifetime()`으로 수신 윈도우가 유효한 동안에만 메시지가 전달되도록 합니다.
 
 [LcdOut::capturePng()](../../../appdemo2/src/lcdout.cpp)는 새 파일을 열고 `window.flush()`로 대기 중인 그리기를 마칩니다.
-렌더링에 성공하면 현재 캔버스 크기로 Cairo 표면을 PNG에 저장합니다. fb0 출력에 회전을 적용해도 PNG에는 회전 전 화면이 담깁니다.
+렌더링에 성공하면 현재 크기의 캔버스를 PNG로 저장합니다. Cairo 구성에서는 Cairo 표면을 저장하고 EXGL 구성에서는 `ExImage::savePngFd()`를 호출합니다. fb0 출력에 회전을 적용해도 PNG에는 회전 전 화면이 담깁니다.
 [로봇 화면](appdemo2-07.md)이라면 작업 스레드가 준비 중인 다음 프레임을 기다리지 않고 현재 자세를 저장합니다.
 렌더링이나 파일 쓰기, 닫기에 실패하면 이번 요청에서 만든 파일의 삭제를 시도합니다.
 

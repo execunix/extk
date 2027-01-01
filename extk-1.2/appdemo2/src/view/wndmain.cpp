@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "wndmain.h"
 #include <exlayout.h>
@@ -44,45 +44,56 @@ static constexpr int32 gap = 8;
  */
 void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const AppGl::Rect rc(wgtres->calcRect());
+    if (wgtres != this && wgtres != &wgtTitle && wgtres != &wgtStatus) return;
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const AppGl::Rect rc(wgtres->calcRect());
 
-    if (wgtres == this) {
-        cr.fill_rect_rgba(rc, res.c.bg);
-        return;
+        if (wgtres == this) {
+            gl.fill_rect_rgba(rc, res.c.bg);
+        } else if (wgtres == &wgtTitle) {
+            drawPane(gl, rc, 0., res.c.bar, res.c.line);
+
+            AppGl::Rect tr(rc);
+            tr.x += 16.;
+            tr.w -= 32.;
+            drawText(gl, res.s.title, tr, 22., res.c.fg,
+                     ExglText::Left | ExglText::VCenter, true);
+            drawText(gl, clock_text.data(), tr, 20., res.c.accent,
+                     ExglText::Right | ExglText::VCenter);
+        } else {
+            drawPane(gl, rc, 0., res.c.bar, res.c.line);
+
+            AppGl::Rect sr(rc);
+            sr.x += 16.;
+            sr.w -= 32.;
+            gl::save(gl);
+            gl.rectangle(sr.x, sr.y, sr.w - 152., sr.h);
+            gl::clip(gl);
+            try {
+                drawText(gl, &status_text[0], sr, 14., res.c.fg_dim,
+                         ExglText::Left | ExglText::VCenter);
+            } catch (...) {
+                gl::restore(gl);
+                throw;
+            }
+            gl::restore(gl);
+
+            char line[96];
+            (void)snprintf(&line[0], sizeof(line), res.s.status_performance_fmt,
+                           env.flush_count, env.gui_tick / 1000000UL);
+            drawText(gl, &line[0], sr, 14., res.c.fg_dim,
+                     ExglText::Right | ExglText::VCenter);
+        }
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
     }
-    if (wgtres == &wgtTitle) {
-        drawPane(cr, rc, 0., res.c.bar, res.c.line);
-
-        AppGl::Rect tr(rc);
-        tr.x += 16.;
-        tr.w -= 32.;
-        drawText(cr, res.s.title, tr, 22., res.c.fg,
-                 AppGl::Left | AppGl::VCenter, true);
-        drawText(cr, clock_text.data(), tr, 20., res.c.accent,
-                 AppGl::Right | AppGl::VCenter);
-        return;
-    }
-    if (wgtres == &wgtStatus) {
-        drawPane(cr, rc, 0., res.c.bar, res.c.line);
-
-        AppGl::Rect sr(rc);
-        sr.x += 16.;
-        sr.w -= 32.;
-        cairo_save(cr.cr());
-        cairo_rectangle(cr.cr(), sr.x, sr.y, sr.w - 152., sr.h);
-        cairo_clip(cr.cr());
-        drawText(cr, &status_text[0], sr, 14., res.c.fg_dim,
-                 AppGl::Left | AppGl::VCenter);
-        cairo_restore(cr.cr());
-
-        char line[96];
-        (void)snprintf(&line[0], sizeof(line), res.s.status_performance_fmt,
-                       env.flush_count, env.gui_tick / 1000000UL);
-        drawText(cr, &line[0], sr, 14., res.c.fg_dim,
-                 AppGl::Right | AppGl::VCenter);
-        return;
-    }
+    gl.restoreDraw();
 }
 
 /**
@@ -330,7 +341,7 @@ void WndMain::onClock(const ClockText& text)
     clock_text = text;
     // Damage only the boxes that really changed instead of the whole bars.
     // damage(box) takes window coordinates and does not set Ex_Damaged, so
-    // the draw function still runs but cairo clips it to this box.
+    // the draw function still runs but the painter clips it to this box.
     (void)wgtTitle.damage(ExBox(area.w - 200, 0, area.w, title_h));
     (void)wgtStatus.damage(ExBox(area.w - 280, area.h - status_h, area.w, area.h));
 }

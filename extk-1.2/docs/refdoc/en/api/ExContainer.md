@@ -24,7 +24,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -38,7 +38,7 @@ No return value.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -61,7 +61,7 @@ No arguments.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -73,7 +73,7 @@ The `ExContainer` implementation returns `&ExContainer::klass`. Overrides in der
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

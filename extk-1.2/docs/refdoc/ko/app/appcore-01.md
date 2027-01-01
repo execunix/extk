@@ -25,7 +25,7 @@ out/dbg/appcore_linux_x64_a.bin --selftest tcp --count 1 --size 256
 
 ## 연결에서 응답까지
 
-[진입점](../../../../appcore/src/appcore.cpp)은 `ExInitProcess()`로 Main Watch를 등록합니다. [실행기](../../../../appcore/src/runner.cpp)는 현재 스레드에서 워치를 초기화하고 [runNetwork()](../../../../appcore/src/test/network.cpp)를 호출합니다.
+[진입점](../../../../appcore/src/appcore.cpp)은 `ExModule::init()`로 Main Watch를 등록합니다. [실행기](../../../../appcore/src/runner.cpp)는 현재 스레드에서 워치를 초기화하고 [runNetwork()](../../../../appcore/src/test/network.cpp)를 호출합니다.
 
 | 단계 | 처리 |
 | --- | --- |

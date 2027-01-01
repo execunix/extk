@@ -48,11 +48,11 @@ Each copy can change its by-value captures independently. Pointers and reference
 
 ### 1.3. Passing callbacks to a watch
 
-[WatchPilot](../../../appdemo/src/watchpilot.h) keeps channel-specific inputs and Main Watch's completion notices as `ExCallback`. `worker->ioAdd(channel.input, channel.fd)` passes the task watch and event pointer when the input is ready. When the task watch calls `mainWatch.post(completion, &channel)`, Main Watch passes its address and channel pointer to `completion`. It uses `ExWatch::Post{completion, &channel}`.
+[WatchPilot](../../../appdemo/src/watchpilot.h) stores each channel’s input handler and the Main Watch completion handler as `ExCallback` objects. With `worker->ioAdd(channel.input, channel.fd)`, the input handler receives the worker watch and an event pointer when input is ready. When the worker calls `mainWatch.post(completion, &channel)`, the Main Watch passes its own address and the channel pointer to `completion`. Batch posts use `ExWatch::Post{completion, &channel}`.
 
-On Linux, [watch Q](../../refdoc/en/api/ExWatch.md#post) only copies the address of callback and data. If you change a function in the incoming watch, the pending call also uses a new function. The I/O slot also holds the callback address. Both Linux and Windows fail when you pass the already registered I/O handle back to `ioAdd()`. Use `ioMod()` to replace registration. If you replace a registration in callback, `Ex_Remove` of the previous call will not release the new registration.
+On Linux, the [watch queue](../../refdoc/en/api/ExWatch.md#post) copies only the callback and data addresses. Replacing the callback function on the receiving watch also affects pending calls. I/O slots store callback addresses too. On both Linux and Windows, `ioAdd()` fails for a handle that is already registered. Replace the registration with `ioMod()`. If a callback replaces its own registration, returning `Ex_Remove` from the old call leaves the new registration intact.
 
-`registered()` and `pendingRemoval()` only check the list status. Objects borrowed from watch must stop sending and clean up all I/O registrations, pending operations, and running calls and then initialize or destroy them.
+`registered()` and `pendingRemoval()` check list membership only. Before resetting or destroying an object lent to a watch, stop submitting work, remove its I/O registrations, and finish all pending and active calls.
 
 ### 1.4. When you delegate processing to another callback
 
@@ -81,9 +81,9 @@ struct Controller {
 };
 ```
 
-At the top of the picture, A is `entry`, B is `action`. If `changeStep()` succeeds between the first call and the second call, `run()` executes a new lambda with the same `action(sender, info)` call.
+In the upper diagram, A is `entry` and B is `action`. If `changeStep()` succeeds between the two calls, `run()` invokes the new lambda through the same `action(sender, info)` expression.
 
-Below the picture is the case where `testDelegation()` in [Test Commissioning](../../../appdemo/tests/watch_lambda.cpp) lists A and B in different lists. Call along the real line arrows and pass the return value along the dotted line arrows. The item executed by `outer` is A, so A's registration will be unregistered.
+The lower diagram shows `testDelegation()` in the [delegation test](../../../appdemo/tests/watch_lambda.cpp). A and B belong to different lists. Solid arrows show calls and dashed arrows show return values. Since `outer` invoked A, the removal request applies to A’s registration.
 
 ![A called from the list delegates processing to B. You can change the target of B from step to lambda. In a separate test, if A returns B's Ex_Remove, only A is removed from the outer and B is left on the inner.](img/10-01-callback-delegation.svg)
 
@@ -98,7 +98,7 @@ Below the picture is the case where `testDelegation()` in [Test Commissioning](.
 
 The [appkodi playback test](../../../appkodi/test/selftest.cpp) copies the call target of `onChanged` to `dispatch`, then uses `rebind()` to install a function that counts notifications. The function calls `dispatch(sender, data)` directly and returns the original result. The test restores the original target of `onChanged` when it finishes.
 
-Direct calls do not check for type filters, priority, or delete queues in the list. The caller must ensure the actual format and lifetime of the two arguments. The running capture cannot be replaced, and if A and B call each other unconditionally, the stack is exhausted. The target to run on another thread is not called directly.
+A direct call bypasses the list’s type filter, priority order, and pending removal checks. The caller must ensure that both arguments have the correct types and remain alive. A capture cannot be replaced while it runs. If A and B always call each other, the stack overflows. Avoid direct calls when the target must run on another thread.
 
 ---
 ## 2. State held by lists and entries
@@ -219,13 +219,13 @@ Use `cb.rebind<ExWidget, ExCbInfo>(fn)` for a new capture. The new capture must 
 
 ### 3.5. Warnings about reuse during deferred removal
 
-`bound()` will tell you if the caller is left. Check whether `registered()` is separate from the list. The following table is the status of requests for `unbind()` during a call to a node that you have registered directly.
+`bound()` tells you whether a call target remains. Check `registered()` to see whether the node is still on a list. The table shows what happens when a directly registered node receives an `unbind()` request during a call.
 
 | When | `bound()` | `registered()` | `pendingRemoval()` | Possible Actions |
 | --- | --- | --- | --- | --- |
-| Immediately after registration | True | True | False | Replace page target |
+| Immediately after registration | True | True | False | Replace the call target |
 | After requesting removal | True | True | True | Wait for the outermost call to finish |
-| Ending the outermost call | True | False | False | Re-register or replace with the same target |
+| After the outermost call returns | True | False | False | Register again with the same target or replace the target |
 | After the success of `reset()` | False | False | False | Set a new destination with `bind()` |
 
 Re-registering a node pending removal or trying to change its target with `bind()`, `reset()`, `rebind()`, or `tryCopyFrom()` returns `false`. The first attempt logs `WARN ExCallback pending-removal`, the operation name, the node and list addresses, the event type, and the priority. The `fWarned` bit suppresses further warnings while removal is pending. Repeated `unbind()` calls and reading the node as a copy source do not trigger this warning.
@@ -276,7 +276,7 @@ The list associated with the pool is managed by the same owned thread. The handl
 
 ### 4.2. Main Watch pool capacity and warnings
 
-[appdemo](../../../appdemo/src/watch.h) and [appdemo2](../../../appdemo2/src/watch.h) place `cbpool` one by one on `WatchGui`, which inherits `ExWatch` directly. Specifies the number of slots in the class definition, like `ExCallbackPool<ExCallback, 212> cbpool{*this, "cbpool"};`. `ExCallbackPool<ExCallback>` defaults to 256 spaces.
+[appdemo](../../../appdemo/src/watch.h) and [appdemo2](../../../appdemo2/src/watch.h) each place a `cbpool` in `WatchGui`, a direct subclass of `ExWatch`. The class definition sets the slot count, as in `ExCallbackPool<ExCallback, 212> cbpool{*this, "cbpool"};`. The default for `ExCallbackPool<ExCallback>` is 256 slots.
 
 | Main Watch | Capacity | First Warning | Usage that can be warned again | Pool Size |
 | --- | ---: | ---: | ---: | ---: |
@@ -310,9 +310,9 @@ The group will only keep 48 registrations of up to 16 items at a time. The table
 | Close submenu | 12 to return. | 21 |
 | **Edit** Close | 21 to return. | 0 |
 
-`batch.add()` takes an empty handle or reverses registration for this group if the group capacity is exceeded. If the group disappears before `commit()`, the same process is done. Each registration is listed at the point of success, so you should not call events during registration.
+If `batch.add()` receives an empty handle or the batch exceeds its capacity, it rolls back this batch’s registrations in reverse order. Destroying the batch before `commit()` has the same effect. Each registration enters the list as soon as it succeeds, so avoid dispatching events until registration is complete.
 
-If you open the **Edit** menu with only 18 spaces left in the shared pool, the 19th registration fails. Only 18 records have been returned and the original registration is maintained.
+For example, opening the **Edit** menu with only 18 slots free in the shared pool causes the 19th registration to fail. Rollback removes just the 18 new registrations and leaves all existing ones intact.
 
 ### 5.2. Registering 21 callbacks with only 18 slots left
 
@@ -381,7 +381,7 @@ The nested call management and intrusive list experiments from 2026-12-21 were c
 
 Manual registrant `ExWidget::addListener()` also assigned one node when inserting an item into the internal `std::list`. To reduce this cost, we looked at the callback value, the registration item, and where to put the connection information.
 
-- **Callback Value** — At the time, a single `ExCallback` value could be registered in multiple lists or duplicated in the same list. Each registration requires a different connection location. If you put a link in the public callback value, it will also be used outside the list, so the link will be placed in the registration field.
+- **Callback value** — At the time, one `ExCallback` value could appear on several lists or more than once on the same list. Each registration needed its own links. Adding links to the public callback value would also enlarge values used outside lists, so we placed the links in the registration entries.
 - **How to save a list** — Reviewed `ExCallbackList` and `ExListenerList`. If you add `next` to the registration and connect it directly, the list creates an item each time, the assignment remains. An independent `ExListenerList` experimented with how the caller provided a registration-specific storage space.
 - **Application Boundaries** — The widget's `ListenerList`, `ExWindow`'s list of filters and handlers, `ExCallbackList`, remains the same. Therefore, the experiment did not reduce the cost of `addListener()` or `connect()` of the existing widget.
 
@@ -395,13 +395,13 @@ Manual registrant `ExWidget::addListener()` also assigned one node when insertin
 | `1cd683d` | At the time, usage and measurement results were recorded in `extk.api/intro/listener.md`. We compared the code at this point with `develop` and analyzed the reason for the increased cost of calling. |
 | `36224a9` | We've brought back the previous three commits. The Git tree, including libraries, counters, tests, and documents, matches `81fe94e`. |
 
-`add()` in the experimental version was released directly when the list was created and removed with `new Listener`. `attach()` connected the `Node` of the caller whose address is fixed. Both methods can be used together on the same list. Duplicate registration with the same function and priority could only separate one that was specified as `node.detach()`. Automatic separation of nodes does not manage the lifetime of the receiving object, so the receiver had to be valid until the end of the call.
+In the experiment, `add()` let the list allocate each entry with `new Listener` and free it on removal. `attach()` linked a caller-owned `Node` at a stable address. Both methods could coexist on one list. Even when several entries had the same function and priority, `node.detach()` removed only the specified registration. Automatic detachment did not manage the receiver’s lifetime, so the receiver had to remain valid until the call returned.
 
 #### 7.2.1. What's different about appdemo2
 
 Button input received from the existing `addListener()`. The experimental version called separately list `counterEvents` only when the counter value changed, running screen updates and log records with priority 1 and 5 respectively. If you press increments, initializations, and decreases at the initial value of 40, the value is 41 → 0 → 0. In the last input, both listeners were executed because the value was the same.
 
-Page has kept two nodes as members. If the second registration failed, we had to separate the first and clean up the two registrations at the end of the widget. After restoration, the [Counter handling function](../../../appdemo2/src/view/wgtpages.cpp#L197) will directly request the screen update.
+The page stored both nodes as members. If the second registration failed, it had to detach the first. It also had to clean up both registrations when the widget closed. After we reverted the change, the [counter handler](../../../appdemo2/src/view/wgtpages.cpp#L197) once again requested the screen update directly.
 
 ### 7.3. Registration and Call Costs for Initial Experiments
 
@@ -437,7 +437,7 @@ Existing call loops have the next iterator and run with the current item referen
 
 The experimental version also deferred ordinary removal, but an external node could lose its storage as soon as `detach()` returned or the node was destroyed. For example, suppose the outer call runs A and records B as the next entry. A nested call can destroy B, detach A, and register a new callback in the same storage.
 
-1. **Trough position correction** — Each call recorded the current and next entries in `Frame`. When immediately separated, the next position of the active frame is replaced by the subsequent entry in B, and the current position pointing to the separated A is empty. That way, after the return, `Ex_Remove` of the old A does not remove the new registration without reading B.
+1. **Adjust the traversal position** — Each call stored its current and next entries in a `Frame`. On immediate removal, we advanced the active frame’s next pointer to B’s successor and cleared the current pointer to the detached A. On return, the loop skipped B, and `Ex_Remove` from the old A could no longer remove the new registration.
 2. **Copy the callback value** — Each invocation copied the 32-byte `ExCallback` value into a local variable. The call information survived removal of the original node without copying the receiver or allocating heap storage.
 
 Even when no node was detached, the implementation saved the traversal position and reread the next position when the callback returned. It scanned all active frames only when removing a node. With n registrations and nesting depth d, `detach()` takes O(n + d) time in the worst case for a singly linked list. In both implementations, `invoke()` takes O(n) time to traverse the list and check each type.
@@ -478,7 +478,7 @@ In Linux x86-64, GCC 14.2, and C++17, the results of the implementation of only 
 
 | Copy Point | `size()` of the copy immediately after removal | Number of new callbacks |
 | --- | ---: | ---: |
-| Out of page | 0 | 1 |
+| Outside a call | 0 | 1 |
 | Running original callback | 1 | 0 |
 
 #### 7.6.2. How to check before and after changes

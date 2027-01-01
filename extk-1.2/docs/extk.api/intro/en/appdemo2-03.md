@@ -21,7 +21,7 @@ These steps show how a command read on the main thread and a keystroke received 
 ### Run on X11 under Linux
 
 From the Linux x86-64 terminal that can connect to the X server, go to `extk-1.2/appdemo2/` and launch it.
-If you specify `CONF_X11=y`, `libextk` and `libex2` will also build with the same output method.
+If you specify `CONF_X11=y`, `libexux` and `libex2` will also build with the same output method.
 
 ```sh
 make CONF_X11=y -j"$(nproc)"
@@ -47,7 +47,7 @@ you can send `key f4` and `key esc` as described in [Commands and input automati
 
 Both [`WatchApp` and `WatchGui`](../../../../appdemo2/src/watch.h) inherit from `ExWatch`.
 [`main()` on Linux and `WinMain()` on Windows](../../../../appdemo2/src/appdemo2.cpp) pass `&gWatchApp` to `ExApp::init()`.
-[ExInitProcess()](../../../../libex2/excu/exthread.cpp) associates the Main Watch with the main thread.
+[ExModule::init()](../../../../libex2/excu/exmodule.cpp) associates the Main Watch with the main thread.
 While [ExApp::runGui()](../../../../libex2/extk/exapp.cpp) is running, `exWatchMain` points to `gWatchApp` and `exWatchDisp` and `exWatchLast` to `gWatchGui`.
 The main thread reads standard input and the command FIFO or pipe. The GUI thread handles commands and screen input in `ExMainLoop()`.
 
@@ -77,9 +77,9 @@ The way that canvas pixels are exported to the screen varies from environment to
 
 | Environment | `WatchGui::startup()`'s Work | Display with `LcdOut` |
 | --- | --- | --- |
-| Linux X11 | Connect to the X server and adjust the minimum window size to 640×360. | Create a [Cairo surface sharing pixel with XImage](../../../../appdemo2/src/lcdout.cpp) and transfer it to `XPutImage()`. |
+| Linux X11 | Connect to the X server and set the minimum window size to 640×360. | Bind a Cairo surface or `ExglPresenter` to the [`XImage` pixel buffer](../../../../appdemo2/src/lcdout.cpp) and transfer the pixels with `XPutImage()`. |
 | Windows | Sets the screen size and input range for the saved window size. | [WM_PAINT Processor](../../../../appdemo2/src/lcdout.cpp) sends canvas according to the update region of the window. |
-| Linux fb0 | Mapping [Framebuffer](../../../../appdemo2/src/watch.cpp) to memory. If the touch device cannot be opened, proceed to the command input. | Use [Number of rows of devices](../../../../appdemo2/src/lcdout.cpp) to create a Cairo surface over mapped memory. |
+| Linux fb0 | Map the [framebuffer](../../../../appdemo2/src/watch.cpp) into memory. If the touch device cannot open, continue with command input. | Bind a Cairo surface or `ExglPresenter` to the mapped memory using the [device’s row stride](../../../../appdemo2/src/lcdout.cpp). |
 
 ### Why the app registers the X11 connection later
 
@@ -100,7 +100,7 @@ if (!gWatchGui.startX11Events()) {
 
 [WatchGui::on_x11()](../../../../appdemo2/src/watch.cpp) finds the target window with `ExApp::mainWnd->getHwnd()` as soon as it starts.
 Therefore, when calling [startX11Events()](../../../../appdemo2/src/watch.cpp), both the window handle and `mainWnd` must be ready.
-Immediately after registering the X11 connection with `on_x11(this, nullptr)`, the function calls `ioAdd()` once
+Immediately after registering the X11 connection with `ioAdd()`, the function calls `on_x11(this, nullptr)` once
 to handle events that Xlib buffered during window creation.
 
 If Xlib reads input ahead of time during screen output, `epoll` may not report any new input.
@@ -184,7 +184,7 @@ which [WndMain::onHandler()](../../../../appdemo2/src/view/wndmain.cpp) receives
 
 1. On leaving `run_window()`, [`WndMain::stopDisplay()`](../../../../appdemo2/src/view/wndmain.cpp) acquires the Main Watch lock and releases the display timer. [InputRecording::finish()](../../../../appdemo2/src/inputrecording.cpp) closes the recording stream and stops the replay timer.
 2. Call `window->destroy()` and `ExApp::collect()` while the output device and `gWatchGui` are valid and release the window object. [Robot Page](../../../../appdemo2/src/view/wgtpages.cpp)'s worker thread will also be terminated.
-3. Any registrations left in the fixed pool or command list set the exit status to `EXIT_FAILURE`. The GUI thread calls `gLcdOut.fini()` and [`WatchGui::cleanup()`](../../../../appdemo2/src/watch.cpp). On fb0, it releases the Cairo surface before unmapping the framebuffer.
+3. Any registrations left in the fixed pool or command list set the exit status to `EXIT_FAILURE`. The GUI thread calls `gLcdOut.fini()` and [`WatchGui::cleanup()`](../../../../appdemo2/src/watch.cpp). On fb0, it releases the Cairo surface or resets `ExglPresenter` before unmapping the framebuffer.
 4. When `WatchGui::runGui()` returns, the Main Watch stops. The main thread joins the GUI thread in `ExApp::runGui()`. [`WatchApp::cleanup()`](../../../../appdemo2/src/watch.cpp) and [`finiRes()`](../../../../appdemo2/src/res.cpp) release command input and resources. Only on normal exit does `saveEnv()` merge changed settings into the latest INI file. Finally, `gWatchApp.fini()` cleans up the Main Watch and [ExApp::fini()](../../../../libex2/extk/exapp.cpp) completes process cleanup.
 
 ## 6. Exercise · Compare message paths
@@ -197,9 +197,9 @@ printf '%s\n' 'key f4' 'enum' 'key esc' 'enum' 'list' 'enum' 'key esc' 'quit' |
     ../out/dbg/appdemo2_x11_x64_a.bin
 ```
 
-The indication of the `WgtListPopup` row is `[*]` in the first `enum`, `[ ]` in the second, and `[*]` again in the third.
+In the `WgtListPopup` row, the first `enum` shows `[*]`, the second shows `[ ]`, and the third shows `[*]` again.
 Keystrokes and commands take different paths to open the same list view popup.
-[enum output code](../../../../appdemo2/src/appdemo2.cpp) prints the display flag of each widget itself, so only look at your children and not judge the status of the top popup.
+The [`enum` command](../../../../appdemo2/src/appdemo2.cpp) prints each widget’s own visibility flag. Check the popup’s flag directly because its children’s flags alone cannot tell you whether the popup is visible.
 
 | Symptom | Where to check first |
 | --- | --- |

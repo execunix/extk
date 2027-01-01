@@ -4,7 +4,8 @@
  */
 
 #include "osal/osal.h"
-#include <exthread.h>
+#include <exmodule.h>
+#include <explat.h>
 #include <extools.h>
 #include <fstream>
 #include <exiconv.h>
@@ -29,9 +30,9 @@ bool initEnv()
     if (!ExPath::currentDirectory(env.cwd))
         return false;
     #else
-    if (!exModulePath || !*exModulePath)
+    env.cwd = ExModule::getPath();
+    if (env.cwd.empty())
         return false;
-    env.cwd = exModulePath;
     #endif // __linux__
     #ifdef WIN32
     env.sm_w = GetSystemMetrics(SM_CXSCREEN);
@@ -110,7 +111,7 @@ bool loadEnv(const char* const envfile)
         return false;
     #ifdef WIN32
     std::wstring path;
-    if (!exWin32Path(envfile, path))
+    if (!ExPath::toWin32(envfile, path))
         return false;
     env.wnd.show = GetPrivateProfileIntW(L"wnd", L"show", env.wnd.show, path.c_str());
     env.wnd.x = GetPrivateProfileIntW(L"wnd", L"x", env.wnd.x, path.c_str());
@@ -208,7 +209,7 @@ bool saveEnv(const char* const envfile)
         return false;
     #ifdef WIN32
     std::wstring path;
-    if (!exWin32Path(envfile, path))
+    if (!ExPath::toWin32(envfile, path))
         return false;
     auto save = [&path](const wchar_t* key, int value) {
         wchar_t text[32];

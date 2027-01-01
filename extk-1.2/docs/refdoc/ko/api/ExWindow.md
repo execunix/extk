@@ -248,6 +248,8 @@ GUI 실행 환경을 준비하고 `init()`으로 `ExWindow`를 초기화해주�
 | X11 | 루트 윈도우 크기를 기준으로 EWMH의 `_NET_WM_STATE_FULLSCREEN`을 요청합니다. 윈도우 관리자가 크기 변경을 비동기로 처리할 수 있습니다. 윈도우 관리자가 없는 환경에서도 테두리 없이 표시합니다. |
 | fb0 | `ExApp::smSize`의 폭과 높이가 모두 양수이면 그 값을 논리 크기로 사용합니다. 그렇지 않으면 현재 논리 해상도를 유지합니다. 처음 표시할 때는 `init()`에 지정한 크기를 사용합니다. 화면 회전에 맞춰 폭과 높이를 다시 바꾸지 말아주세요. |
 
+전체 화면을 요청하기 전에 원점이 (0, 0)인 캔버스에 필요한 크기를 확보합니다. 외부 버퍼의 예약 크기가 부족하거나 기본 캔버스에서 할당에 실패하면 기존 버퍼와 배치를 유지하고 `false`를 반환합니다. 필요한 크기를 확보한 뒤 다시 요청할 수 있습니다.
+
 Linux에서 윈도우를 처음 만들 때는 `WM_CREATE`를 처리한 다음 최초 `WM_SIZE`를 큐에 넣습니다. 메시지를 받을 필터와 핸들러는 호출 전에 등록해주세요.
 
 **Returns**
@@ -497,7 +499,7 @@ uint32 render(ExRegion& painted);
 
 **Returns**
 
-두 형식 모두 성공하면 `0`, 공용 풀 오류, 클리핑 영역의 용량 초과 또는 전용 캔버스 크기 변경 실패로 프레임을 폐기하면 `1`을 반환합니다. 성공한 경우에만 `painted.empty()`로 전송 여부를 판단합니다.
+두 형식 모두 성공하면 `0`을 반환합니다. 캔버스가 없거나 루트 버퍼가 준비되지 않았거나 루트의 표시 범위를 담지 못하면 `1`을 반환합니다. 공용 풀 오류, 클리핑 영역의 용량 초과 또는 전용 캔버스 크기 변경 실패로 프레임을 폐기해도 `1`을 반환합니다. 성공한 경우에만 `painted.empty()`로 전송 여부를 판단합니다.
 실패하면 `painted`를 비우고 다음 렌더링에서 화면 전체를 다시 계산합니다. 실패한 캔버스의 픽셀을 복사하거나 저장하지 않습니다.
 
 **Classification**
@@ -1126,7 +1128,7 @@ struct ScreenOutput {
         ExRegion painted;
         if (window->render(painted) != 0U) return;
         if (painted.empty()) return;
-        const auto image = AppGl::surface(window->canvas->gc);
+        const auto image = AppGl::surface(window->canvas->fbo);
         if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;
         cairo_save(out);
         cairo_set_source_surface(out, image.get(), 0., 0.);

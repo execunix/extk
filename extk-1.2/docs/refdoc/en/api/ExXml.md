@@ -29,7 +29,7 @@ static std::unique_ptr<ExXmlNode> parseFile(const std::string& path, ExXmlError&
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -67,7 +67,7 @@ const char* attr(const char* key, const char* def = nullptr) const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -107,7 +107,7 @@ static void write(const ExXmlNode& node, std::string& out, int depth = 0);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

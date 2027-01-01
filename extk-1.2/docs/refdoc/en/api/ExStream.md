@@ -419,7 +419,7 @@ Copy readable input without taking it.
 ```cpp
 #include <extk2.h>
 
-size_t peek(void* buffer, size_t size, size_t offset = 0) const;
+size_t peek(void* buffer, size_t size, size_t offset = 0U) const;
 ```
 
 **Arguments**
@@ -812,9 +812,9 @@ struct Transfer {
 
 int main() {
     ExWatch loop("stream");
-    ExInitProcess(&loop, "./stream");
+    if (!ExModule::init(&loop, "./stream")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -834,7 +834,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

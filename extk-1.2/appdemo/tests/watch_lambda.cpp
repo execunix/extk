@@ -120,6 +120,7 @@ void testPolyFunc() {
     assert(fn.bind([&receiver](uint32 v) { return receiver.hook(v); }));
     assert(fn(value) == 10 && fn.reset());
 
+    const ExRegion damage(ExBox(0, 0, 1, 1));
     unsigned destroyed = 0;
     unsigned calls = 0;
 #ifdef EX_MEASURE_ALLOCATIONS
@@ -129,7 +130,7 @@ void testPolyFunc() {
         ExDrawFunc draw(&receiver, &Receiver::draw);
         ExDrawFunc method(std::move(draw));
         assert(!draw && method);
-        method(nullptr, nullptr, nullptr);
+        method(nullptr, nullptr, &damage);
         assert(draw.bind([token = Token(&destroyed), &calls, &method](
                 ExCanvas*, const ExWgtRes*, const ExRegion*) {
             assert(token.count && !method.reset());
@@ -138,7 +139,7 @@ void testPolyFunc() {
         ExDrawFunc moved(std::move(draw));
         method = std::move(moved);
         assert(!draw && !moved && method);
-        method(nullptr, nullptr, nullptr);
+        method(nullptr, nullptr, &damage);
         method = ExDrawFunc();
         assert(!method && destroyed == i + 1);
     }
@@ -233,7 +234,8 @@ void testCallbackPools() {
     ExDrawFunc draw, copy;
     assert(draw.bind([&hits](ExCanvas*, const ExWgtRes*, const ExRegion*) { ++hits; }));
     assert(copy.tryCopyFrom(draw) && !copy.tryCopyFrom(draw) && draw.reset());
-    copy(nullptr, nullptr, nullptr);
+    const ExRegion damage(ExBox(0, 0, 1, 1));
+    copy(nullptr, nullptr, &damage);
     assert(hits == 11);
     ExCallback job, clone;
     assert((job.bind<ExWatch, const uint32>([&hits](ExWatch*, const uint32*) { ++hits; })));

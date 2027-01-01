@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="624" viewBox="0 0 920 624" role="img" aria-labelledby="title desc" xml:lang="en">
   <title id="title">Tracking capture requests and file names</title>
-  <desc id="desc">Store each path by request ID. If posting fails, remove that path. Otherwise, the window handler looks up the path by ID and saves the Cairo canvas as a PNG file.</desc>
+  <desc id="desc">Store each path by request ID. If posting fails, remove that path. Otherwise, the window handler looks up the path by ID and saves the canvas as a PNG file.</desc>
   <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
   <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
   <rect x="1" y="1" width="918" height="622" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
@@ -41,6 +41,6 @@
   <text x="753.33" y="497.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">Write PNG</text>
   <text x="753.33" y="525.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Close and check result</text>
   <polyline points="38,556 882,556" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="460" y="593.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">The PNG contains the window’s Cairo canvas. It excludes fb0 display rotation.</text>
+  <text x="460" y="593.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">The PNG contains the window’s canvas. It excludes fb0 display rotation.</text>
   </g>
 </svg>

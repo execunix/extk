@@ -1188,6 +1188,8 @@ void dumpImage(ExCanvas* canvas);
 
 Call on a visible widget after layout. If the widget has a `drawFunc` callback and a nonempty visible region, the callback receives the canvas and that region. Visible children draw on the same canvas.
 
+`dumpImage()` directly calls `ExDrawFunc` for the widget and its visible children on the supplied canvas, bypassing `ExRender`. Each callback borrows that canvas’s context with [gc()](ExCanvas.md#gc). The caller can save `fbo` as a PNG or use it for other image operations.
+
 **Returns**
 
 No return value.
@@ -2237,10 +2239,15 @@ void installColumn(ExWidget& panel) {
 #include <appgl.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const bool pressed = w->getFlags(Ex_ButPressed) != 0U;
     const auto color = pressed ? AppGl::Color(.9, .5, .1) : AppGl::Color(.4, .4, .4);
-    cr.fill_rect_rgba(AppGl::Rect(w->calcRect()), color);
+    gl.fill_rect_rgba(AppGl::Rect(w->calcRect()), color);
+    gl.restoreDraw();
 }
 
 ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {

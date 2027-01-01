@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Shared by libexux and the applications that link it. -->
+  <PropertyGroup>
+    <ExtkUseExternalIcu Condition="'$(ExtkUseExternalIcu)' == ''">false</ExtkUseExternalIcu>
+  </PropertyGroup>
+
+  <!-- Match the RTTI mode of the libex2 base classes. -->
+  <ItemDefinitionGroup Condition="'$(CONF_RTTI)'=='n'">
+    <ClCompile>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <!-- The default build uses the ICU C API from the Windows SDK. -->
+  <ItemDefinitionGroup Condition="'$(ExtkUseExternalIcu)' != 'true'">
+    <ClCompile>
+      <PreprocessorDefinitions>EXTK_USE_EXTERNAL_ICU=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>icu.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <PropertyGroup Condition="'$(ExtkUseExternalIcu)' == 'true'">
+    <EXTK_TEXT_ROOT Condition="'$(EXTK_TEXT_ROOT)' == '' and Exists('$(ProjectDir)..\extk\include\unicode\unorm2.h')">$(ProjectDir)..\extk</EXTK_TEXT_ROOT>
+    <ExtkTextLibraries Condition="'$(ExtkTextLibraries)' == ''">icuuc.lib;icuin.lib</ExtkTextLibraries>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(ExtkUseExternalIcu)' == 'true'">
+    <ClCompile>
+      <PreprocessorDefinitions>EXTK_USE_EXTERNAL_ICU=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories Condition="'$(EXTK_TEXT_ROOT)' != ''">$(EXTK_TEXT_ROOT)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories Condition="'$(EXTK_TEXT_ROOT)' != ''">$(EXTK_TEXT_ROOT)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>$(ExtkTextLibraries);%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>

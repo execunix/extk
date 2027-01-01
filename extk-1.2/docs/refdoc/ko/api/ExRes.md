@@ -6,7 +6,7 @@
 
 [libex2/exux/excore.h](../../../../libex2/exux/excore.h) · [libex2/exux/excore.cpp](../../../../libex2/exux/excore.cpp) · [libex2/exux/exdoc.cpp](../../../../libex2/exux/exdoc.cpp)
 
-[`get`](#get) · [`makeIsolated`](#makeisolated) · [`loadFont`](#loadfont) · [`ensureDefaultFont`](#ensuredefaultfont) · [`font`](#font) · [`loadImage`](#loadimage) · [`image`](#image) · [`clear`](#clear)
+[`get`](#get) · [`makeIsolated`](#makeisolated) · [`loadFont`](#loadfont) · [`setFallbackFonts`](#setfallbackfonts) · [`ensureDefaultFont`](#ensuredefaultfont) · [`font`](#font) · [`loadImage`](#loadimage) · [`image`](#image) · [`clear`](#clear)
 
 ## get
 
@@ -20,7 +20,7 @@ static ExRes& get();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -52,7 +52,7 @@ static std::shared_ptr<ExRes> makeIsolated();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -91,13 +91,15 @@ bool hasFont(const std::string& id) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
 이미 읽어 둔 EXGL 글꼴 팩에서 파일명과 일치하는 글꼴을 먼저 찾습니다. 없으면 파일을 읽어 FreeType 글꼴을 만듭니다. 성공하면 같은 ID의 기존 글꼴을 교체하고, 기본 ID가 비어 있으면 새 글꼴의 ID를 기본값으로 지정합니다.
 
-`setDefaultFont()`는 등록 여부를 검사하지 않고 ID를 저장합니다. 특정 ID가 실제로 등록되었는지 확인하려면 `hasFont()`를 사용합니다.
+EXGL은 문자 매핑이 있는 FreeType 글꼴로 [한 줄을 직접 그릴 때](AppGl.md#exdrawtext)와 [배치한 글리프를 그릴 때](ExTextLayout.md#draw) 같은 마스크 캐시를 사용합니다. 글꼴, 글리프 번호와 크기가 같으면 색상이 바뀌어도 작은 마스크를 재사용할 수 있습니다.
+
+`setDefaultFont()`는 등록 여부를 검사하지 않고 ID를 저장합니다. 특정 ID가 실제로 등록되었는지 확인하려면 `hasFont()`를 사용합니다. [ExTextLayout](ExTextLayout.md#shape)은 선택한 FreeType 글꼴에 빠진 글자를 같은 저장소의 기본 FreeType 글꼴로 표시할 수 있습니다. 기본 글꼴에서도 찾지 못하면 [추가 대체 글꼴](#setfallbackfonts)을 순서대로 확인합니다.
 
 **Returns**
 
@@ -110,6 +112,42 @@ bool hasFont(const std::string& id) const;
 **See also**
 
 [`font`](#font) · [`ensureDefaultFont`](#ensuredefaultfont) · [예제](#examples)
+
+## setFallbackFonts
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+void setFallbackFonts(const std::vector<std::string>& ids);
+```
+
+**Arguments**
+
+같은 저장소에서 사용할 추가 대체 글꼴의 ID를 `ids`에 우선순위 순으로 지정합니다. 빈 목록은 추가 대체 글꼴 설정을 지웁니다.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+[ExTextLayout](ExTextLayout.md#shape)과 [ExTextLayout::Block](ExTextLayout.md#block)은 글자 하나를 구성하는 모든 문자를 같은 글꼴로 표시합니다. HanShape는 선택한 글꼴, 기본 글꼴, `ids` 순으로 글자 전체를 지원하는 첫 번째 글꼴을 찾습니다. 기본 글꼴을 선택한 경우에도 추가 목록을 확인합니다.
+
+목록은 호출할 때마다 교체됩니다. 등록되지 않은 ID와 HanShape가 지원하지 않는 글꼴은 건너뜁니다. [`loadFont()`](#loadfont)로 글꼴을 등록하거나 교체하면 저장한 ID로 순서를 다시 구성합니다. 목록 변경 뒤에는 `shape()`이나 `layout()`을 다시 호출해야 새 글꼴로 배치됩니다. [`font()`](#font)의 ID 조회 순서는 그대로입니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+초기화 단계나 GUI 스레드에서 설정합니다. 그리는 중에는 바꾸지 않습니다.
+
+**See also**
+
+[`loadFont`](#loadfont) · [`ExTextLayout::Block`](ExTextLayout.md#block) · [예제](#examples)
 
 ## ensureDefaultFont
 
@@ -127,7 +165,7 @@ bool ensureDefaultFont(const std::string& baseDir, std::string* fallbackFile = n
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -159,7 +197,7 @@ bool ensureDefaultFont(const std::string& baseDir, std::string* fallbackFile = n
 ```cpp
 #include <exux2.h>
 
-Exgl::FontFace* font(const std::string& id) const;
+ExglCtx::FontFace* font(const std::string& id) const;
 ```
 
 **Arguments**
@@ -168,7 +206,7 @@ Exgl::FontFace* font(const std::string& id) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -202,11 +240,13 @@ bool loadImage(const std::string& id, const std::string& file, std::string& err)
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
 새 [ExImage](ExImage.md)에 파일을 읽고 사용할 수 있는 이미지가 준비된 뒤에만 같은 ID의 기존 이미지를 교체합니다. [ExLabel::setSrc()](ExLabel.md#setsrc)에 같은 ID를 지정하면 그릴 때 이미지를 찾습니다.
+
+[ExImage::load()](ExImage.md#load)가 지원하는 형식을 사용합니다. 기본 설정에서 `.gif`는 논리 화면 크기의 첫 프레임을, `.tif`와 `.tiff`는 Classic TIFF의 첫 페이지를 등록합니다. XML의 `<Resources>`에 선언한 `<Image>`와 빌더가 생성한 C++ 코드도 이 경로로 이미지를 읽습니다. `CONF_IMM_GIF=n`이면 GIF 등록이, `CONF_IMM_TIFF=n`이면 TIFF 등록이 실패합니다. 같은 ID의 기존 이미지는 유지됩니다.
 
 **Returns**
 
@@ -237,7 +277,7 @@ ExImage* image(const std::string& id) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -267,11 +307,11 @@ void clear();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-이 저장소의 모든 글꼴과 이미지 등록, 기본 글꼴 ID를 지웁니다. 위젯에 지정한 ID는 그대로 남습니다. 별도로 읽어 둔 EXGL 글꼴 팩이 있으면 `font("")`에서 여전히 글꼴을 얻을 수 있습니다.
+이 저장소의 모든 글꼴과 이미지 등록, 기본 글꼴 ID와 추가 대체 글꼴 목록을 지웁니다. 위젯에 지정한 ID는 그대로 남습니다. 별도로 읽어 둔 EXGL 글꼴 팩이 있으면 `font("")`에서 여전히 글꼴을 얻을 수 있습니다.
 
 **Returns**
 
@@ -308,3 +348,17 @@ ExScreen* addPreview(ExWidget& parent, const std::string& file) {
 ```
 
 함수가 반환된 뒤에도 화면과 레이블이 같은 저장소를 참조하므로 `logo` 이미지 위에 `Preview`가 표시됩니다. `ExRes::get()`에 같은 ID의 이미지를 등록해도 이 화면은 그대로입니다.
+
+화면과 공유하는 `scope`에 먼저 본문 글꼴을 등록합니다. 아래 함수에 히브리어와 아랍어를 지원하는 FreeType 글꼴 파일의 경로를 전달하면 본문 글꼴에 없는 글자를 찾아 표시할 수 있습니다.
+
+```cpp
+#include <exux2.h>
+
+bool addFallbacks(ExRes& scope, const std::string& hebrew,
+                  const std::string& arabic, std::string& err) {
+    if (!scope.loadFont("he", hebrew, err) || !scope.loadFont("ar", arabic, err))
+        return false;
+    scope.setFallbackFonts({"he", "ar"});
+    return true;
+}
+```

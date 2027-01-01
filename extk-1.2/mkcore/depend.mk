@@ -42,9 +42,10 @@ GUI_PPOLL := $(lastword $(filter -DIOMUX_PPOLL -DIOMUX_PPOLL=% -UIOMUX_PPOLL,$(G
 GUI_RTTI := $(lastword $(filter -frtti -fno-rtti,$(CXXFLAGS)))
 GUI_ABI := $(CONF)$(MACH) $(if $(filter y,$(RELEASE_BUILD)),release,debug) \
            $(if $(filter -D%,$(GUI_PPOLL)),ppoll,epoll) $(if $(filter -fno-rtti,$(GUI_RTTI)),no-rtti,rtti)
-$(GUI_ARCHIVE).abi: $(GUI_ARCHIVE) $(TOPDIR)/mkcore/depend.mk
-	@printf '%s\n' '$(GUI_ABI)' > $@.tmp
-	@mv -f $@.tmp $@
+# Stripping an archive changes its timestamp but leaves the ABI intact.
+# Parallel consumers must not rewrite the same settings after a release build.
+$(eval $(call exRecord,$(GUI_ARCHIVE).abi,GUI_ABI))
+$(GUI_ARCHIVE).abi: | $(GUI_ARCHIVE)
 endif
 endif
 

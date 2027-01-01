@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -62,7 +62,7 @@ static ExScreen* createIsolated(ExWidget* parent, const std::shared_ptr<ExRes>& 
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -97,11 +97,11 @@ const std::string& getTitle() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-`setTitle()`은 XML의 `title` 속성에 대응하는 문자열을 바꿉니다. 초기값은 빈 문자열입니다. 이미 열린 운영체제 윈도우의 제목을 바꾸려면 [ExHost](ExHost.md)의 `setTitle()`을 사용합니다.
+`setTitle()`은 XML의 `title` 속성에 대응하는 문자열을 바꿉니다. 초깃값은 빈 문자열입니다. 이미 열린 운영체제 윈도우의 제목을 바꾸려면 [ExHost](ExHost.md)의 `setTitle()`을 사용합니다.
 
 **Returns**
 

@@ -8,7 +8,7 @@
 
 콜백 네 개를 2, 3, 1, 9 순서로 등록해도 1, 3, 2, 9 순서로 실행됩니다. 두 번째 호출부터는 9가 빠집니다. 어떤 규칙이 이 순서를 정할까요? 함수와 데이터를 한 객체에 담는 [`ExCallback`](../../../libex2/excu/excallback.h)의 구조부터 살펴봅니다.
 
-타이머와 I/O 알림, 게시한 작업, 위젯 리스너가 모두 이 구조를 사용합니다. QNX Photon과 Qt에서 어떤 점을 참고해 위젯 콜백을 설계했는지는 [ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교](libex2-02.md)에서 확인하면 됩니다.
+타이머와 I/O 알림, 게시한 작업, 위젯 리스너가 모두 이 구조를 사용합니다. 위젯 콜백을 설계할 때 QNX Photon과 Qt에서 참고한 점은 [ExCallback 설계와 Photon 콜백, Qt Signal/Slot 비교](libex2-02.md)에서 확인하면 됩니다.
 
 **핵심 요약**
 
@@ -298,7 +298,7 @@ int main() {
 
 static ExWatch gMain("Main");
 
-int main(int, char* argv[]) {
+int main(int argc, char* argv[]) {
     ExCallback cb;
     auto tick = [count = std::make_unique<unsigned>(0U)](ExTimer*, ExCbInfo*) {
         std::printf("tick %u\n", ++*count);
@@ -308,9 +308,9 @@ int main(int, char* argv[]) {
     static_assert(!ExCallback::fits<ExTimer, ExCbInfo, decltype(tick)&>());
     if (!cb.bind<ExTimer, ExCbInfo>(std::move(tick))) return 1;
 
-    if (!ExInitProcess(&gMain, argv[0])) return 2;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 2;
     if (!gMain.init(16U, 0U)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 3;
     }
     gMain.enter();
@@ -322,7 +322,7 @@ int main(int, char* argv[]) {
     const bool released = cb.reset();
     gMain.leave();
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return released ? 0 : 4;
 }
 ```

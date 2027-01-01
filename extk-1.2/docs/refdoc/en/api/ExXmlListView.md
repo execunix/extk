@@ -25,7 +25,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -37,7 +37,7 @@ The factory initializes a child list view with seven reusable rows. The entire l
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -59,7 +59,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -71,7 +71,7 @@ Returns no value.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -94,7 +94,7 @@ const std::string& getItems() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -108,7 +108,7 @@ Use `view().getCount()` for the row count and [view().getItemText()](ExListView.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -131,7 +131,7 @@ int32 getSelected() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -145,7 +145,7 @@ With no rows, the widget remembers the requested index. Otherwise it clamps the 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -168,7 +168,7 @@ None.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -180,7 +180,7 @@ Returns a reference to the inner list view. A const widget returns a const refer
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

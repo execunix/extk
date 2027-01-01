@@ -68,55 +68,28 @@ const Color muted(.78, .87, .91);
 const Color accent(.39, .96, .81);
 const Color edge(.59, .83, .89, .34);
 
-void outline(AppGl& cr, const Rect& r, const Color& color) {
-    cr.fill_rect_rgba(r.x, r.y, r.w, 1., color);
-    cr.fill_rect_rgba(r.x, r.y + r.h - 1, r.w, 1., color);
-    cr.fill_rect_rgba(r.x, r.y + 1, 1., r.h - 2, color);
-    cr.fill_rect_rgba(r.x + r.w - 1, r.y + 1, 1., r.h - 2, color);
+void outline(AppGl& gl, const Rect& r, const Color& color) {
+    gl.fill_rect_rgba(r.x, r.y, r.w, 1., color);
+    gl.fill_rect_rgba(r.x, r.y + r.h - 1, r.w, 1., color);
+    gl.fill_rect_rgba(r.x, r.y + 1, 1., r.h - 2, color);
+    gl.fill_rect_rgba(r.x + r.w - 1, r.y + 1, 1., r.h - 2, color);
 }
 
-void stroke(AppGl& cr, double x, double y, double x2, double y2, const Color& ink) {
-    cr.set_source_rgba(ink.r, ink.g, ink.b, ink.a);
-    cr.set_line_width(2.);
-    cr.move_to(x, y);
-    cr.line_to(x2, y2);
-    cr.stroke();
+void stroke(AppGl& gl, double x, double y, double x2, double y2, const Color& ink) {
+    gl.set_source_rgba(ink.r, ink.g, ink.b, ink.a);
+    gl.set_line_width(2.);
+    gl.move_to(x, y);
+    gl.line_to(x2, y2);
+    gl.stroke();
 }
 
-void keycap(AppGl& cr, const Rect& box, const char* text, const Color& ink) {
-    cr.fill_rect_rgba(box, Color(.01, .06, .10, .55));
-    outline(cr, box, edge);
-    cr.set_font(res.f.gothic_B.crf, 12.);
-    cr.show_text(text, ink, box);
+void keycap(AppGl& gl, const Rect& box, const char* text, const Color& ink) {
+    gl.fill_rect_rgba(box, Color(.01, .06, .10, .55));
+    outline(gl, box, edge);
+    gl.set_font(res.f.gothic_B.crf, 12.);
+    exDrawText(gl, text, ink, box);
 }
 
-void drawFrame(AppGl& cr, const Rect& box) {
-    const double x = box.x, y = box.y, w = box.w, h = box.h;
-    auto* const gradient = cr.linear(x, y, x + w, y);
-    cr.pattern_add_color_stop_rgba(gradient, 0., .04, .40, .42, .84);
-    cr.pattern_add_color_stop_rgba(gradient, 1., .09, .20, .33, .68);
-    cr.set_source(gradient);
-    cr.move_to(x + 2, y + 2);
-    cr.line_to(x + w - 2, y + 2);
-    cr.line_to(x + w - 2, y + 46);
-    cr.line_to(x + 2, y + 46);
-    cr.close_path();
-    cr.fill_preserve();
-    cr.new_path();
-    cr.pattern_destroy(gradient);
-    cr.fill_rect_rgba(x + 2, y + 46, w - 4, 1., edge);
-    outline(cr, box, Color(.02, .07, .12, .98));
-    outline(cr, Rect(x + 1, y + 1, w - 2, h - 2), Color(.46, .89, .89, .79));
-    // Highlight the four corners without masking the moving background.
-    for (const int side : {0, 1}) {
-        const double left = x + 1 + side * (w - 20);
-        const double end = left + side * 16;
-        cr.fill_rect_rgba(left, y + 1, 18., 2., accent);
-        cr.fill_rect_rgba(left, y + h - 3, 18., 2., accent);
-        cr.fill_rect_rgba(end, y + 3, 2., 12., accent);
-        cr.fill_rect_rgba(end, y + h - 15, 2., 12., accent);
-    }
-}
 } // namespace
 
 bool WgtPage1::stressPage() const noexcept {
@@ -246,7 +219,11 @@ void WgtPage1::onKey(unsigned key) {
 }
 
 void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const Rect box(widget->calcRect());
     if (widget != this) {
         for (size_t i = 0; i < std::size(actions); ++i) {
@@ -254,27 +231,27 @@ void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* 
             const auto& action = actions[i];
             const bool hover = widget->getFlags(Ex_PtrEntered);
             if (action.field == StressMode) {
-                cr.fill_rect_rgba(box, stress() ? Color(.03, .36, .33, .80) : Color(.13, .24, .32, .80));
-                outline(cr, box, hover || stress() ? accent : edge);
-                cr.set_font(res.f.gothic_B.crf, 15.);
-                cr.show_text(stress() ? "On" : "Off", white, Rect(box.x + 24, box.y, 88., box.h));
-                cr.fill_rect_rgba(box.x + 111, box.y + 10, 44., 20., Color(.02, .07, .12, .7));
-                cr.fill_rect_rgba(box.x + (stress() ? 134 : 114), box.y + 13, 18., 14.,
+                gl.fill_rect_rgba(box, stress() ? Color(.03, .36, .33, .80) : Color(.13, .24, .32, .80));
+                outline(gl, box, hover || stress() ? accent : edge);
+                gl.set_font(res.f.gothic_B.crf, 15.);
+                exDrawText(gl, stress() ? "On" : "Off", white, Rect(box.x + 24, box.y, 88., box.h));
+                gl.fill_rect_rgba(box.x + 111, box.y + 10, 44., 20., Color(.02, .07, .12, .7));
+                gl.fill_rect_rgba(box.x + (stress() ? 134 : 114), box.y + 13, 18., 14.,
                                   hover ? white : (stress() ? accent : muted));
-                return;
+                return gl.restoreDraw();
             }
             const bool plus = action.delta > 0;
             const bool limit = steps[action.field] == (plus ? lastStep(action.field) : 0);
             const bool pressed = !limit && widget->getFlags(Ex_ButPressed);
             const Color ink = limit ? Color(.47, .56, .60) : pressed ? Color(.02, .12, .16) : white;
-            cr.fill_rect_rgba(box, pressed ? accent : hover && !limit
+            gl.fill_rect_rgba(box, pressed ? accent : hover && !limit
                 ? Color(.07, .43, .43, .93) : Color(.13, .26, .34, limit ? .36 : .83));
-            outline(cr, box, hover && !limit ? accent : edge);
-            cr.fill_rect_rgba(box.x + 13, box.y + box.h / 2 - 1, 18., 2., ink);
-            if (plus) cr.fill_rect_rgba(box.x + 21, box.y + box.h / 2 - 9, 2., 18., ink);
-            return;
+            outline(gl, box, hover && !limit ? accent : edge);
+            gl.fill_rect_rgba(box.x + 13, box.y + box.h / 2 - 1, 18., 2., ink);
+            if (plus) gl.fill_rect_rgba(box.x + 21, box.y + box.h / 2 - 9, 2., 18., ink);
+            return gl.restoreDraw();
         }
-        return;
+        return gl.restoreDraw();
     }
 
     const double x = box.x;
@@ -284,98 +261,127 @@ void WgtPage1::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* 
     const ExBox page = calcBox();
     for (int i = first; i <= last; ++i) {
         const ExBox bounds = rowBox(page, i);
-        if (damage && damage->contain(bounds) == Ex_OverlapOut) continue;
+        if (damage->contain(bounds) == Ex_OverlapOut) continue;
         const double y = bounds.t, height = bounds.height();
         const Rect row(x, y, box.w, height);
-        cr.fill_rect_rgba(row, i == selected ? Color(.05, .27, .31, .68) : Color(.04, .12, .18, .68));
-        outline(cr, row, i == selected ? Color(.37, .92, .81, .47) : Color(.58, .79, .92, .13));
-        if (i == selected) cr.fill_rect_rgba(x, y, 3., height, accent);
-        cr.set_font(res.f.gothic_B.crf, 16.);
-        cr.show_text(presets[i].label, white, Rect(x + 16, y + (compact ? 0 : 8), 200., compact ? height : 26),
-                     AppGl::Left);
+        gl.fill_rect_rgba(row, i == selected ? Color(.05, .27, .31, .68) : Color(.04, .12, .18, .68));
+        outline(gl, row, i == selected ? Color(.37, .92, .81, .47) : Color(.58, .79, .92, .13));
+        if (i == selected) gl.fill_rect_rgba(x, y, 3., height, accent);
+        gl.set_font(res.f.gothic_B.crf, 16.);
+        exDrawText(gl, presets[i].label, white, Rect(x + 16, y + (compact ? 0 : 8), 200., compact ? height : 26),
+                     ExglText::Left);
         if (i == StressMode) continue;
         if (!compact) {
-            cr.set_font(res.f.gothic.crf, 13.);
-            cr.show_text(i == PacketSize ? "payload bytes" : "packets/s per channel", muted,
-                         Rect(x + 16, y + 32, 200., 24.), AppGl::Left);
+            gl.set_font(res.f.gothic.crf, 13.);
+            exDrawText(gl, i == PacketSize ? "payload bytes" : "packets/s per channel", muted,
+                         Rect(x + 16, y + 32, 200., 24.), ExglText::Left);
         }
         const unsigned v = presets[i].values[steps[i]];
         char value[16];
         std::snprintf(value, sizeof(value), "%u", v);
         const bool unlimited = i == TargetRate && v == 0;
-        cr.set_font(res.f.gothic_B.crf, unlimited ? 15. : 20.);
-        cr.show_text(unlimited ? "Unlimited" : value, i == selected ? accent : white,
+        gl.set_font(res.f.gothic_B.crf, unlimited ? 15. : 20.);
+        exDrawText(gl, unlimited ? "Unlimited" : value, i == selected ? accent : white,
                      Rect(x + 266, y, 100., height));
     }
-    if (compact || (damage && damage->extent.b <= page.t + 148)) return;
+    if (compact || damage->extent.b <= page.t + 148) return gl.restoreDraw();
     const double y = box.y + 148;
-    cr.fill_rect_rgba(x, y, box.w, 40., Color(.035, .095, .15, .87));
-    cr.fill_rect_rgba(x, y, box.w, 1., edge);
-    keycap(cr, Rect(x + 12, y + 10, 38., 22.), "Tab", white);
-    keycap(cr, Rect(x + 309, y + 10, 38., 22.), "Esc", white);
+    gl.fill_rect_rgba(x, y, box.w, 40., Color(.035, .095, .15, .87));
+    gl.fill_rect_rgba(x, y, box.w, 1., edge);
+    keycap(gl, Rect(x + 12, y + 10, 38., 22.), "Tab", white);
+    keycap(gl, Rect(x + 309, y + 10, 38., 22.), "Esc", white);
     for (int direction : {-1, 1}) {
         const double mid = x + (direction < 0 ? 147 : 177);
-        outline(cr, Rect(mid - 13, y + 10, 26., 22.), edge);
-        cr.fill_rect_rgba(mid - 6, y + 20, 12., 2., white);
+        outline(gl, Rect(mid - 13, y + 10, 26., 22.), edge);
+        gl.fill_rect_rgba(mid - 6, y + 20, 12., 2., white);
         for (int sign : {-1, 1})
-            stroke(cr, mid + direction, y + 21 + sign * 5, mid + direction * 6, y + 21, white);
+            stroke(gl, mid + direction, y + 21 + sign * 5, mid + direction * 6, y + 21, white);
     }
-    cr.set_font(res.f.gothic.crf, 13.);
-    cr.show_text("Select", muted, Rect(x + 58, y, 70., 42.), AppGl::Left);
-    cr.show_text("Adjust", muted, Rect(x + 198, y, 84., 42.), AppGl::Left);
-    cr.show_text("Close", muted, Rect(x + 355, y, 62., 42.), AppGl::Left);
+    gl.set_font(res.f.gothic.crf, 13.);
+    exDrawText(gl, "Select", muted, Rect(x + 58, y, 70., 42.), ExglText::Left);
+    exDrawText(gl, "Adjust", muted, Rect(x + 198, y, 84., 42.), ExglText::Left);
+    exDrawText(gl, "Close", muted, Rect(x + 355, y, 62., 42.), ExglText::Left);
+    gl.restoreDraw();
 }
 
 void WgtSetup::onDrawSetup(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const Rect box(wgtres->calcRect());
     if (wgtres == this) {
-        cr.fill_rect_rgba(box, Color(.018, .064, .11, .84));
-        if (damage && page1.calcBox().contain(damage->extent)) return;
-        drawFrame(cr, box);
-        cr.fill_rect_rgba(box.x + 14, box.y + 52, box.w - 28, 36., Color(.02, .07, .12, .61));
-        cr.fill_rect_rgba(box.x + 14, box.y + 87, box.w - 28, 1., edge);
-        cr.set_font(res.f.gothic_B.crf, 13.);
+        gl.fill_rect_rgba(box, Color(.018, .064, .11, .84));
+        if (page1.calcBox().contain(damage->extent)) return gl.restoreDraw();
+        const double x = box.x, y = box.y, w = box.w, h = box.h;
+        ExglPattern gradient(x, y, x + w, y);
+        gradient.addColorStop(0., .04, .40, .42, .84);
+        gradient.addColorStop(1., .09, .20, .33, .68);
+        gl.set_source(gradient);
+        gl.move_to(x + 2, y + 2);
+        gl.line_to(x + w - 2, y + 2);
+        gl.line_to(x + w - 2, y + 46);
+        gl.line_to(x + 2, y + 46);
+        gl.close_path();
+        gl.fill_preserve();
+        gl.new_path();
+        gl.fill_rect_rgba(x + 2, y + 46, w - 4, 1., edge);
+        outline(gl, box, Color(.02, .07, .12, .98));
+        outline(gl, Rect(x + 1, y + 1, w - 2, h - 2), Color(.46, .89, .89, .79));
+        // Highlight the four corners without masking the moving background.
+        for (const int side : {0, 1}) {
+            const double left = x + 1 + side * (w - 20);
+            const double end = left + side * 16;
+            gl.fill_rect_rgba(left, y + 1, 18., 2., accent);
+            gl.fill_rect_rgba(left, y + h - 3, 18., 2., accent);
+            gl.fill_rect_rgba(end, y + 3, 2., 12., accent);
+            gl.fill_rect_rgba(end, y + h - 15, 2., 12., accent);
+        }
+        gl.fill_rect_rgba(box.x + 14, box.y + 52, box.w - 28, 36., Color(.02, .07, .12, .61));
+        gl.fill_rect_rgba(box.x + 14, box.y + 87, box.w - 28, 1., edge);
+        gl.set_font(res.f.gothic_B.crf, 13.);
         const char* status = page1.stress() ? "Stress active" :
             (page1.stressPage() ? "Edit presets" : "All 4 channels");
-        cr.show_text(status, page1.stress() ? accent : muted, Rect(statusRect(calcBox())), AppGl::Right);
+        exDrawText(gl, status, page1.stress() ? accent : muted, Rect(statusRect(calcBox())), ExglText::Right);
     } else if (wgtres == &title) {
         // Slider emblem and a two-row grip mark the draggable title.
         for (int i = 0; i < 3; ++i) {
             const double y = box.y + 16 + 7 * i;
-            cr.fill_rect_rgba(box.x + 4, y, 20., 2., accent);
-            cr.fill_rect_rgba(box.x + (i == 1 ? 16 : 7), y - 2, 5., 6., white);
+            gl.fill_rect_rgba(box.x + 4, y, 20., 2., accent);
+            gl.fill_rect_rgba(box.x + (i == 1 ? 16 : 7), y - 2, 5., 6., white);
         }
-        cr.set_font(res.f.gothic_B.crf, 19.);
-        cr.show_text("Setup", white, Rect(box.x + 36, box.y, 122., box.h), AppGl::Left);
+        gl.set_font(res.f.gothic_B.crf, 19.);
+        exDrawText(gl, "Setup", white, Rect(box.x + 36, box.y, 122., box.h), ExglText::Left);
         for (int i = 0; i < 9; ++i) {
             for (int j = 0; j < 2; ++j)
-                cr.fill_rect_rgba(box.x + 186 + i * 6, box.y + 20 + j * 6, 2., 2.,
+                gl.fill_rect_rgba(box.x + 186 + i * 6, box.y + 20 + j * 6, 2., 2.,
                                   Color(.75, .94, 1., .55));
         }
     } else if (wgtres == &close) {
         const bool hover = close.getFlags(Ex_PtrEntered);
         const bool pressed = close.getFlags(Ex_ButPressed);
         const double x = box.x + box.w / 2, y = box.y + box.h / 2;
-        cr.fill_rect_rgba(box, pressed ? Color(.64, .17, .21) :
+        gl.fill_rect_rgba(box, pressed ? Color(.64, .17, .21) :
                           hover ? Color(.84, .29, .32, .95) : Color(.03, .10, .16, .64));
-        outline(cr, box, hover ? Color(1., .72, .71) : Color(.68, .89, .94, .64));
-        stroke(cr, x - 7, y - 7, x + 7, y + 7, white);
-        stroke(cr, x - 7, y + 7, x + 7, y - 7, white);
+        outline(gl, box, hover ? Color(1., .72, .71) : Color(.68, .89, .94, .64));
+        stroke(gl, x - 7, y - 7, x + 7, y + 7, white);
+        stroke(gl, x - 7, y + 7, x + 7, y - 7, white);
     } else {
         const bool active = page1.stressPage() ? wgtres == &tab2 : wgtres == &tab1;
         if (active) {
-            cr.fill_rect_rgba(box, Color(.06, .32, .34, .64));
-            cr.fill_rect_rgba(box.x, box.y + box.h - 2, box.w, 2., accent);
+            gl.fill_rect_rgba(box, Color(.06, .32, .34, .64));
+            gl.fill_rect_rgba(box.x, box.y + box.h - 2, box.w, 2., accent);
         } else if (wgtres->getFlags(Ex_PtrEntered)) {
-            cr.fill_rect_rgba(box, Color(.18, .34, .39, .60));
+            gl.fill_rect_rgba(box, Color(.18, .34, .39, .60));
         }
         const bool tcp = wgtres == &tab1;
-        keycap(cr, Rect(box.x + 7, box.y + 6, 29., 22.), tcp ? "F1" : "F2", active ? accent : muted);
-        cr.set_font(res.f.gothic_B.crf, 14.);
-        cr.show_text(tcp ? "TCP" : "Stress Test", active ? white : muted,
-                     Rect(box.x + 43, box.y, box.w - 44, box.h), AppGl::Left);
+        keycap(gl, Rect(box.x + 7, box.y + 6, 29., 22.), tcp ? "F1" : "F2", active ? accent : muted);
+        gl.set_font(res.f.gothic_B.crf, 14.);
+        exDrawText(gl, tcp ? "TCP" : "Stress Test", active ? white : muted,
+                     Rect(box.x + 43, box.y, box.w - 44, box.h), ExglText::Left);
     }
+    gl.restoreDraw();
 }
 
 void WgtSetup::moveWithin(const ExWidget& parent, ExPoint pos) {

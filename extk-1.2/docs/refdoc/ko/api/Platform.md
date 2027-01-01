@@ -2,39 +2,33 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/Platform.md)
 
-빌더와 `libextk` 앱이 사용하는 초기화, UTF-8 경로와 파일 처리 함수입니다. 경로만 분리하거나 결합할 때는 콘솔 앱에서도 사용할 수 있는 [ExPath](ExPath.md)를 참고하면 됩니다.
+콘솔 앱과 GUI 앱에서 파일 정보, 환경 변수와 콘솔 출력을 다룹니다. 경로를 처리하는 방법은 [ExPath](ExPath.md)에서, 실행 파일의 이름과 경로를 조회하는 방법은 [ExModule](ExModule.md)에서 확인하면 됩니다. 경로, 프로그램 이름, 환경 변수 이름과 값에 널 문자가 포함돼 있으면 각 함수는 실패한 경우와 같은 값을 반환합니다.
 
-[libex2/exux/explat.h](../../../../libex2/exux/explat.h) · [libex2/exux/explat.cpp](../../../../libex2/exux/explat.cpp) · [libex2/exux/explat_posix.cpp](../../../../libex2/exux/explat_posix.cpp) · [libex2/exux/explat_w32.cpp](../../../../libex2/exux/explat_w32.cpp) · [libex2/exux/exproject.cpp](../../../../libex2/exux/exproject.cpp)
+[libex2/excu/explat.h](../../../../libex2/excu/explat.h) · [libex2/excu/explat.cpp](../../../../libex2/excu/explat.cpp) · [libex2/excu/explat_posix.cpp](../../../../libex2/excu/explat_posix.cpp) · [libex2/excu/explat_w32.cpp](../../../../libex2/excu/explat_w32.cpp)
 
-[`exAppInit`](#exappinit) · [`exConsoleUtf8`](#exappinit) · [`exJoinPath`](#exjoinpath) · [`exIsAbsolutePath`](#exjoinpath) · [`exLastSeparator`](#exjoinpath) · [`exDirName`](#exjoinpath) · [`exBaseName`](#exjoinpath) · [`exAbsolutePath`](#exabsolutepath) · [`exCurrentDir`](#exabsolutepath) · [`exExeDir`](#exabsolutepath) · [`exFileStamp`](#exfilestamp) · [`exFileExists`](#exfilestamp) · [`exWriteTextFile`](#exwritetextfile) · [`exFindProgram`](#exfindprogram) · [`exSetEnv`](#exfindprogram)
+[`exConsoleUtf8`](#exconsoleutf8) · [`exFileStamp`](#exfilestamp) · [`exFileExists`](#exfilestamp) · [`exFindProgram`](#exfindprogram) · [`exSetEnv`](#exfindprogram)
 
-## exAppInit
-
-실행 환경에 맞는 인자로 앱을 초기화합니다.
+## exConsoleUtf8
 
 **Synopsis**
 
 ```cpp
 #include <explat.h>
 
-void exAppInit(ExWatch* watch, int argc, char* argv[]);
 void exConsoleUtf8();
 ```
 
 **Arguments**
 
-- `watch` — 초기 스레드에서 사용할 워치입니다.
-- `argc`, `argv` — 프로그램의 인자 수와 인자 배열입니다.
+인자가 없습니다.
 
 **Library**
 
-`libextk` → `libex2`
+`libec2` / `libex2`
 
 **Description**
 
-메인 스레드에서 한 번 호출합니다. Linux에서는 [ExApp::init](ExApp.md#init)에 `argc`와 `argv`를 전달합니다. Windows에서는 `GetCommandLineW()`의 결과를 UTF-8로 변환하고 모듈 핸들과 함께 전달합니다. [ExHost](ExHost.md)의 인자 있는 생성자로 이미 초기화했다면 중복해서 호출하지 않습니다.
-
-`exConsoleUtf8()`은 Windows에서 콘솔 출력 코드 페이지를 UTF-8로 설정합니다. Linux에서는 별도의 작업을 하지 않습니다.
+Windows에서 현재 콘솔의 출력 코드 페이지를 UTF-8로 설정합니다. Linux에서는 별도 작업을 하지 않습니다. [`ExHost(argc, argv)`](ExHost.md#open)는 앱을 초기화하기 전에 이 함수를 호출합니다.
 
 **Returns**
 
@@ -42,90 +36,11 @@ void exConsoleUtf8();
 
 **Classification**
 
-빌더의 플랫폼 지원 함수입니다.
+콘솔 출력 설정.
 
 **See also**
 
-[`ExApp::init`](ExApp.md#init) · [`ExHost::open`](ExHost.md#open) · [예제](#examples)
-
-## exJoinPath
-
-경로를 분리하고 디렉터리와 파일명을 결합합니다.
-
-**Synopsis**
-
-```cpp
-#include <explat.h>
-
-bool exIsAbsolutePath(const std::string& path);
-size_t exLastSeparator(const std::string& path);
-std::string exDirName(const std::string& path);
-std::string exBaseName(const std::string& path);
-std::string exJoinPath(const std::string& dir, const std::string& file);
-```
-
-**Arguments**
-
-- `path` — 분리하거나 검사할 경로입니다.
-- `dir`, `file` — 기준 디렉터리와 결합할 파일 경로입니다.
-
-**Library**
-
-`libextk` → `libex2`
-
-**Description**
-
-[ExPath](ExPath.md)의 구분자 규칙을 사용하며 파일 시스템을 조회하지 않습니다. `exDirName()`과 `exBaseName()`은 결과 문자열을 복사하므로 호출 뒤에 입력 문자열을 계속 보관할 필요가 없습니다.
-
-**Returns**
-
-순서대로 절대 경로 여부, 마지막 구분자의 위치(없으면 `std::string::npos`), 디렉터리(없으면 `.`), 마지막 경로 요소와 결합한 경로를 반환합니다.
-
-**Classification**
-
-빌더의 플랫폼 지원 함수입니다.
-
-**See also**
-
-[`ExPath::dirName`](ExPath.md#dirname) · [`ExPath::join`](ExPath.md#join) · [`ExModel::resolve`](ExModel.md#resolve) · [예제](#examples)
-
-## exAbsolutePath
-
-기존 파일의 절대 경로와 실행 환경의 디렉터리를 조회합니다.
-
-**Synopsis**
-
-```cpp
-#include <explat.h>
-
-std::string exAbsolutePath(const std::string& path);
-std::string exCurrentDir();
-std::string exExeDir();
-```
-
-**Arguments**
-
-- `path` — 조회할 경로입니다. 빈 문자열이면 현재 디렉터리를 사용합니다.
-
-**Library**
-
-`libextk` → `libex2`
-
-**Description**
-
-Linux는 `realpath()`로 심볼릭 링크를 해석합니다. Windows는 대상이 있는지 확인한 뒤 `GetFullPathNameW()`를 호출합니다. 작업 디렉터리를 바꿔도 실행 파일의 위치는 그대로입니다.
-
-**Returns**
-
-`exAbsolutePath()`는 변환한 경로를 반환하며 실패하면 입력값을 그대로 반환합니다. `exCurrentDir()`와 `exExeDir()`는 각각 현재 디렉터리와 실행 파일의 디렉터리를 반환하며 실패하면 `.`을 반환합니다.
-
-**Classification**
-
-빌더의 플랫폼 지원 함수입니다.
-
-**See also**
-
-[`ExPath::executablePath`](ExPath.md#executablepath) · [`ExModel::resolve`](ExModel.md#resolve) · [예제](#examples)
+[`ExHost::init`](ExHost.md#init) · [`ExHost::open`](ExHost.md#open) · [예제](#examples)
 
 ## exFileStamp
 
@@ -147,7 +62,7 @@ int64 exFileStamp(const std::string& path, int64& size);
 
 **Library**
 
-`libextk` → `libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -159,48 +74,11 @@ int64 exFileStamp(const std::string& path, int64& size);
 
 **Classification**
 
-빌더의 플랫폼 지원 함수입니다.
+Linux와 Windows에서 사용합니다.
 
 **See also**
 
-[`ExProject::save`](ExProject.md#save) · [예제](#examples)
-
-## exWriteTextFile
-
-임시 파일에 내용을 모두 쓴 뒤 대상 파일을 교체합니다.
-
-**Synopsis**
-
-```cpp
-#include <explat.h>
-
-bool exWriteTextFile(const std::string& file, const std::string& text, std::string& err);
-```
-
-**Arguments**
-
-- `file` — 저장할 파일 경로입니다.
-- `text`, `err` — 저장할 내용과 실패 시 메시지를 받을 문자열입니다.
-
-**Library**
-
-`libextk` → `libex2`
-
-**Description**
-
-기존 심볼릭 링크는 유지하고 링크가 가리키는 대상 파일을 교체합니다. 대상이 없는 심볼릭 링크는 거부합니다. 화면과 프로젝트 파일을 함께 저장할 때는 [ExProject::save](ExProject.md#save)를 사용합니다.
-
-**Returns**
-
-파일 교체가 끝나면 `true`입니다. 경로 확인, 임시 파일 쓰기 또는 교체에 실패하면 `false`입니다.
-
-**Classification**
-
-빌더의 플랫폼 지원 함수입니다.
-
-**See also**
-
-[`ExProject::save`](ExProject.md#save) · [`ExCodegen::write`](ExCodegen.md#write) · [예제](#examples)
+[`exWriteTextFile`](ExProject.md#exwritetextfile) · [`ExProject::save`](ExProject.md#save) · [예제](#examples)
 
 ## exFindProgram
 
@@ -222,7 +100,7 @@ bool exSetEnv(const std::string& name, const std::string& value, bool overwrite)
 
 **Library**
 
-`libextk` → `libex2`
+`libec2` / `libex2`
 
 **Description**
 
@@ -230,11 +108,11 @@ Linux에서는 `PATH`의 빈 항목을 건너뛰고 실행 권한을 검사합�
 
 **Returns**
 
-`exFindProgram()`은 찾은 경로를, 찾지 못하면 빈 문자열을 반환합니다. `exSetEnv()`는 요청대로 설정하거나 기존 값을 유지하면 `true`입니다.
+`exFindProgram()`은 찾은 경로를, 찾지 못하면 빈 문자열을 반환합니다. `exSetEnv()`는 요청대로 설정하거나 기존 값을 유지하면 `true`를, 실패하면 `false`를 반환합니다.
 
 **Classification**
 
-빌더의 플랫폼 지원 함수입니다.
+Linux와 Windows에서 사용합니다.
 
 **See also**
 
@@ -242,7 +120,7 @@ Linux에서는 `PATH`의 빈 항목을 건너뛰고 실행 권한을 검사합�
 
 ## Examples
 
-파일을 열지 않고 프로젝트 경로에서 화면 파일명을 구합니다.
+[`ExModule::getFullPath()`](ExModule.md#getfullpath)가 반환하는 뷰를 `std::string`으로 복사해 `exFileStamp()`에 전달합니다. 실행 파일의 전체 경로와 크기(바이트)를 출력합니다.
 
 ```cpp
 /*
@@ -250,14 +128,20 @@ Linux에서는 `PATH`의 빈 항목을 건너뛰고 실행 권한을 검사합�
  * SPDX-License-Identifier:     MIT
  */
 
+#include <exmodule.h>
 #include <explat.h>
 #include <cstdio>
 
-int main() {
-    const auto file = exJoinPath(exDirName("ui/demo.xml"), "main.xml");
-    std::puts(exBaseName(file).c_str());
+int main()
+{
+    const std::string path(ExModule::getFullPath());
+    if (path.empty())
+        return 1;
+    int64 size;
+    exFileStamp(path, size);
+    if (size < 0)
+        return 1;
+    std::printf("%s %lld\n", path.c_str(), static_cast<long long>(size));
     return 0;
 }
 ```
-
-Linux와 Windows 모두 경로의 마지막 요소인 `main.xml`을 출력합니다.

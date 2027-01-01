@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="639" viewBox="0 0 920 639" role="img" aria-labelledby="title desc" xml:lang="ko">
   <title id="title">화면에 반영할 영역을 모으는 두 경로</title>
-  <desc id="desc">별도 캔버스를 부모에 복사할 때는 gc-&gt;copyRgn과 부모의 갱신 영역이 겹치는 부분을 사용합니다.</desc>
+  <desc id="desc">별도 캔버스를 부모에 복사할 때는 copyRgn과 부모의 갱신 영역이 겹치는 부분을 사용합니다.</desc>
   <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
   <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
   <rect x="1" y="1" width="918" height="637" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
@@ -43,6 +43,6 @@
   <text x="753.33" y="504.93" font-size="16.8" font-weight="700" fill="#006553" text-anchor="middle">화면 출력</text>
   <text x="753.33" y="532.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">플랫폼별로 전송</text>
   <polyline points="38,571 882,571" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="460" y="608.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">별도 캔버스를 부모에 복사할 때는 gc-&gt;copyRgn과 부모의 갱신 영역이 겹치는 부분을 사용합니다.</text>
+  <text x="460" y="608.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">별도 캔버스를 부모에 복사할 때는 copyRgn과 부모의 갱신 영역이 겹치는 부분을 사용합니다.</text>
   </g>
 </svg>

@@ -17,7 +17,7 @@
     <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#49687E"/></marker>
   </defs>
   <rect width="920" height="704" rx="14" fill="#F5F8FB"/>
-  <text x="28" y="41" class="title">완료 콜백은 어떤 순서로 결과를 판단할까?</text>
+  <text x="28" y="41" class="title">완료 콜백은 어떤 순서로 결과를 판단할까요?</text>
   <text x="892" y="40" text-anchor="end" class="code dim">ExDialog::CbCompleted · ExCbInfo</text>
   <g text-anchor="middle">
     <rect x="32" y="97" width="209" height="46" rx="23" fill="#234967"/>

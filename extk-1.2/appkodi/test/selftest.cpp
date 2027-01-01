@@ -9,8 +9,10 @@
 //
 
 #include "windows.h"
+#include <extextlayout.h>
 
 #include <chrono>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -19,7 +21,6 @@
 #include <set>
 #include <sstream>
 
-#include <cairo/cairo.h>
 #include <sys/resource.h>
 #include <unistd.h>
 
@@ -60,6 +61,99 @@ static ExKey key(ExKeyCode code) {
     return k;
 }
 
+static void checkCovers(const std::string& output) {
+    // Use a separate directory so no other cover takes precedence.
+    std::string dir = output + ".covers-XXXXXX";
+    if (!mkdtemp(dir.data())) {
+        expect(false, "create cover directory");
+        return;
+    }
+    const std::string path = dir + "/cover.gif";
+    // Two frames, red then blue. A still image always uses the first.
+    static constexpr unsigned char gif[] = {
+        'G','I','F','8','9','a', 1,0,1,0, 0x80,0,0, 255,0,0, 0,0,255,
+        0x2c, 0,0,0,0,1,0,1,0,0, 2,2,0x44,1,0,
+        0x2c, 0,0,0,0,1,0,1,0,0, 2,2,0x4c,1,0, 0x3b
+    };
+    std::ofstream file(path, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(gif), sizeof(gif));
+    file.close();
+    expect(bool(file), "write GIF cover");
+    const auto resources = ExRes::makeIsolated();
+    std::string error;
+    int32 w = 0, h = 0;
+#ifndef EX_NO_GIF
+    expect(Library::classify("animated.GIF") == EntryType::Picture && Library::findCover(dir) == path,
+           "GIF pictures and covers are enabled");
+    expect(Library::imageSize(path, w, h) && w == 1 && h == 1, "GIF logical screen size");
+    expect(resources->loadImage("cover", path, error), "load GIF cover");
+    const auto* image = resources->image("cover");
+    uint32 pixel = 0;
+    expect(image && image->getPixel(0, 0, pixel) && pixel == 0xffff0000U, "GIF cover uses the first frame");
+#else
+    expect(Library::classify("animated.GIF") == EntryType::Other && Library::findCover(dir).empty(),
+           "GIF pictures and covers are disabled");
+    expect(!Library::imageSize(path, w, h) && !resources->loadImage("cover", path, error),
+           "GIF metadata and pixels are disabled");
+#endif
+    unlink(path.c_str());
+    // A two-pixel, one-bit TIFF. The strip follows the first directory.
+    static constexpr unsigned char tiff[] = {
+        'I','I',42,0, 8,0,0,0, 5,0,
+        0,1,3,0, 1,0,0,0, 2,0,0,0,
+        1,1,3,0, 1,0,0,0, 1,0,0,0,
+        6,1,3,0, 1,0,0,0, 1,0,0,0,
+        17,1,4,0, 1,0,0,0, 74,0,0,0,
+        23,1,4,0, 1,0,0,0, 1,0,0,0,
+        0,0,0,0, 0x80
+    };
+    for (const auto* name : {"/folder.tif", "/Cover.tiff"}) {
+        const std::string cover = dir + name;
+        std::ofstream out(cover, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(tiff), sizeof(tiff));
+        out.close();
+        expect(bool(out), "write TIFF cover");
+#ifndef EX_NO_TIFF
+        expect(Library::classify("scan.TIF") == EntryType::Picture &&
+               Library::classify("scan.TiFf") == EntryType::Picture && Library::findCover(dir) == cover,
+               "TIFF pictures and covers are enabled");
+        expect(Library::imageSize(cover, w, h) && w == 2 && h == 1, "TIFF first page size");
+        expect(resources->loadImage("scan", cover, error), "load TIFF cover");
+        const auto* scan = resources->image("scan");
+        uint32 color = 0;
+        expect(scan && scan->getPixel(0, 0, color) && color == 0xffffffffU &&
+               scan->getPixel(1, 0, color) && color == 0xff000000U, "TIFF cover pixels");
+#else
+        expect(Library::classify("scan.TIF") == EntryType::Other &&
+               Library::classify("scan.TiFf") == EntryType::Other && Library::findCover(dir).empty(),
+               "TIFF pictures and covers are disabled");
+        expect(!Library::imageSize(cover, w, h) && !resources->loadImage("scan", cover, error),
+               "TIFF metadata and pixels are disabled");
+#endif
+        unlink(cover.c_str());
+    }
+    rmdir(dir.c_str());
+}
+
+static void checkEllipsis() {
+    ExLabel label;
+    label.setFontSize(24);
+    ExglCtx gc;
+    gc.font = ExRes::get().font("");
+    gc.fontSize = 24.;
+    ExTextLayout line;
+    const std::string prefix = u8"\u1112\u1161\u11ab" "e\u0301";
+    const std::string clipped = prefix + u8"\u2026";
+    expect(line.shape(&gc, clipped), "measure the displayed ellipsis");
+    const int32 width = static_cast<int32>(std::ceil(line.width()));
+    const auto text = prefix + std::string(4096, 'W');
+    expect(Gui::fit(&label, text, width) == clipped, "ellipsize a long label after complete graphemes");
+    expect(Gui::fit(&label, prefix, width) == prefix, "keep the original decomposed spelling");
+    expect(Gui::fit(&label, text, 1).empty(), "omit the ellipsis if it does not fit");
+    label.setGeometry(0, 0, 8, 40);
+    expect(Gui::fit(&label, text).empty(), "respect the left and right padding of a narrow label");
+}
+
 static ExKey chr(char c) {
     ExKey k;
     k.code = ExKeyCode::Char;
@@ -90,10 +184,8 @@ static bool clickNavigation(ExHost& host, const char* screenId, const char* widg
 static uint32 screenCorner(ExHost& host) {
     ExWindow* window = host.window();
     (void)window->render();
-    auto* surface = window->canvas->gc.crs;
-    exgl_surface_flush(surface);
     uint32 color = 0U;
-    std::memcpy(&color, exgl_image_surface_get_data(surface), sizeof(color));
+    (void)window->canvas->fbo.getPixel(0, 0, color);
     return color;
 }
 
@@ -151,6 +243,7 @@ int main(int argc, char* argv[]) {
         fprintf(stderr, "selftest: %s\n", err.c_str());
         return host.finish(1);
     }
+    checkEllipsis();
     int errors = 0;
     expect(app.player.onError.rebind<Player, const std::string>(
         [&errors](Player*, const std::string* msg) {
@@ -169,8 +262,8 @@ int main(int argc, char* argv[]) {
         app.shutdown();
         return host.finish(1);
     }
-    expect(Library::classify("poster.JPEG") == EntryType::Picture && Library::classify("animated.GIF") == EntryType::Other,
-           "picture filtering reflects the available Linux decoders");
+    expect(Library::classify("poster.JPEG") == EntryType::Picture, "uppercase JPEG extension");
+    checkCovers(argv[3]);
 
     printf("home\n");
     expect(app.active() == WinId::Home, "starts at home");
@@ -467,7 +560,7 @@ int main(int argc, char* argv[]) {
            "failed playback is reported and stops");
 
     (void)host.window()->render();
-    (void)exgl_surface_write_to_png(host.window()->canvas->gc.crs, argv[3]);
+    (void)host.window()->canvas->fbo.savePng(argv[3]);
     app.shutdown();
     printf("selftest: %s (%d failure(s))\n", failures == 0 ? "OK" : "FAILED", failures);
     return host.finish(failures == 0 ? 0 : 1);

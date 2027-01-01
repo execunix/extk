@@ -6,6 +6,7 @@
 #include "exxml.h"
 
 #include <exiconv.h>
+#include <explat.h>
 #include <charconv>
 #include <cstring>
 #include <filesystem>
@@ -367,7 +368,7 @@ std::unique_ptr<ExXmlNode> ExXml::parseFile(const std::string& path, ExXmlError&
     }
 #ifdef WIN32
     std::wstring native;
-    if (!exWin32Path(path, native)) {
+    if (!ExPath::toWin32(path, native)) {
         err.message = "cannot resolve " + path;
         return nullptr;
     }

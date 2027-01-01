@@ -29,21 +29,23 @@
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
-  <Import Project="..\..\mkcore\extk-text.props" />
+  <Import Project="..\..\mkcore\msvc\extk-text.props" />
   <PropertyGroup>
+    <CONF_CAIRO Condition="'$(CONF_CAIRO)'==''">y</CONF_CAIRO>
     <TargetName>appcai</TargetName>
     <OutDir>$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)..\..</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
-  <Import Project="..\..\mkcore\appcai-media.props" />
+  <Import Project="..\..\mkcore\msvc\appcai-media.props" />
+  <Import Project="..\..\mkcore\msvc\extk-cairo.props" />
   <ItemDefinitionGroup>
     <ClCompile>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>../../appcai/src;../../libex2/exux;../../libex2/excu;../../libex2/exgl;../../libex2/extk;../extk/include/cairo;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>CONF_CAIRO=1;WIN32;_CONSOLE;CAIRO_WIN32_STATIC_BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>../../appcai/src;../../libex2/exux;../../libex2/excu;../../libex2/exgl;../../libex2/extk;../extk/include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level3</WarningLevel>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
     </ClCompile>
@@ -51,13 +53,13 @@
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation Condition="'$(Configuration)'=='Debug'">true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>../extk/$(OutDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>libextk.lib;libex2.lib;libcairo.lib;libpixman.lib;libft.lib;libjpeg.lib;libpng.lib;libz.lib;shell32.lib;imm32.lib;dwmapi.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>libexux.lib;libex2.lib;libft.lib;libjpeg.lib;libpng.lib;libz.lib;shell32.lib;imm32.lib;dwmapi.lib;gdi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>CONF_CAIRO=1;DPRINT;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>DPRINT;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
     </ClCompile>
@@ -65,7 +67,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <Optimization>MinSpace</Optimization>
-      <PreprocessorDefinitions>CONF_CAIRO=1;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FunctionLevelLinking>true</FunctionLevelLinking>
     </ClCompile>
@@ -95,20 +97,22 @@
     <None Include="../../appcai/README.md" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\libextk\libextk.vcxproj">
+    <ProjectReference Include="..\libexux\libexux.vcxproj">
       <Project>{38f34a8f-8abd-45bd-8f99-919aff2a81e6}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
     <ProjectReference Include="..\libex2\libex2.vcxproj">
       <Project>{e432e305-55c1-4d55-82c2-81d9e1424d6b}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="../../appcommon/appgl.h" />
-    <ClCompile Include="../../appcommon/appgl.cpp">
-      <AdditionalIncludeDirectories>../extk/include/cairo;../extk/include/freetype2;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(CONF_CAIRO)'=='y'">
+    <ClCompile Include="../../appcommon/appgl.cpp" />
     <ProjectReference Include="..\libcairo\libcairo.vcxproj">
       <Project>{AE2D85F9-A52A-4FAA-B28E-70A73C4D9BE1}</Project>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>

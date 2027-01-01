@@ -40,7 +40,7 @@ After [`runEdit()`](../../../../extkbldr/src/main.cpp) parses the options, [cmdE
 | [UiEditor::model()](../../../../extkbldr/src/editor.cpp) | An `ExModel` parsed from the serialized XML | The model checks property types and events and resolves resources relative to the document directory. |
 | [ExDoc::buildIsolated()](../../../../libex2/exux/exdoc.cpp) | Live widgets attached to the preview host | `rebuildItems()` pairs the path with a widget pointer and a rectangle on the screen. |
 
-A `UiPath` is an array of zero-based child indices starting at the root. Count **only widget children**. Skip `Resources`. The `controls` panel follows `header` at index 1. Within the panel, `btnApply` follows the slider at index 7. Its path is `[1, 7]`. Inserting an earlier sibling changes the index. Use the ID to select the same button after reopening a file.
+A `UiPath` is an array of indices from the root to the selected widget. At each level, skip `Resources` and count **only child widgets**, starting at zero. The `controls` panel has index 1, immediately after `header`. Within the panel, `btnApply` has index 7, immediately after the slider. Its path is `[1, 7]`. Inserting an earlier sibling changes the index. Use the ID to select the same button after reopening a file.
 
 ## The initial frame and the selection update
 

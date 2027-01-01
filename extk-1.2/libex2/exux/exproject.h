@@ -11,6 +11,9 @@
 #include <functional>
 #include <set>
 
+// Stage one file before replacing it. Existing symlinks keep their target.
+bool exWriteTextFile(const std::string& file, const std::string& text, std::string& err);
+
 struct ExProjectModule {
     enum Kind { Window, Dialog };
     Kind kind;

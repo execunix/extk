@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="778" viewBox="0 0 920 778" role="img" aria-labelledby="title desc" lang="ko">
-  <title id="title">ExImage, ExCanvas, Exgl과 EXGL 구성 요소의 관계</title>
-  <desc id="desc">ExCanvas가 ExImage를 소유하고 Exgl이 캔버스를 참조합니다. EXGL의 그리기 상태와 ExImage의 직접 연산은 같은 행 연산을 사용합니다.</desc>
+  <title id="title">ExImage, ExCanvas, ExglCtx와 EXGL 구성 요소의 관계</title>
+  <desc id="desc">ExCanvas가 ExImage와 그리기 공간을 관리하고 ExDrawFunc가 요청마다 ExglCtx를 빌립니다.</desc>
   <defs>
     <style>
       text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
@@ -26,19 +26,19 @@
   <path d="M615 160V113" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#tri)"/>
   <text x="630" y="146" text-anchor="start" class="label">상속</text>
   <rect x="30" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="150" y="234" text-anchor="middle" class="b">Exgl</text>
-  <text x="150" y="257" text-anchor="middle" class="label">canvas : const ExCanvas*</text>
-  <text x="150" y="278" text-anchor="middle" class="label">local : ExglCtx</text>
-  <text x="150" y="299" text-anchor="middle" class="label">fill_rect_rgba · show_text</text>
+  <text x="150" y="234" text-anchor="middle" class="b">ExDrawFunc</text>
+  <text x="150" y="257" text-anchor="middle" class="label">canvas : ExCanvas*</text>
+  <text x="150" y="278" text-anchor="middle" class="label">damage : const ExRegion*</text>
+  <text x="150" y="299" text-anchor="middle" class="label">canvas-&gt;gc()</text>
   <rect x="340" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="460" y="234" text-anchor="middle" class="b">ExCanvas</text>
-  <text x="460" y="257" text-anchor="middle" class="label">gc : ExImage</text>
-  <text x="460" y="278" text-anchor="middle" class="label">cr : exgl_t*</text>
+  <text x="460" y="257" text-anchor="middle" class="label">fbo : ExImage</text>
+  <text x="460" y="278" text-anchor="middle" class="label">gc() : ExglCtx&amp;</text>
   <text x="460" y="299" text-anchor="middle" class="label">origin · update · resize()</text>
   <rect x="650" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="770" y="234" text-anchor="middle" class="b">ExImage</text>
   <text x="770" y="257" text-anchor="middle" class="label">bits · width · height · bpl</text>
-  <text x="770" y="278" text-anchor="middle" class="label">crs : exgl_surface_t*</text>
+  <text x="770" y="278" text-anchor="middle" class="label">= ExglCtx::Surface</text>
   <text x="770" y="299" text-anchor="middle" class="label">픽셀 버퍼 소유 또는 참조</text>
   <path d="M270 262H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="302" y="251" text-anchor="middle" class="label">참조</text>
@@ -46,13 +46,13 @@
   <text x="616" y="251" text-anchor="middle" class="label">소유</text>
   <rect x="30" y="406" width="240" height="125" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
   <text x="150" y="434" text-anchor="middle" class="b">ExglCtx</text>
-  <text x="150" y="457" text-anchor="middle" class="label">= exgl_t</text>
+  <text x="150" y="457" text-anchor="middle" class="label">fill_rect_rgba · textMetrics</text>
   <text x="150" y="478" text-anchor="middle" class="label">target · damage · 원점</text>
   <text x="150" y="499" text-anchor="middle" class="label">색 · 이미지 · 경로 · 글꼴</text>
-  <path d="M150 331V400" fill="none" stroke="#4b677f" stroke-width="2" marker-start="url(#dia)" marker-end="url(#arrow)"/>
-  <text x="162" y="372" text-anchor="start" class="label">local 소유</text>
+  <path d="M150 331V400" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="162" y="372" text-anchor="start" class="label">빌려 사용</text>
   <path d="M270 440H615V368H700V337" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="290" y="430" text-anchor="start" class="label">target, image를 읽기 전용 포인터로 참조</text>
+  <text x="290" y="430" text-anchor="start" class="label">target과 image가 ExImage를 참조</text>
   <rect x="650" y="406" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="770" y="434" text-anchor="middle" class="b">ExglBitmap · ExglSource</text>
   <text x="770" y="457" text-anchor="middle" class="label">주소 · 크기 · 행 간격</text>
@@ -60,16 +60,16 @@
   <path d="M810 331V400" fill="none" stroke="#4b677f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
   <text x="822" y="372" text-anchor="start" class="label">빌림</text>
   <rect x="30" y="590" width="240" height="104" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="150" y="614" text-anchor="middle" class="label">exglapi.cpp · exglctx.cpp</text>
+  <text x="150" y="614" text-anchor="middle" class="label">exgl.cpp · exglctx.cpp</text>
   <text x="150" y="635" text-anchor="middle" class="label">exglpath.cpp · exglraster.cpp</text>
-  <text x="150" y="658" text-anchor="middle" class="label">exgl_* 함수와 Exgl 구현</text>
+  <text x="150" y="658" text-anchor="middle" class="label">ExglCtx 구현</text>
   <text x="150" y="679" text-anchor="middle" class="label">손상 영역 클리핑</text>
   <rect x="340" y="590" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="460" y="618" text-anchor="middle" class="b">ExglBlend</text>
+  <text x="460" y="618" text-anchor="middle" class="b">exglBlendComposite()</text>
   <text x="460" y="641" text-anchor="middle" class="label">exglblend.h의 행 연산</text>
   <text x="460" y="662" text-anchor="middle" class="label">NEON · SSE2 · 일반 C++</text>
   <rect x="650" y="590" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="770" y="618" text-anchor="middle" class="b">ExglBitmapOp</text>
+  <text x="770" y="618" text-anchor="middle" class="b">exglBitmapBlit()</text>
   <text x="770" y="641" text-anchor="middle" class="label">exglbitmap.cpp</text>
   <text x="770" y="662" text-anchor="middle" class="label">채우기 · 복사 · 합성 · 변환</text>
   <path d="M150 531V584" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
@@ -77,5 +77,5 @@
   <path d="M270 642H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M650 642H586" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="460" y="730" text-anchor="middle" class="label">화살표는 사용하는 쪽에서 사용되는 쪽을 가리킵니다. 마름모는 멤버로 직접 소유한다는 뜻입니다.</text>
-  <text x="460" y="754" text-anchor="middle" class="label">표면이 있으면 crs는 이미지 자신을 가리킵니다. Cairo 구성의 AppGl은 같은 픽셀로 별도 표면을 만듭니다.</text>
+  <text x="460" y="754" text-anchor="middle" class="label">EXGL은 ExImage를 표면으로 사용합니다. Cairo 구성의 AppGl은 같은 픽셀로 별도 표면을 만듭니다.</text>
 </svg>

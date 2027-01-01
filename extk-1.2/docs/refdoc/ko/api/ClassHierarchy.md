@@ -1,6 +1,6 @@
 # 클래스 계층도
 
-[API 색인](README.md) · [libec2](#libec2) · [libex2](#libex2) · [툴킷](#libextk) · [사용 예제](#examples) · [English](../../en/api/ClassHierarchy.md)
+[API 색인](README.md) · [libec2](#libec2) · [libex2](#libex2) · [툴킷](#libexux) · [사용 예제](#examples) · [English](../../en/api/ClassHierarchy.md)
 
 C++의 `ExButton`은 `ExLabel`을 상속하므로 이미지 위에 텍스트를 그릴 수 있습니다. `ExLabel`의 기반 클래스는 `ExBasic`입니다. XML의 `<Button>`에 대응하는 `ExXmlButton`은 `ExBasic`을 직접 상속합니다.
 
@@ -10,8 +10,8 @@ C++의 `ExButton`은 `ExLabel`을 상속하므로 이미지 위에 텍스트를 
 | --- | --- | --- |
 | 콘솔 · 이벤트 루프, 타이머와 통신 | [`<excu2.h>`](../../../../libex2/excu/excu2.h) | `libec2` |
 | UX · 공통 기능과 `ExWindow`, 위젯 트리, 입력 처리, 렌더링 | [`<extk2.h>`](../../../../libex2/extk/extk2.h) | `libex2` |
-| 버튼, 리스트뷰, 표준 위젯, 레이아웃 | [`<exux2.h>`](../../../../libex2/exux/exux2.h) | `libextk` → `libex2` |
-| XML, 프로젝트, 코드 생성, 윈도우 호스트 | [`<exbuilder.h>`](../../../../libex2/exux/exbuilder.h) | `libextk` → `libex2` |
+| 버튼, 리스트뷰, 표준 위젯, 레이아웃 | [`<exux2.h>`](../../../../libex2/exux/exux2.h) | `libexux` → `libex2` |
+| XML, 프로젝트, 코드 생성, 윈도우 호스트 | [`<exbuilder.h>`](../../../../libex2/exux/exbuilder.h) | `libexux` → `libex2` |
 
 ## Description
 
@@ -45,13 +45,13 @@ C++의 `ExButton`은 `ExLabel`을 상속하므로 이미지 위에 텍스트를 
 | --- | --- |
 | `ExObject` → `ExWgtRes` → `ExWidget` → `ExWindow` | [타입 정보](../../../../libex2/excu/exobject.h), [위젯의 영역과 상태](../../../../libex2/extk/exwidget.h), [트리와 리스너](ExWidget.md), [윈도우 핸들과 포커스](ExWindow.md)를 차례로 확인해주세요. |
 | `ExObject` → `ExThread` → `ExWatch` | [스레드](ExThread.md)를 확장한 [워치](ExWatch.md)가 입출력과 타이머를 처리합니다. [ExTimer](ExTimer.md)는 `ExObject`에서 직접 파생됩니다. |
-| `ExObject` → `ExCanvas` 또는 `ExImage` | [ExCanvas](ExCanvas.md)의 `gc` 멤버가 [ExImage](ExImage.md)입니다. 주황색은 `WIN32` 조건부 선언입니다. [GDI 도우미](../../../../libex2/extk/exgdiobj.h) 중 `ExWndDC`와 `ExMemDC`는 `ExGdiDC`를 상속합니다. |
+| `ExObject` → `ExCanvas` 또는 `ExImage` | [ExCanvas](ExCanvas.md)의 `fbo` 멤버가 [ExImage](ExImage.md)입니다. 주황색은 `WIN32` 조건부 선언입니다. [GDI 도우미](../../../../libex2/extk/exgdiobj.h) 중 `ExWndDC`와 `ExMemDC`는 `ExGdiDC`를 상속합니다. |
 | `ExPolyFunc<Signature, Bytes>` | [ExCallback](ExCallback.md#expolyfunc), `ExDrawFunc`, `ExFlushFunc`와 `ExHookProc`이 상속합니다. [ExThread::Proc](ExThread.md#create)은 함수 포인터를 자체 보관합니다. |
 | `tmemfifo<ExMsg, 256U>` → `ExMsgFifo` (private) | [큐](ExMsgFifo.md)는 [순환 버퍼](../../../../libex2/excu/exmemory.h)를 비공개로 상속하며 [메시지](ExMsg.md)를 값으로 복사합니다. |
 
 [ExRender](ExRender.md)는 캔버스와 위젯을 전달받아 그립니다. [ExFocusScope](ExFocusScope.md)는 위젯 트리를 탐색하고 [ExScreenTransform](ExScreenTransform.md)은 좌표를 변환합니다. 이 세 타입에는 `ExObject` 기반 클래스가 없습니다. [ExLife](ExLife.md), [ExWeakLife](ExWeakLife.md), [ExLink](ExLink.md), [ExGate](ExGate.md)도 [exlink.h](../../../../libex2/excu/exlink.h)에 선언된 독립 타입입니다.
 
-## libextk
+## libexux
 
 [위젯 상속 계층도](../index-api.md#위젯-상속-계층도)에서 각 위젯의 클래스 문서를 열 수 있습니다.
 
@@ -64,7 +64,7 @@ C++의 `ExButton`은 `ExLabel`을 상속하므로 이미지 위에 텍스트를 
 | 기본 위젯의 입력과 그리기 | [ExDialog](ExDialog.md), [ExListView](ExListView.md), [ExSurface](ExSurface.md), [ExBasic](ExBasic.md)은 `ExWidget`을 직접 상속합니다. |
 | 이미지와 텍스트 | `ExWidget` → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → [ExButton](ExButton.md) 순으로 상속합니다. 레이블과 버튼은 [setSrc()](ExLabel.md#setsrc)로 이미지를 지정하고 [setFit()](ExLabel.md#setfit)으로 배치합니다. |
 | XML 속성과 이벤트 | `ExBasic`은 [`setProp()`](ExBasic.md#setprop), [`getProp()`](ExBasic.md#setprop), `uiClass()`를 제공합니다. [`ExBasic::on()`](ExBasic.md#on)에 `ExEvent::Click` 같은 [ExEvent](ExBasic.md#exevent) 값과 콜백을 전달합니다. `ExComboPopup`은 콤보 상자가 내부에서 생성합니다. |
-| 자식 배치와 텍스트 입력 | [ExContainer](ExContainer.md)에서 [ExPanel](ExPanel.md), [ExGroup](ExGroup.md), [ExScreen](ExScreen.md), [ExXmlDialog](ExXmlDialog.md)가 파생됩니다. 한 줄 입력을 받는 [ExTextField](ExTextField.md)는 `ExBasic`을 상속하고 [ExTextInputTarget](ExTextInput.md#extextinputtarget)을 구현합니다. |
+| 자식 배치와 텍스트 입력 | [ExContainer](ExContainer.md)에서 [ExPanel](ExPanel.md), [ExGroup](ExGroup.md), [ExScreen](ExScreen.md), [ExXmlDialog](ExXmlDialog.md)가 파생됩니다. [ExTextField](ExTextField.md)와 [ExTextEditor](ExTextEditor.md)는 `ExBasic`을 상속하고 [ExTextInputTarget](ExTextInput.md#extextinputtarget)을 구현합니다. |
 | 레이아웃과 선택 상태 | [ExLayout](ExLayout.md)은 위젯을 빌려 배치하며 [가로](ExHBoxLayout.md), [세로](ExVBoxLayout.md), [격자](ExGridLayout.md), [스택](ExStackLayout.md) 배치의 기반 클래스입니다. [ExButtonGroup](ExButtonGroup.md)은 버튼의 선택을 관리하고 [ExListModel](ExListModel.md)은 리스트뷰에 데이터를 제공합니다. |
 | 화면과 네이티브 윈도우 | [ExDoc](ExDoc.md)은 화면을 구성합니다. `ExDoc`은 루트 위젯의 [수명 토큰](ExLife.md)을 확인하고 현재 트리에서 ID를 찾습니다. 위젯 트리를 소유하므로 복사할 수 없습니다. [ExProjectView](ExProjectView.md)는 기존 부모에 프로젝트를 연결합니다. [ExHost](ExHost.md)가 사용하는 [ExHostWindow](../../../../libex2/exux/exhost_p.h)는 `ExWindow`에서 파생된 내부 구현입니다. |
 
@@ -97,6 +97,7 @@ C++의 `ExButton`은 `ExLabel`을 상속하므로 이미지 위에 텍스트를 
 #include <exux2.h>
 #include <cassert>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -106,10 +107,12 @@ static_assert(std::is_base_of_v<ExBasic, ExLabel>);
 static_assert(std::is_base_of_v<ExLabel, ExButton>);
 static_assert(std::is_same_v<decltype(ExButton::create(nullptr)), ExButton*>);
 static_assert(!std::is_base_of_v<ExLabel, ExXmlButton>);
-static_assert(std::is_same_v<decltype(std::declval<const ExButton&>().getText()), const char*>);
+static_assert(std::is_same_v<decltype(std::declval<const ExButton&>().getText()), const std::string&>);
 static_assert(std::is_same_v<decltype(std::declval<const ExLabel&>().getText()), const std::string&>);
 static_assert(std::is_base_of_v<ExTextInputTarget, ExTextField>);
 static_assert(std::is_base_of_v<ExBasic, ExTextField>);
+static_assert(std::is_base_of_v<ExTextInputTarget, ExTextEditor>);
+static_assert(std::is_base_of_v<ExBasic, ExTextEditor>);
 static_assert(std::is_base_of_v<ExBasic, ExXmlButton>);
 static_assert(std::is_base_of_v<ExBasic, ExXmlListView>);
 static_assert(std::is_base_of_v<ExBasic, ExXmlSurface>);
@@ -129,6 +132,11 @@ int main() {
 
     ExButton button;
     button.init(panel, "apply", "Apply", 7);
+    assert(button.getText() == "Apply");
+    button.setText(nullptr);
+    assert(button.getText().empty());
+    button.setText(std::string_view("Apply now", 5));
+    assert(button.getText() == "Apply");
     button.setSrc("photo");
     button.setFit(ExFitCenter);
     auto* xmlButton = ExXmlButton::create(panel);
@@ -161,9 +169,9 @@ SDK를 설정하지 않은 Linux x86-64 호스트의 `extk-1.2/`에서 다음 �
         docs/refdoc/ko/api/ClassHierarchy.md > "$demo/types.cpp"
     g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
         -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$demo/types.cpp" \
-        out/dbg/libextk_x11_x64.a out/dbg/libex2_x11_x64.a \
+        out/dbg/libexux_x11_x64.a out/dbg/libex2_x11_x64.a \
         -lX11 -lcairo -lpthread -lm -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig \
-        -lharfbuzz -licui18n -licuuc -licudata \
+        -licui18n -licuuc -licudata \
         -o "$demo/types"
     DISPLAY= "$demo/types"
     rm "$demo/types.cpp" "$demo/types"

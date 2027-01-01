@@ -69,7 +69,11 @@ uint32 WgtCoreTest::onDismiss(ExWidget*, ExCbInfo* cbinfo) {
 void WgtCoreTest::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
     using Color = AppGl::Color;
     using Rect = AppGl::Rect;
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const Rect box(widget->calcRect());
     const Color white(.94, .98, 1.);
     const Color muted(.65, .76, .80);
@@ -77,16 +81,16 @@ void WgtCoreTest::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegio
     const Color colors[] = {Color(.38, .93, .73), Color(1., .53, .50), Color(1., .81, .42)};
     const char* const labels[] = {"PASS", "FAIL", "SKIP"};
     if (widget == &dismiss) {
-        cr.fill_rect_rgba(box, widget->getFlags(Ex_PtrEntered) ? Color(.23, .48, .52) : line);
-        cr.set_font(res.f.gothic_B.crf, 12.);
-        cr.show_text(test.running() ? "Stop" : "Close", white, box);
-        return;
+        gl.fill_rect_rgba(box, widget->getFlags(Ex_PtrEntered) ? Color(.23, .48, .52) : line);
+        gl.set_font(res.f.gothic_B.crf, 12.);
+        exDrawText(gl, test.running() ? "Stop" : "Close", white, box);
+        return gl.restoreDraw();
     }
     const double x = box.x, y = box.y, w = box.w, h = box.h;
-    cr.fill_rect_rgba(box, Color(.025, .07, .11, .88));
-    cr.fill_rect_rgba(x, y, w, 38., Color(.10, .29, .33, .62));
-    cr.set_font(res.f.gothic_B.crf, 16.);
-    cr.show_text("appcore   /   Self-test", white, Rect(x + 14, y, w - 96, 38.), AppGl::Left);
+    gl.fill_rect_rgba(box, Color(.025, .07, .11, .88));
+    gl.fill_rect_rgba(x, y, w, 38., Color(.10, .29, .33, .62));
+    gl.set_font(res.f.gothic_B.crf, 16.);
+    exDrawText(gl, "appcore   /   Self-test", white, Rect(x + 14, y, w - 96, 38.), ExglText::Left);
 
     const bool running = test.running();
     if (running || !test.error().empty() || !report.used) {
@@ -94,34 +98,35 @@ void WgtCoreTest::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegio
         if (running) std::snprintf(text, sizeof(text), "Running appcore self-test ...");
         else if (!test.error().empty()) std::snprintf(text, sizeof(text), "%s", test.error().c_str());
         else std::snprintf(text, sizeof(text), "No test results (exit %d)", test.exitCode());
-        cr.set_font(res.f.gothic_B.crf, 14.);
-        cr.show_text(text, running ? white : colors[CoreReport::Fail], Rect(x, y + 38, w, h - 38));
-        return;
+        gl.set_font(res.f.gothic_B.crf, 14.);
+        exDrawText(gl, text, running ? white : colors[CoreReport::Fail], Rect(x, y + 38, w, h - 38));
+        return gl.restoreDraw();
     }
 
-    cr.set_font(res.f.gothic_B.crf, 14.);
+    gl.set_font(res.f.gothic_B.crf, 14.);
     char text[64];
     if (report.complete) {
         for (int i = 0; i < 3; ++i) {
             std::snprintf(text, sizeof(text), "%u  %s", report.counts[i], labels[i]);
-            cr.show_text(text, colors[i], Rect(x + i * w / 3, y + 38, w / 3, 32.));
+            exDrawText(gl, text, colors[i], Rect(x + i * w / 3, y + 38, w / 3, 32.));
         }
     } else {
         std::snprintf(text, sizeof(text), "Incomplete report (exit %d)", test.exitCode());
-        cr.show_text(text, colors[CoreReport::Fail], Rect(x, y + 38, w, 32.));
+        exDrawText(gl, text, colors[CoreReport::Fail], Rect(x, y + 38, w, 32.));
     }
-    cr.fill_rect_rgba(x + 12, y + 70, w - 24, 1., line);
-    cr.fill_rect_rgba(x + w / 2, y + 78, 1., h - 90, line);
+    gl.fill_rect_rgba(x + 12, y + 70, w - 24, 1., line);
+    gl.fill_rect_rgba(x + w / 2, y + 78, 1., h - 90, line);
     const double rowHeight = (h - 80) / 6;
     for (size_t i = 0; i < report.used; ++i) {
         const auto& row = report.rows[i];
         const double l = x + 14 + (i / 6) * (w / 2);
         const double t = y + 75 + (i % 6) * rowHeight;
         const double width = w / 2 - 28;
-        cr.set_font(res.f.gothic.crf, 12.);
-        cr.show_text(row.name, white, Rect(l, t, width, rowHeight), AppGl::Left);
-        cr.show_text(row.duration, muted, Rect(l, t, width - 47, rowHeight), AppGl::Right);
-        cr.set_font(res.f.gothic_B.crf, 12.);
-        cr.show_text(labels[row.verdict], colors[row.verdict], Rect(l, t, width, rowHeight), AppGl::Right);
+        gl.set_font(res.f.gothic.crf, 12.);
+        exDrawText(gl, row.name, white, Rect(l, t, width, rowHeight), ExglText::Left);
+        exDrawText(gl, row.duration, muted, Rect(l, t, width - 47, rowHeight), ExglText::Right);
+        gl.set_font(res.f.gothic_B.crf, 12.);
+        exDrawText(gl, labels[row.verdict], colors[row.verdict], Rect(l, t, width, rowHeight), ExglText::Right);
     }
+    gl.restoreDraw();
 }

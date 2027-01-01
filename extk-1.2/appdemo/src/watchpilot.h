@@ -11,7 +11,7 @@
 #include <unistd.h>
 
 // A single headless run. The caller supplies three idle watches, including
-// the Main Watch installed by ExInitProcess. Only the Main Watch owns counts.
+// the Main Watch installed by ExModule::init. Only the Main Watch owns counts.
 class WatchPilot {
     static constexpr uint32 costs[] = {8, 1, 8, 1, 4, 1, 4, 1};
     static constexpr size_t count = sizeof(costs) / sizeof(costs[0]);

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Keep both projects available for default and explicit library builds. -->
+  <Target Name="SelectCairoProjects" BeforeTargets="Build;Rebuild" Condition="'$(CONF_CAIRO)'=='n'">
+    <ItemGroup>
+      <ProjectReference Remove="$(SolutionDir)libcairo\libcairo.vcxproj;$(SolutionDir)libpixman\libpixman.vcxproj" />
+    </ItemGroup>
+  </Target>
+</Project>

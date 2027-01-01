@@ -32,6 +32,7 @@ cp -R "$src/libex2" "$src/mkcore" "$out/current/"
     uname -srmo
     g++ -dumpfullversion
     (cd "$out/current/libex2/excu" && sha256sum exwatch.{h,cpp} extimer.{h,cpp})
+    (cd "$kit" && sha256sum watch_bench.cpp watch_alloc.h watch_binding.h)
 } >"$out/conditions.txt"
 ulimit -c 0
 echo 'variant,test,n,operations,alloc_calls,free_calls,requested_bytes' >"$out/alloc.csv"

@@ -36,7 +36,7 @@ Another thread can post or a receiver can expire between calls. Even after check
 
 **Returns**
 
-`capacity()` returns the fixed capacity of 256. `size()` counts live messages and `spare()` returns `capacity() - size()`. `empty()` is true when no live messages remain. `is_full()` is true when all 256 slots hold live messages.
+`capacity()` always returns `256`. `size()` counts live messages, and `spare()` returns `capacity() - size()`. `empty()` returns `true` when no live messages remain. `is_full()` returns `true` when all 256 slots hold live messages.
 
 **Classification**
 

@@ -10,6 +10,7 @@
 //
 
 #include "editwin.h"
+#include <explat.h>
 
 #include <exwproc.h>
 #include <cstdio>
@@ -433,7 +434,7 @@ static void testPalette(const std::string& work) {
     for (const ExClass* k : ExRegistry::all()) {
         if (k->create != nullptr && k != &ExScreen::klass) classes.push_back(k);
     }
-    if (classes.size() < 19U) {
+    if (classes.size() < 20U) {
         expect(false, "all standard palette classes are registered");
         return;
     }
@@ -627,7 +628,7 @@ static void testCanvasAndTreeSelection() {
         const auto edgePixel = [&](int32 x, int32 y) {
             const ExPoint point = widgetPoint(view.design().screen(), x, y);
             uint32 color = 0;
-            expect(host.window()->canvas->gc.getPixel(point.x, point.y, color), "read selection outline");
+            expect(host.window()->canvas->fbo.getPixel(point.x, point.y, color), "read selection outline");
             return color;
         };
         tree.emit(ExEvent::Click, 3);
@@ -827,7 +828,7 @@ static void testSaveAsResources(const std::string& work) {
     {
         EditorView view(ed, host);
         view.frame();
-        view.pathField()->setValue(target + "/relative.xml");
+        view.pathField()->setText(target + "/relative.xml");
         view.cmdSave();
         view.frame();
         const auto first = view.design().report();
@@ -942,6 +943,27 @@ static void testWorkspace(const std::string& work) {
         expect(!view.editingText() && view.closeRequest(), "second close discards the text only");
         view.newText();
         key(ExKeyCode::Char, 0U, 0, "keep draft");
+        const auto draft = view.textView()->document();
+        key(ExKeyCode::Char, ExModCtrl, 'f');
+        key(ExKeyCode::Char, 0U, 0, "draft");
+        key(ExKeyCode::Return);
+        expect(view.textView()->selection().anchor == 5 && view.textView()->selection().caret == 10,
+               "document search includes unsaved text");
+        key(ExKeyCode::Tab);
+        key(ExKeyCode::Char, 0U, 0, "copy");
+        key(ExKeyCode::Return, ExModCtrl);
+        expect(view.textView()->text() == "keep copy", "replace all from the document search panel");
+        key(ExKeyCode::Escape);
+        key(ExKeyCode::Char, ExModCtrl, 'z');
+        expect(view.textView()->text() == "keep draft", "undo document replacement");
+        const auto at = view.textView()->selection();
+        key(ExKeyCode::Tab, ExModCtrl);
+        expect(view.textView()->document() != draft && draft->isDirty(), "switch tabs without discarding a draft");
+        key(ExKeyCode::Tab, ExModCtrl | ExModShift);
+        expect(view.textView()->document() == draft && view.textView()->selection().caret == at.caret &&
+               view.textView()->selection().anchor == at.anchor, "restore the tab and its selection");
+        key(ExKeyCode::Char, ExModCtrl, 'p');
+        expect(view.dialogOpen() && key(ExKeyCode::Escape) && !view.dialogOpen(), "cancel the PDF dialog");
         view.showSide(SideView::Search);
         view.search("needle42");
         auto* hits = view.sideList();
@@ -1051,8 +1073,7 @@ static void testCommandMenus(const std::string& work) {
         expect(pointAtMenu(view, win, fileX, barY) && pointAtMenu(view, win, widgetX, barY, false) && view.menuIsOpen(),
                "moving over another menu title switches an open popup");
         (void)win.render();
-        expect(exgl_surface_write_to_png(exgl_get_target(win.canvas->cr), (work + "/editor_menu.png").c_str()) ==
-               EXGL_STATUS_SUCCESS, "open menu snapshot written");
+        expect(win.canvas->fbo.savePng((work + "/editor_menu.png").c_str()), "open menu snapshot written");
         expect(pointAtMenu(view, win, widgetX, 47, true, Ex_PtrCancelled) && view.menuIsOpen() && ed.toXml() == before,
                "a cancelled release does not run the pressed command");
         (void)editorKey(view, ExKeyCode::Home);
@@ -1135,7 +1156,7 @@ static void testProjectEditing(const std::string& work) {
     {
         EditorView view(ed, host);
         view.frame();
-        view.pathField()->setValue(manifest);
+        view.pathField()->setText(manifest);
         view.cmdOpen();
         view.frame();
         expect(view.hasProject() && view.activeModuleId() == "main" && view.design().find("btnOpen") != nullptr,
@@ -1249,7 +1270,7 @@ static void testProjectSource(const std::string& work) {
     {
         EditorView view(ed, host);
         view.frame();
-        view.pathField()->setValue(manifest);
+        view.pathField()->setText(manifest);
         view.cmdOpen();
         view.frame();
         auto* text = view.textView();
@@ -1279,7 +1300,7 @@ static void testProjectSource(const std::string& work) {
         expect(!view.statusIsError() && text->canUndo() && text->column() == 5,
                "saving an unchanged project keeps source history and cursor position");
         std::ofstream(screen) << original;
-        view.pathField()->setValue(manifest);
+        view.pathField()->setText(manifest);
         view.cmdOpen();
         view.frame();
         expect(view.design().find("btn") && text->text() == original && !text->canUndo() &&
@@ -1429,7 +1450,7 @@ int main(int argc, char* argv[]) {
 
         // save, generate, add a handler, generate again
         const std::string doc = work + "/panel.xml";
-        view.pathField()->setValue(doc);
+        view.pathField()->setText(doc);
         view.cmdSave();
         expect(!ed.isModified() && ed.getPath() == doc, "saved");
         expect(!view.isUntitled(), "saved document is no longer untitled");

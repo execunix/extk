@@ -37,7 +37,7 @@ In the Visual Studio distribution builds, `wmain()` converts UTF-16 arguments to
 
 ## Description
 
-Play starts immediately in the `libextk Tetris` window. Its initial size is 720 × 720 pixels. Resizing keeps the cells square and preserves the score and pause state. The board on the left has 10 columns and 20 rows. A translucent outline below the active piece shows where it would land if dropped from its current position. The panel on the right shows the score (`SCORE`), cleared lines (`LINES`), level (`LEVEL`), and next piece (`NEXT`).
+Play starts immediately in the `libexux Tetris` window. Its initial size is 720 × 720 pixels. Resizing keeps the cells square and preserves the score and pause state. The board on the left has 10 columns and 20 rows. A translucent outline below the active piece shows where it would land if dropped from its current position. The panel on the right shows the score (`SCORE`), cleared lines (`LINES`), level (`LEVEL`), and next piece (`NEXT`).
 
 ![Seed 7 showing a horizontal cyan I piece, its landing outline on the bottom row, and a yellow square under NEXT](img/apptetris-seed7.png)
 
@@ -67,7 +67,7 @@ The distribution’s Windows build also handles single-character input from `WM_
 
 ## Environment
 
-The game draws with EXGL. Linux builds require a C++17 compiler and development files for FreeType, ICU, zlib, libpng, and libjpeg. X11 builds also require the X11 development files. See `LIBS` and `ALIBS` in the [application Makefile](../../../../apptetris/Makefile) for the link dependencies. The [default Windows build](#build-and-run-on-windows) uses the ICU library included in Windows 10 version 1903 and later.
+The game draws with EXGL by default (`CONF_CAIRO=n`). With `CONF_CAIRO=y`, Cairo draws the board background and grid, so this build also requires the Cairo development files. EXGL draws the blocks, scoreboard, and text in both builds. Linux builds require a C++17 compiler and development files for FreeType, ICU, zlib, libpng, and libjpeg. X11 builds also require the X11 development files. See `LIBS` and `ALIBS` in the [application Makefile](../../../../apptetris/Makefile) for the link dependencies. The [default Windows build](#build-and-run-on-windows) uses the ICU library included in Windows 10 version 1903 and later.
 
 | Variable | Description |
 | --- | --- |
@@ -86,7 +86,7 @@ The game draws with EXGL. Linux builds require a C++17 compiler and development 
 | [`apptetris/src/tetris.h`](../../../../apptetris/src/tetris.h) · [`tetris.cpp`](../../../../apptetris/src/tetris.cpp) | Implement game state, piece movement, collision detection, line clearing, and scoring. |
 | [`apptetris/tests/tetris_test.cpp`](../../../../apptetris/tests/tetris_test.cpp) | Tests the initial state, movement, rotation, hard drops, pausing, and restarting. |
 | [`apptetris/tests/view_test.cpp`](../../../../apptetris/tests/view_test.cpp) | Tests keyboard and mouse input, window resizing, repaint regions, pixel equality with a full redraw, and callbacks after screen destruction. |
-| `out/dbg/libextk_x11_x64.a`, `out/dbg/libex2_x11_x64.a` | The x86-64 X11 build links these static libraries in the order shown. |
+| `out/dbg/libexux_x11_x64.a`, `out/dbg/libex2_x11_x64.a` | The x86-64 X11 build links these static libraries in the order shown. |
 
 ## Exit status
 
@@ -101,7 +101,7 @@ Start each example in `extk-1.2/`.
 
 ### Build and run on Windows
 
-Open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and set `apptetris` as the startup project. Select `Debug | x64` or `Release | x64` and press `F5` to open the game window. The debugger uses `extk-1.2/` as its working directory.
+Open the [Visual Studio 2022](../../../../build-vs2022/extk-1.2-vs2022.sln) or [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) solution and set `apptetris` as the startup project. Select `Debug | x64` or `Release | x64` and press `F5` to open the game window. The debugger uses `extk-1.2/` as its working directory.
 
 In Developer PowerShell for Visual Studio 2026, build the application and save the initial screen.
 
@@ -110,9 +110,9 @@ msbuild .\build-vs2026\extk-1.2-vs2026.sln /t:apptetris /p:Configuration=Debug /
 .\build-vs2026\apptetris\x64\Debug\apptetris.exe --seed 7 --snapshot .\build-vs2026\apptetris\x64\Debug\initial.png
 ```
 
-The application saves `initial.png` beside the executable. In Visual Studio 2022, build `build-vs2022\extk-1.2-x64.sln` and use the executable under `build-vs2022`. For a release build, replace `Debug` with `Release` in both commands.
+The application saves `initial.png` beside the executable. In Visual Studio 2022, build `build-vs2022\extk-1.2-vs2022.sln` and use the executable under `build-vs2022`. For a release build, replace `Debug` with `Release` in both commands.
 
-Selecting `ExtkUseHarfBuzz=true` in the [shared settings](../../../../mkcore/extk-text.props) changes the link dependencies. Both configurations draw the game with EXGL. Saving a PNG requires neither Cairo nor HarfBuzz.
+Set `ExtkUseExternalIcu=true` in the [shared settings](../../../../mkcore/msvc/extk-text.props) to link external ICU. Pass `/p:CONF_CAIRO=y` to MSBuild to use Cairo for the board with either ICU setting. PNG output uses EXGL.
 
 ### Run on X11
 
@@ -159,7 +159,7 @@ The `test` target builds only the game model and requires no GUI libraries. The 
 
 ## Classification
 
-C++17 game example for Linux and Windows. Uses `libextk` and `libex2`.
+C++17 game example for Linux and Windows. Uses `libexux` and `libex2`.
 
 ## See also
 

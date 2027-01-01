@@ -212,7 +212,7 @@ done
 | [타이머 순서와 시각 순환](../../appdemo/tests/watch_timer.cpp) | `UINT64_MAX - 1`에서 주기 2 µs로 다시 예약한 타이머는 0에 미리 예약한 타이머 다음에 실행됐습니다. |
 | [예약·중지·만료 혼합](../../appdemo/tests/watch_timer.cpp) | 타이머 96개에 4,096번 연산을 적용했습니다. 만료 시각과 등록 순서를 배열에서 직접 찾은 결과와 콜백 순서·대기 시간·활성 상태가 모두 일치했습니다. |
 | [중첩 모달 처리](../../appdemo/tests/watch_runtime.cpp)와 [수명 연결](../../libex2/exux/tests/connection.cpp) | 콜백에서 모달을 취소할 때 남은 예약이 보존됐습니다. 타이머의 재시작과 소멸, 수신자의 수명 만료도 확인했습니다. |
-| Linux 호스트 | epoll·timerfd·ppoll과 ASan·UBSan 검사, fb0·X11 메모리 캔버스 시험을 통과했습니다. Xvfb에서 `libextk`, `appdemo2`, `extkbldr`의 윈도우 시험도 통과했습니다. |
+| Linux 호스트 | epoll·timerfd·ppoll과 ASan·UBSan 검사, fb0·X11 메모리 캔버스 시험을 통과했습니다. Xvfb에서 `libexux`, `appdemo2`, `extkbldr`의 윈도우 시험도 통과했습니다. |
 | Windows x64 | Visual Studio 2026의 MSVC 19.52로 `libex2`와 `watch_timer.cpp`를 다시 빌드했습니다. 실제 Windows에서 모달 이벤트 시험을 포함해 4회 모두 통과했습니다. |
 
 별도 검사본에서는 일반 시각과 부호 경계, 64비트 카운터 순환 경계에서 각각 10만 번씩 연산했습니다. 매번 루트 색, 적색 노드의 자식 색, 경로별 흑색 노드 수, 부모 링크, 중위 순서와 양 끝 캐시를 검사했습니다. 총 30만 회 모두 참조 결과와 일치했습니다. 이 추가 검사는 위 회귀 시험 스크립트에 포함되지 않습니다.

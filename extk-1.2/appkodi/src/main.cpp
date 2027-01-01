@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-// appkodi - a Kodi-style media center on libex2 + libextk.
+// appkodi - a Kodi-style media center on libex2 + libexux.
 //
 // usage: appkodi [--skin DIR] [--config FILE] [--snapshot DIR]
 //        appkodi --check-skin DIR
@@ -13,10 +13,13 @@
 //   --snapshot DIR   no display: render every window to DIR/*.png and exit (no playback)
 
 #include "gui.h"
+#include <exmodule.h>
+#include <explat.h>
 
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <string_view>
 
 static void usage(FILE* out) {
     fputs("usage: appkodi [--skin DIR] [--config FILE] [--snapshot DIR]\n"
@@ -31,16 +34,17 @@ static std::string findSkin(const std::string& given) {
     if (!given.empty()) {
         return given;
     }
-    const std::string exe = exExeDir();
+    std::string_view exe = ExModule::getPath();
+    if (exe.empty()) exe = ".";
     const std::string cands[] = {
-        exJoinPath(exe, "skin"),
-        exJoinPath(exe, "../appkodi/skin"),
+        ExPath::join(exe, "skin"),
+        ExPath::join(exe, "../appkodi/skin"),
         "skin",
         "appkodi/skin",
     };
     for (const std::string& c : cands) {
-        if (exFileExists(exJoinPath(c, "home.xml"))) {
-            return exAbsolutePath(c);
+        if (exFileExists(ExPath::join(c, "home.xml"))) {
+            return ExPath::absolute(c);
         }
     }
     return "skin";

@@ -9,6 +9,7 @@
 #include <cassert>
 #include <cerrno>
 #include <cstdio>
+#include <string>
 #include <thread>
 
 #ifdef NDEBUG
@@ -16,6 +17,27 @@
 #endif
 
 namespace {
+void platformPaths() {
+    std::string cwd;
+    assert(ExPath::currentDirectory(cwd) && ExPath::isAbsolute(cwd));
+    const std::string executable(ExModule::getFullPath());
+    assert(!executable.empty() && exFileExists(executable));
+    const auto directory = ExModule::getPath();
+    const auto name = ExModule::getName();
+    assert(!directory.empty() && ExPath::dirName(executable) == directory);
+    assert(!name.empty() && ExPath::baseName(executable) == name);
+    assert(ExPath::join(directory, name) == executable);
+    int64 size = -1;
+    (void)exFileStamp(executable, size);
+    assert(size > 0);
+    const std::string invalid = executable + std::string("\0extra", 6);
+    assert(!exFileExists(invalid) && ExPath::absolute(invalid) == invalid);
+    assert(exFileStamp(invalid, size) == 0 && size == -1);
+    assert(exFindProgram(invalid).empty());
+    assert(!exSetEnv("EXTK_TEST_ENV", invalid, true));
+    assert(!exSetEnv(std::string("EXTK_TEST_ENV\0x", 15), "x", true));
+}
+
 struct Deferred : ExDatagram {
     bool delayOnce = false;
     int64 writeSome(const void* data, size_t size) override {
@@ -315,8 +337,9 @@ void ownedFifo(ExWatch& w, bool deferred) {
 } // namespace
 
 int main(int, char** argv) {
+    platformPaths();
     ExWatch mainWatch("probe");
-    assert(ExInitProcess(&mainWatch, argv[0]));
+    assert(ExModule::init(&mainWatch, argv[0]));
     assert(exWatchMain == &mainWatch && exWatchLast == &mainWatch && !exWatchDisp);
     assert(mainWatch.init(8, 0) && mainWatch.enter());
     precisionTimer(mainWatch);
@@ -334,6 +357,6 @@ int main(int, char** argv) {
         assert(mainWatch.leave());
         assert(mainWatch.fini());
     }
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("Core PASS: owner-supplied FIFO, FIFO reconnect, UDP, 512 cross-watch round trips, queued destination preserved");
 }

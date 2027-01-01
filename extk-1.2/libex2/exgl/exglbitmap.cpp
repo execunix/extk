@@ -5,9 +5,7 @@
 
 #include "exglbitmap.h"
 #include "exglblend.h"
-#include "eximage.h"
 
-namespace ExglBitmapOp {
 namespace {
 
 void paint(uint32* d, int32 n, uint32 keep, uint32 color) noexcept
@@ -34,91 +32,144 @@ bool clipAxis(int32& dst, int32 dstSize, int32& src, int32 srcSize, int32& size)
     return true;
 }
 
-} // namespace
-
-void fill(ExglBitmap dst, const ExBox* box, Fill mode, uint32 color,
-          const uint32* outside) noexcept
+ExBox clipBox(const ExglBitmap& dst, const ExBox& box, bool twoColors) noexcept
 {
-    if (!dst.valid())
-        return;
+    ExBox bounds(0, 0, dst.width, dst.height);
+    if (box.valid()) {
+        if (!bounds.intersect(box))
+            bounds.init0();
+    } else if (twoColors) {
+        bounds.init0();
+    }
+    return bounds;
+}
 
-    // A null/empty box selects all for ordinary fills, none for two-color fills.
-    ExBox b(0, 0, dst.width, dst.height);
-    if (box && box->valid()) {
-        if (!b.intersect(*box))
-            b.init0();
-    } else if (outside) {
-        b.init0();
+bool fillBitmap(ExImage& target, const ExBox& box, ExglFillMode mode, uint32 color,
+                const uint32* outside = nullptr) noexcept
+{
+    const auto dst = ExglBitmap::from(target);
+    if (!dst.valid()) return false;
+    const ExBox b = clipBox(dst, box, outside != nullptr);
+    if (!outside && !b.valid()) return false;
+    exglBitmapInvalidate(target);
+    uint32 keep = 0;
+    uint32 out = outside ? *outside : 0;
+    switch (mode) {
+    case ExglFillMode::Alpha:
+        color <<= 24;
+        out <<= 24;
+        keep = 0x00ffffffU;
+        break;
+    case ExglFillMode::Rgb:
+        color &= 0x00ffffffU;
+        out &= 0x00ffffffU;
+        [[fallthrough]];
+    case ExglFillMode::AlphaOr:
+        keep = 0xff000000U;
+        break;
+    case ExglFillMode::Replace:
+        break;
     }
 
-    if (mode == Fill::Border) {
-        if (!b.valid())
-            return;
-        std::fill_n(dst.row(b.t) + b.l, b.width(), color);
-        for (int32 y = b.t + 1; y < b.b - 1; ++y) {
-            auto* d = dst.row(y);
-            d[b.l] = d[b.r - 1] = color;
-        }
-        if (b.height() > 1)
-            std::fill_n(dst.row(b.b - 1) + b.l, b.width(), color);
-        return;
-    }
-
-    // Preserve fillBox's historical alpha OR. fillBoxEx replaces all channels.
-    const uint32 keep = mode == Fill::Alpha ? 0x00ffffffU :
-                        mode == Fill::Rgb || (mode == Fill::Color && !outside) ? 0xff000000U : 0U;
     if (!outside) {
         for (int32 y = b.t; y < b.b; ++y)
             paint(dst.row(y) + b.l, b.width(), keep, color);
-        return;
+        return true;
     }
     for (int32 y = 0; y < dst.height; ++y) {
         auto* d = dst.row(y);
         if (y < b.t || y >= b.b) {
-            paint(d, dst.width, keep, *outside);
+            paint(d, dst.width, keep, out);
         } else {
-            paint(d, b.l, keep, *outside);
+            paint(d, b.l, keep, out);
             paint(d + b.l, b.width(), keep, color);
-            paint(d + b.r, dst.width - b.r, keep, *outside);
+            paint(d + b.r, dst.width - b.r, keep, out);
         }
     }
+    return true;
 }
 
-void blit(ExglBitmap dst, int32 dx, int32 dy, int32 w, int32 h,
-          ExglSource src, int32 sx, int32 sy, Blit mode, uint32 flags) noexcept
+} // namespace
+
+void exglBitmapDrawBox(ExImage& target, const ExBox& box, uint32 color) noexcept
 {
-    if (!dst.valid() || !src.valid() || dst.bits == src.bits ||
-        !clipAxis(dx, dst.width, sx, src.width, w) ||
-        !clipAxis(dy, dst.height, sy, src.height, h))
+    const auto dst = ExglBitmap::from(target);
+    if (!dst.valid()) return;
+    const ExBox b = clipBox(dst, box, false);
+    if (!b.valid())
         return;
-    if (mode == Blit::Over) {
-        if (flags & Transparent)
-            return;
-        if (flags & Opaque)
-            mode = Blit::Copy;
+
+    exglBitmapInvalidate(target);
+    // A single column, including a 1x1 point, needs only one store per row.
+    if (b.width() == 1) {
+        for (int32 y = b.t; y < b.b; ++y)
+            dst.row(y)[b.l] = color;
+        return;
     }
-    for (int32 y = 0; y < h; ++y) {
-        auto* d = dst.row(dy + y) + dx;
-        const auto* s = src.row(sy + y) + sx;
+    std::fill_n(dst.row(b.t) + b.l, b.width(), color);
+    for (int32 y = b.t + 1; y < b.b - 1; ++y) {
+        auto* d = dst.row(y);
+        d[b.l] = d[b.r - 1] = color;
+    }
+    if (b.height() > 1)
+        std::fill_n(dst.row(b.b - 1) + b.l, b.width(), color);
+}
+
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 value, ExglFillMode mode) noexcept
+{
+    return fillBitmap(dst, box, mode, value);
+}
+
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 inside, uint32 outside,
+                    ExglFillMode mode) noexcept
+{
+    return fillBitmap(dst, box, mode, inside, &outside);
+}
+
+void exglBitmapBlit(ExImage& target, const ExRect& area, const ExImage& source,
+                    const ExPoint& from, ExglBlitMode mode) noexcept
+{
+    if ((mode == ExglBlitMode::Over && (source.flags & ExglBitmapTransparent)) ||
+        !exglBitmapCanTransfer(target, source)) return;
+    int32 dx = area.x, dy = area.y, w = area.w, h = area.h;
+    int32 sx = from.x, sy = from.y;
+    if (!clipAxis(dx, target.width, sx, source.width, w) ||
+        !clipAxis(dy, target.height, sy, source.height, h))
+        return;
+    exglBitmapInvalidate(target);
+    exglBitmapBlitClipped(ExglBitmap::from(target), ExBox(dx, dy, dx + w, dy + h), source, sx, sy, mode);
+}
+
+void exglBitmapBlitClipped(ExglBitmap dst, const ExBox& box, const ExImage& source,
+                           int32 sx, int32 sy, ExglBlitMode mode) noexcept
+{
+    const auto src = ExglSource::from(source);
+    const int32 w = box.width();
+    const uint32 flags = source.flags;
+    if (mode == ExglBlitMode::Over && (flags & ExglBitmapOpaque))
+        mode = ExglBlitMode::Copy;
+    for (int32 y = box.t; y < box.b; ++y, ++sy) {
+        auto* d = dst.row(y) + box.l;
+        const auto* s = src.row(sy) + sx;
         switch (mode) {
-        case Blit::Copy:
+        case ExglBlitMode::Copy:
             std::memcpy(d, s, size_t(w) * sizeof(*d));
             break;
-        case Blit::Alpha:
+        case ExglBlitMode::Alpha:
             for (int32 x = 0; x < w; ++x)
                 d[x] = (d[x] & 0x00ffffffU) | (s[x] & 0xff000000U);
             break;
-        case Blit::Over:
-            if (flags & Binary)
-                ExglBlend::binaryRow(d, s, w);
+        case ExglBlitMode::Over:
+            if (flags & ExglBitmapBinary)
+                exglBlendBinaryRow(d, s, w);
             else
-                ExglBlend::composite(d, s, w, 255, false);
+                exglBlendComposite(d, s, w, 255, false);
             break;
         }
     }
 }
 
-void premultiply(ExglBitmap image) noexcept
+void exglBitmapPremultiply(ExglBitmap image) noexcept
 {
     if (!image.valid())
         return;
@@ -130,7 +181,7 @@ void premultiply(ExglBitmap image) noexcept
             const auto p = vld1q_u32(d + x);
             const auto a = vmulq_n_u32(vshrq_n_u32(p, 24), 0x01010101U);
             const auto rgb = vorrq_u32(p, vdupq_n_u32(0xff000000U));
-            ExglBlend::store(d + x, ExglBlend::scale(vreinterpretq_u8_u32(rgb),
+            exglBlendStore(d + x, exglBlendScale(vreinterpretq_u8_u32(rgb),
                                                       vreinterpretq_u8_u32(a)));
         }
 #elif !defined(EXGL_SCALAR) && defined(__SSE2__)
@@ -140,8 +191,8 @@ void premultiply(ExglBitmap image) noexcept
             const auto rgb = _mm_or_si128(p, _mm_set1_epi32(-16777216));
             const auto a = _mm_srli_epi32(p, 24);
             const auto a16 = _mm_or_si128(a, _mm_slli_epi32(a, 16));
-            const auto lo = ExglBlend::scale8(_mm_unpacklo_epi8(rgb, zero), _mm_unpacklo_epi32(a16, a16));
-            const auto hi = ExglBlend::scale8(_mm_unpackhi_epi8(rgb, zero), _mm_unpackhi_epi32(a16, a16));
+            const auto lo = exglBlendScale8(_mm_unpacklo_epi8(rgb, zero), _mm_unpacklo_epi32(a16, a16));
+            const auto hi = exglBlendScale8(_mm_unpackhi_epi8(rgb, zero), _mm_unpackhi_epi32(a16, a16));
             _mm_storeu_si128(reinterpret_cast<__m128i*>(d + x), _mm_packus_epi16(lo, hi));
         }
 #endif
@@ -154,8 +205,9 @@ void premultiply(ExglBitmap image) noexcept
 }
 
 // Each operation visits only visible pixels, including on a padded backbuffer.
+namespace {
 template<class Operation>
-static void transform(ExglBitmap image, Operation op) noexcept
+void transform(ExglBitmap image, Operation op) noexcept
 {
     for (int32 y = 0; y < image.height; ++y) {
         auto* row = image.row(y);
@@ -164,7 +216,9 @@ static void transform(ExglBitmap image, Operation op) noexcept
     }
 }
 
-void colorKey(ExglBitmap image, uint32 rgb) noexcept
+} // namespace
+
+void exglBitmapColorKey(ExglBitmap image, uint32 rgb) noexcept
 {
     // Compare in storage space, including the quantization at low alpha.
     const uint32 key = rgb | 0xff000000U;
@@ -173,18 +227,17 @@ void colorKey(ExglBitmap image, uint32 rgb) noexcept
     });
 }
 
-void applyOpacity(ExglBitmap image, uint8 opacity) noexcept
+void exglBitmapApplyOpacity(ExglBitmap image, uint8 opacity) noexcept
 {
-    if (opacity != 255)
-        transform(image, [opacity](uint32 p) { return exglScale(p, opacity); });
+    transform(image, [opacity](uint32 p) { return exglScale(p, opacity); });
 }
 
-void grayscale(ExglBitmap image) noexcept
+void exglBitmapGrayscale(ExglBitmap image) noexcept
 {
     transform(image, [](uint32 p) { return (p & 0xff000000U) | ExGrayValue(p) * 0x010101U; });
 }
 
-void invert(ExglBitmap image) noexcept
+void exglBitmapInvert(ExglBitmap image) noexcept
 {
     transform(image, [](uint32 p) {
         const uint32 a = p >> 24;
@@ -193,7 +246,7 @@ void invert(ExglBitmap image) noexcept
     });
 }
 
-void flip(ExglBitmap image, bool horizontal, bool vertical) noexcept
+void exglBitmapFlip(ExglBitmap image, bool horizontal, bool vertical) noexcept
 {
     if (vertical) {
         for (int32 y = 0; y < image.height / 2; ++y) {
@@ -207,16 +260,18 @@ void flip(ExglBitmap image, bool horizontal, bool vertical) noexcept
     }
 }
 
-bool scale(ExglBitmap dst, ExglSource src, const ExBox* area) noexcept
+bool ExImage::scaleFrom(const ExImage& source, const ExBox* area) noexcept
 {
-    if (!dst.valid() || !src.valid() || dst.bits == src.bits)
-        return false;
+    if (!exglBitmapCanTransfer(*this, source)) return false;
+    const auto dst = ExglBitmap::from(*this);
+    const auto src = ExglSource::from(source);
     const ExBox b = area ? *area : ExBox(0, 0, src.width, src.height);
     if (b.l < 0 || b.t < 0 || b.r > src.width || b.b > src.height || b.l >= b.r || b.t >= b.b)
         return false;
+    exglBitmapInvalidate(*this);
     const int32 w = b.width(), h = b.height();
     // Map destination pixel centers. Advance the quotient and remainder
-    // separately to avoid division in the inner loop on embedded targets.
+    // separately to avoid division in the inner loop on embedded *thiss.
     const int32 step = w / dst.width;
     const int64 remainder = 2LL * (w % dst.width);
     const int64 period = 2LL * dst.width;
@@ -243,15 +298,17 @@ bool scale(ExglBitmap dst, ExglSource src, const ExBox* area) noexcept
     return true;
 }
 
-bool rotate(ExglBitmap dst, ExglSource src, int32 degrees) noexcept
+bool ExImage::rotateFrom(const ExImage& source, int32 degrees) noexcept
 {
-    if (!dst.valid() || !src.valid() || dst.bits == src.bits || degrees % 90)
-        return false;
+    if (degrees % 90 || !exglBitmapCanTransfer(*this, source)) return false;
+    const auto dst = ExglBitmap::from(*this);
+    const auto src = ExglSource::from(source);
     const int32 turn = (degrees % 360 + 360) % 360;
     const bool swap = turn == 90 || turn == 270;
     if (dst.width != (swap ? src.height : src.width) ||
         dst.height != (swap ? src.width : src.height))
         return false;
+    exglBitmapInvalidate(*this);
     for (int32 y = 0; y < dst.height; ++y) {
         auto* d = dst.row(y);
         switch (turn) {
@@ -275,5 +332,3 @@ bool rotate(ExglBitmap dst, ExglSource src, int32 degrees) noexcept
     }
     return true;
 }
-
-} // namespace ExglBitmapOp

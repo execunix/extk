@@ -6,7 +6,7 @@ Run computations or read files on a worker thread.
 
 [libex2/excu/exthread.h](../../../../libex2/excu/exthread.h) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp)
 
-[`create`](#create) · [`Proc`](#create) · [`join`](#join) · [`self`](#self) · [`getTlsSelf`](#self) · [`setTlsSelf`](#self) · [`getState`](#getstate) · [`id`](#getstate) · [`getPriority`](#getpriority) · [`setPriority`](#getpriority) · [`exit`](#exit) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
+[`create`](#create) · [`Proc`](#create) · [`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`id`](#getstate) · [`getPriority`](#getpriority) · [`setPriority`](#getpriority) · [`exit`](#exit) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
 
 ## create
 
@@ -61,7 +61,7 @@ Linux and Windows. Do not restart an active object.
 
 **See also**
 
-[`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime) · [`ExWatch::init`](ExWatch.md#init) · [Examples](#examples)
+[`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`ExModule::init`](ExModule.md#init) · [`ExModule::fini`](ExModule.md#fini) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime) · [`ExWatch::init`](ExWatch.md#init) · [Examples](#examples)
 
 ## join
 
@@ -109,13 +109,11 @@ Find the object registered for the calling thread.
 #include <extk2.h>
 
 static ExThread* self() noexcept;
-static ExThread* getTlsSelf() noexcept;
-static void setTlsSelf(ExThread* self) noexcept;
 ```
 
 **Arguments**
 
-- `self` — Pointer to store in the calling thread’s local storage. Pass `nullptr` to clear it.
+None.
 
 **Library**
 
@@ -123,11 +121,11 @@ static void setTlsSelf(ExThread* self) noexcept;
 
 **Description**
 
-Read thread-local storage. The function works on workers started by `create()` and the main thread registered by `ExInitProcess()`. `self()` returns the pointer read by `getTlsSelf()`. The library uses `setTlsSelf()` to store this pointer. Changing it leaves the thread ID, state, and watch lock untouched. Let [ExInitProcess()](#exinitprocess) and [create()](#create) handle registration in application code.
+Reads the object for the calling thread from thread-local storage. [`ExModule::init()`](ExModule.md#init) registers the main thread. Workers started by [`create()`](#create) register on startup.
 
 **Returns**
 
-Returns the registered object, or `nullptr` on an unregistered thread. `setTlsSelf()` has no return value.
+Returns the registered object, or `nullptr` on an unregistered thread.
 
 **Classification**
 
@@ -253,73 +251,6 @@ Linux and Windows. Call on the worker thread.
 
 [`create`](#create) · [`self`](#self) · [`ExWatch::process`](ExWatch.md#process) · [Examples](#examples)
 
-## ExInitProcess
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-extern const char* exModulePath;
-extern const char* exModuleName;
-bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
-```
-
-**Arguments**
-
-- `self` — Main Watch, or `nullptr` for the default watch.
-- `pathname` — Executable path on Linux. If omitted or empty, the function reads `/proc/self/exe`. Windows ignores this argument.
-
-**Library**
-
-`libec2` / `libex2`
-
-**Description**
-
-Registers the main thread before workers start. Windows duplicates the thread handle and converts the executable path to UTF-8. `exModulePath` and `exModuleName` hold the directory and filename. Logs use backslashes on Windows and slashes on Linux. With `libec2`, `exWatchMain` and `exWatchLast` point to the registered watch and `exWatchDisp` is `nullptr`. In the GUI library, `exWatchDisp` and `exWatchLast` point to the GUI thread’s watch during [`ExApp::runGui()`](ExApp.md#rungui).
-
-**Returns**
-
-Returns `true` on success. Returns `false` for duplicate registration, a watch outside the `Idle` state, an empty filename, or failure to retrieve or convert the path, copy the strings, or duplicate the handle.
-
-**Classification**
-
-Linux, Windows.
-
-**See also**
-
-[`ExFiniProcess`](#exfiniprocess) · [Examples](#examples)
-
-## ExFiniProcess
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void ExFiniProcess();
-```
-
-**Library**
-
-`libec2` / `libex2`
-
-**Description**
-
-Call on the registered main thread after stopping the workers. Releases the path strings and the duplicated Windows handle, clears thread registration, and restores the default watch pointers. The process can then register again.
-
-**Returns**
-
-No return value.
-
-**Classification**
-
-Linux, Windows.
-
-**See also**
-
-[`ExInitProcess`](#exinitprocess) · [Examples](#examples)
-
 ## ExGetCurrentTime
 
 **Synopsis**
@@ -408,7 +339,7 @@ struct Loader : ExThread {
 
 int main() {
     ExWatch mainWatch("main");
-    if (!ExInitProcess(&mainWatch, "./loader")) return 1;
+    if (!ExModule::init(&mainWatch, "./loader")) return 1;
     Loader loader;
     const bool started = loader.create(ExThread::Proc(&loader, &Loader::run));
 #ifdef WIN32
@@ -416,7 +347,7 @@ int main() {
 #else
     const bool ok = started && loader.join();
 #endif
-    ExFiniProcess();
+    ExModule::fini();
     if (!ok) return 1;
     std::printf("same=%d\n", loader.same);
     return loader.same ? 0 : 1;

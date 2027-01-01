@@ -18,7 +18,7 @@
   <text x="147" y="120" text-anchor="middle" class="b">load  ·  loadFd</text>
   <text x="147" y="144" text-anchor="middle" class="label">Path or ExIoFd</text>
   <rect x="313" y="91" width="254" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="440" y="120" text-anchor="middle" class="b">BMP  ·  JPEG  ·  PNG</text>
+  <text x="440" y="120" text-anchor="middle" class="b" style="font-size:15px">BMP · GIF · JPEG · PNG · TIFF</text>
   <text x="440" y="144" text-anchor="middle" class="label">Read header or decode pixels</text>
   <rect x="615" y="91" width="275" height="72" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="752" y="120" text-anchor="middle" class="b">ExImage</text>
@@ -30,7 +30,7 @@
   <text x="290" y="218" text-anchor="start" class="label">Main loop  /  Reuse allocated buffers</text>
   <rect x="30" y="239" width="392" height="72" rx="10" fill="#e3f4f0" stroke="#b6cbd9"/>
   <text x="226" y="268" text-anchor="middle" class="b">Direct pixels    ExImage</text>
-  <text x="226" y="292" text-anchor="middle" class="label">Block copy · color conversion · blitAlphaOver</text>
+  <text x="226" y="292" text-anchor="middle" class="label" style="font-size:13px">exglBitmapFill · exglBitmapDrawBox · exglBitmapBlit</text>
   <rect x="498" y="239" width="392" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
   <text x="694" y="268" text-anchor="middle" class="b">Surface    AppGl</text>
   <text x="694" y="292" text-anchor="middle" class="label">Origin · damage · drawing state</text>

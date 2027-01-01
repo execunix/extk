@@ -29,7 +29,7 @@
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
-  <Import Project="..\..\mkcore\core-project.props" />
+  <Import Project="..\..\mkcore\msvc\core-project.props" />
   <ItemGroup>
     <ProjectReference Include="..\libec2\libec2.vcxproj">
       <Project>{B31D7B56-76F9-4871-9BB7-8B0BE570DB27}</Project>

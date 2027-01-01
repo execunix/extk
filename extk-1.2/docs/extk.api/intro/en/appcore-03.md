@@ -30,12 +30,12 @@ Set up the receiver and timer before sending the request. When you call `watch.p
 
 | Step | Calls | What to check |
 | --- | --- | --- |
-| Register the process | `ExInitProcess()` | Register the `ExWatch` created in `main()` as the Main Watch. |
+| Register the process | `ExModule::init()` | Register the `ExWatch` created in `main()` as the Main Watch. |
 | Initialize the Main Watch | [init()](../../../refdoc/en/api/ExWatch.md#init) · [enter()](../../../refdoc/en/api/ExWatch.md#enter) | The first argument, 8, sets the I/O monitoring capacity, including internal registrations. A second argument of 0 selects the current thread. |
 | Prepare to receive | [linkFramerDirect()](../../../refdoc/en/api/ExStream.md#linkframer) · [linkDirect()](../../../refdoc/en/api/ExIoHandle.md#link) · [open()](../../../refdoc/en/api/ExDatagram.md#open) | Connect the framing function and event handler, then bind to a local address. |
 | Send | [ExTimer::start()](../../../refdoc/en/api/ExTimer.md#start) · [sendTo()](../../../refdoc/en/api/ExDatagram.md#sendto) | Record the deadline and start the timer. The request must be 40 bytes including the header. |
 | Finish | [receiveFrom()](../../../refdoc/en/api/ExDatagram.md#receivefrom) · [setHalt()](../../../refdoc/en/api/ExWatch.md#sethalt) | Once a reply or timeout determines the result, close the socket and request that the loop stop. |
-| Clean up | [leave()](../../../refdoc/en/api/ExWatch.md#leave) · [fini()](../../../refdoc/en/api/ExWatch.md#fini) · `ExFiniProcess()` | Clean up objects registered with the Main Watch first. Remove the process registration last. |
+| Clean up | [leave()](../../../refdoc/en/api/ExWatch.md#leave) · [fini()](../../../refdoc/en/api/ExWatch.md#fini) · `ExModule::fini()` | Clean up objects registered with the Main Watch first. Remove the process registration last. |
 
 ## 2. Complete example for a single request
 
@@ -118,16 +118,16 @@ struct UdpOnce {
     }
 };
 
-int main(int, char** argv) {
+int main(int argc, char** argv) {
     ExWatch watch("Main");
-    if (!ExInitProcess(&watch, argv[0])) return 1;
+    if (!ExModule::init(&watch, argc > 0 ? argv[0] : "")) return 1;
     int result = 1;
     if (watch.init(8, 0) && watch.enter()) {
         result = UdpOnce(watch).run(); // Destroy the timer and socket before leave().
         if (!watch.leave()) result = 1;
     }
     if (!watch.fini()) result = 1;
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

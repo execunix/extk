@@ -29,14 +29,14 @@ We’ll see how the app converts all three inputs to a single message type and d
 
 On Windows, [WndMain::normalizeInput()](../../../../appdemo2/src/view/wndmain.cpp) calls `ScreenToClient()` to convert the screen coordinates in `WM_MOUSEWHEEL`
 to window coordinates. The app accumulates wheel deltas only when the list view demo or the user list view is open as a modal popup and the pointer is inside it.
-Inputs that do not reach a scale (`WHEEL_DELTA`) are treated as `Ex_Break`, so they do not reach the recording filter.
+If the accumulated delta is less than one notch (`WHEEL_DELTA`) in magnitude, the handler returns `Ex_Break` before the recording filter runs.
 The recording filter receives +3 rows for each downward notch and −3 rows for each upward notch. A partial notch carries over to the next input for the same list view. Scrolling outside the list view or changing the modal dialog clears the previous remainder.
 
 All three paths use `WM_APP_LIST_WHEEL`'s `pt` and `lParam`.
 
-When connecting a new input, make sure that you can already separate it by a window message.
-If the information disappears from the raw event, it is converted from the device callback registered with `ioAdd()`.
-If the window message contains the required information, you can check it in the filter.
+When adding an input source, first check whether the window message already identifies the event.
+If converting the raw event would discard information you need, handle the conversion in the device callback registered with `ioAdd()`.
+If the window message retains the necessary information, inspect it in a filter.
 
 ## 2. Create a separate wheel message on Linux with X11
 
@@ -102,30 +102,30 @@ Both popups scroll the list with [ExListView::scrollBy()](../../../../libex2/exu
 
 The table shows what happens when `WM_APP_LIST_WHEEL` reaches the window filter. On Windows, if you turn the wheel outside the list view, `normalizeInput()` skips the conversion and the modal dialog’s `onWheel()` does not run.
 
-| Situation | Change Screen | Modal `onWheel()` Results |
+| Pointer position or dialog state | Effect on the list | Modal `onWheel()` result |
 | --- | --- | --- |
-| list view A scale from top to bottom of the demo's row | Move up to 3 rows down within the range | `true` |
-| list view Above the title of the demo popup or the confirmation button | No movement | `false` |
-| Above the title or save button of the active user list view popup | No movement | `true` |
-| The editor is open above the user list view | Keep scrolling position of the back list view | Only call the editor. |
-| No modals displayed | No movement | No calls. |
+| One wheel notch down over a row in the list view demo | Scroll down by up to three rows. | `true` |
+| Over the title or OK button in the list view demo | No scrolling | `false` |
+| Over the title or Save button in the active user list view | No scrolling | `true` |
+| The editor is open over the user list view. | The underlying list keeps its position. | Only the editor receives the call. |
+| No active modal dialog | No scrolling | No call |
 
 ### Change the first visible row and keep the selection
 
-The list view demo has [36 items](../../../../appdemo2/src/res.cpp) and the screen shows [Seven rows](../../../../appdemo2/src/view/wgtlist.cpp).
-The index of the first data to be displayed is `offset` and the index of the item selected by the user is `select`.
-`maxOffset()` is calculated as `max(0, 항목 수 − 가시 행 수)`, so the range of this example is 0 to 29.
+The demo displays [seven rows](../../../../appdemo2/src/view/wgtlist.cpp) at a time from a list of [36 items](../../../../appdemo2/src/res.cpp).
+`offset` is the index of the first visible item. `select` is the index of the selected item.
+`maxOffset()` returns `max(0, item count − visible row count)`, so `offset` ranges from 0 to 29 in this example.
 
-| Currently `offset` | Wheel Request | Number of reflected rows | Result | Visible Item Number |
+| Initial `offset` | Requested scroll | Actual change in rows | Final `offset` | Visible items |
 | --- | --- | --- | --- | --- |
-| 0 | Line 3 | 0 | 0 | 01~07 |
-| 0 | 3 rows down | +3 | 3 | 04~10 |
-| 28 | 3 rows down | +1 | 29 | 30~36 |
+| 0 | 3 rows up | 0 | 0 | 01–07 |
+| 0 | 3 rows down | +3 | 3 | 04–10 |
+| 28 | 3 rows down | +1 | 29 | 30–36 |
 
 [setOffset()](../../../../libex2/exux/exlistview.cpp) calls [updateRows()](../../../../libex2/exux/exlistview.cpp) only when the value changes.
-Reuse the seven rows widget, and set the data index of each row to `offset + 행 번호`. The line number starts at 0.
-Request `damage()` for rows and scroll tracks and reflect it in the following drawing.
-If you roll the wheel, the `select` does not change, and the [Select Change Notifications](../../../../libex2/exux/exlistview.cpp) does not.
+The list reuses the same seven row widgets. The item index for each row is `offset + row number`, with row numbers starting at 0.
+The list calls `damage()` on the rows and scroll track to update them on the next draw.
+Scrolling leaves `select` unchanged and sends no [selection change notification](../../../../libex2/exux/exlistview.cpp).
 
 ## 5. Exercise · Verify wheel behavior
 
@@ -138,24 +138,24 @@ make CONF_X11=y -j"$(nproc)"
 ../out/dbg/appdemo2_x11_x64_a.bin
 ```
 
-Press [F4](../../../../appdemo2/src/view/wndmain.cpp) in the app or send the `list` command. The screen below is 800×480 window
-An example of applying night skins and Korean. In English settings, the item number and the amount of movement are the same.
+Press [F4](../../../../appdemo2/src/view/wndmain.cpp) in the app or send the `list` command. The screenshots show an 800×480 window
+with the night skin and Korean labels. The item numbers and scroll distance are the same in English.
 
 ![The list view initially shows rows 01 System information through 07 Time zone selection with no item selected.](../img/appdemo2-10-02-list-before.png)
 
-On the first screen is `offset=0` and `select=-1`. The scroll handle on the right is at the top of the track.
-In the list view, place the pointer on the line with the letter and roll the scale down.
+Initially, `offset=0` and `select=-1`. The scroll thumb is at the top of the track on the right.
+Move the pointer over the text in a list view row and scroll down one notch.
 
 ![After one notch down, rows 04 Screen rotation through 10 Wired LAN address are visible. No item is selected.](../img/appdemo2-10-03-list-after.png)
 
-The first row changes to **04 Rotate Screen** and the scroll handle moves down. The guideline is still **36 items, no selection**.
-Now move the pointer over the title to roll the wheel. The first row stays at 04. If you scroll up in the list view again, you will return to 01.
+The first row changes to **04 Screen rotation**, and the scroll thumb moves down. The status line still reads **36 items, none selected**.
+Move the pointer over the title and turn the wheel. The first row stays at 04. Move the pointer back over the list view and scroll up one notch to return to 01.
 
 ### Replay input without a mouse on Linux with X11
 
-The following example starts with the default size 800×480 in the new practice directory.
-The first input is `VK_F4` [Decimal value 115](../../../../libex2/extk/exmessage.h), the second input is 720 ms
-Window coordinates `(360, 200)` to `wheel` to move 3 rows down.
+This example starts the app at the default size of 800×480 in a fresh working directory.
+The first event sends `VK_F4` ([decimal 115](../../../../libex2/extk/exmessage.h)). After 720 ms,
+a `wheel` event at window coordinates `(360, 200)` scrolls down three rows.
 
 ```sh
 (
@@ -171,24 +171,24 @@ EVENTS
 )
 ```
 
-When you finish playing, check the first row and the next log in the list view. Prefixes such as time and thread names have been omitted.
+After playback, check the first visible row and compare the log with the example below. The example omits timestamps and thread names.
 
 ```text
 message: WM_APP_LIST_WHEEL (0x8002) wParam=0x0 lParam=0x3
 setOffset: off=3 clamped=3 cur=0 max=29
 ```
 
-`lParam=0x3` is a request to move three rows down. `cur=0`, identified by the debug build as `dp evt 0`, is an offset before moving, and `clamped=3` is an offset after moving. Make sure that the first row on the screen has changed to 04.
+`lParam=0x3` requests a scroll of three rows down. In a debug build with `dp evt 0`, `cur=0` shows the previous offset and `clamped=3` the new offset. Check that the first visible row is now 04.
 Press Esc twice to close the list view popup and then the app.
 
 During playback, the [playback timer](../../../../appdemo2/src/inputrecording.cpp) posts the converted `WM_APP_LIST_WHEEL` message directly.
-To verify the button number conversion of the X11, proceed with the actual mouse exercises above.
+Use a physical mouse as in the first exercise to test how X11 button numbers are converted.
 
 ### Locate each processing step in the log
 
 | Point to check | Command | Expected result |
 | --- | --- | --- |
-| App-only message delivery on X11 | `dp msg 0` | `WM_APP_LIST_WHEEL` and `lParam=0x3` at one scale down |
+| App-only message delivery on X11 | `dp msg 0` | `WM_APP_LIST_WHEEL` and `lParam=0x3` after one wheel notch down |
 | Wheel handler calls for window filters and list view demos | `dp cbtrk 0` | `WndMain::onFilter` and `WgtListPopup::onWheel` show `WM_APP_LIST_WHEEL`. |
 
 refer to [How to send commands and set logs](appdemo2-09.md) to check the existing values with `dp` before using and restore them after practice.
@@ -247,20 +247,20 @@ If the device disconnects, the app [cancels the current touch](../../../../appde
 
 ## 8. Why synthetic Tab and Space need different handling
 
-When you send `key shift+tab` with a command, the actual Shift key may not be pressed.
-[Issue a synthetic key](../../../../appdemo2/src/appdemo2.cpp) and [Window Key Filter](../../../../appdemo2/src/view/wndmain.cpp)
-Distinguish between the physical key and the script's auxiliary key state.
-On Linux, the synthetic key is sent to `WM_KEYDOWN`. Windows `WM_APP_KEYDOWN`
-Change priority 0 from `normalizeInput()` to `WM_KEYDOWN`. This keeps the Shift state specified by the script.
+You can send Shift+Tab with `key shift+tab` even when the physical Shift key is up.
+The [`key` command handler](../../../../appdemo2/src/appdemo2.cpp#L336-L345) stores the Shift state specified by the script in `lParam`.
+It sends `WM_KEYDOWN` on Linux and `WM_APP_KEYDOWN` on Windows.
+On Windows, the app [registers the `normalizeInput()` filter at priority 0](../../../../appdemo2/src/view/wndmain.cpp#L774-L776).
+[The filter](../../../../appdemo2/src/view/wndmain.cpp#L363-L370) converts `WM_APP_KEYDOWN` to `WM_KEYDOWN` and preserves the Shift state in `lParam`.
 
 | Input | Message |
 | --- | --- |
-| `key shift+tab` | Put `KEY_MOD_SHIFT` in `WM_KEYDOWN`'s `lParam`. |
-| `key space` | Sends a space `WM_CHAR` one more time after `WM_KEYDOWN`. |
-| Shift + Tab | X11 checks `ShiftMask` and `XK_ISO_Left_Tab`, and Windows checks `GetKeyState(VK_SHIFT)`. |
+| `key shift+tab` | The `lParam` field of `WM_KEYDOWN` contains `KEY_MOD_SHIFT`. |
+| `key space` | A `WM_CHAR` message carrying a space follows `WM_KEYDOWN`. |
+| Physical Shift+Tab | The app checks `ShiftMask` and `XK_ISO_Left_Tab` on X11 and `GetKeyState(VK_SHIFT)` on Windows. |
 
-When editing a name, the name field must have a focus to enter a space. If the button has focus, [Editor](../../../../appdemo2/src/view/wgtuseredit.cpp) turns the key on [ExDialog::onKeyDown()](../../../../libex2/exux/exdialog.cpp) to activate the button.
-When focus is changed with the button action, [Window Filters](../../../../appdemo2/src/view/wndmain.cpp) compares `spaceOwner` with the current focus when pressing the key, so that the following spaces do not enter the new field.
+The name field must have focus to accept a space. If a button has focus, the [editor](../../../../appdemo2/src/view/wgtuseredit.cpp) passes the key to [ExDialog::onKeyDown()](../../../../libex2/exux/exdialog.cpp) to activate the button.
+When the space character arrives, the [window filter](../../../../appdemo2/src/view/wndmain.cpp) compares the widget that had focus at keydown (`spaceOwner`) with the widget that now has focus. If the button moved focus, the filter keeps the space out of the new field.
 
 When you add a handler, check **the input coordinate system**, **the values in the message**, and **the flags the handler returns**.
 Even if the screen does not move, the return value and the log show whether the handler consumed the event.

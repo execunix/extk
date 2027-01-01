@@ -6,8 +6,8 @@
 
 ## 개요
 
-**appdemo2**는 `appdemo`의 장치 처리 구조에 `libextk`의 공용 위젯을 더한 UX 예제입니다.
-`libex2`가 입력과 그리기를 처리하고 `libextk`가 버튼, 리스트뷰와 대화상자를 제공합니다.
+**appdemo2**는 `appdemo`의 장치 처리 구조에 `libexux`의 공용 위젯을 더한 UX 예제입니다.
+`libex2`가 입력과 그리기를 처리하고 `libexux`가 버튼, 리스트뷰와 대화상자를 제공합니다.
 카운터가 0이 되면 **Reset** 버튼이 비활성화됩니다. 이때 **+**를 한 번 누르면 어떤 표시가 함께 바뀔까요?
 버튼 상태를 확인한 뒤 리스트뷰에서 항목을 선택하는 키 입력을 녹화합니다. 녹화한 입력을 재생해 같은 항목이 선택되는지 확인합니다.
 
@@ -27,7 +27,8 @@
 ## 1. 첫 화면에서 카운터 확인하기
 
 Linux x86-64의 X11 데스크톱에서 저장소를 내려받은 폴더로 이동해주세요.
-C++17 컴파일러와 Make, X11, Cairo, GTK 3, ICU, HarfBuzz 등의 개발 패키지가 필요합니다.
+기본 빌드에는 C++17 컴파일러와 GNU Make, X11, Cairo, FreeType, ICU 등의 개발 패키지가 필요합니다.
+EXGL로 빌드하려면 아래 `make` 명령에 `CONF_CAIRO=n`을 추가해주세요. 이때 Cairo 개발 패키지는 필요하지 않으며 실행 파일 이름은 같습니다.
 아래 명령은 실습 폴더를 새로 만들어 기존 `appdemo2.ini`를 그대로 둡니다.
 
 ```sh
@@ -59,20 +60,24 @@ make CONF_X11=y -j"$(nproc)"
 
 #### Visual Studio로 배포판 실행하기
 
-[Windows 빌드 안내](../../../appdemo2/README.md#windows에서-빌드하기)에 따라 `extk-1.2/`의 `build-vs2022\extk-1.2-x64.sln` 또는 `build-vs2026\extk-1.2-vs2026.sln`을 열어주세요.
+[Windows 빌드 안내](../../../appdemo2/README.md#windows에서-빌드하기)에 따라 `extk-1.2/`의 `build-vs2022\extk-1.2-vs2022.sln` 또는 `build-vs2026\extk-1.2-vs2026.sln`을 열어주세요.
 `appdemo2`를 시작 프로젝트로 지정하고 `Debug | x64`를 선택한 뒤 F5를 눌러주세요.
 
-기본 설정인 `ExtkUseHarfBuzz=false`에서는 Windows 10 버전 1903 이상의 내장 ICU로 글자 경계와 NFC 정규화를 처리하고 Cairo로 글자를 배치합니다.
-Windows SDK의 `icu.h`와 `icu.lib`가 필요합니다. FreeType 글꼴을 HarfBuzz로 배치하려면 FreeType을 지원하는 HarfBuzz와 ICU의 x64 설치 경로를 `EXTK_TEXT_ROOT`로 지정하고 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가해주세요.
+기본 설정인 `ExtkUseExternalIcu=false`에서는 Windows 10 버전 1903 이상의 내장 ICU로 글자 경계와 NFC 정규화를 처리합니다. Windows SDK의 `icu.h`와 `icu.lib`가 필요합니다.
+외부 ICU를 사용하려면 `EXTK_TEXT_ROOT`에 x64용 ICU 설치 경로를 지정하고 MSBuild에 `/p:ExtkUseExternalIcu=true`를 추가해주세요. 두 ICU 구성 모두 지원하는 FreeType 글꼴은 `libexux`의 HanShape로 배치합니다. 기본값은 Cairo이며 MSBuild에 `/p:CONF_CAIRO=n`을 지정하면 EXGL로 그립니다.
 
 #### MSYS2 MINGW64에서 빌드하기
 
-MSYS2에서는 [공통 빌드 설정](../../../mkcore/extk-win32.mk)에 따라 HarfBuzz와 ICU가 모두 필요합니다.
+MSYS2에서는 [공통 빌드 설정](../../../mkcore/extk-win32.mk)에 따라 ICU가 필요합니다.
 POSIX 스레드를 지원하는 C++17 컴파일러와 GNU Make, `pkg-config`를 준비해주세요. 같은 MINGW64 환경의 DLL을 `PATH`에서 찾을 수 있어야 합니다.
 MINGW64 셸에서 `extk-1.2/`로 이동해 다음 명령을 실행해주세요.
 
+아래 명령은 기본 구성용입니다.
+EXGL을 사용하려면 `pkg-config`에서 `cairo`를 빼고 빌드와 테스트의 `make` 명령에
+`CONF_CAIRO=n`을 추가해주세요.
+
 ```sh
-pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n
+pkg-config --modversion cairo freetype2 libjpeg libpng icu-uc icu-i18n
 make -C appdemo2 -f win32.mk
 ./out/dbg/appdemo2_win32_x64_a.exe
 ```
@@ -84,7 +89,7 @@ make -C appdemo2 -f win32.mk
 
 ### Linux에서 빌드 대상 고르기
 
-다음 명령은 `extk-1.2/appdemo2/` 기준입니다. [Makefile](../../../appdemo2/Makefile)이 libextk와 libex2를 함께 빌드합니다.
+다음 명령은 `extk-1.2/appdemo2/` 기준입니다. [Makefile](../../../appdemo2/Makefile)이 libexux와 libex2를 함께 빌드합니다.
 기본 출력 경로는 `../out/dbg/`입니다. `make release` 또는 `RELEASE_BUILD=y`를 사용하면 `../out/rel/`에 최적화한 실행 파일이 생깁니다. `release` 타깃은 디버그 심벌도 제거합니다.
 
 | 대상 | 빌드 명령 | 실행 파일 |
@@ -94,8 +99,8 @@ make -C appdemo2 -f win32.mk
 | i.MX8 fb0 | `make CONF_SDK=MX8 CONF_X11=n` | `appdemo2_fb0_a64_a.bin` |
 | 공유 X11 | `make CONF_X11=y LINK_LIBEX2_AR=n` | `appdemo2_x11_x64.bin` |
 
-기본값인 `LINK_LIBEX2_AR=y`로 빌드하면 libextk와 libex2를 정적으로 링크하고 실행 파일의 확장자 앞에 `_a`를 붙입니다. Linux와 i.MX8에서는 정적으로 링크해도 ICU와 HarfBuzz가 필요합니다.
-공유 빌드는 실행 파일 옆의 `libextk_x11_x64.so`와 `libex2_x11_x64.so`를 사용합니다.
+기본값인 `LINK_LIBEX2_AR=y`로 빌드하면 libexux와 libex2를 정적으로 링크하고 실행 파일의 확장자 앞에 `_a`를 붙입니다. Linux와 i.MX8에서는 정적으로 링크해도 ICU가 필요합니다.
+공유 빌드는 실행 파일 옆의 `libexux_x11_x64.so`와 `libex2_x11_x64.so`를 사용합니다.
 X11은 키보드와 마우스 입력을, fb0는 evdev 터치 입력을 받습니다.
 
 ### Linux 패키지 설치하기
@@ -188,7 +193,7 @@ F2를 누른 다음 **Slower**를 네 번 눌러주세요. 무대에 표시되�
 
 F1로 돌아와 F4로 리스트뷰 데모를 열어주세요.
 Home을 누른 다음 아래쪽 방향키를 한 번 누르면 **02 Display settings**가 선택됩니다.
-목록 아래의 **2 / 36**과 **OK** 버튼의 테두리를 함께 확인해주세요.
+리스트뷰 아래의 **2 / 36**과 **OK** 버튼의 테두리를 함께 확인해주세요.
 
 ![첫 일곱 행 중 02 Display settings가 선택됐습니다. 안내 문구에는 2 / 36이 보이고 키보드 포커스는 OK에 있습니다.](img/appdemo2-01-02-selection.png)
 

@@ -6,6 +6,7 @@
 #include "extextinput.h"
 #include "exdialog.h"
 #include "extextfield.h"
+#include "extexteditor.h"
 
 #include <algorithm>
 #include <utility>
@@ -30,7 +31,9 @@ ExTextInputTarget* ExTextInputTarget::focused(ExWidget& boundary) {
 #if defined(__cpp_rtti) || defined(_CPPRTTI)
     auto* const target = dynamic_cast<ExTextInputTarget*>(widget);
 #else
-    auto* const target = ExIsBase<ExTextField>(widget) ? static_cast<ExTextField*>(widget) : nullptr;
+    ExTextInputTarget* target = nullptr;
+    if (ExIsBase<ExTextField>(widget)) target = static_cast<ExTextField*>(widget);
+    else if (ExIsBase<ExTextEditor>(widget)) target = static_cast<ExTextEditor*>(widget);
 #endif
     return target && target->acceptsHostInput() ? target : nullptr;
 }

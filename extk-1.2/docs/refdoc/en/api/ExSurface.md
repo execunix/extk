@@ -28,7 +28,7 @@ uint32 init(ExWidget* parent, const char* name = "ExSurface", const ExRect* area
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -62,7 +62,7 @@ ExSurface::Producer producer() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -89,7 +89,7 @@ Paint one image and make it the latest pending frame on success.
 ```cpp
 #include <exux2.h>
 
-using Paint = std::function<bool(Exgl::Surface*)>;
+using Paint = std::function<bool(ExglCtx::Surface*)>;
 bool publish(int32 width, int32 height, const Paint& paint) const;
 ```
 
@@ -100,13 +100,13 @@ bool publish(int32 width, int32 height, const Paint& paint) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-The callback borrows a reusable `EXGL_FORMAT_ARGB32` image. Its previous contents are unspecified. Release any context created with `exgl_create()` using `exgl_destroy()` before returning. Do not destroy the image or retain its pointer after the callback.
+The callback borrows a reusable `ExglFormat::Argb32` image. Its previous contents are unspecified. Release any context created with `ExglCtx::create()` using `ExglCtx::destroy()` before returning. Do not destroy the image or retain its pointer after the callback.
 
-For direct pixel writes, use `exgl_image_surface_get_data()` and `exgl_image_surface_get_stride()`. On little-endian targets, the byte order is BGRA with premultiplied color channels. `publish()` calls `exgl_surface_flush()` before the callback and `exgl_surface_mark_dirty()` afterward.
+For a callback image pointer `image`, row y starts at `image->bits + y * image->bpl`. On little-endian targets, the byte order is BGRA with premultiplied color channels. `publish()` calls [`ExglSurface::markDirty()`](ExglSurface.md#markdirty) after the callback.
 
 A newer completed frame replaces any frame still waiting for the GUI. A failed attempt leaves the pending and displayed frames intact. Publishing neither posts an event to the GUI nor requests a redraw.
 
@@ -138,7 +138,7 @@ bool present();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -172,7 +172,7 @@ Destroy the widget and invalidate its handles.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -211,7 +211,7 @@ bool present();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -225,7 +225,7 @@ XML `<Surface>` creates an [ExXmlSurface](../../../../libex2/exux/exxmlsurface.h
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -233,7 +233,7 @@ Shared widgets. Use on the GUI thread.
 
 ## Examples
 
-`Exgl::Surface*` is an `ExImage*`. Start at `bits` and advance by `bpl` bytes per row.
+`ExglCtx::Surface*` is an `ExImage*`. Start at `bits` and advance by `bpl` bytes per row.
 
 ![The worker publishes levels 64 and 192 before a GUI tick. The GUI selects 192.](img/ExSurface.svg)
 
@@ -257,15 +257,16 @@ struct LevelMeter {
 
 bool publishLevel(ExSurface::Producer out, uint8 level)
 {
-    return out.publish(256, 24, [level](exgl_surface_t* image) {
-        exgl_t* cr = exgl_create(image);
-        exgl_set_source_rgb(cr, 0.90, 0.93, 0.96);
-        exgl_paint(cr);
-        exgl_set_source_rgb(cr, 0.06, 0.55, 0.47);
-        exgl_rectangle(cr, 0., 0., 256. * level / 255., 24.);
-        exgl_fill(cr);
-        const bool ok = exgl_status(cr) == EXGL_STATUS_SUCCESS;
-        exgl_destroy(cr);
+    return out.publish(256, 24, [level](ExImage* image) {
+        ExglCtx* const gc = ExglCtx::create(image);
+        if (!gc) return false;
+        gc->setSourceRgb(0.90, 0.93, 0.96);
+        gc->paint();
+        gc->setSourceRgb(0.06, 0.55, 0.47);
+        gc->rectangle(0., 0., 256. * level / 255., 24.);
+        gc->fill();
+        const bool ok = ExglCtx::statusOf(gc) == ExglStatus::Ok;
+        ExglCtx::destroy(gc);
         return ok;
     });
 }

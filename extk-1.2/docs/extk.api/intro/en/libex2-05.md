@@ -39,7 +39,7 @@ Attach a button to a panel and the button’s parent is an `ExPanel`. The base c
 
 [Figure 05-01 · View original](img/libex2-05-01-widget-hierarchy.svg)
 
-The arrows at the top lead from each base class to its direct subclasses. In `libex2`, [ExWidget](../../../../libex2/extk/exwidget.h) inherits geometry and drawing resources from `ExWgtRes` and manages tree links and input listeners. [ExWindow](../../../../libex2/extk/exwindow.h) adds focus and window input handling. The other four branches, `ExDialog`, `ExListView`, `ExSurface`, and [ExBasic](../../../../libex2/exux/exbasic.h), come from `libextk`.
+The arrows at the top lead from each base class to its direct subclasses. In `libex2`, [ExWidget](../../../../libex2/extk/exwidget.h) inherits geometry and drawing resources from `ExWgtRes` and manages tree links and input listeners. [ExWindow](../../../../libex2/extk/exwindow.h) adds focus and window input handling. The other four branches, `ExDialog`, `ExListView`, `ExSurface`, and [ExBasic](../../../../libex2/exux/exbasic.h), come from `libexux`.
 
 `ExBasic` provides `findById()` to search the widget and its descendants by ID and `on()` to register a handler for an `ExEvent`. The classes a widget inherits from determine which additional features it supports.
 
@@ -47,7 +47,7 @@ The arrows at the top lead from each base class to its direct subclasses. In `li
 | --- | --- | --- |
 | C++ [ExButton](../../../../libex2/exux/exbutton.h) | `ExBasic → ExLabel → ExButton` | Use `setSrc()` and `setFit()` from `ExLabel` to specify and fit an image. The button draws text over the image and handles the pressed and selected states. |
 | XML `<Label>` and `<Image>` | `ExBasic → ExLabel` | `<Label>` can display text and an image together. `<Image>` uses `ExLabel::createImage()` to create an image-only label. |
-| XML `<Button>` | `ExBasic → ExXmlButton` | The button uses [XML properties and events](../../../refdoc/en/api/ClassHierarchy.md#libextk). Use `ExXmlButton` when checking the type of a button loaded from XML. |
+| XML `<Button>` | `ExBasic → ExXmlButton` | The button uses [XML properties and events](../../../refdoc/en/api/ClassHierarchy.md#libexux). Use `ExXmlButton` when checking the type of a button loaded from XML. |
 | Panel | `ExBasic → ExContainer → ExPanel` | `ExContainer` lays out its children when resized. `ExPanel` draws the background and border. |
 
 The example connects `panel` and `button` as shown at the bottom of the diagram. Calling `button.detachParent()` empties the panel’s child list and makes `button.getParent()` return `nullptr`. The detached button still passes the `ExIsBase<ExLabel>(&button)` check.
@@ -86,11 +86,11 @@ int main() {
 On x86-64 Linux, save the example as `extk-1.2/hierarchy.cpp` and run these commands from `extk-1.2/`. The program uses the X11 libraries without opening a window. After checking the links and types, it prints `sizeof(ExWidget)` in bytes for comparison with [Section 6](#6-benchmark-setup).
 
 ```sh
-make -j4 CONF_X11=y libextk
+make -j4 CONF_X11=y libexux
 c++ -std=c++17 -O0 -g -D_DEBUG -DDPRINT -DCONF_X11 \
     -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
     $(pkg-config --cflags freetype2) hierarchy.cpp -Lout/dbg \
-    -lextk_x11_x64 -lex2_x11_x64 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' -o hierarchy
+    -lexux_x11_x64 -lex2_x11_x64 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' -o hierarchy
 ./hierarchy
 ```
 
@@ -197,7 +197,7 @@ void walk(const ExWidget& w, bool frontFirst, void (*visit)(const ExWidget&)) {
 
 You can use the parent pointer to do the **Without stack** translocation and reverse order.
 
-If you only tour the subtree of A in the figure, you will visit `A.last()`, Y. `Y.next()` is B, so the last widget must be set when touring the partial tree. If you cross this boundary, `next()` or `prev()` can move to another branch.
+To traverse only A’s subtree, stop at `A.last()`, which is Y in the diagram. Since `Y.next()` is B, going past Y takes the traversal into another branch. Set a boundary whenever you use `next()` or `prev()` on a subtree.
 
 ```cpp
 #include <extk2.h>
@@ -301,13 +301,13 @@ The time it took to visit one node (ns).
 
 ### Effect of traversal direction
 
-- On the GUI scale, the **ExWidget Recursion** took 2.44 ns from behind per node and 2.59 ns from front to back. Find both the first and last children in O(1) and follow the sibling link in each direction.
+- In the GUI-sized tree, **recursive ExWidget traversal** took 2.44 ns per node from back to front and 2.59 ns from front to back. It finds both the first and last child in O(1) and follows the sibling links in the chosen direction.
 - `std::list` and `std::vector` are similar in both directions.
 - `std::set` increased from 4.06 ns to 8.47 ns and `std::map` from 4.70 ns to 8.21 ns. The behavior of moving a copy of the base iterator back one column when the reverse iterator refers to an element can affect the cost.
 
 ### Comparing ExWidget traversal methods
 
-- In GUI scale, **Recursion** was the fastest of the three methods in ExWidget. [ExRender](../../../../libex2/extk/exrender.cpp) also uses this method.
+- **Recursion** was the fastest of the three ExWidget traversal methods for the GUI-sized tree. [ExRender](../../../../libex2/extk/exrender.cpp) uses this method too.
 - The inline [`next()` and `prev()`](../../../../libex2/extk/exwidget.h) wrappers call [`seekNext()` and `seekPrev()`](../../../../libex2/extk/exwidget.cpp), respectively. They took about 40% longer than recursion on the GUI tree. The gap narrowed on the large tree.
 - **Callback enumeration** took about 2.4 to 2.7 times as long as recursion on the GUI tree. Separate entry and exit callbacks are useful for printing a tree.
 - On the large tree, the pure intrusive `seekNext` and `seekPrev` took longer than recursion. Checking the parent’s `childHead` at sibling boundaries may contribute, but the table cannot isolate the effect of cache misses.
@@ -347,7 +347,7 @@ The table reports nanoseconds per operation over 1,000,000 iterations. Each oper
 ### Drawbacks
 
 1. **Slower traversal than a vector on large trees.** Jumping between large widget objects reduces cache efficiency.
-2. **No direct access by count or index.** Finding the number of children or the nth child requires traversal, a drawback for lists and grids.
+2. **No direct access by count or index.** Finding the number of children or the nth child requires traversal, a drawback for list views and grids.
 3. **Manual link management.** Checking for the end of a circular list against the parent's head pointer is error-prone.
 4. **Standard iterators require extra work.** `next()` alone does not supply the iterator range required by `std::find_if`.
 5. **Even leaves store links.** On a 64-bit system, the links take 32 bytes, about 6% of the object size measured in this test.

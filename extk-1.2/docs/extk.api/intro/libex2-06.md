@@ -29,16 +29,16 @@ Linux에서 `make CONF_X11=y libex2`를 실행하면 GNU make는 어떤 파일�
 
 ## 1. 빌드 파일 구성
 
-Linux에서 `make libec2`를 실행하면 [core.mk](../../../libex2/core.mk)가 `libex2/excu/`의 콘솔용 소스에 `EX_CORE_ONLY`를 적용해 컴파일합니다. `make libex2`는 공통 소스를 GUI용으로 다시 컴파일하고 [exgl](../../../libex2/exgl/exglapi.h)의 그래픽 연산과 [extk](../../../libex2/extk/)의 위젯 트리와 윈도우 처리를 포함합니다. 실행 파일마다 두 라이브러리 중 하나만 링크합니다. 콘솔 빌드 방법은 [appcore 04편](appcore-04.md)에서 확인하면 됩니다.
+Linux에서 `make libec2`를 실행하면 [core.mk](../../../libex2/core.mk)가 `libex2/excu/`의 콘솔용 소스에 `EX_CORE_ONLY`를 적용해 컴파일합니다. `make libex2`는 공통 소스를 GUI용으로 다시 컴파일하고 [exgl](../../../libex2/exgl/exgl.h)의 그래픽 연산과 [extk](../../../libex2/extk/)의 위젯 트리와 윈도우 처리를 포함합니다. 실행 파일마다 두 라이브러리 중 하나만 링크합니다. 콘솔 빌드 방법은 [appcore 04편](appcore-04.md)에서 확인하면 됩니다.
 
-`extk-1.2/`에서 `make -C libex2`를 실행하면 두 라이브러리를 함께 빌드합니다. `libex2/exux/`의 표준 위젯과 빌더 런타임은 별도 타깃 `libextk`로 빌드합니다. 다음 표는 [config.mk](../../../mkcore/config.mk)의 헤더 검색 경로와 정적 링크 순서를 보여 줍니다. 시스템 라이브러리는 맨 뒤에 둡니다.
+`extk-1.2/`에서 `make -C libex2`를 실행하면 두 라이브러리를 함께 빌드합니다. `libex2/exux/`의 표준 위젯과 빌더 런타임은 별도 타깃 `libexux`로 빌드합니다. 다음 표는 [config.mk](../../../mkcore/config.mk)의 헤더 검색 경로와 정적 링크 순서를 보여 줍니다. 시스템 라이브러리는 맨 뒤에 둡니다.
 
 | 앱 | 공개 헤더 | 헤더 검색 옵션 | 정적 링크 순서 |
 | --- | --- | --- | --- |
 | `appcore` | [`<excu2.h>`](../../../libex2/excu/excu2.h) | `$(EXCU_INCS)` | `libec2` |
 | `appdemo` | [`<extk2.h>`](../../../libex2/extk/extk2.h) | `$(EXTK_INCS)` | `libex2` |
-| `appdemo2`, `apptetris`, `appcai` | [`<exux2.h>`](../../../libex2/exux/exux2.h) | `$(EXUX_INCS)` | `libextk` → `libex2` |
-| `appkodi`, `extkbldr` | [`<exbuilder.h>`](../../../libex2/exux/exbuilder.h) | `$(EXUX_INCS)` | `libextk` → `libex2` |
+| `appdemo2`, `apptetris`, `appcai` | [`<exux2.h>`](../../../libex2/exux/exux2.h) | `$(EXUX_INCS)` | `libexux` → `libex2` |
+| `appkodi`, `extkbldr` | [`<exbuilder.h>`](../../../libex2/exux/exbuilder.h) | `$(EXUX_INCS)` | `libexux` → `libex2` |
 
 ```text
 extk-1.2/
@@ -46,7 +46,8 @@ extk-1.2/
 ├── mkcore/
 │   ├── config.mk            툴체인, 빌드 구성, 출력 경로
 │   ├── depend.mk            .o와 .d의 의존 관계
-│   └── cairo.mk             앱의 AppGl 컴파일과 Cairo 링크 옵션
+│   ├── cairo.mk             앱의 AppGl 컴파일과 Cairo 링크 옵션
+│   └── renderer.mk          libexux를 사용하는 앱의 렌더러 선택
 ├── libex2/
 │   ├── Makefile             콘솔과 UX 빌드 대상 선택
 │   ├── core.mk              콘솔용 libec2 정적 라이브러리
@@ -54,9 +55,9 @@ extk-1.2/
 │   ├── profile.mk           C++과 이미지 코덱 설정 변경 추적
 │   ├── target-ar/Makefile   UX용 libex2 정적 라이브러리
 │   ├── target-so/Makefile   UX용 libex2 공유 라이브러리
-│   └── exux/Makefile        libextk 공용 위젯, 텍스트 처리와 빌더 런타임
+│   └── exux/Makefile        libexux 공용 위젯, 텍스트 처리와 빌더 런타임
 ├── appdemo/Makefile         libex2 예제
-├── appdemo2/Makefile        libextk와 libex2 예제
+├── appdemo2/Makefile        libexux와 libex2 예제
 ├── apptetris/Makefile       X11 전체 빌드에 포함되는 게임 앱
 ├── extkbldr/Makefile        별도로 빌드하는 호스트용 화면 편집기
 ├── out/                     빌드 결과
@@ -67,13 +68,13 @@ extk-1.2/
 
 ## 2. 기본 빌드 설정
 
-Linux에서 이 글의 명령은 `extk-1.2/`에서 실행해주세요. `libex2`와 `libextk`는 모두 EXGL로 빌드합니다. Debian과 Ubuntu에서는 다음 개발 패키지를 준비해주세요.
+Linux에서 이 글의 명령은 `extk-1.2/`에서 실행해주세요. `libex2`와 `libexux`는 모두 EXGL로 빌드합니다. Debian과 Ubuntu에서는 다음 개발 패키지를 준비해주세요.
 
 ```sh
 sudo apt install build-essential pkg-config libx11-dev libpng-dev libjpeg-dev zlib1g-dev
 ```
 
-기본 빌드에는 `libicu-dev`와 `libfreetype-dev`도 설치해주세요. `CONF_CAIRO=y`로 전체 빌드를 실행하면 `appdemo2`를 포함하므로 `libcairo2-dev`, `libharfbuzz-dev`와 `libgtk-3-dev`가 더 필요합니다. 먼저 X11용 `libex2`만 빌드해봅니다.
+기본 빌드에는 `libicu-dev`와 `libfreetype-dev`도 설치해주세요. `CONF_CAIRO=y`로 전체 빌드를 실행하면 `appdemo2`를 포함하므로 `libcairo2-dev`가 더 필요합니다. 먼저 X11용 `libex2`만 빌드해봅니다.
 
 ```sh
 make -j"$(nproc)" CONF_X11=y libex2
@@ -83,7 +84,7 @@ make -j"$(nproc)" CONF_X11=y libex2
 | --- | --- | --- |
 | `CONF_SDK` | 호스트 툴체인 | 지정하지 않습니다. |
 | `CONF_X11` | 프레임버퍼(`_fb0`) | `y`를 명시해 X11(`_x11`)을 선택합니다. |
-| `CONF_CAIRO` | `n`이면 `appdemo`가 EXGL을 사용합니다. | `make libex2`의 결과에는 영향을 주지 않습니다. |
+| `CONF_CAIRO` | `n`이면 EXGL을 사용하고 `y`이면 앱별 Cairo 기능을 켭니다. | `make libex2`의 결과에는 영향을 주지 않습니다. |
 | `RELEASE_BUILD` | 일반 `all` 빌드는 디버그(`out/dbg`) | 기본값을 사용합니다. |
 
 명령줄에서 지정한 변수는 GNU make가 하위 make에 전달합니다. `CONF_X11=y`를 최상위에서 지정하면 정적·공유 라이브러리가 같은 출력 방식을 사용합니다. 환경 변수나 SDK 스크립트가 남아 있다면 호스트 빌드에 영향을 줄 수 있으므로 별도 셸에서 작업해주세요.
@@ -148,7 +149,7 @@ Linux에서 `_x11`과 `_fb0`는 출력 방식을, `_x64`와 `_a64`는 아키텍�
 | `appdemo CONF_CAIRO=y` | `appdemo_x11_x64_a.bin` | `appdemo_x11_x64.bin` |
 | `appdemo2` | `appdemo2_x11_x64_a.bin` | `appdemo2_x11_x64.bin` |
 
-`libex2/exux`의 Makefile은 `OBJDIR := $(TARGET)`으로 지정합니다. x86-64용 X11 디버그 빌드에서는 오브젝트를 `out/dbg/libextk_x11_x64/`에 두고 정적 라이브러리를 `out/dbg/libextk_x11_x64.a`로 만듭니다.
+`libex2/exux`의 Makefile은 `OBJDIR := $(TARGET)`으로 지정합니다. x86-64용 X11 디버그 빌드에서는 오브젝트를 `out/dbg/libexux_x11_x64/`에 두고 정적 라이브러리를 `out/dbg/libexux_x11_x64.a`로 만듭니다.
 
 `OUTDIR`를 절대 경로로 바꾸면 직접 빌드할 때와 최상위에서 재귀 호출할 때 `.d`의 타깃 이름이 일치합니다.
 
@@ -223,51 +224,52 @@ make -C libex2/target-ar CONF_X11=y -n \
 
 2026년 12월 29일 Linux x86-64에서 X11 디버그 정적 라이브러리를 빌드한 뒤 `-c`가 있는 컴파일 명령만 세었습니다. 아카이브 갱신 명령은 제외했습니다. C++ 소스 41개 중 10개가 `exwidget.h`를 직접 또는 간접으로 읽습니다. [depend.mk](../../../mkcore/depend.mk)는 `config.mk`를 모든 C++ 오브젝트의 선행 조건으로 지정합니다. 같은 호스트 구성에서 2026년 12월 21일에는 31개 중 11개가 `exwidget.h`를 읽었습니다. 소스와 헤더 의존성이 바뀌면 재컴파일 대상도 달라집니다.
 
-> `libextk` 통합 전의 기록에는 코어 소스가 28개였고, FreeType 헤더 갱신 뒤 `make -n`이 5개 파일의 재컴파일을 예고했다고 적혀 있습니다. 당시 측정 날짜는 기록되어 있지 않습니다. 재컴파일 대상은 실제로 바뀐 헤더와 빌드 환경에 따라 달라집니다.
+> 별도의 측정 기록에는 코어 소스가 28개였고, FreeType 헤더 갱신 뒤 `make -n`이 5개 파일의 재컴파일을 예고했다고 적혀 있습니다. 당시 측정 날짜는 기록되어 있지 않습니다. 재컴파일 대상은 실제로 바뀐 헤더와 빌드 환경에 따라 달라집니다.
 
 ## 5. 빌드 과정 1: 최상위 make
 
-[최상위 Makefile](../../../Makefile)은 기본적으로 `libex2`, `libextk`와 EXGL 구성의 `appdemo`를 빌드합니다. 다음 그림은 `make CONF_X11=y CONF_CAIRO=y`로 전체 빌드를 실행할 때의 순서입니다.
+[최상위 Makefile](../../../Makefile)은 기본적으로 `libex2`, `libexux`와 EXGL 구성의 `appdemo`를 빌드합니다. 다음 그림은 `make CONF_X11=y CONF_CAIRO=y`로 전체 빌드를 실행할 때의 순서입니다.
 
-![libex2의 정적·공유 라이브러리가 완성되면 appdemo와 libextk를 병렬로 만들 수 있고, libextk가 완성되면 appdemo2와 apptetris를 빌드합니다.](img/libex2-06-02-targets.svg)
+![libex2의 정적·공유 라이브러리가 완성되면 appdemo와 libexux를 병렬로 만들 수 있고, libexux가 완성되면 appdemo2와 apptetris를 빌드합니다.](img/libex2-06-02-targets.svg)
 
 ```makefile
 CONF_CAIRO ?= n
 SUBGOALS := $(or $(filter all clean release install,$(MAKECMDGOALS)),all)
 CLEAN_ONLY := $(if $(filter-out clean,$(SUBGOALS)),,y)
-SUBDIRS := libex2 libextk appdemo
+SUBDIRS := libex2 libexux appdemo
 ifneq ($(filter y,$(CONF_CAIRO) $(CLEAN_ONLY)),)
 SUBDIRS += appdemo2 $(if $(filter y,$(CONF_X11)),apptetris)
 endif
 all clean release install: $(SUBDIRS)
 libex2: private LIB_OPTIONS := LIB_TARGETS=libex2
-libextk: libex2
+libexux: libex2
 ```
 
-최상위 `libex2` 타깃은 [libex2/Makefile](../../../libex2/Makefile)에 `LIB_TARGETS=libex2`를 전달해 UX 구성만 선택합니다. Linux에서는 `target-ar`와 `target-so`가 정적·공유 라이브러리를 만듭니다. `-j`를 지정하면 두 빌드가 병렬로 진행됩니다. 전체 빌드에서 `appdemo`와 `libextk`는 두 파일이 모두 완성된 뒤에 시작합니다. 앱만 요청하면 앱의 Makefile이 링크에 필요한 파일을 준비합니다.
+최상위 `libex2` 타깃은 [libex2/Makefile](../../../libex2/Makefile)에 `LIB_TARGETS=libex2`를 전달해 UX 구성만 선택합니다. Linux에서는 `target-ar`와 `target-so`가 정적·공유 라이브러리를 만듭니다. `-j`를 지정하면 두 빌드가 병렬로 진행됩니다. 전체 빌드에서 `appdemo`와 `libexux`는 두 파일이 모두 완성된 뒤에 시작합니다. 앱만 요청하면 앱의 Makefile이 링크에 필요한 파일을 준비합니다.
 
-최상위 Makefile은 `$(patsubst libextk,libex2/exux,$@)`로 빌드 디렉터리를 정합니다. `libextk` 타깃은 [libex2/exux/Makefile](../../../libex2/exux/Makefile)을 실행합니다. 공용 위젯의 정적 라이브러리와 그 의존성만 빌드하려면 `extk-1.2/`에서 `make -C libex2/exux CONF_X11=y target-ar`를 실행하면 됩니다.
+최상위 Makefile은 `$(patsubst libexux,libex2/exux,$@)`로 빌드 디렉터리를 정합니다. `libexux` 타깃은 [libex2/exux/Makefile](../../../libex2/exux/Makefile)을 실행합니다. 공용 위젯의 정적 라이브러리와 그 의존성만 빌드하려면 `extk-1.2/`에서 `make -C libex2/exux CONF_X11=y target-ar`를 실행하면 됩니다.
 
-[appdemo](../../../appdemo/Makefile)는 `CONF_CAIRO=y`일 때만 [cairo.mk](../../../mkcore/cairo.mk)를 읽습니다. 앱이 `-DCONF_CAIRO=1`로 [appgl.cpp](../../../appcommon/appgl.cpp)를 컴파일하고 Cairo를 링크합니다. [appdemo2](../../../appdemo2/Makefile)는 단독 빌드에서도 항상 `cairo.mk`를 읽습니다. X11 전체 빌드에서 `CONF_CAIRO=y`를 지정하면 [apptetris](../../../apptetris/Makefile)도 빌드 대상에 추가되며 그리기에는 EXGL을 사용합니다.
+[appdemo](../../../appdemo/Makefile)는 `CONF_CAIRO=y`일 때만 [cairo.mk](../../../mkcore/cairo.mk)를 읽고 [appgl.cpp](../../../appcommon/appgl.cpp)를 컴파일해 Cairo를 링크합니다. [appdemo2](../../../appdemo2/Makefile)와 [apptetris](../../../apptetris/Makefile) 등 `libexux`를 사용하는 앱은 [renderer.mk](../../../mkcore/renderer.mk)에서 설정을 확인합니다. `n`이면 Cairo를 직접 링크하지 않습니다. `y`이면 `appdemo2`는 화면을 그릴 때, `apptetris`는 보드 배경과 격자를 그릴 때 Cairo를 사용합니다. 공용 위젯은 두 구성 모두 EXGL로 그립니다.
 
 | `extk-1.2/`에서 실행할 명령 | 빌드 범위 |
 | --- | --- |
 | `make -C libex2 CONF_X11=y` | 콘솔용 `libec2`와 X11용 `libex2`를 함께 빌드합니다. |
 | `make libec2` | 렌더러 없이 콘솔용 정적 라이브러리만 만듭니다. |
 | `make CONF_X11=y libex2` | EXGL을 포함한 `libex2`의 정적·공유 라이브러리를 빌드합니다. |
-| `make CONF_X11=y libextk` | `libex2`를 먼저 빌드한 뒤 `libex2/exux/`에서 `libextk`의 정적·공유 라이브러리를 만듭니다. |
+| `make CONF_X11=y libexux` | `libex2`를 먼저 빌드한 뒤 `libex2/exux/`에서 `libexux`의 정적·공유 라이브러리를 만듭니다. |
 | `make CONF_X11=y appdemo` | 앱이 링크할 `libex2`만 준비합니다. 기본값은 정적 링크이며 `LINK_LIBEX2_AR=n`이면 공유 링크입니다. |
 | `make CONF_X11=y CONF_CAIRO=y appdemo` | 같은 `libex2`를 사용해 Cairo 구성의 `appdemo`를 빌드합니다. |
 | `make -C appdemo CONF_X11=y both` | `appdemo`의 Cairo 구성과 EXGL 구성을 차례로 빌드합니다. |
-| `make CONF_X11=y CONF_CAIRO=y` | `libex2`, `libextk`, Cairo 구성의 `appdemo`, `appdemo2`와 `apptetris`를 빌드합니다. |
+| `make CONF_X11=y CONF_CAIRO=y` | `libex2`, `libexux`, Cairo 구성의 `appdemo`, `appdemo2`와 `apptetris`를 빌드합니다. |
 | `make CONF_X11=n CONF_CAIRO=y` | 프레임버퍼용 두 라이브러리와 두 데모를 빌드합니다. |
-| `make CONF_X11=y appdemo2` | 기본값으로 `libextk`와 `libex2`를 정적 링크합니다. `LINK_LIBEX2_AR=n`이면 두 라이브러리를 공유 링크합니다. |
-| `make CONF_X11=y apptetris` | 단독으로 요청하면 두 라이브러리의 정적 버전을 사용합니다. |
+| `make CONF_X11=y appdemo2` | 기본값으로 `libexux`와 `libex2`를 정적 링크합니다. `LINK_LIBEX2_AR=n`이면 두 라이브러리를 공유 링크합니다. |
+| `make CONF_X11=y apptetris` | 단독으로 요청하면 두 라이브러리의 정적 버전과 EXGL을 사용합니다. |
+| `make CONF_CAIRO=n CONF_X11=y appdemo2 apptetris` | 두 앱을 EXGL로 빌드합니다. `appdemo2`의 단독 빌드 기본값은 `y`입니다. |
 | `make CONF_X11=y extkbldr` | 호스트용 편집기를 별도로 빌드합니다. 최상위 `all`과 `install`에는 포함되지 않습니다. |
 
-전체 빌드에서는 `libextk`를 먼저 빌드한 뒤 `appdemo2`와 `apptetris`를 빌드합니다. 이렇게 순서를 정하면 각 모듈의 Makefile이 라이브러리 갱신 여부를 따로 확인해도 같은 라이브러리를 동시에 빌드하지 않습니다.
+전체 빌드에서는 `libexux`를 먼저 빌드한 뒤 `appdemo2`와 `apptetris`를 빌드합니다. 이렇게 순서를 정하면 각 모듈의 Makefile이 라이브러리 갱신 여부를 따로 확인해도 같은 라이브러리를 동시에 빌드하지 않습니다.
 
-`make CONF_X11=y appdemo2`처럼 타깃이 하나일 때는 [appdemo2/Makefile](../../../appdemo2/Makefile)이 `LINK_LIBEX2_AR` 값에 따라 `target-ar` 또는 `target-so`를 요청합니다. `make CONF_X11=y libex2 appdemo2`는 최상위에서 `libex2`를 먼저 빌드합니다. `libextk`도 함께 요청하면 `appdemo2`는 `libextk` 빌드까지 기다립니다.
+`make CONF_X11=y appdemo2`처럼 타깃이 하나일 때는 [appdemo2/Makefile](../../../appdemo2/Makefile)이 `LINK_LIBEX2_AR` 값에 따라 `target-ar` 또는 `target-so`를 요청합니다. `make CONF_X11=y libex2 appdemo2`는 최상위에서 `libex2`를 먼저 빌드합니다. `libexux`도 함께 요청하면 `appdemo2`는 `libexux` 빌드까지 기다립니다.
 
 ## 6. 빌드 과정 2: libex2 정적 라이브러리 (target-ar)
 
@@ -373,7 +375,7 @@ file out/dbg/libex2_fb0_a64.so
 | SDK와 아키텍처 | `CONF_SDK`의 철자가 틀리면 SDK 규칙을 적용하지 않고 환경 또는 호스트 도구를 쓸 수 있습니다. `make -nB`로 컴파일러와 `--sysroot`를 확인하고 `file`로 공유 라이브러리의 아키텍처를 확인해주세요. |
 | 경로 충돌 | `MX8`, `MX9`, `RPI4`, `RPI5`는 모두 `_a64`를 사용합니다. 다른 SDK나 컴파일 옵션으로 전환할 때는 `OUTDIR`를 분리해주세요. 직접 지정한 `OUTDIR`에는 `dbg`와 `rel`도 자동으로 붙지 않습니다. |
 | 공개 타입 | 공개 타입의 메모리 배치가 바뀌면 영향받는 라이브러리와 앱을 같은 헤더와 설정으로 다시 빌드합니다. |
-| 릴리스의 로그 | `libex2`는 릴리스에도 `-D_DEBUG -DDPRINT`를 유지합니다. `libextk`와 `appdemo2`는 디버그 구성에서만 이 두 옵션을 추가합니다. |
+| 릴리스의 로그 | `libex2`는 릴리스에도 `-D_DEBUG -DDPRINT`를 유지합니다. `libexux`와 `appdemo2`는 디버그 구성에서만 이 두 옵션을 추가합니다. |
 
 ## 마치며
 

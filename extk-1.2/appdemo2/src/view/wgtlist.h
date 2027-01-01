@@ -14,6 +14,8 @@ namespace demo2 {
 
 // Keep palette, fonts and translations in the application.
 class WgtList : public ExListView {
+    ExTextRowCache<AppTextLayout> captions;
+    void clearRowCache() noexcept override;
     void onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
     void onDrawTrack(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);

@@ -23,6 +23,9 @@ def redirect_html(lang, name):
     if name == "AppGl":
         fragment += ('.replace(/^#(?:appcr|excairo)(?:-api)?$/, "#appgl")'
                      '.replace(/^#cr_/, "#cairo_")')
+    elif name == "ExTextLayout":
+        heading = "extextlayout-클래스" if lang == "ko" else "extextlayout-class"
+        fragment += f'.replace(/^#ettextlayout-.+$/i, "#{heading}")'
     return (
         f'<!doctype html><html lang="{lang}"><meta charset="utf-8"><title>{name}</title>'
         f'<link rel="canonical" href="{target}">'

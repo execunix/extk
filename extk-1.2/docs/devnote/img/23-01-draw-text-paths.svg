@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="856" viewBox="0 0 960 856" role="img" aria-labelledby="title desc" xml:lang="ko">
+  <title id="title">exDrawText() 호출 경로와 배치 재사용</title>
+  <desc id="desc">appdemo의 exDrawText는 사각형에서 시작점을 계산하거나 지정된 시작점에 직접 그립니다. ExBasic, ExLabel과 appdemo2는 한 줄 배치를 exDrawText에 맡깁니다. 두 경로 모두 ExglText로 기준선을 정렬합니다. 여러 줄은 ExTextPlan으로 배치한 뒤 구간별로 그립니다.</desc>
+  <rect width="960" height="856" fill="#fff"/>
+  <g font-family="Liberation Sans, Arial, Noto Sans CJK KR, Malgun Gothic, sans-serif">
+    <text x="26" y="40" fill="#12344e" font-size="25" font-weight="700" text-anchor="start">exDrawText() 호출 경로와 배치 재사용</text>
+    <text x="933" y="38" fill="#076c64" font-size="16" font-weight="700" text-anchor="end">EXTK 1.2    /    TEXT</text>
+    <path d="M26 58H934" fill="none" stroke="#d8e4ec" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="27" y="93" fill="#174870" font-size="19" font-weight="700" text-anchor="start">1   appdemo   ·   직접 출력</text>
+    <text x="497" y="93" fill="#076c64" font-size="19" font-weight="700" text-anchor="start">2   libexux와 appdemo2   ·   한 줄 배치</text>
+    <rect x="26" y="112" width="264" height="76" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="158" y="142.5" fill="#174870" font-size="15.5" font-weight="700" text-anchor="middle">exDrawText(gl, text, c, rc, flags)</text>
+    <text x="158" y="168.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Rect   ·   30곳</text>
+    <rect x="304" y="112" width="160" height="76" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="384" y="142.5" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">기준점 직접 지정</text>
+    <text x="384" y="168.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Point   ·   8곳</text>
+    <path d="M158 188V205" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M158 214l-5 -10h10Z" fill="#587c9b"/>
+    <rect x="26" y="215" width="264" height="96" rx="10" fill="#fff" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="158" y="242.5" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">ExglText::align()</text>
+    <text x="158" y="268.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">textMetrics()로 측정한</text>
+    <text x="158" y="294.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">잉크 경계와 글꼴 높이로 정렬</text>
+    <path d="M158 311V328" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M158 337l-5 -10h10Z" fill="#587c9b"/>
+    <path d="M384 188V328" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M384 337l-5 -10h10Z" fill="#587c9b"/>
+    <rect x="26" y="338" width="438" height="76" rx="10" fill="#fff" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="245" y="368.5" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">exDrawText(gl, text, c, point)</text>
+    <text x="245" y="394.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">기준선의 시작점에서 x, y 좌표를 가져옵니다.</text>
+    <path d="M245 414V431" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M245 440l-5 -10h10Z" fill="#587c9b"/>
+    <rect x="26" y="441" width="438" height="76" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="245" y="471.5" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">gl.set_source_rgb(c.r, c.g, c.b)</text>
+    <text x="245" y="497.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">색상의 RGB 성분만 사용합니다.</text>
+    <path d="M245 517V532 M132 532H358" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M132 532V544" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M132 553l-5 -10h10Z" fill="#587c9b"/>
+    <path d="M358 532V544" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M358 553l-5 -10h10Z" fill="#587c9b"/>
+    <rect x="26" y="554" width="212" height="132" rx="10" fill="#fff" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="132" y="588" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">EXGL   ·   ExglCtx</text>
+    <text x="132" y="613" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">gc.drawText()</text>
+    <text x="132" y="638" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">exglDrawText()</text>
+    <text x="132" y="663" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">walk() → mask()</text>
+    <rect x="252" y="554" width="212" height="132" rx="10" fill="#fff" stroke="#afc7de" stroke-width="1.5"/>
+    <text x="358" y="588" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">Cairo   ·   AppGl</text>
+    <text x="358" y="613" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">cairo_set_source_rgb()</text>
+    <text x="358" y="638" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">cairo_move_to()</text>
+    <text x="358" y="663" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">cairo_show_text()</text>
+    <rect x="496" y="112" width="438" height="76" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="715" y="142.5" fill="#076c64" font-size="17" font-weight="700" text-anchor="middle">ExBasic::drawText()   ·   demo2::drawText()</text>
+    <text x="715" y="168.5" fill="#076c64" font-size="17" font-weight="700" text-anchor="middle">ExLabel::paintContent()</text>
+    <path d="M715 188V205" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M715 214l-5 -10h10Z" fill="#076c64"/>
+    <rect x="496" y="215" width="438" height="96" rx="10" fill="#fff" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="715" y="242.5" fill="#076c64" font-size="17" font-weight="700" text-anchor="middle">exDrawText&lt;Layout&gt;()</text>
+    <text x="715" y="268.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">기존 배치를 쓰거나 shape()으로 배치합니다.</text>
+    <text x="715" y="294.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">지원하는 FreeType 글꼴은 HanShape로 배치합니다.</text>
+    <path d="M715 311V328" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M715 337l-5 -10h10Z" fill="#076c64"/>
+    <rect x="496" y="338" width="438" height="76" rx="10" fill="#fff" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="715" y="368.5" fill="#076c64" font-size="17" font-weight="700" text-anchor="middle">line.align() → ExglText::align()</text>
+    <text x="715" y="394.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">배치한 한 줄의 기준선 시작점을 계산합니다.</text>
+    <path d="M715 414V431" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M715 440l-5 -10h10Z" fill="#076c64"/>
+    <rect x="496" y="441" width="438" height="76" rx="10" fill="#e4f6f2" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="715" y="471.5" fill="#076c64" font-size="17" font-weight="700" text-anchor="middle">source() → line.draw()</text>
+    <text x="715" y="497.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">색상을 설정하고 배치한 글리프를 그립니다.</text>
+    <path d="M715 517V532 M602 532H828" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M602 532V544" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M602 553l-5 -10h10Z" fill="#076c64"/>
+    <path d="M828 532V544" fill="none" stroke="#076c64" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M828 553l-5 -10h10Z" fill="#076c64"/>
+    <rect x="496" y="554" width="212" height="132" rx="10" fill="#fff" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="602" y="588" fill="#076c64" font-size="17" font-weight="700" text-anchor="middle">EXGL   ·   ExTextLayout</text>
+    <text x="602" y="613" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">drawRun()</text>
+    <text x="602" y="638" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">gc.blitGlyph()</text>
+    <text x="602" y="663" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">글꼴 팩은 drawText()</text>
+    <rect x="722" y="554" width="212" height="132" rx="10" fill="#fff" stroke="#7ebdaf" stroke-width="1.5"/>
+    <text x="828" y="588" fill="#076c64" font-size="17" font-weight="700" text-anchor="middle">Cairo   ·   appdemo2</text>
+    <text x="828" y="613" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">AppTextLayout::draw()</text>
+    <text x="828" y="638" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">글꼴별로 구간을 나눠 출력</text>
+    <text x="828" y="663" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">cairo_show_glyphs()</text>
+    <rect x="26" y="714" width="908" height="116" rx="10" fill="#fff7e9" stroke="#e5bc78" stroke-width="1.5"/>
+    <text x="46" y="745" fill="#784305" font-size="18" font-weight="700" text-anchor="start">3   여러 줄 배치와 출력</text>
+    <text x="913" y="745" fill="#784305" font-size="16" font-weight="700" text-anchor="end">공통 문단 배치   ·   ExTextPlan::layout()</text>
+    <path d="M46 759H914" fill="none" stroke="#e5bc78" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="46" y="785" fill="#784305" font-size="16" font-weight="700" text-anchor="start">EXGL</text>
+    <text x="254" y="785" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">ExTextLayout::Block::layout()</text>
+    <text x="524" y="785" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">Block::draw() → drawRun()</text>
+    <text x="46" y="812" fill="#784305" font-size="16" font-weight="700" text-anchor="start">Cairo   ·   appdemo2</text>
+    <text x="254" y="812" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">AppTextBlock::layout()</text>
+    <text x="524" y="812" fill="#34516a" font-size="16" font-weight="400" text-anchor="start">AppTextBlock::draw() → AppTextLayout::draw()</text>
+    <path d="M496 771V817" fill="none" stroke="#e5bc78" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

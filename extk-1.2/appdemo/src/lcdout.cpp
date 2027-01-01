@@ -31,8 +31,8 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
     }
 
 #if !CONF_CAIRO
-    const ExImage& gc = window->canvas->gc;
-    const ExBox area = presenter.present(gc.bits, gc.width, gc.height, gc.bpl, painted.extent);
+    const ExImage& fbo = window->canvas->fbo;
+    const ExBox area = presenter.present(fbo.bits, fbo.width, fbo.height, fbo.bpl, painted.extent);
     if (area.empty()) {
 #ifdef CONF_X11
         (void)onXeventSample(exWatchDisp, nullptr);
@@ -57,7 +57,7 @@ void LcdOut::onFlush(WndMain* window, const ExRegion* /*updateRgn*/)
     cairo_rectangle(cr, clip.u.ul.x, clip.u.ul.y, clip.width(), clip.height());
     cairo_clip(cr);
 
-    cairo_set_source_surface(cr, AppGl::surface(window->canvas->gc).get(), 0., 0.);
+    cairo_set_source_surface(cr, AppGl::surface(window->canvas->fbo).get(), 0., 0.);
     cairo_paint(cr);
 
     cairo_restore(cr);
@@ -176,10 +176,6 @@ bool LcdOut::init()
     const cairo_format_t format = CAIRO_FORMAT_ARGB32;
     crs = cairo_image_surface_create_for_data(env.fb0_bits, format,
                                            env.fb0_w, env.fb0_h, env.fb0_bpl);
-    //static const cairo_user_data_key_t key;
-    //cairo_surface_set_user_data(gc.crs, &key, gc.bits, (cairo_destroy_func_t)free);
-    //cairo_content_t crc_image = cairo_surface_get_content(gc.crs);
-    //exassert2(crc_image == CAIRO_CONTENT_COLOR_ALPHA, _fileline_);
     status = cairo_surface_status(crs);
     if (status == CAIRO_STATUS_SUCCESS) {
         cr = cairo_create(crs);

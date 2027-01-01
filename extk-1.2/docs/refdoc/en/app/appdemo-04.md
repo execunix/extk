@@ -29,6 +29,8 @@ Follow the [launch instructions](appdemo-01.md) from `extk-1.2/` on Linux with X
 
 In the [Menu structure](../../../../appdemo/src/view/wgtmenu.h), `parent` and `child` represent the hierarchy. `next` and `prev` represent sibling order. `view` points to the widget that draws the item. Each menu bar and popup item stores its menu pointer with `setData()`, allowing `findMenu()` to recover the item under the pointer. `WgtMenu::popup()` starts a timer for each popup with [WndMain::startFade()](../../../../appdemo/src/view/wndmain.cpp). Every 33 ms the main thread [calculates opacity from elapsed time](../../../../appdemo/src/view/wndmain.h), and the GUI thread applies it to the popup. Updates stop when the opacity reaches 75% at 660 ms or the popup closes. Reopening the popup assigns a fresh ID so the GUI thread can discard values from the previous popup.
 
+During layout, [`Menu::measure()`](../../../../appdemo/src/view/wgtmenu.cpp) measures each label and saves the result in `extents`. Drawing passes those metrics to [`ExglText::align()`](../api/ExglText.md#align), so moving the pointer between items does not require measuring the labels again for alignment.
+
 Popups share the [`gWatchGui` pool](../../../../appdemo/src/watch.h) of 212 slots with other registrations. The [registration batch](../api/ExCallback.md#excallbackpool) for a single popup accepts up to 48 listeners. Each item needs three listeners, so a popup can have at most 16 items even if the pool has more free slots. The menu allocates the popup and its item widgets separately on the heap. If the batch limit is exceeded or the pool lacks free slots, the menu rolls back the new registrations and keeps navigation at the previous level.
 
 ```text

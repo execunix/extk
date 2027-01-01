@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -40,7 +40,7 @@ When a child sets a new ID with [setId()](ExBasic.md#setid), the nearest screen 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -62,7 +62,7 @@ static ExScreen* createIsolated(ExWidget* parent, const std::shared_ptr<ExRes>& 
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -74,7 +74,7 @@ Returns a pointer to the new screen that shares the store.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -97,7 +97,7 @@ const std::string& getTitle() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -109,7 +109,7 @@ const std::string& getTitle() const noexcept;
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

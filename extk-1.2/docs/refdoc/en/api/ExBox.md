@@ -495,7 +495,7 @@ Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
-[`empty`](#empty) · [`intersect`](#intersect) · [`ExImage::fillBox`](ExImage.md#fillbox) · [Examples](#examples)
+[`empty`](#empty) · [`intersect`](#intersect) · [`exglBitmapFill`](ExImage.md#exglbitmapfill) · [Examples](#examples)
 
 ## empty
 
@@ -514,7 +514,7 @@ bool empty() const noexcept;
 
 **Description**
 
-Passing an empty box to `ExImage::fillBox()` fills the entire image. Skip empty results before drawing.
+For an empty box, the single-value overload of `exglBitmapFill()` applies `value` to the entire image and the two-value overload applies `outside` to the entire image. [`exglBitmapDrawBox()`](ExImage.md#exglbitmapdrawbox) outlines the entire image. Check for an empty box before drawing to skip empty intersections.
 
 **Returns**
 
@@ -526,7 +526,7 @@ Integer geometry on Linux and Windows. Call from any thread.
 
 **See also**
 
-[`valid`](#valid) · [`ExImage::fillBox`](ExImage.md#fillbox) · [Examples](#examples)
+[`valid`](#valid) · [`exglBitmapFill`](ExImage.md#exglbitmapfill) · [Examples](#examples)
 
 ## intersect
 

@@ -27,7 +27,7 @@ std::function<void(int32 id, bool checked)> changed;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -64,7 +64,7 @@ bool addButton(ExButton* button, int32 id);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -102,7 +102,7 @@ void setExclusive(bool enabled);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -139,7 +139,7 @@ bool setCheckedId(int32 id, bool checked = true);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -171,7 +171,7 @@ int32 checkedId() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -207,7 +207,7 @@ bool isChecked(int32 id) const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

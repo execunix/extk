@@ -119,11 +119,13 @@ public:
     // Keep a usable default or try EX_FONT, the document directory and system fonts.
     // Return whether a default is available. Only a newly loaded fallback sets fallbackFile.
     bool ensureDefaultFont(const std::string& baseDir, std::string* fallbackFile = nullptr);
-    void setDefaultFont(const std::string& id) { defaultFont = id; }
+    void setDefaultFont(const std::string& id);
+    // Additional scalable faces in lookup order, after the default font.
+    void setFallbackFonts(const std::vector<std::string>& ids);
     const std::string& getDefaultFont() const noexcept { return defaultFont; }
     bool hasFont(const std::string& id) const { return fonts.count(id) != 0U; }
     bool hasImage(const std::string& id) const { return images.count(id) != 0U; }
-    Exgl::FontFace* font(const std::string& id) const; // falls back to the default font
+    ExglCtx::FontFace* font(const std::string& id) const; // falls back to the default font
     ExImage* image(const std::string& id) const;
     void clear();
 
@@ -136,8 +138,12 @@ private:
         fonts.swap(other.fonts);
         images.swap(other.images);
         defaultFont.swap(other.defaultFont);
+        fallbackFonts.swap(other.fallbackFonts);
     }
     using Font = std::shared_ptr<ExglFontFace>;
+    static Font loadScalableFont(const char* file);
+    void updateFontFallbacks();
+    std::vector<std::string> fallbackFonts;
     std::map<std::string, Font> fonts;
     std::map<std::string, std::unique_ptr<ExImage>> images;
     std::string defaultFont;

@@ -21,7 +21,7 @@ public:
         // premultiplied BGRA on little-endian targets. Do not retain the image.
         // Return false from paint to discard this attempt. Concurrent calls,
         // invalid sizes and handles retired by destroy() or init() return false.
-        using Paint = std::function<bool(Exgl::Surface*)>;
+        using Paint = std::function<bool(ExglCtx::Surface*)>;
         bool publish(int32 width, int32 height, const Paint& paint) const;
 
     private:

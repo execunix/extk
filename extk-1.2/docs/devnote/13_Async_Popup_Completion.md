@@ -19,7 +19,7 @@
 
 현재 [`WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L593-L625)은 종료 확인과 설정을 동기식으로 처리합니다. `askModal()`이 돌아오면 호출한 자리에서 다음 동작을 정합니다. 비동기식으로 바꾸면 응답이 오는 시점에 어떤 팝업을 열었는지 알아야 합니다.
 
-제안한 방식에서는 설정을 열 때 `settings.openNotify(POPUP_SETTINGS, ++serial)`만 호출합니다. `ExDialog`는 열 때 받은 두 값을 세션에 보관합니다. 닫힐 때는 완료 사유를 더해 대화상자를 소유한 `ExWindow`에 알립니다. `libextk`는 앱이 정한 팝업 ID를 그대로 돌려주므로 앱의 `message.h`를 참조할 필요가 없습니다.
+제안한 방식에서는 설정을 열 때 `settings.openNotify(POPUP_SETTINGS, ++serial)`만 호출합니다. `ExDialog`는 열 때 받은 두 값을 세션에 보관합니다. 닫힐 때는 완료 사유를 더해 대화상자를 소유한 `ExWindow`에 알립니다. `libexux`는 앱이 정한 팝업 ID를 그대로 돌려주므로 앱의 `message.h`를 참조할 필요가 없습니다.
 
 | 호출 방법 | 호출부가 받는 값 | 완료를 처리하는 곳 |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ public:
 };
 ```
 
-[`ExCbInfo`](../../libex2/excu/excallback.h#L22-L30)의 기존 필드만으로 필요한 값을 전달할 수 있습니다. [`ExListView`의 선택 통지](../../libex2/exux/exlistview.cpp#L384-L388)처럼 이벤트 종류(`type`)는 고정하고 세부 값은 `subtype`과 `data`로 전달합니다.
+[`ExCbInfo`](../../libex2/excu/excallback.h#L22-L30)의 기존 필드만으로 필요한 값을 전달할 수 있습니다. [`ExListView`의 선택 통지](../../libex2/exux/exlistview.cpp#L387-L391)처럼 이벤트 종류(`type`)는 고정하고 세부 값은 `subtype`과 `data`로 전달합니다.
 
 | 매개변수 | 예제에서 전달하는 값 | 완료 함수에서의 의미 |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ public:
 2. 시작에 실패하면 방금 준비한 요청만 지웁니다. 이미 열려 있는 같은 ID의 요청은 그대로 둡니다.
 3. 완료 함수에서 `reply.request`로 편집본을 찾고 ID까지 확인합니다. 이미 무효화한 요청이면 건너뜁니다. 유효한 요청은 목록에서 먼저 꺼낸 뒤 저장하거나 버립니다.
 
-이 순서가 필요한 이유는 [첫 포커스를 전달하는 도중](../../libex2/exux/exdialog.cpp#L289-L300)에 응답이 올 수 있기 때문입니다. 재진입 시험에서는 첫 요청을 포커스 콜백에서 승인하고 완료 처리 중에 같은 팝업을 다시 엽니다. 첫 `openNotify()`가 반환될 때는 이미 두 번째 요청이 진행 중입니다. 반환 직후 첫 요청을 대기 상태로 기록하면 끝난 요청이 되살아납니다.
+[첫 포커스를 전달하는 도중](../../libex2/exux/exdialog.cpp#L289-L300)에도 응답이 올 수 있어 이 순서를 지켜야 합니다. 재진입 시험에서는 첫 요청을 포커스 콜백에서 승인하고 완료 처리 중에 같은 팝업을 다시 엽니다. 첫 `openNotify()`가 반환될 때는 이미 두 번째 요청이 진행 중입니다. 반환 직후 첫 요청을 대기 상태로 기록하면 끝난 요청이 되살아납니다.
 
 ---
 ## 4. 완료 콜백 순서도(Flowchart)
@@ -187,10 +187,10 @@ if (s.notifyId) {
 
 [1장의 흐름도](#1-완료-통지는-exdialog가-맡고-다음-동작은-화면이-정합니다)처럼 12번 글의 [B·C 방안](12_Sync_Popup_Nested_Loop_Design.md#342-개선-방안-비교)에서 쓰는 결과 처리부를 **화면당 리스너 하나로 모읍니다**. 팝업은 사용자 입력을 가로막는 모달로 남지만, 호출부는 응답을 기다리지 않고 반환합니다. 여는 곳인 `openPopup()`은 팝업 ID와 요청 번호를 넘기고, `ExDialog`는 닫힐 때 그 두 값과 결과를 [`ExCbInfo`](../../libex2/excu/excallback.h#L22-L30)에 담아 소유 `ExWindow`의 `CbCompleted` 리스너에 알립니다. `openPopup()`과 `onPopupDone()`을 위아래에 두면 같은 ID 목록을 나란히 비교할 수 있습니다.
 
-아래는 [`appdemo2`의 `WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L593-L625)을 이 방식으로 바꾼 스케치입니다. `openNotify()`, `CbCompleted`, `Result`, `Reply`는 이 글의 `libextk` 시험 패치에만 있습니다. 앱 쪽에서는 `askModal()`에서 `exec()` 앞의 준비 부분을 `prepare()`로 떼어 낸다고 가정합니다. 선언과 리스너 매개변수는 [2장의 C++17 예제](#2-excbinfo로-완료-조건을-분기하는-c17-예제)와 같습니다.
+아래는 [`appdemo2`의 `WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L593-L625)을 이 방식으로 바꾼 스케치입니다. `openNotify()`, `CbCompleted`, `Result`, `Reply`는 이 글의 `libexux` 시험 패치에만 있습니다. 앱 쪽에서는 `askModal()`에서 `exec()` 앞의 준비 부분을 `prepare()`로 떼어 낸다고 가정합니다. 선언과 리스너 매개변수는 [2장의 C++17 예제](#2-excbinfo로-완료-조건을-분기하는-c17-예제)와 같습니다.
 
 ```cpp
-// Sketch: openNotify(), CbCompleted, Result, and Reply come from the libextk
+// Sketch: openNotify(), CbCompleted, Result, and Reply come from the libexux
 // test patch of this article. prepare() is the setup part of askModal().
 //
 // The constructor connects the listener once:
@@ -299,14 +299,14 @@ if (em->message == WM_APP_POPUP_DONE) {
 | 응답을 기다리는 동안 | 호출 프레임과 중첩 루프가 남음 | 남지 않음 | 남지 않음 |
 | 완료 처리 시점 | `exec()` 복귀 직후 | 직접: 닫히는 도중 / 지연: 다음 반복 | 다음 반복 |
 | 편집본 | 지역 변수 | 요청 번호별로 화면이 보관 | 팝업이 소유 |
-| 필요한 변경 | 중첩 루프 보강(코어) | `libextk`의 `openNotify()`, 앱 팝업의 `prepare()` | 대화상자 API와 메시지 번호 |
+| 필요한 변경 | 중첩 루프 보강(코어) | `libexux`의 `openNotify()`, 앱 팝업의 `prepare()` | 대화상자 API와 메시지 번호 |
 
-**12번 글의 [권장안](12_Sync_Popup_Nested_Loop_Design.md#344-권장안-동기-우선-필요한-곳만-비동기-완료)대로 동기 A를 기본으로 둡니다.** 응답을 기다리면 안 되는 팝업에는 B보다 E를 먼저 검토합니다. `libex2`의 원형을 바꾸지 않고 `libextk`에 이름이 다른 함수 하나를 더하며, 지연 전달까지 쓰면 B와 같은 실행 순서를 얻습니다. [8장](#8-완료-통지-시험-결과)에는 fb0·X11 구성에 시험 패치를 적용하고 위젯을 직접 조작한 결과를 기록했습니다. 위 스케치의 `prepare()`와 지연 전달은 컴파일하거나 시험하지 않았습니다.
+**12번 글의 [권장안](12_Sync_Popup_Nested_Loop_Design.md#344-권장안-동기-우선-필요한-곳만-비동기-완료)대로 동기 A를 기본으로 둡니다.** 응답을 기다리면 안 되는 팝업에는 B보다 E를 먼저 검토합니다. `libex2`의 원형을 바꾸지 않고 `libexux`에 이름이 다른 함수 하나를 더하며, 지연 전달까지 쓰면 B와 같은 실행 순서를 얻습니다. [8장](#8-완료-통지-시험-결과)에는 fb0·X11 구성에 시험 패치를 적용하고 위젯을 직접 조작한 결과를 기록했습니다. 위 스케치의 `prepare()`와 지연 전달은 컴파일하거나 시험하지 않았습니다.
 
 ---
 ## 8. 완료 통지 시험 결과
 
-Linux x86-64에서 fb0·X11 두 구성으로 `libextk` 테스트와 C++17 시험 `dialog_notify`를 실행했습니다. `dialog_notify`는 `ExDialog`가 결과를 직접 알리는 방식을 검증합니다. 두 구성 모두 시험을 통과했습니다.
+Linux x86-64에서 fb0·X11 두 구성으로 `libexux` 테스트와 C++17 시험 `dialog_notify`를 실행했습니다. `dialog_notify`는 `ExDialog`가 결과를 직접 알리는 방식을 검증합니다. 두 구성 모두 시험을 통과했습니다.
 
 | 직접 통지 예제의 시험 | 확인한 결과 |
 | --- | --- |
@@ -333,14 +333,14 @@ bash wip/main-watch/dialog_notify.sh .
 
 1. **통지를 받는 곳을 고를 수 있어야 합니다.** 시험 패치는 [`exDismiss()`](../../libex2/exux/exdialog.cpp#L138-L166)에서 항상 소유 `ExWindow`의 리스너를 호출합니다. 대화상자가 다른 대화상자를 여는 사용자 목록 → 편집에서는 목록이 편집 결과를 받아야 합니다. 목록이 윈도우에 리스너를 따로 연결하면 그 윈도우의 모든 팝업 완료를 받아 ID로 걸러야 합니다. `openNotify(receiver, id, request, initialFocus)`처럼 수신자를 받고 통지 직전에 그 수신자의 수명을 확인하는 방법을 제안합니다. 수신자를 생략하면 지금처럼 소유 `ExWindow`에 알립니다. 대화상자의 부모 위젯에 알리는 방법도 있지만, 부모와 처리 주체가 다른 화면에서는 다시 전달 코드가 필요합니다.
 2. **한 수신자 안에서 팝업 ID가 겹치지 않아야 합니다.** 소유 `ExWindow`에 알리면 같은 윈도우의 앱 화면과 라이브러리 위젯이 하나의 `CbCompleted`를 공유합니다. 각자 `openNotify()`를 쓰면 ID 범위를 나누는 규칙이 필요합니다. 1의 수신자 인수를 쓰면 수신자별로 ID를 정할 수 있습니다.
-3. **콜백 번호의 예약 범위를 정해야 합니다.** [`appdemo2`의 콜백 번호 주석](../../appdemo2/src/message.h#L46-L49)은 라이브러리가 `Ex_CbUser` 아래 값만 예약한다고 설명합니다. 그러나 이미 [`ExListView::CbSelect`](../../libex2/exux/exlistview.h#L23)가 `Ex_CbUser + 0x21U`를 쓰고, 시험 패치의 `CbCompleted`도 같은 관례로 `Ex_CbUser + 0x22U`를 씁니다. `libextk`가 `Ex_CbUser + 0x20U`부터 `0x3FU`까지를 예약하고 앱은 그 밖의 값을 쓰도록 정한 뒤 주석을 함께 고치는 방법을 제안합니다.
-4. **동기 `exec()`와 섞어 쓰는 경우를 시험해야 합니다.** 동기 대화상자가 기본 정책이므로 완료 리스너 안에서 `askModal()`을 여는 경우가 생길 수 있습니다. 이때 중첩 루프는 `exDismiss()`가 리스너를 호출한 상태에서 실행되고, 복귀한 뒤 가장 안쪽 `exec()` 세션을 확인하는 처리가 이어집니다. 시험 화면은 `ExInitProcess()`를 호출하지 않아 `exWatchDisp`가 비어 있고 `exec()`가 시작되지 않으므로 이 경로는 확인하지 못했습니다. [`libextk` 대화상자 시험의 `ModalWatch`](../../libex2/exux/tests/dialog.cpp#L51-L75)처럼 임시 Watch를 지정한 시험에서 리스너 안의 `exec()`, `exec()` 위에서 연 `openNotify()`, 그 반대 순서를 확인해야 합니다.
+3. **콜백 번호의 예약 범위를 정해야 합니다.** [`appdemo2`의 콜백 번호 주석](../../appdemo2/src/message.h#L46-L49)은 라이브러리가 `Ex_CbUser` 아래 값만 예약한다고 설명합니다. 그러나 이미 [`ExListView::CbSelect`](../../libex2/exux/exlistview.h#L23)가 `Ex_CbUser + 0x21U`를 쓰고, 시험 패치의 `CbCompleted`도 같은 관례로 `Ex_CbUser + 0x22U`를 씁니다. `libexux`가 `Ex_CbUser + 0x20U`부터 `0x3FU`까지를 예약하고 앱은 그 밖의 값을 쓰도록 정한 뒤 주석을 함께 고치는 방법을 제안합니다.
+4. **동기 `exec()`와 섞어 쓰는 경우를 시험해야 합니다.** 동기 대화상자가 기본 정책이므로 완료 리스너 안에서 `askModal()`을 여는 경우가 생길 수 있습니다. 이때 중첩 루프는 `exDismiss()`가 리스너를 호출한 상태에서 실행되고, 복귀한 뒤 가장 안쪽 `exec()` 세션을 확인하는 처리가 이어집니다. 시험 화면은 `ExModule::init()`을 호출하지 않아 `exWatchDisp`가 비어 있고 `exec()`가 시작되지 않으므로 이 경로는 확인하지 못했습니다. [`libexux` 대화상자 시험의 `ModalWatch`](../../libex2/exux/tests/dialog.cpp#L51-L75)처럼 임시 Watch를 지정한 시험에서 리스너 안의 `exec()`, `exec()` 위에서 연 `openNotify()`, 그 반대 순서를 확인해야 합니다.
 
 ---
 ## 10. 최종 의견
 
-**비동기 대화상자에는 `libextk`가 `ExCbInfo`로 직접 완료를 알리는 `ExDialog::openNotify()`를 제안합니다.** 앱은 화면 초기화 때 `CbCompleted` 리스너를 한 번만 연결합니다. 팝업을 열 때는 ID와 요청 번호를 전달하고, 완료 함수 하나에서 `info->subtype`과 `info->data`를 읽어 다음 동작을 정합니다. 팝업을 열 때마다 람다를 작성할 필요가 없습니다.
+**비동기 대화상자에는 `libexux`가 `ExCbInfo`로 직접 완료를 알리는 `ExDialog::openNotify()`를 제안합니다.** 앱은 화면 초기화 때 `CbCompleted` 리스너를 한 번만 연결합니다. 팝업을 열 때는 ID와 요청 번호를 전달하고, 완료 함수 하나에서 `info->subtype`과 `info->data`를 읽어 다음 동작을 정합니다. 팝업을 열 때마다 람다를 작성할 필요가 없습니다.
 
 `libex2`의 API와 `ExCbInfo` 구조는 유지합니다. 기존 `ExDialog::exec()`와 `open()`도 그대로 두고 `openNotify()`로 시작한 요청에만 새 통지를 보냅니다. 별도 이름을 쓰면 기존 `open(nullptr, {})` 호출에도 모호함이 생기지 않습니다.
 
-시험 패치의 `CbCompleted` 값은 `Ex_CbUser + 0x22U`로 임시 지정했습니다. 배포 전에는 [검토 의견](#9-완료-통지-검토-의견)대로 `libextk`의 콜백 번호 예약 범위를 정하고, 통지 수신자를 소유 `ExWindow`로 고정할지 인수로 받을지 결정해야 합니다. 실제 반영 여부와 공개 API 이름은 다음 버전 릴리스 때 결정합니다.
+시험 패치의 `CbCompleted` 값은 `Ex_CbUser + 0x22U`로 임시 지정했습니다. 배포 전에는 [검토 의견](#9-완료-통지-검토-의견)대로 `libexux`의 콜백 번호 예약 범위를 정하고, 통지 수신자를 소유 `ExWindow`로 고정할지 인수로 받을지 결정해야 합니다. 실제 반영 여부와 공개 API 이름은 다음 버전 릴리스 때 결정합니다.

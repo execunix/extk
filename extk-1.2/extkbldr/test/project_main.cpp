@@ -18,14 +18,14 @@ int failures = 0;
 
 class FontProbe final : public ExBasic {
 public:
-    static exgl_font_face_t* read(ExBasic* parent) {
+    static ExglFontFace* read(ExBasic* parent) {
         if (parent == nullptr) return nullptr;
         auto* probe = new FontProbe;
         (void)probe->setFlags(Ex_FreeMemory);
         probe->uiInit(parent);
-        auto* face = probe->resources().font("body");
+        auto* const gff = probe->resources().font("body");
         (void)probe->destroy();
-        return face;
+        return gff;
     }
 };
 
@@ -151,7 +151,7 @@ int main(int argc, char* argv[]) {
         expect(launcher != nullptr && ordinary != nullptr && app.dialogId().empty(), "mount just the startup screen");
         if (ordinary != nullptr) ordinary->emit(ExEvent::Click, 0);
         expect(codeCalls == 1, "authored C++ callbacks can still be bound alongside project links");
-        exgl_font_face_t* startupFont = FontProbe::read(launcher);
+        ExglFontFace* const startupFont = FontProbe::read(launcher);
         const auto key = [&](ExKeyCode code, uint32 mods = 0U) {
             ExKey k;
             k.code = code;
@@ -167,7 +167,7 @@ int main(int argc, char* argv[]) {
         ExBasic* close = app.find("settings", "btnClose");
         expect(close != nullptr && app.dialogId() == "settings" && linkCalls == 1, "declarative link opens dialog");
         if (close != nullptr) {
-            exgl_font_face_t* dialogFont = FontProbe::read(close);
+            ExglFontFace* const dialogFont = FontProbe::read(close);
             expect(startupFont != nullptr && FontProbe::read(launcher) == startupFont && dialogFont != nullptr &&
                    dialogFont != startupFont,
                    "the same resource ID in two modules resolves to independent fonts");

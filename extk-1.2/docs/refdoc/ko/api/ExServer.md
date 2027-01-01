@@ -164,9 +164,9 @@ struct Visitor {
 
 int main() {
     ExWatch loop("server");
-    ExInitProcess(&loop, "./server");
+    if (!ExModule::init(&loop, "./server")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -184,7 +184,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

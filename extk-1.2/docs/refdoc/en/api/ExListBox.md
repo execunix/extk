@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -38,7 +38,7 @@ A new list has no rows, a selection of `-1`, and a scroll offset of `0`. One wid
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -60,7 +60,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -72,7 +72,7 @@ Returns no value.
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -98,11 +98,13 @@ std::string getSelectedText() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
 An empty string clears the items. Consecutive and trailing separators preserve empty items, so `A||C|` creates four items. Replacing the rows clamps the selection to the range from `-1` to the last index and scrolls the selected row into view.
+
+The widget saves text layouts for visible rows, including partially visible rows at the top and bottom during scrolling. `setItems()` clears the saved layouts. Like [ExListView](ExListView.md#clearrowcache), the widget lays out strings longer than 4,096 UTF-8 bytes in full on every draw. It reuses a saved layout for the same item when the text, font face, size, and registered fonts are unchanged. Scrolling or changing the selection color updates the drawing position or color.
 
 **Returns**
 
@@ -110,7 +112,7 @@ An empty string clears the items. Consecutive and trailing separators preserve e
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -133,7 +135,7 @@ int32 getSelected() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -147,7 +149,7 @@ Tapping a different row sends the row index with `ExEvent::Change`. If the handl
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -170,7 +172,7 @@ int32 getItemHeight() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -182,7 +184,7 @@ The setter stores negative values as `0`. Automatic sizing rounds twice the font
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -206,7 +208,7 @@ void ensureVisible(int32 index);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -218,7 +220,7 @@ void ensureVisible(int32 index);
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

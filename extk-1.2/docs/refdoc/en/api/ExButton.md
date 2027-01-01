@@ -6,7 +6,7 @@ Display an image and text on a button and enable or disable it.
 
 [libex2/exux/exbutton.h](../../../../libex2/exux/exbutton.h) · [libex2/exux/exbutton.cpp](../../../../libex2/exux/exbutton.cpp)
 
-The [inheritance chain](ClassHierarchy.md#libextk) is [ExWidget](ExWidget.md) → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → `ExButton`. `ExButton` inherits image and text rendering from `ExLabel`. Set `src` to draw text over an image or leave it empty to show only the text.
+The [inheritance chain](ClassHierarchy.md#libexux) is [ExWidget](ExWidget.md) → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → `ExButton`. `ExButton` inherits image and text rendering from `ExLabel`. Set `src` to draw text over an image or leave it empty to show only the text.
 
 In C++, initialize an `ExButton` and link a listener to [Ex_CbActivate](ExCallback.md#ex_cbactivate). [The XML `<Button>` tag](ClassHierarchy.md#palette-and-xml-tags) creates an [`ExXmlButton`](#exxmlbutton), which derives directly from `ExBasic` and handles clicks with `onClick`.
 
@@ -35,7 +35,7 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -55,7 +55,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExButton::create`](#create) · [`ExButton::setText`](ExButton.md#settext) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExButtonGroup::addButton`](ExButtonGroup.md#addbutton) · [Examples](#examples)
+[`ExButton::create`](#create) · [`setText`](#settext) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExButtonGroup::addButton`](ExButtonGroup.md#addbutton) · [Examples](#examples)
 
 ## create
 
@@ -75,7 +75,7 @@ static ExButton* create(ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -93,7 +93,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExButton::init`](#init) · [Widget hierarchy](ClassHierarchy.md#libextk) · [Examples](#examples)
+[`ExButton::init`](#init) · [Widget hierarchy](ClassHierarchy.md#libexux) · [Examples](#examples)
 
 ## getText
 
@@ -104,20 +104,20 @@ Get the button label.
 ```cpp
 #include <exux2.h>
 
-const char* getText() const noexcept;
+const std::string& getText() const noexcept;
 ```
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-The pointer refers to the internal buffer of a `std::string` owned by the button. Do not free it. To keep the string, copy it before changing the label or reinitializing the button.
+The button inherits this function from [ExLabel](ExLabel.md#settext). Pass `button.getText().c_str()` to a function that expects a C string. Copy the caption first if you need it after changing the text or destroying the button.
 
 **Returns**
 
-A read-only, null-terminated string, or an empty string if the button has no label. The return type is `const char*` for `ExButton::getText()` and `const std::string&` for `ExLabel::getText()`.
+A const reference to the string stored by the button. If the button has no caption, `button.getText().empty()` returns `true`.
 
 **Classification**
 
@@ -125,7 +125,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExButton::setText`](ExButton.md#settext) · [`ExButton::init`](ExButton.md#init) · [Examples](#examples)
+[`setText`](#settext) · [`ExButton::init`](ExButton.md#init) · [Examples](#examples)
 
 ## setText
 
@@ -136,22 +136,22 @@ Change the button label.
 ```cpp
 #include <exux2.h>
 
+void setText(std::string_view v);
 void setText(const char* text);
-void setText(const std::string& v);
 ```
 
 **Arguments**
 
-- `text` — The string to copy. `nullptr` specifies an empty string.
-- `v` — The string passed to the overload inherited from `ExLabel`.
+- `v` — The range of UTF-8 bytes to copy.
+- `text` — A null-terminated UTF-8 string. Pass `nullptr` to clear the caption.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-The `const char*` overload replaces the text and requests a redraw only if the text changes. Both overloads update the same label and preserve the button size and image settings.
+The button inherits both overloads from [ExLabel](ExLabel.md#settext). They copy the caption and request a redraw only when it changes. The button size and image settings stay the same.
 
 **Returns**
 
@@ -163,7 +163,7 @@ Widgets and display. Use on the GUI thread.
 
 **See also**
 
-[`ExButton::getText`](ExButton.md#gettext) · [`ExButton::init`](ExButton.md#init) · [Examples](#examples)
+[`getText`](#gettext) · [`ExButton::init`](ExButton.md#init) · [Examples](#examples)
 
 ## getSrc
 
@@ -179,7 +179,7 @@ const std::string& getSrc() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -215,7 +215,7 @@ void setSrc(const std::string& v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -247,7 +247,7 @@ int32 getFit() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -283,7 +283,7 @@ void setFit(int32 v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -326,7 +326,7 @@ void setEnabled(bool enable);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -360,7 +360,7 @@ bool isEnabled() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -400,7 +400,7 @@ ExLink linkGroup(const ExWeakLife& life, A* receiver,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -439,7 +439,7 @@ const std::string& getText() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -453,7 +453,7 @@ The [input handler](../../../../libex2/exux/exbasic.cpp) maps `Ex_CbButPress`, `
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

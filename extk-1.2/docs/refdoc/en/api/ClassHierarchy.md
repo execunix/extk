@@ -1,6 +1,6 @@
 # Class hierarchy
 
-[API index](README.md) · [libec2](#libec2) · [libex2](#libex2) · [Toolkit](#libextk) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
+[API index](README.md) · [libec2](#libec2) · [libex2](#libex2) · [Toolkit](#libexux) · [Examples](#examples) · [한국어](../../ko/api/ClassHierarchy.md)
 
 The C++ class `ExButton` inherits the ability to draw text over an image from `ExLabel`. The base class of `ExLabel` is `ExBasic`. The XML tag `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`.
 
@@ -10,8 +10,8 @@ The C++ class `ExButton` inherits the ability to draw text over an image from `E
 | --- | --- | --- |
 | Console · Event loop, timers, and communication | [`<excu2.h>`](../../../../libex2/excu/excu2.h) | `libec2` |
 | UX · Shared features plus `ExWindow`, widget trees, input handling, and rendering | [`<extk2.h>`](../../../../libex2/extk/extk2.h) | `libex2` |
-| Buttons, list views, standard widgets, and layouts | [`<exux2.h>`](../../../../libex2/exux/exux2.h) | `libextk` → `libex2` |
-| XML, projects, code generation, and window hosting | [`<exbuilder.h>`](../../../../libex2/exux/exbuilder.h) | `libextk` → `libex2` |
+| Buttons, list views, standard widgets, and layouts | [`<exux2.h>`](../../../../libex2/exux/exux2.h) | `libexux` → `libex2` |
+| XML, projects, code generation, and window hosting | [`<exbuilder.h>`](../../../../libex2/exux/exbuilder.h) | `libexux` → `libex2` |
 
 ## Description
 
@@ -45,13 +45,13 @@ In the diagram, console and UX apps share [ExThread](ExThread.md) and [ExWatch](
 | --- | --- |
 | `ExObject` → `ExWgtRes` → `ExWidget` → `ExWindow` | Follow [type information](../../../../libex2/excu/exobject.h), [geometry and state](../../../../libex2/extk/exwidget.h), [the tree and listeners](ExWidget.md), then [native handles and focus](ExWindow.md). |
 | `ExObject` → `ExThread` → `ExWatch` | The [watch](ExWatch.md) extends [thread management](ExThread.md) with I/O and timer processing. [ExTimer](ExTimer.md) derives directly from `ExObject`. |
-| `ExObject` → `ExCanvas` or `ExImage` | The `gc` member of [ExCanvas](ExCanvas.md) is an [ExImage](ExImage.md). Amber boxes show declarations guarded by `WIN32`. Among the [GDI helpers](../../../../libex2/extk/exgdiobj.h), `ExWndDC` and `ExMemDC` derive from `ExGdiDC`. |
+| `ExObject` → `ExCanvas` or `ExImage` | The `fbo` member of [ExCanvas](ExCanvas.md) is an [ExImage](ExImage.md). Amber boxes show declarations guarded by `WIN32`. Among the [GDI helpers](../../../../libex2/extk/exgdiobj.h), `ExWndDC` and `ExMemDC` derive from `ExGdiDC`. |
 | `ExPolyFunc<Signature, Bytes>` | [ExCallback](ExCallback.md#expolyfunc), `ExDrawFunc`, `ExFlushFunc`, and `ExHookProc` derive from this template. [ExThread::Proc](ExThread.md#create) stores its own function pointer. |
 | `tmemfifo<ExMsg, 256U>` → `ExMsgFifo` (private) | The [queue](ExMsgFifo.md) privately inherits the [ring buffer](../../../../libex2/excu/exmemory.h) and copies [messages](ExMsg.md) by value. |
 
 [ExRender](ExRender.md) draws a widget on a supplied canvas. [ExFocusScope](ExFocusScope.md) traverses a widget tree and [ExScreenTransform](ExScreenTransform.md) converts coordinates. These types are independent of the `ExObject` hierarchy. [ExLife](ExLife.md), [ExWeakLife](ExWeakLife.md), [ExLink](ExLink.md), and [ExGate](ExGate.md) are also separate types declared in [exlink.h](../../../../libex2/excu/exlink.h).
 
-## libextk
+## libexux
 
 Select a widget in the [widget inheritance diagram](../index-api.md#widget-inheritance) to open its class reference.
 
@@ -64,7 +64,7 @@ Select a widget in the [widget inheritance diagram](../index-api.md#widget-inher
 | Input and drawing | [ExDialog](ExDialog.md), [ExListView](ExListView.md), [ExSurface](ExSurface.md), and [ExBasic](ExBasic.md) derive directly from `ExWidget`. |
 | Images and text | The inheritance chain is `ExWidget` → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → [ExButton](ExButton.md). Labels and buttons use [setSrc()](ExLabel.md#setsrc) to select an image and [setFit()](ExLabel.md#setfit) to position and scale it. |
 | XML properties and events | `ExBasic` provides [`setProp()`](ExBasic.md#setprop), [`getProp()`](ExBasic.md#setprop), and `uiClass()`. [`ExBasic::on()`](ExBasic.md#on) takes an [ExEvent](ExBasic.md#exevent) value such as `ExEvent::Click` and a callback. The combo box creates `ExComboPopup` internally. |
-| Child geometry and text entry | [ExPanel](ExPanel.md), [ExGroup](ExGroup.md), [ExScreen](ExScreen.md), and [ExXmlDialog](ExXmlDialog.md) derive from [ExContainer](ExContainer.md). The single-line editor [ExTextField](ExTextField.md) derives from `ExBasic` and implements [ExTextInputTarget](ExTextInput.md#extextinputtarget). |
+| Child geometry and text entry | [ExPanel](ExPanel.md), [ExGroup](ExGroup.md), [ExScreen](ExScreen.md), and [ExXmlDialog](ExXmlDialog.md) derive from [ExContainer](ExContainer.md). [ExTextField](ExTextField.md) and [ExTextEditor](ExTextEditor.md) derive from `ExBasic` and implement [ExTextInputTarget](ExTextInput.md#extextinputtarget). |
 | Layout and selection | [ExLayout](ExLayout.md) borrows widgets and is the base for [horizontal](ExHBoxLayout.md), [vertical](ExVBoxLayout.md), [grid](ExGridLayout.md), and [stack](ExStackLayout.md) layouts. [ExButtonGroup](ExButtonGroup.md) manages selection and [ExListModel](ExListModel.md) supplies data for list views. |
 | Screens and native windows | [ExDoc](ExDoc.md) builds a screen. `ExDoc` checks the root widget’s [lifetime token](ExLife.md) and looks up IDs in the current tree. It owns the widget tree and cannot be copied. [ExProjectView](ExProjectView.md) mounts a project under an existing parent. [ExHost](ExHost.md) uses [ExHostWindow](../../../../libex2/exux/exhost_p.h), an internal subclass of `ExWindow`. |
 
@@ -97,6 +97,7 @@ The example checks inheritance and the return types of `getText()` at compile ti
 #include <exux2.h>
 #include <cassert>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -106,10 +107,12 @@ static_assert(std::is_base_of_v<ExBasic, ExLabel>);
 static_assert(std::is_base_of_v<ExLabel, ExButton>);
 static_assert(std::is_same_v<decltype(ExButton::create(nullptr)), ExButton*>);
 static_assert(!std::is_base_of_v<ExLabel, ExXmlButton>);
-static_assert(std::is_same_v<decltype(std::declval<const ExButton&>().getText()), const char*>);
+static_assert(std::is_same_v<decltype(std::declval<const ExButton&>().getText()), const std::string&>);
 static_assert(std::is_same_v<decltype(std::declval<const ExLabel&>().getText()), const std::string&>);
 static_assert(std::is_base_of_v<ExTextInputTarget, ExTextField>);
 static_assert(std::is_base_of_v<ExBasic, ExTextField>);
+static_assert(std::is_base_of_v<ExTextInputTarget, ExTextEditor>);
+static_assert(std::is_base_of_v<ExBasic, ExTextEditor>);
 static_assert(std::is_base_of_v<ExBasic, ExXmlButton>);
 static_assert(std::is_base_of_v<ExBasic, ExXmlListView>);
 static_assert(std::is_base_of_v<ExBasic, ExXmlSurface>);
@@ -129,6 +132,11 @@ int main() {
 
     ExButton button;
     button.init(panel, "apply", "Apply", 7);
+    assert(button.getText() == "Apply");
+    button.setText(nullptr);
+    assert(button.getText().empty());
+    button.setText(std::string_view("Apply now", 5));
+    assert(button.getText() == "Apply");
     button.setSrc("photo");
     button.setFit(ExFitCenter);
     auto* xmlButton = ExXmlButton::create(panel);
@@ -161,9 +169,9 @@ Run the following commands from `extk-1.2/` on a Linux x86-64 host with no cross
         docs/refdoc/en/api/ClassHierarchy.md > "$demo/types.cpp"
     g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
         -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$demo/types.cpp" \
-        out/dbg/libextk_x11_x64.a out/dbg/libex2_x11_x64.a \
+        out/dbg/libexux_x11_x64.a out/dbg/libex2_x11_x64.a \
         -lX11 -lcairo -lpthread -lm -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig \
-        -lharfbuzz -licui18n -licuuc -licudata \
+        -licui18n -licuuc -licudata \
         -o "$demo/types"
     DISPLAY= "$demo/types"
     rm "$demo/types.cpp" "$demo/types"

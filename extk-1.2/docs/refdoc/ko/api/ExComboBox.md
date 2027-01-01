@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -64,7 +64,7 @@ std::string getSelectedText() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -99,7 +99,7 @@ int32 getSelected() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -136,7 +136,7 @@ const std::string& getPlaceholder() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -171,7 +171,7 @@ int32 getMaxVisible() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -207,7 +207,7 @@ bool isOpen() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -215,7 +215,7 @@ bool isOpen() const noexcept;
 
 팝업은 리스트뷰 크기로 그리고 바깥 클릭을 받는 범위만 [setSelect()](ExWidget.md#setselect)로 넓힙니다. 격리된 문서에서는 화면 밖이나 상위 위젯에 가려진 영역의 입력을 가로채지 않습니다. [setGeometry()](ExBasic.md#setgeometry)로 화면 크기를 바꿔 자식의 앵커를 적용할 때 리스트뷰를 상자 위에 둘지 아래에 둘지 다시 계산합니다. [ExWidget::setSize()](ExWidget.md#setsize)나 [setArea()](ExWidget.md#setarea)로 크기만 바꾸면 리스트뷰 위치는 그대로입니다.
 
-팝업을 연 상태에서 방향키로 후보를 바꾸고 `Enter`나 스페이스바로 확정합니다. `Esc`를 누르거나 목록 바깥을 누르면 변경을 확정하지 않고 닫습니다. `close()`는 이미 닫혀 있으면 아무 작업도 하지 않습니다.
+팝업에서 `↑`, `↓`, `Page Up`, `Page Down`, `Home`, `End`로 후보를 이동하고 `Enter`나 `Space`로 확정합니다. `←`와 `→`는 후보를 바꾸지 않습니다. `Esc`를 누르거나 목록 바깥을 누르면 후보를 확정하지 않고 팝업을 닫습니다. `Tab`도 확정하지 않고 팝업을 닫은 뒤 포커스 이동 처리를 계속합니다. 팝업이 이미 닫혀 있으면 `close()`는 아무 작업도 하지 않습니다.
 
 **Returns**
 

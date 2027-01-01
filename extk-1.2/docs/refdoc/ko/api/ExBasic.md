@@ -6,7 +6,7 @@ XML에서 `id="status"`로 선언하거나 C++에서 `setId("status")`로 이름
 
 [libex2/exux/exbasic.h](../../../../libex2/exux/exbasic.h) · [libex2/exux/exbasic.cpp](../../../../libex2/exux/exbasic.cpp) · [libex2/exux/excore.h](../../../../libex2/exux/excore.h)
 
-[`setId`](#setid) · [`findById`](#findbyid) · [`setProp`](#setprop) · [`setGeometry`](#setgeometry) · [`setAnchor`](#setanchor) · [`setEnabled`](#setenabled) · [`setFont`](#setfont) · [`setBg`](#setbg) · [`ExEvent`](#exevent) · [`on`](#on) · [`ExContainer`](#excontainer)
+[`setId`](#setid) · [`findById`](#findbyid) · [`setProp`](#setprop) · [`setGeometry`](#setgeometry) · [`setAnchor`](#setanchor) · [`setEnabled`](#setenabled) · [`setFont`](#setfont) · [`setBg`](#setbg) · [`drawText`](#drawtext) · [`ExEvent`](#exevent) · [`on`](#on) · [`ExContainer`](#excontainer)
 
 ## setId
 
@@ -25,7 +25,7 @@ const std::string& getId() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -62,7 +62,7 @@ const ExBasic* findById(const std::string& wid) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -100,7 +100,7 @@ bool getProp(const char* name, std::string& out) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -144,7 +144,7 @@ int32 getH() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -179,7 +179,7 @@ uint32 getAnchor() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -217,7 +217,7 @@ bool getVisible() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -256,7 +256,7 @@ uint32 getFg() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -297,7 +297,7 @@ int32 getRadius() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -314,6 +314,44 @@ int32 getRadius() const noexcept;
 **See also**
 
 [`setFont`](#setfont) · [`ExRender`](ExRender.md) · [예제](#examples)
+
+## drawText
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+// protected
+void drawText(ExglCtx& gl, std::string_view text, const ExglCtx::Rect& rc,
+              ExHAlign ha, ExVAlign va, uint32 argb, float64 px = 0.) const;
+```
+
+**Arguments**
+
+`gl`은 `paint()`에 전달된 그리기 객체입니다. `text`는 UTF-8 문자열을 가리키며 호출이 끝날 때까지 원문이 유효해야 합니다. 끝에 널 문자가 없어도 됩니다.
+
+`rc`는 정렬할 사각형입니다. `ha`는 가로 정렬(`ExAlignLeft`, `ExAlignCenter`, `ExAlignRight`)을, `va`는 세로 정렬(`ExAlignTop`, `ExAlignMiddle`, `ExAlignBottom`)을 지정합니다. `argb`는 알파를 포함한 `0xAARRGGBB` 색상입니다. `px`는 글꼴 크기(픽셀)입니다.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+파생 위젯의 `paint()`에서 위젯의 글꼴로 한 줄을 그립니다. `px`가 0 이하면 위젯의 글꼴 크기를 사용하고, 위젯에 크기를 지정하지 않았으면 테마의 기본 크기를 사용합니다. [`ExTextLayout`](ExTextLayout.md#shape)으로 한 줄을 배치한 뒤 `rc` 안에 정렬합니다. 문자열이 비었거나 글꼴을 찾지 못하거나 배치에 실패하면 그리지 않습니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+공용 위젯의 `protected` 멤버 함수입니다. GUI 스레드에서 그릴 때 사용합니다.
+
+**See also**
+
+[`setFont`](#setfont) · [`ExTextLayout`](ExTextLayout.md) · [`exDrawText`](AppGl.md#exdrawtext) · [예제](#examples)
 
 ## ExEvent
 
@@ -335,7 +373,7 @@ bool exEventFromAttr(const char* attr, ExEvent& out) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -377,7 +415,7 @@ void setHandlerName(ExEvent ev, const std::string& n);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -427,7 +465,7 @@ void setTitle(const std::string& v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -473,3 +511,17 @@ bool checkScreen(ExWidget& parent) {
 ```
 
 중복된 `status`로 바꾸려는 요청은 실패하고 두 번째 레이블의 ID는 `hint`로 남습니다. 첫 번째 레이블은 양쪽 여백을 10픽셀씩 유지하므로 너비가 280픽셀이 됩니다. 두 조건이 모두 맞으면 `checkScreen()`은 `true`를 반환합니다.
+
+위젯의 글꼴을 준비한 뒤 다음과 같이 `paint()`를 재정의하면 사각형 가운데에 반투명한 흰색으로 `Online`을 표시합니다.
+
+```cpp
+#include <exux2.h>
+
+class StatusBadge final : public ExBasic {
+protected:
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+        paintFrame(gl, rc);
+        drawText(gl, "Online", rc, ExAlignCenter, ExAlignMiddle, 0xc0ffffffU, 14.);
+    }
+};
+```

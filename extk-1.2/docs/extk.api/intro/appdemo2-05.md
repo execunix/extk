@@ -155,7 +155,7 @@ drag_moved = false;
 | [아래 버튼](../../../libex2/exux/exlistview.cpp) | 세로 이동이 4픽셀에 도달하면 반복 타이머를 끄고 손잡이 이동으로 전환합니다. | 드래그가 끝날 때 한 행을 더 이동하지 않습니다. |
 
 예를 들어 evdev 입력에서 `SYN_DROPPED`를 받으면 [WatchGui::cancel_touch()](../../../appdemo2/src/watch.cpp)가 터치 상태를 초기화합니다.
-이미 누름을 전달한 경우에만 [CancelPtrEvent()](../../../appdemo2/src/message.cpp)를 호출해 좌표 `(-1, -1)`과 [`PTR_CANCELLED`](../../../appdemo2/src/message.h)(`Ex_PtrCancelled`)가 든 놓기 메시지를 보냅니다.
+누름 메시지를 이미 보냈을 때만 [CancelPtrEvent()](../../../appdemo2/src/message.cpp)를 호출합니다. 이 함수는 놓기 메시지의 좌표를 `(-1, -1)`로 지정하고 [`PTR_CANCELLED`](../../../appdemo2/src/message.h)(`Ex_PtrCancelled`) 플래그를 설정해 보냅니다.
 각 드래그 처리기는 취소 좌표로 이동하는 일을 건너뛰고 캡처를 정리합니다.
 X11에서 포커스 이동만으로 이 취소 경로를 시험할 수는 없습니다. [appdemo2의 입력 처리기](../../../appdemo2/src/watch.cpp)는 [libex2의 X11 예제](../../../libex2/extk/exapp.cpp)와 달리 `FocusOut`을 `WM_KILLFOCUS`로, `UnmapNotify`를 `WM_SHOWWINDOW`로 변환하지 않습니다.
 [ExWindow::setCapture()](../../../libex2/extk/exwindow.h)는 libex2 윈도우 내부의 대상 포인터를 지정합니다.

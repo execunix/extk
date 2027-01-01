@@ -6,8 +6,8 @@ Both `make appdemo` on Linux and the appdemo project in Visual Studio use EXGL b
 On Linux, run `make appdemo CONF_CAIRO=n` for EXGL or `make appdemo CONF_CAIRO=y` for Cairo
 from `extk-1.2/`.
 To build both configurations in sequence, run `make -C appdemo both`.
-Use `make -C appdemo both install` to install both builds or `make -C appdemo both clean` to
-remove their output files.
+Run `make -C appdemo both install` to install both builds.
+Run `make -C appdemo both clean` to remove their output files.
 MSBuild in Visual Studio 2022 and 2026 also uses `CONF_CAIRO`.
 Pass `/p:CONF_CAIRO=n` (the default) for EXGL or `/p:CONF_CAIRO=y` for Cairo.
 EXGL draws ARGB32 pixels directly on the CPU and requires no OpenGL context.
@@ -26,13 +26,13 @@ Use `-DCONF_CAIRO=1` for Cairo.
 out="$PWD/out/rel"
 for mode in n y; do
     make -j6 -C appdemo both RELEASE_BUILD=y CONF_X11="$mode" OUTDIR="$out" \
-        CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+        CONF_IMM_PNG=y CONF_IMM_JPEG=y CONF_IMM_GIF=y CONF_IMM_TIFF=y
 done
 # X11, x86-64
 (cd appdemo && "$out/appdemo_x11_x64_exgl_a.bin")
 ```
 
-These commands enable both renderers and the PNG and JPEG decoders for comparison.
+These commands enable both renderers and the PNG, JPEG, GIF, and TIFF decoders for comparison.
 `CONF_X11=n` builds for the framebuffer.
 Displaying the result requires a physical fb0 device.
 For shared linking, set `LINK_LIBEX2_AR=n` and configure the device's library search path.
@@ -49,19 +49,31 @@ In Visual Studio, the `exgl_bake` project builds the generator with libraries fr
 | Option | EXGL default | Behavior |
 | --- | --- | --- |
 | `CONF_RTTI`, `CONF_EXCEPTIONS` | `y` | Use matching app and library settings. |
-| `CONF_IMAGE_PACK` | `y` | Converts BMP and PNG images to a single pixel pack on the build host. |
-| `CONF_IMAGE_BMP` | `y` | Reads BMP files. You can disable this option when using a pack. |
-| `CONF_IMAGE_PNG` | `y` | Reads and writes PNG files. |
-| `CONF_IMAGE_JPEG` | `y` | Reads JPEG files. |
+| `CONF_IMM_PACK` | `y` | Converts BMP and PNG images to a single pixel pack on the build host. |
+| `CONF_IMM_BMP` | `y` | Reads BMP files. You can disable this option when using a pack. |
+| `CONF_IMM_PNG` | `y` | Reads and writes PNG files. |
+| `CONF_IMM_JPEG` | `y` | Reads JPEG files. |
+| `CONF_IMM_GIF` | `y` | Reads only the first frame of a GIF87a or GIF89a file. |
+| `CONF_IMM_TIFF` | `y` | Reads only the first page of a Classic TIFF file (`.tif` or `.tiff`). |
+
+EXGL and Cairo builds let you select the [GIF](../libex2/extk/exim-io-gif.cpp) and
+[TIFF](../libex2/extk/exim-io-tiff.cpp) decoders independently.
+To omit a runtime decoder, use `CONF_IMM_GIF=n` or `CONF_IMM_TIFF=n` with GNU Make,
+or `/p:CONF_IMM_GIF=n` or `/p:CONF_IMM_TIFF=n` with MSBuild.
+The host tool `exgl_bake` can pack the first GIF frame and the first TIFF page in `XGI1`
+regardless of these settings.
+The default pack uses the two BMP and PNG backgrounds.
 
 With `CONF_CAIRO=y`, appdemo reads the original BMP and PNG files and needs both decoders.
+On Linux, run `make -C appdemo install CONF_CAIRO=y` from `extk-1.2/` to copy four fonts to
+`res/font/` and `S01090.bmp` and `S01051.PNG` to `res/img/` under the installation directory.
+
 EXGL also needs both files and decoders when image packing is disabled.
-When you build with `CONF_IMAGE_PACK=n`, `make -C appdemo install` leaves the original images out.
+`make -C appdemo install CONF_CAIRO=n CONF_IMM_PACK=n` installs only the executable and font pack.
 Deploy `S01090.bmp` and `S01051.PNG` together in `res/img/` under the application's working
 directory.
-This configuration still requires the font pack.
 
-Pass EXGL options to Visual Studio in the form `/p:CONF_IMAGE_PNG=y`.
+Pass EXGL options to Visual Studio in the form `/p:CONF_IMM_PNG=y`.
 
 For the default EXGL build, deploy the `.fonts` and `.images` files next to the executable.
 On Linux, remove `_a.bin` or `.bin` from the executable name and append each extension.
@@ -144,7 +156,7 @@ The moving backbuffer retains its 75% opacity.
 
 - `initRes()` checks the packs and loads the images.
   If either step fails, the application exits before entering the main loop.
-  Leave images registered with `exglMarkReadOnly()` unchanged until `clear()`.
+  Leave images registered with `ExImage::markReadOnly()` unchanged until `clear()`.
   Stop the drawing thread and release resources in `finiRes()`.
 - `ExCanvas::init(maxWidth, maxHeight)` reserves storage.
   Subsequent `resize()` calls change only the logical size and preserve the pitch.
@@ -152,12 +164,14 @@ The moving backbuffer retains its 75% opacity.
   The application prepares the main display, the bottom panel's own canvas, the 360×240 backbuffer,
   and the output buffer in advance.
   On Linux, the `WndTest` timer example opens no window and creates no separate canvas with EXGL.
-- The default `AppGl` aliases `Exgl`. The `exgl_*` API supports 64 vertices per path,
-  multiple contours, winding and even-odd fills, and eight linear gradient stops.
-  Save up to eight states. Clips accept axis-aligned rectangles.
+-  The default `AppGl` aliases `ExglCtx`.
+  The `ExglCtx` API supports 64 vertices per path, multiple contours, winding and even-odd fills, and
+  eight linear gradient stops.
+  Save up to eight states.
+  Clips accept axis-aligned rectangles.
   Line corners and fractional glyph positions can differ from Cairo.
-  For overlapping segments in one `exgl_stroke()` call, EXGL composites each pixel once
-  with the highest coverage among the segments.
+  For overlapping segments in one `ExglCtx::stroke()` call, EXGL composites each pixel once with the
+  highest coverage among the segments.
   For translated images, both `OVER` and `SOURCE` interpolate horizontally and round vertical
   movement to whole pixels.
   Paths, color tables, and the 256-pixel scratch buffer for strokes use the call stack.
@@ -192,7 +206,7 @@ A stride of zero selects the minimum stride.
 Row padding does not increase the drawable width.
 Keep the pixel address and stride stable until you call `deleteMemGC()` or destroy the canvas.
 If the app attaches a drawing object to [ExCanvas::dc](../libex2/extk/excanvas.h), the app owns
-the object and reads `gc.bits` and `gc.bpl` again on every draw.
+the object and reads `fbo.bits` and `fbo.bpl` again on every draw.
 
 Use [ExRegion::bindStorage()](../docs/refdoc/en/api/ExRegion.md#exregion) to attach
 `ExRegion::Storage<N>` to an empty region.
@@ -218,6 +232,10 @@ The second tests the same image decoders with EXGL.
 Both configurations run the [bitmap checks](tests/image_bitmap.cpp) for stride, clipping, alpha, and
 allocations.
 Both tests verify PNG colors and transparency, BMP row order, and concurrent JPEG loading.
+The [GIF tests](tests/image_decode.cpp) check first-frame placement, transparency, interlacing,
+truncated input, and file position restoration.
+The TIFF tests check both byte orders, first-page selection, strip decompression, orientation,
+and alpha handling.
 Expect a libpng read error when the test loads a deliberately truncated PNG.
 EXGL's [font test](tests/render_font.cpp) checks borrowed packs, glyphs, and fixed-buffer UTF-8
 conversion.
@@ -273,8 +291,8 @@ Use application builds with matching drivers, ABI, and background settings.
 - `mixed` and `mixed173` apply 75% and 173/255 opacity, respectively, to a pregenerated image with
   per-pixel alpha.
   `scroll` shifts an opaque image horizontally by half a pixel and composites it at 75% opacity.
-- `direct` uses `ExImage::blitAlphaOver()` and `surface` uses `exgl_paint()` to composite the same
-  image.
+- `direct` composites the image with `exglBitmapBlit()` in `ExglBlitMode::Over` mode.
+  `surface` composites the same image with `ExglCtx::paint()`.
   `gray` converts the entire background to grayscale, and `zoom` enlarges a 400×240 area to 800×480.
 - Each individual compositing test restores the same background before timing starts.
   Timings exclude display transfers.

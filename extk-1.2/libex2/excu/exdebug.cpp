@@ -19,7 +19,7 @@ dprint_appinfo(char* const mbs, const int32 len)
 {
 #if 1
     char buf[32];
-    const ExThread* const self = ExThread::getTlsSelf();
+    const ExThread* const self = ExThread::self();
     const char* name = (self != nullptr) ? self->name : nullptr;
     if (name == nullptr) {
         uint32 tid;

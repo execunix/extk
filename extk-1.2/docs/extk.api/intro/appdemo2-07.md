@@ -49,33 +49,35 @@ GUI 스레드의 [`WatchGui::runGui()`](../../../appdemo2/src/appdemo2.cpp)에�
 | 1. 패키지와 상위 디렉터리 | `res` → `../res` → `../../res` |
 | 2. 기존 예제의 리소스 | `appdemo/res` → `../appdemo/res` → `../../appdemo/res` → `../../../appdemo/res` |
 
-- **Linux**에서는 위 경로에 리소스가 없으면 `/proc/self/exe`에서 구한 실행 파일 디렉터리를 기준으로 `res`와 `../../appdemo/res`를 확인합니다.
-- **Windows**에서는 위 표의 마지막 후보 다음에 `../../../../appdemo/res`와 `../../../../../appdemo/res`도 확인합니다. 작업 디렉터리에서 찾지 못하면 `ExPath::executablePath()`와 `ExPath::dirName()`으로 실행 파일 디렉터리를 구한 뒤 같은 순서로 다시 검색합니다.
+- **Linux**에서는 위 경로에 리소스가 없으면 `ExModule::getPath()`가 `/proc/self/exe`에서 구한 실행 파일 디렉터리를 기준으로 `res`와 `../../appdemo/res`를 확인합니다.
+- **Windows**에서는 위 표의 마지막 후보 다음에 `../../../../appdemo/res`와 `../../../../../appdemo/res`도 확인합니다. 작업 디렉터리에서 찾지 못하면 `ExModule::getPath()`로 실행 파일 디렉터리를 구한 뒤 같은 순서로 다시 검색합니다.
 
 처음 발견한 디렉터리를 `res.path`에 보관합니다. 그 안에 개별 파일이 빠져 있어도
 다음 후보로 넘어가지 않습니다. `initRes()`의 반환값은 디렉터리를 찾았는지 알려 주며,
 글꼴과 이미지는 각 객체의 로드 상태를 확인해야 합니다.
 [`initRes()`](../../../appdemo2/src/res.cpp)는 디렉터리를 찾지 못해도 `applyUiSettings(env.ui)`로 색상표와 문자열을 준비합니다. 이때 반환값은 `false`이지만 `WatchApp::runApp()`은 실행을 계속합니다.
 
-- **글꼴**은 `AppGl::Face::initFtLib()` 호출 후 `font/NanumGothic.ttf`와
-  `font/NanumGothicBold.ttf`에서 읽습니다. [`drawText()`](../../../appdemo2/src/view/drawing.cpp)는
-  일반체와 굵은체 중 하나를 선택합니다. 글꼴 객체의 `crf`가 비어 있으면 Cairo가 기본 글꼴을 사용합니다.
+- **글꼴**은 `font/NanumGothic.ttf`와 `font/NanumGothicBold.ttf`에서 읽습니다.
+  Cairo 구성은 `AppGl::Face::initFtLib()`로 FreeType을 초기화하고 `crf`가 비어 있으면 Cairo의 기본 글꼴을 사용합니다.
+  EXGL 구성은 `ExRes`로 글꼴을 관리합니다. [`drawText()`](../../../appdemo2/src/view/drawing.cpp)는 일반체와 굵은체 중 하나를 선택합니다.
   한글이 네모로 표시될 때는 정보 화면의 리소스 경로와 두 파일을 먼저 확인해주세요.
 - **이미지**는 `ExImage::load()`로 `img/S01051.PNG`를 읽습니다.
-  [정보 페이지](../../../appdemo2/src/view/wgtpages.cpp)는 이미지 위젯이 보이고 `res.i.logo.crs`가 유효할 때
-  배치한 사각형에 맞춰 표면을 확대하거나 축소해 그립니다.
+  [정보 페이지](../../../appdemo2/src/view/wgtpages.cpp)는 이미지 위젯이 보이고 `res.i.logo.bits`가 유효할 때
+  배치한 사각형에 맞춰 이미지를 확대하거나 축소해 그립니다.
 
 설정 파일 `./appdemo2.ini`는 **작업 디렉터리**에 둡니다.
 
 ### 한글의 폭과 위치를 결정하는 설정
 
-[`drawText()`](../../../appdemo2/src/view/drawing.cpp)는 글꼴을 선택한 뒤 앱의 [`AppTextLayout::shape()`](../../../appdemo2/src/view/drawing.h)로 글자를 배치하고 `align()`으로 시작 위치를 구한 다음 `draw()`로 그립니다.
+[`drawText()`](../../../appdemo2/src/view/drawing.cpp)는 글꼴을 선택한 뒤 내부 함수 [`exDrawText<AppTextLayout>()`](../../../libex2/exux/extextdraw_p.h)에 한 줄을 전달합니다.
+이 함수는 [`AppTextLayout::shape()`](../../../appdemo2/src/view/drawing.h)로 글자를 배치합니다. [버튼](../../../appdemo2/src/view/wgtbutton.cpp)의 문구와 글꼴 설정이 같고 글꼴 등록 상태가 바뀌지 않았으면 저장한 배치를 재사용합니다.
+그릴 때마다 `align()`으로 기준선 시작점을 구하고 `draw()`로 글자를 그립니다.
 [사용자 이름 입력란](../../../appdemo2/src/view/wgtuseredit.cpp)에서도 `AppTextLayout`으로 글자를 배치하고 `xAt()`으로 커서의 가로 위치를 구합니다.
 
-- **배포판의 Visual Studio 기본 구성**은 Windows 내장 ICU로 글자 경계를 구하고 글자마다 NFC 정규화를 적용한 뒤 Cairo로 배치합니다.
-- **Linux·i.MX8·MSYS2 MINGW64**와 **HarfBuzz를 켠 Visual Studio 구성**에서는 FreeType 글꼴을 HarfBuzz로 배치합니다. 다른 글꼴에는 Cairo를 사용합니다.
+- **글자 경계**는 ICU로 구합니다. 예를 들어 `한`은 원문에서 9바이트를 차지하지만 표시할 때는 NFC로 정규화해 `한`으로 그립니다. 커서를 한 글자 옮기면 원문의 9바이트를 한 번에 건너뜁니다.
+- **글리프 배치**에는 `libexux`의 [HanShape](../../../libex2/exux/exhanshape.cpp)를 사용합니다. 지원하는 FreeType 글꼴로 현대 한글, 라틴 문자와 숫자를 왼쪽에서 오른쪽으로 배치합니다. Cairo 구성에서는 지원하지 않는 글꼴을 Cairo로 배치합니다. EXGL 구성에서 `AppTextLayout`은 `libexux`의 [ExTextLayout](../../../libex2/exux/extextlayout.h)을 가리킵니다.
 
-같은 글꼴이라도 배치 방식에 따라 글자 사이의 간격이나 결합 부호의 위치가 달라질 수 있습니다. 두 환경에서 화면을 비교할 때는 [빌드 설정](appdemo2-01.md#windows에서-시작하기)과 실제로 읽은 글꼴을 함께 확인해주세요.
+화면을 비교할 때는 [빌드 설정](appdemo2-01.md#windows에서-시작하기)과 실제로 읽은 글꼴을 함께 확인해주세요. 글꼴에 따라 글자 간격이나 결합 부호의 위치가 달라질 수 있습니다.
 
 ## 2. 설정을 저장하고 화면에 반영하기
 
@@ -106,7 +108,7 @@ setStatus(res.s.settings_saved);
 
 `applyUiSettings()`가 [색상표](../../../appdemo2/src/res.cpp)와 [언어별 문구](../../../appdemo2/src/res.cpp)를 다시 만들면,
 `setTitle()`이 선택한 언어로 윈도우 제목을 갱신합니다. [메뉴](../../../appdemo2/src/view/wgtmenu.cpp)는 다음에 그릴 때 `res.s.*e.label`로 새 문자열을 읽습니다.
-[`ExButton::setText()`](../../../libex2/exux/exbutton.cpp)는 버튼에 표시할 문구를 [ExLabel](../../../libex2/exux/exbasic.h)에서 상속한 `text` 멤버에 복사합니다.
+버튼은 [ExLabel](../../../libex2/exux/exbasic.h)에서 상속한 [`setText()`](../../../libex2/exux/exbasic.cpp)로 표시할 문구를 복사합니다.
 그래서 각 페이지의 `refreshStrings()`가 이미 만든 버튼에 새 문구를 넣어야 합니다.
 [로봇 페이지](../../../appdemo2/src/view/wgtpages.cpp)는 재생 상태까지 확인해 ‘시작’과 ‘정지’ 중 하나를 표시합니다.
 
@@ -286,7 +288,7 @@ F2로 돌아가면 애니메이션은 초기 속도로 다시 재생됩니다. `
 페이지가 소멸할 때 [로봇 작업 스레드](../../../appdemo2/src/view/wgtpages.cpp)도 종료합니다.
 [GUI 스레드가 위젯과 캔버스, 출력 장치를 정리하고 종료하면](../../../appdemo2/src/appdemo2.cpp) 메인 스레드가 GUI 스레드와 합류합니다.
 메인 스레드에서 명령 입력을 정리한 뒤 [`finiRes()`](../../../appdemo2/src/res.cpp)가 글꼴 객체를 해제하고 FreeType 라이브러리를 닫습니다. 전역 `Res`의 수명이 끝날 때
-[`ExImage` 소멸자](../../../libex2/extk/eximage.cpp)가 이미지 표면과 픽셀 저장 공간을 해제합니다.
+[`ExImage` 소멸자](../../../libex2/extk/eximage.cpp)가 직접 소유한 픽셀 버퍼를 해제합니다.
 
 ## 마치며
 

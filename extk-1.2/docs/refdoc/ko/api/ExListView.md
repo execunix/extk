@@ -12,7 +12,7 @@ EXGL로 각 행을 그릴 때 [`getItemText()`](#getitemtext)로 문구를 읽�
 
 문서 전용 리소스가 없으면 [`ExRes::get().font("")`](ExRes.md#font)에서 기본 글꼴을 찾습니다. 지정한 글꼴이 없으면 기본 글꼴을 찾고, 기본 글꼴도 없으면 EXGL의 글꼴을 사용합니다. 사용할 글꼴이 없으면 행의 배경만 보입니다. [PNG 예제](README.md#examples)처럼 그리기 전에 기본 글꼴을 지정해주세요. [비트맵 팩](../app/appdemo.md#exgl)을 사용한다면 그리기 스레드를 시작하기 전에 `exglLoadFonts()`로 팩을 읽고 `exglHasGlyphs()`로 필요한 글자가 모두 있는지 확인합니다.
 
-[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown) · [`ExXmlListView`](#exxmllistview)
+[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`clearRowCache`](#clearrowcache) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown) · [`ExXmlListView`](#exxmllistview)
 
 ## CbSelect
 
@@ -28,7 +28,7 @@ static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -66,7 +66,7 @@ uint32 init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -107,7 +107,7 @@ void setModel(const ExListModel* model);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -144,7 +144,7 @@ void setItems(const char* const* items, int32 count);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -176,7 +176,7 @@ void refresh();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -194,6 +194,39 @@ void refresh();
 
 [`ExListView::setModel`](ExListView.md#setmodel) · [`ExListView::setItems`](ExListView.md#setitems) · [`ExListView::CbSelect`](ExListView.md#cbselect) · [예제](#examples)
 
+## clearRowCache
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+// protected
+virtual void clearRowCache() noexcept;
+```
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+`init()`, [`setItems()`](#setitems), [`refresh()`](#refresh)는 저장한 행의 글자 배치를 비웁니다. [`setModel()`](#setmodel)도 `refresh()`를 호출합니다. 행 그리기를 직접 구현하고 별도로 배치를 보관하는 파생 클래스는 이 함수를 재정의해 자체 캐시를 비울 수 있습니다.
+
+기본 구현은 화면에 표시할 행 수와 전체 항목 수 중 작은 값만큼 배치를 보관할 수 있습니다. 스크롤하면 데이터 인덱스로 저장 위치를 찾습니다. 문구, 글꼴, 크기와 글꼴 등록 상태가 같으면 배치를 재사용합니다. UTF-8로 4,096바이트가 넘는 문구는 매번 배치합니다. 이 크기는 캐시에만 적용되며 긴 문구도 전체를 배치합니다.
+
+**Returns**
+
+반환값이 없습니다.
+
+**Classification**
+
+`protected` 가상 함수입니다. GUI 스레드에서 사용합니다.
+
+**See also**
+
+[`refresh`](#refresh) · [`appdemo2`의 행 그리기](../../../../appdemo2/src/view/wgtlist.cpp) · [예제](#examples)
+
 ## getCount
 
 리스트뷰에 저장된 전체 항목 수를 조회합니다.
@@ -208,7 +241,7 @@ int32 getCount() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -244,7 +277,7 @@ const char* getItemText(int32 index) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -276,7 +309,7 @@ int32 maxOffset() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -308,7 +341,7 @@ int32 getOffset() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -344,7 +377,7 @@ void setOffset(int32 off);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -380,7 +413,7 @@ void scrollBy(int32 delta);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -412,7 +445,7 @@ int32 getSelect() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -448,7 +481,7 @@ void setSelect(int32 index);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -484,7 +517,7 @@ void moveSelect(int32 delta);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -520,7 +553,7 @@ uint32 onKeyDown(uint32 key);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -561,7 +594,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

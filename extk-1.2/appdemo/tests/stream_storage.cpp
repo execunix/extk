@@ -357,7 +357,7 @@ void testDefaultQueue(ExWatch& watch) {
 
 int main(int, char** argv) {
     ExWatch watch("stream-storage");
-    assert(ExInitProcess(&watch, argv[0]));
+    assert(ExModule::init(&watch, argv[0]));
     assert(watch.init(16, 0) && watch.enter());
 #ifdef COUNT_ALLOC
     watch_alloc::start();
@@ -374,6 +374,6 @@ int main(int, char** argv) {
     testRebind(watch);
     testDefaultQueue(watch);
     assert(watch.leave() && watch.fini());
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("Caller-owned stream storage, rollback, reopen and peer routing passed");
 }

@@ -21,7 +21,7 @@ make -j"$(nproc)" CONF_X11=y appdemo
 (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
 
-[최상위 Makefile](../../../../Makefile)의 `appdemo` 타깃은 [앱의 링크 규칙](../../../../appdemo/Makefile)에 따라 `libex2`를 준비합니다. 파일명 끝의 `_a`는 `libex2`를 정적 링크했다는 뜻입니다. 링크 규칙에 있는 시스템 라이브러리는 실행 환경에도 필요합니다. `libec2`, `libextk`나 `appdemo2`를 빌드할 필요는 없습니다.
+[최상위 Makefile](../../../../Makefile)의 `appdemo` 타깃은 [앱의 링크 규칙](../../../../appdemo/Makefile)에 따라 `libex2`를 준비합니다. 파일명 끝의 `_a`는 `libex2`를 정적 링크했다는 뜻입니다. 링크 규칙에 있는 시스템 라이브러리는 실행 환경에도 필요합니다. `libec2`, `libexux`나 `appdemo2`를 빌드할 필요는 없습니다.
 
 1. 윈도우를 연 채 터미널에 `enum`을 입력해주세요. 터미널에 `AppDemoWndMain`으로 시작하는 트리와 `enum: total 31 widgets`가 보입니다.
 2. 하단의 `Right Panel`을 눌러 오른쪽 패널을 표시해주세요. 글자와 배경 그림이 함께 보이는지 확인합니다.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="286" viewBox="0 0 760 286" role="img" aria-labelledby="title desc">
   <title id="title">열 3개에 키 10개 배치</title>
-  <desc id="desc">80 × 40 크기의 키를 행 순서대로 배치한다. 마지막 행에서는 첫 번째 열만 채운다.</desc>
+  <desc id="desc">80 × 40 크기의 키를 행 순서대로 배치합니다. 마지막 행에서는 첫 번째 열만 채웁니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="284" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">열 3개에 키 10개 배치</text>

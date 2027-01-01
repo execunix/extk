@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="328" viewBox="0 0 760 328" role="img" aria-labelledby="title desc">
   <title id="title">여백과 간격을 제외한 너비</title>
-  <desc id="desc">너비를 200에서 100으로 줄이면 두 칸이 64와 114에서 48과 30으로 줄어든다.</desc>
+  <desc id="desc">너비를 200에서 100으로 줄이면 두 칸의 너비가 각각 64에서 48로, 114에서 30으로 줄어듭니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="326" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">여백과 간격을 제외한 너비</text>

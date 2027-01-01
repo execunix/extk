@@ -14,15 +14,12 @@
 class ExButton : public ExLabel {
     ExLink groupLink;
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
 public:
     using ExWidget::id; // numeric command id, independent of ExBasic::getId()
-    using ExLabel::setText;
 
     ExButton() noexcept;
     uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
-    const char* getText() const noexcept { return text.c_str(); }
-    void setText(const char* text);
     void setEnabled(bool enable);
     bool isEnabled() const noexcept { return getEnabled(); }
 

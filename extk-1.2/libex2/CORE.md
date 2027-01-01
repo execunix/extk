@@ -11,7 +11,7 @@
 메인 윈도우의 제목 위젯에 송수신 건수와 왕복 시간이 표시됩니다.
 두 라이브러리는 워치, 타이머와 스트림을 처리하는 소스와 호출 규약을 공유합니다.
 
-`libec2`에서 `ExInitProcess()`는 최초 스레드를 `exWatchMain`과 `exWatchLast`에 등록합니다.
+`libec2`에서 `ExModule::init()`은 최초 스레드를 `exWatchMain`과 `exWatchLast`에 등록합니다.
 `exWatchDisp`는 `nullptr`이며 GUI 스레드를 만들지 않습니다.
 Windows의 일반 입출력 루프는 `WaitForMultipleObjects()`를 사용합니다.
 
@@ -21,7 +21,7 @@ Windows의 일반 입출력 루프는 `WaitForMultipleObjects()`를 사용합니
 선택합니다.
 [libex2/Makefile](Makefile)에서 두 라이브러리를 함께 빌드해도 앱마다 하나만 링크합니다.
 `appcore`는 `libec2`를 사용하고 GUI 앱은 `libex2`를 사용합니다.
-`appdemo2`와 `appcai`처럼 공용 위젯이 필요한 앱은 `libextk`도 사용합니다.
+`appdemo2`와 `appcai`처럼 공용 위젯이 필요한 앱은 `libexux`도 사용합니다.
 
 | Linux에서 `extk-1.2/` 기준으로 실행할 명령 | 빌드 범위 |
 | --- | --- |
@@ -49,8 +49,10 @@ make -j4 CONF_SDK=MSYS64 test-core RELEASE_BUILD=y
 같은 셸에서 `make -C libex2 CONF_SDK=MSYS64`를 실행하면 두 정적 라이브러리
 `out/dbg/libec2_win32_x64.a`와 `out/dbg/libex2_win32_x64.a`를 만듭니다.
 
-[core.mk](core.mk)는 [excu](excu/)의 공통 소스 14개를 빌드합니다.
-Windows에서는 [exwatch_w32.cpp](excu/exwatch_w32.cpp)를 추가합니다.
+[core.mk](core.mk)는 [excu](excu/)의 공통 소스 15개를 빌드합니다.
+Linux에서는 [explat_posix.cpp](excu/explat_posix.cpp)를 추가합니다.
+Windows에서는 [explat_w32.cpp](excu/explat_w32.cpp)와
+[exwatch_w32.cpp](excu/exwatch_w32.cpp)를 추가합니다.
 렌더러, 위젯, 윈도우, GUI 메시지와 모달 루프를 제외합니다.
 오브젝트 디렉터리를 분리하므로 두 구성은 같은 작업 공간에서 빌드할 수 있습니다.
 
@@ -70,7 +72,7 @@ make -j4 libec2 RELEASE_BUILD=y ARCH=x86_64 \
 
 Visual Studio 2022·2026 솔루션에서 `libec2` 프로젝트를 선택하면 코어만 빌드합니다.
 [appcore](../appcore/README.md)를 빌드하면 프로젝트 참조로 `libec2.lib`를 함께 만듭니다.
-[공통 프로젝트 설정](../mkcore/core-project.props)은 [core.mk](core.mk)와 같은 Windows 소스를
+[공통 프로젝트 설정](../mkcore/msvc/core-project.props)은 [core.mk](core.mk)와 같은 Windows 소스를
 사용하며 라이브러리 빌드에만 `LIBEX2`를 정의합니다.
 앱과 라이브러리에 같은 런타임 옵션을 지정합니다.
 Debug는 `/MTd`, Release는 `/MT`입니다.
@@ -158,8 +160,8 @@ Windows에서는 감시 중인 핸들을 삭제할 때 이전 대기가 끝날 �
 
 ## 초기화와 실행 구간 분리
 
-1. `ExInitProcess`, 워치 초기화, 워커 생성, 콜백과 데이터 슬롯 준비, 이름 해석과 엔드포인트 설정을
-   마칩니다.
+1. `ExModule::init()`, 워치 초기화, 워커 생성, 콜백과 데이터 슬롯 준비, 이름 해석과
+   엔드포인트 설정을 마칩니다.
    `init(n, 0)`을 호출한 스레드는 워치의 `enter()` 뒤에 스트림을 구성하고 `process()`를 실행합니다.
 2. 각 [ExStream](../docs/refdoc/ko/api/ExStream.md#preparebuffers)에 `prepareBuffers`를 호출하고
    반환값을 검사합니다.
@@ -170,13 +172,14 @@ Windows에서는 감시 중인 핸들을 삭제할 때 이전 대기가 끝날 �
    수신자를 바꿀 때 [linkDirect](../docs/refdoc/ko/api/ExIoHandle.md#link)와
    [linkFramerDirect](../docs/refdoc/ko/api/ExStream.md#linkframer)를 사용하면 멤버 함수 연결에 힙이
    필요하지 않습니다.
-   소유자가 수신자를 유지하고 마지막 호출 뒤 `unlinkReceiver()`와 `unlinkFramer()`로 해제합니다.
+   소유자는 마지막 호출이 끝날 때까지 수신자를 유지합니다.
+   호출이 끝나면 `unlinkReceiver()`와 `unlinkFramer()`로 연결을 해제합니다.
 4. 먼저 외부 입력과 새 작업 게시를 중단합니다.
    필요한 항목의 전달이 끝났는지 확인한 뒤 종료를 요청합니다.
    소유 워치에서 스트림과 타이머를 정리합니다.
    현재 스레드의 워치는 `leave()` 후 `fini()`를 호출합니다.
    워커는 `fini()`의 성공을 확인한 뒤 참조한 저장소를 회수합니다.
-   마지막에 `ExFiniProcess()`를 호출합니다.
+   마지막에 `ExModule::fini()`를 호출합니다.
 
 ## 스트림을 만들 때도 힙을 사용하지 않는 구성
 

@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-appkodi는 `libex2`와 `libextk`로 만든 Linux 미디어 플레이어입니다.
+appkodi는 `libex2`와 `libexux`로 만든 Linux 미디어 플레이어입니다.
 화면 전환과 미디어 탐색은 Kodi 방식을 따르고, 기본 XML 스킨은 Winamp 클래식풍으로 꾸몄습니다.
 1280×720 화면에 어두운 금속 패널, 녹색 LCD, 물리 버튼을 닮은 재생 조작부와 재생 목록을
 배치했습니다.
@@ -24,19 +24,23 @@ appkodi는 `libex2`와 `libextk`로 만든 Linux 미디어 플레이어입니다
 
 | Kodi | appkodi |
 |---|---|
-| 스킨 XML (`Home.xml`, `MyMusicNav.xml` …) | `skin/*.xml`: libextk UI 문서. 시작할 때 `ExDoc`으로 로드하므로 XML을 수정한 뒤 재실행하면 재컴파일 없이 반영됩니다 |
+| 스킨 XML (`Home.xml`, `MyMusicNav.xml` …) | `skin/*.xml`: libexux UI 문서. 시작할 때 `ExDoc`으로 로드하므로 XML을 수정한 뒤 재실행하면 재컴파일 없이 반영됩니다 |
 | 윈도우 매니저 (윈도우 ID, 뒤로 가기 스택) | `App`: `activate()` / `goHome()` / `back()` 스택, 전역 키 맵, 알림(토스트) |
 | 홈 메뉴 + 최근 추가 위젯 | `HomeWindow`: 동영상/음악/사진/파일/설정/종료, 최근 추가된 미디어, 시계, 재생 중 바 |
 | 파일 모드 미디어 화면, 소스 (`sources.xml`) | `MediaWindow`: 소스 → 폴더 → 파일, 종류별 필터, 이름/날짜/크기 정렬, 커버 아트 |
 | 플레이어 코어 / 외부 플레이어 (`playercorefactory.xml`) | `Player`: mpv → ffplay → GStreamer(`gst-launch-1.0 playbin`) 자동 선택 또는 사용자 지정 명령 |
 | 재생 목록, 반복, 셔플, OSD | `NowPlayingWindow`: 진행 표시줄, 이전/일시 정지/정지/다음, 재생 목록 |
-| 사진 슬라이드쇼 | `SlideshowWindow`: `ExImage`로 직접 디코딩(PNG, 베이스라인 JPEG, BMP) |
+| 사진 슬라이드쇼 | `SlideshowWindow`에서 PNG, 베이스라인 JPEG, BMP, GIF의 첫 프레임과 Classic TIFF의 첫 페이지를 표시합니다. |
 | `guisettings.xml` | `$XDG_CONFIG_HOME/appkodi/appkodi.ini`, 미설정 시 `~/.config/appkodi/appkodi.ini` |
 
 ## 빌드와 실행
 
 x86-64 Linux에서 저장소 루트를 기준으로 다음 명령을 실행해주세요.
 appkodi는 별도 빌드 대상이므로 `make`에 `appkodi`를 지정합니다.
+스킨과 위젯은 두 구성 모두 EXGL로 그립니다.
+스냅샷은 기본값 `CONF_CAIRO=y`에서 Cairo로 저장합니다.
+`extk-1.2/`에서 `make CONF_CAIRO=n CONF_X11=y appkodi`로 빌드하면
+[ExHost::renderPng()](../libex2/exux/exhost.cpp)로 PNG를 저장합니다.
 
 ```sh
 cd extk-1.2
@@ -132,11 +136,18 @@ source.pictures=~/Pictures
 ```
 
 - **미디어 분류(확장자)** · 동영상 `mp4 m4v mkv avi mov webm mpg mpeg ts m2ts wmv flv ogv 3gp vob`,
-  음악 `mp3 flac wav ogg oga m4a aac opus wma ape aiff mka`, 사진 `jpg jpeg png bmp`.
-  Linux에서는 GIF와 프로그레시브 JPEG를 디코딩하지 못합니다.
+  음악 `mp3 flac wav ogg oga m4a aac opus wma ape aiff mka`, 사진 `jpg jpeg png bmp gif tif tiff`.
+  [ExImage](../docs/refdoc/ko/api/ExImage.md#load)는 GIF87a·GIF89a의 첫 프레임과
+  Classic TIFF의 첫 페이지만 읽습니다.
+  슬라이드쇼는 파일 단위로 넘어갑니다.
+  사진 정보에는 TIFF 첫 페이지의 너비와 높이를 표시합니다.
+  `CONF_IMM_GIF=n`이면 GIF를, `CONF_IMM_TIFF=n`이면 TIFF를 사진 분류와 커버 검색에서 제외합니다.
+  두 옵션의 기본값은 `y`이며 `CONF_CAIRO`와 독립적입니다.
   프로그레시브 JPEG는 확장자가 같아 목록에 보이더라도 PNG 또는 베이스라인 JPEG로 변환해야 합니다.
-- **커버 아트:** 미디어와 같은 폴더의 `folder.jpg`, `cover.jpg`, `front.jpg`, `poster.jpg`(및
-  `.png`)를 씁니다.
+- **커버 아트** · 미디어와 같은 폴더에서 `folder`, `cover`, `front`, `poster`라는 이름의
+  `.jpg`와 `.png` 파일을 먼저 찾습니다.
+  없으면 `.gif`, `.tif`, `.tiff` 순으로 검색합니다.
+  각 확장자에서 `folder`, `cover`, `front`, `poster`, `Folder`, `Cover` 순으로 찾습니다.
 - **최근 추가:** 소스 아래를 깊이 4, 소스당 항목 5000개까지 훑어 수정 시각이 최신인 30개를 보여
   줍니다.
   설정의 "라이브러리 다시 읽기"로 갱신합니다.
@@ -164,7 +175,11 @@ source.pictures=~/Pictures
 
 ### 스킨 편집
 
-스킨은 libextk의 XML 문서이므로 extkbldr에서 바로 편집할 수 있습니다.
+[`Gui::fit()`](src/gui.cpp)은 긴 레이블과 목록 항목을 글자 경계에서 줄입니다.
+말줄임표를 붙인 문자열의 너비를 다시 측정해 표시 영역에 맞춥니다.
+말줄임표도 들어가지 않으면 빈 문자열을 반환합니다.
+
+스킨은 libexux의 XML 문서이므로 extkbldr에서 바로 편집할 수 있습니다.
 x86-64 Linux에서 위의 X11용 appkodi를 빌드한 뒤 `extk-1.2/`에서 실행해주세요.
 
 ```sh
@@ -228,10 +243,10 @@ appkodi에서 `홈`과 `←`로 표시합니다.
 - **탐색(seek)과 실시간 음량 변경은 없습니다.** 음량은 mpv·ffplay·GStreamer에서 다음 곡을 시작할 때
   전달합니다.
   사용자 지정 명령에는 음량 인자를 자동으로 추가하지 않습니다.
-- **동영상 화면:** 영상은 appkodi 윈도우가 아니라 플레이어의 윈도우에 표시됩니다(libex2 안에서
-  디코딩하지 않음).
-- **Windows:** 프로세스 관리가 POSIX(`posix_spawn`, `waitid`, 시그널) 기반이라 Visual Studio
-  프로젝트는 만들지 않았습니다.
+- **동영상 화면** · 외부 플레이어가 영상을 디코딩해 자체 윈도우에 표시합니다.
+  libex2는 영상을 디코딩하지 않습니다.
+- **Windows** · appkodi는 POSIX API(`posix_spawn`, `waitid`, 시그널)로 프로세스를 관리하므로
+  Visual Studio 프로젝트를 제공하지 않습니다.
 
 ## 화면 갱신과 검증
 
@@ -241,10 +256,10 @@ appkodi에서 `홈`과 `←`로 표시합니다.
 새 커버 이미지와 사진도 같은 스레드에서 디코딩합니다.
 이 작업이 길어지면 전환의 첫 프레임도 늦어집니다.
 
-Linux X11에서는 libextk가 갱신 영역을 화면 밖 Pixmap에 먼저 전송한 뒤 윈도우에 한 번에 반영합니다.
+Linux X11에서는 libexux가 갱신 영역을 화면 밖 Pixmap에 먼저 전송한 뒤 윈도우에 한 번에 반영합니다.
 이렇게 하면 화면 전환 중 윈도우 아래쪽에 이전 화면이 남지 않습니다.
 목록과 이미지는 이전과 같이 동기 방식으로 준비합니다.
-라이브러리의 실제 윈도우 전송 검증은 [libextk 테스트 안내](../libex2/exux/README.md#빌드와-검증)를
+라이브러리의 실제 윈도우 전송 검증은 [libexux 테스트 안내](../libex2/exux/README.md#빌드와-검증)를
 확인하면 됩니다.
 
 두 빌드에서 모두 디스플레이 없이 `test`를 실행할 수 있습니다.

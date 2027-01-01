@@ -10,6 +10,7 @@ echo "Results: $out"
 if (( $# != 0 && $# != 2 )); then echo "Pass sender and receiver CPUs or neither." >&2; exit 2; fi
 rounds=${ROUNDS:-12}
 [[ $rounds =~ ^[1-9][0-9]*$ ]] || exit 2
+(cd "$kit" && sha256sum watch_post.cpp watch_alloc.h watch_binding.h) > "$out/conditions.txt"
 echo 'variant,round,scope,method,n,bursts,caller_cpu_ns_per_item,worker_cpu_ns_per_item,burst_p50_ns,burst_p99_ns' > "$out/times.csv"
 echo 'variant,scope,method,n,bursts,writes,reads,mutex_locks,alloc_calls,free_calls' > "$out/counts.csv"
 variants=(candidate)

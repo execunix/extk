@@ -26,7 +26,7 @@ void setMargin(int32 value) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -62,7 +62,7 @@ void setSpacing(int32 value) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -100,7 +100,7 @@ void addWidget(ExWidget* widget, int32 stretch = 1, int32 minimum = 0);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

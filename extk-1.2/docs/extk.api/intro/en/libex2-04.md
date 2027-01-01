@@ -33,7 +33,7 @@ In libex2, [ExRender](../../../../libex2/extk/exrender.cpp) starts with the regi
 
 [`ExRender`](../../../../libex2/extk/exrender.h) traverses the widget tree to determine which regions to repaint on the canvas. When `Ex_Rebuild` is set, `Culling4ST` computes the exposed and opaque regions in a single traversal. When only the contents change, it can reuse the previous visible region.
 
-The examples use [`<extk2.h>`](../../../../libex2/extk/extk2.h) and `libex2`. Its [`Exgl`](../../../../libex2/exgl/exglapi.cpp) drawing context takes a canvas and a damage region. Both `libex2` and `libextk` use EXGL. An app that uses Cairo also compiles [appgl.cpp](../../../../appcommon/appgl.cpp) and links Cairo.
+The examples use [`<extk2.h>`](../../../../libex2/extk/extk2.h) and `libex2`. Its [`ExglCtx`](../../../../libex2/exgl/exgl.cpp) drawing context takes a canvas and a damage region. Both `libex2` and `libexux` use EXGL. An app that uses Cairo also compiles [appgl.cpp](../../../../appcommon/appgl.cpp) and links Cairo.
 
 The output function passes **a separate region object** to [`render(painted)`](../../../../libex2/extk/exwindow.cpp) to receive the updated region for this frame. In the following example, the app's `send` function transfers one rectangle from the canvas to the display device.
 
@@ -69,7 +69,7 @@ The initial region passed to [`flushFunc`](../../../../libex2/extk/exwindow.cpp)
 
 | Flag | Meaning |
 | --- | --- |
-| `Ex_Rebuild` | Areas need to be recalculated (placement of themselves or their offspring, display status change) |
+| `Ex_Rebuild` | Recompute regions after a layout or visibility change to the widget or any of its descendants. |
 | `Ex_Exposed` | Change the position, size, and display status. Redraw all old and new areas |
 | `Ex_Damaged` | `damage()` marked a content change. Drawing uses the intersection of the visible and updated regions. |
 | `Ex_Opaque` | The whole thing is opaque |
@@ -80,7 +80,7 @@ The initial region passed to [`flushFunc`](../../../../libex2/extk/exwindow.cpp)
 | Members | Meaning |
 | --- | --- |
 | `origin` | Position of the canvas's top left corner in window coordinates. |
-| `gc` | The [`ExImage`](../../../../libex2/extk/eximage.h) that holds the pixels. Read `gc.bits` and the row stride `gc.bpl` on each draw because resizing can replace the buffer. |
+| `fbo` | The [`ExImage`](../../../../libex2/extk/eximage.h) that holds the pixels. Read `fbo.bits` and the row stride `fbo.bpl` on each draw because resizing can replace the buffer. |
 | `dc` | Optional pointer to an app-owned drawing object (`ExAppGl*`). |
 | `update` | The renderer copies the region to `painted` before drawing and clears `update` afterward. |
 | `opaque` | Opaque region accumulated during the last culling pass |
@@ -132,7 +132,7 @@ After traversal, the renderer copies `opaqueAcc` to `canvas->opaque` and adds `e
 
 The [`ExDrawFunc`](../../../../libex2/extk/excbfunc.h) callback receives that intersection as `damage`, even when `Ex_Exposed` or `Ex_Damaged` is set. The visible region is `visualRgn` for a regular widget and `copyRgn` when copying a layer to its parent.
 
-For [standard widgets](libex2-05.md#1-tree-structure), [`ExBasic::onDraw()`](../../../../libex2/exux/exbasic.cpp) creates `Exgl cr(canvas, damage)` and calls the widget's virtual `paint()` method. [`ExButton::paint()`](../../../../libex2/exux/exbutton.cpp) draws the background for the current button state and calls `ExLabel::paintContent()` to draw the image and text.
+For [standard widgets](libex2-05.md#1-tree-structure), [`ExBasic::onDraw()`](../../../../libex2/exux/exbasic.cpp) borrows the context with `canvas->gc()` and calls the widget's virtual `paint()` method. [`ExButton::paint()`](../../../../libex2/exux/exbutton.cpp) draws the background for the current button state and calls `ExLabel::paintContent()` to draw the image and text.
 
 **Draw callbacks and `paint()` must never modify any widget.** Read widget state and draw only inside `damage`. Create or delete widgets, change geometry, visibility, or focus, and call `damage()` in an input handler or timer callback.
 
@@ -232,7 +232,7 @@ specify only the opaque part inside. `isOpaque()` is only a partial opaque regio
 
 ### 8.3 Take the fast path for opaque drawing
 
-[`ExImage::blitRgb()`](../../../../libex2/extk/eximage.h) copies 32-bit pixels including the alpha byte. Use it for an opaque background at its original size. The source and destination buffers must be disjoint. The example places the top left corner of the image at `origin` in window coordinates and assumes that the image covers all of `damage`.
+[`exglBitmapBlit()`](../../../../libex2/exgl/exgl.h) in the default `ExglBlitMode::Copy` mode copies 32-bit pixels including the alpha byte. Use it for an opaque background at its original size. The source and destination buffers must be disjoint. The example places the top left corner of the image at `origin` in window coordinates and assumes that the image covers all of `damage`.
 
 ```cpp
 #include <extk2.h>
@@ -241,22 +241,22 @@ void copyBackground(ExCanvas& canvas, const ExRegion& damage,
                     const ExImage& image, ExPoint origin) {
     for (int i = 0; i < damage.n_boxes; ++i) {
         const ExBox& b = damage.boxes[i];
-        canvas.gc.blitRgb(b.l - canvas.origin.x, b.t - canvas.origin.y,
-                          b.width(), b.height(), &image,
-                          b.l - origin.x, b.t - origin.y);
+        const ExRect area(b.l - canvas.origin.x, b.t - canvas.origin.y,
+                          b.width(), b.height());
+        exglBitmapBlit(canvas.fbo, area, image, {b.l - origin.x, b.t - origin.y});
     }
 }
 ```
 
-[EXGL](../../../../libex2/exgl/exglctx.cpp) writes synchronously, and `blitRgb()` invalidates the destination's cached alpha information. After writing directly to `gc.bits`, call `gc.dirtySurface()` to invalidate that information. In apps using Cairo, end the [`AppGl`](../../../../appcommon/appgl.h) scope before accessing the pixels directly.
+[EXGL](../../../../libex2/exgl/exglsurface.cpp) writes synchronously, and `exglBitmapBlit()` invalidates the destination's cached alpha information. After writing directly to `fbo.bits`, call `ExglSurface::markDirty(&fbo)` to invalidate that information. In apps using Cairo, end the [`AppGl`](../../../../appcommon/appgl.h) scope before accessing the pixels directly.
 
 ### 8.4 Draw one damage box at a time
 
 `damage->boxes` contains `damage->n_boxes` rectangles in window coordinates. Copy each rectangle separately to skip pixels in the gaps. For the destination, subtract `canvas.origin` from the rectangle's top left corner. For the source, subtract the image origin.
 
-For example, when you draw an image with a solid-color margin, subtract the image-covered `ExBox` from `ExRegion margin(*damage)` from `subtract()`. Only the remaining squares in `margin.boxes` are filled in solid color, and only the intersection of the original `damage` and the image is copied as shown in the example above. `fillBox()` ORs the existing alpha bit and input color, so the alpha in the opaque margin is specified as 0xff.
+To draw an image with a solid margin, start with `ExRegion margin(*damage)` and use `subtract()` to remove the `ExBox` covered by the image. Fill only the remaining rectangles in `margin.boxes`. Copy only the intersection of the image and the original `damage` as in the example above. Use `exglBitmapFill(canvas.fbo, box, color)` with an alpha of `0xff` for an opaque margin. Convert each box to canvas coordinates first. Passing an outside color would also overwrite pixels outside the damage region.
 
-For heavy-calculated drawings (charts, maps, etc.), narrowing the grille first with `damage->extent` is also effective.
+For expensive drawing operations such as charts or maps, first limit the area to `damage->extent`.
 
 ### 8.5 Keep the damage region small
 
@@ -290,19 +290,23 @@ In debug build(`_DEBUG` → `DEBUG`), if you specify a drawing function for the 
 
 ![A layer's dedicated canvas excludes the background hidden by a child. Copying the layer to its parent excludes the area covered by the sibling in front.](img/libex2-04-03-layer-copy.svg)
 
-If you set `Ex_HasOwnGC` to widget and connect `ExCanvas` separately, renderer will prepare buffer according to widget size. `Culling4ST::layer()` subtracts the opaque area outside the layer from `extent` and obtains `copyRgn`. It curls separately inside the layer, so you can copy the child to the parent.
+If you set `Ex_HasOwnGC` on a widget and attach a separate `ExCanvas`, the renderer prepares a buffer the size of that widget. `Culling4ST::layer()` subtracts opaque regions outside the layer from `extent` to compute `copyRgn`. Culling inside the layer runs separately, so the renderer can copy the entire composite to the parent, including areas covered by child widgets.
 
-If a layer has a region to update, the renderer clears it with `EXGL_OPERATOR_CLEAR` and redraws the layer and its descendants. It then invokes the layer's draw function on the parent canvas. The following function returns true once the copy is complete. If it returns false, the caller draws the layer contents.
+If a layer has a region to update, the renderer clears it with `ExglOperator::Clear` and redraws the layer and its descendants. It then invokes the layer's draw function on the parent canvas. The following function returns true once the copy is complete. If it returns false, the caller draws the layer contents.
 
 ```cpp
 #include <extk2.h>
 
 bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
     if (!w->canvas || w->canvas == target) return false;
-    Exgl cr(target, damage);
-    const Exgl::Rect rc(w->calcRect());
-    cr.set_source_surface(&w->canvas->gc, rc.x, rc.y);
-    cr.paint();
+    ExglCtx& gl = target->gc();
+    if (!gl.saveDraw()) return false;
+    gl.identityMatrix();
+    gl.clip(damage);
+    const ExglCtx::Rect rc(w->calcRect());
+    gl.set_source_surface(&w->canvas->fbo, rc.x, rc.y);
+    gl.paint();
+    gl.restoreDraw();
     return true;
 }
 ```
@@ -318,7 +322,7 @@ The compatibility function [`render4MT()`](../../../../libex2/extk/exrender.cpp)
 | Item | Description |
 | --- | --- |
 | Incorrect opaque region | Pixels left unpainted or painted with partial opacity within an opaque region can retain content from the previous frame. When in doubt, leave the region unmarked. |
-| Drawing bounds | `Exgl cr(canvas, damage)` clips drawing to `damage`. When writing directly to `canvas->gc`, limit writes to the rectangles in `damage->boxes`. |
+| Drawing bounds | `gl.clip(damage)` clips drawing to `damage`. When writing directly to `canvas->fbo`, limit writes to the rectangles in `damage->boxes`. |
 | Return value of `damage()` | Returns `uint32(-1)` for a hidden widget, 1 for an update already pending or an empty `visualRgn`, and 0 for a new update. A moving widget with its own canvas can request recalculation even when it returns 1. |
 | Coordinate systems | `area` is relative to the parent. `extent`, `visualRgn`, and `damage` use window coordinates. `opaqueRgn` uses widget coordinates. Subtract `canvas->origin` when accessing canvas memory. |
 | Transfer area | Sending the individual rectangles in `painted.boxes` reduces the pixel count. Sending `painted.extent` in a single call includes the gaps between rectangles but requires fewer calls. |

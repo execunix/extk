@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -40,7 +40,7 @@ Use [setGeometry()](ExBasic.md#setgeometry) to position and size the widget retu
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -63,7 +63,7 @@ Pass `true` to turn the switch on or `false` to turn it off.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -77,7 +77,7 @@ Activating the switch toggles the state and sends `1` for on or `0` for off with
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

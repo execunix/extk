@@ -5,6 +5,7 @@
 
 // Exercise the Linux file picker without a display or desktop helpers.
 #include "filedlg.h"
+#include <explat.h>
 
 #undef NDEBUG
 #include <cassert>
@@ -50,12 +51,12 @@ void click(ExWindow& window, ExBasic& widget, int32 y) {
 
 int main(int argc, char* argv[]) {
     if (argc != 2) return EXIT_FAILURE;
-    const std::string root = exJoinPath(argv[1], "files");
-    std::filesystem::create_directories(exJoinPath(root, "documents"));
-    const std::string folder = exAbsolutePath(root);
-    const std::string sample = exJoinPath(folder, "한 글|파일.xml");
+    const std::string root = ExPath::join(argv[1], "files");
+    std::filesystem::create_directories(ExPath::join(root, "documents"));
+    const std::string folder = ExPath::absolute(root);
+    const std::string sample = ExPath::join(folder, "한 글|파일.xml");
     std::ofstream(sample) << "<Screen/>";
-    for (int i = 0; i < 25; ++i) std::ofstream(exJoinPath(folder, "demo" + std::to_string(i) + ".cpp")) << i;
+    for (int i = 0; i < 25; ++i) std::ofstream(ExPath::join(folder, "demo" + std::to_string(i) + ".cpp")) << i;
 
     ExHost host(argc, argv);
     FileDialog dialog(host);
@@ -85,14 +86,14 @@ int main(int argc, char* argv[]) {
     assert(find<ExLabel>(win, "fileTitle")->getFontSize() == 18);
     dialog.setFontOffset(0);
     assert(find<ExLabel>(win, "fileTitle")->getFontSize() == 16);
-    assert(host.renderPng(exJoinPath(argv[1], "file_dialog.png")));
+    assert(host.renderPng(ExPath::join(argv[1], "file_dialog.png")));
     auto* list = find<ExListBox>(win, "fileList");
     assert(list->getItemCount() == 27 && list->getItem(26) == "한 글|파일.xml");
     const auto center = list->getRect().center();
     assert(dialog.button(5, center.x, center.y) && list->getScroll() > 0);
     assert(dialog.button(4, center.x, center.y) && list->getScroll() == 0);
     click(win, *list, 12);
-    assert(find<ExTextField>(win, "fileLocation")->getText() == exJoinPath(folder, "documents"));
+    assert(find<ExTextField>(win, "fileLocation")->getText() == ExPath::join(folder, "documents"));
     press(host, ExKeyCode::Up, ExModAlt);
     assert(host.resizeHeadless(460, 295));
     assert(find<ExTextField>(win, "fileLocation")->getText() == folder);
@@ -118,14 +119,14 @@ int main(int argc, char* argv[]) {
     press(host, ExKeyCode::Return);
     assert(calls == 2 && path == sample);
 
-    assert(dialog.start(true, exJoinPath(folder, "한 글|파일"), done));
+    assert(dialog.start(true, ExPath::join(folder, "한 글|파일"), done));
     press(host, ExKeyCode::Return);
     assert(calls == 2 && dialog.isOpen() && find<ExXmlButton>(win, "fileSubmit")->getText() == "덮어쓰기");
     press(host, ExKeyCode::Return);
     assert(calls == 3 && path == sample && lastResult == Result::Overwrite);
-    assert(dialog.start(true, exJoinPath(folder, "README"), done, ""));
+    assert(dialog.start(true, ExPath::join(folder, "README"), done, ""));
     press(host, ExKeyCode::Return);
-    assert(calls == 4 && path == exJoinPath(folder, "README") && !exFileExists(path) && lastResult == Result::Select);
+    assert(calls == 4 && path == ExPath::join(folder, "README") && !exFileExists(path) && lastResult == Result::Select);
 
     assert(dialog.start(false, folder, done));
     press(host, ExKeyCode::Escape);
@@ -135,7 +136,7 @@ int main(int argc, char* argv[]) {
     assert(calls == 5 && !dialog.isOpen() && !ExDialog::active(win));
 
     // A failed initial directory must not silently save in the working directory.
-    assert(dialog.start(true, exJoinPath(folder, "missing/file.xml"), done));
+    assert(dialog.start(true, ExPath::join(folder, "missing/file.xml"), done));
     press(host, ExKeyCode::Return);
     assert(dialog.isOpen() && calls == 5);
     dialog.cancel();

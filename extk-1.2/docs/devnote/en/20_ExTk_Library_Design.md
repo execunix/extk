@@ -6,15 +6,15 @@
 
 2026-12-28 · Working tree based on `b64aeb92` · Tested with GCC 13.3.0 on a Linux x86-64 host.
 
-**Why I am changing the design** — When I started ExTk, my goal was a small library for communications and graphics on embedded devices. I had no plans to build a library on the scale of Qt. As I rapidly added shared widgets, XML document handling, a screen editor, and code generation, the project grew beyond what I had expected.
+**Why I am changing the design** — When I started ExTk, my goal was a small library for communications and graphics on embedded devices. I had no plans to build a library on the scale of Qt. As I rapidly added common widgets, XML document handling, a screen editor, and code generation, the project grew beyond what I had expected.
 
 The redesign should help app developers select the headers and libraries they need. Maintainers should be able to locate the code for each feature, and deployment teams should be able to identify the code and external libraries required on the device.
 
-Today [appcore](../../../appcore/Makefile) links `libec2`, and [appdemo](../../../appdemo/Makefile) links `libex2`. [appdemo2](../../../appdemo2/Makefile) uses shared widgets and links both `libextk` and `libex2`. Adding a widget to a UX app can change which libraries the app needs and the order in which it links them.
+Today [appcore](../../../appcore/Makefile) links `libec2`, and [appdemo](../../../appdemo/Makefile) links `libex2`. [appdemo2](../../../appdemo2/Makefile) uses common widgets and links both `libexux` and `libex2`. Adding a widget to a UX app can change which libraries the app needs and the order in which it links them.
 
 **Design of Proposal 1** — The project name is **ExTk**. Console apps link `libexcu2`. UX apps link `libexux2`, which includes the toolkit and builder runtime. To avoid name collisions, Proposal 1 suggested `ExTkWidget`, `ExTkEvent`, and `ExImageView`. The proposal kept the names and roles that the base widget, event counter, and image data type had at the time.
 
-This note records the proposed design and test results. [Section 15](#15-design-summary) gives the final decision. [4.1. Comparison with the Qt directory layout](#41-comparison-with-the-qt-directory-layout) and [4.2. Linking the code generator only into the host tool](#42-linking-the-code-generator-only-into-the-host-tool) evaluate options for simplifying Proposal 1. Source links point to the corresponding files in the current tree. The working tree includes the communication API changes in Section 13. We tested library consolidation in a temporary copy. Shared widgets and the builder runtime now use `Ex` for types and `ex` for files and free functions. The library names remain unchanged.
+This note records the proposed design and test results. [Section 15](#15-design-summary) gives the final decision. [4.1. Comparison with the Qt directory layout](#41-comparison-with-the-qt-directory-layout) and [4.2. Linking the code generator only into the host tool](#42-linking-the-code-generator-only-into-the-host-tool) evaluate options for simplifying Proposal 1. Source links point to the corresponding files in the current tree. The working tree includes the communication API changes in Section 13. We tested library consolidation in a temporary copy. Common widgets and the builder runtime now use `Ex` for types and `ex` for files and free functions.
 
 - [1. Project name and naming conventions](#1-project-name-and-naming-conventions)
 - [2. Library consolidation](#2-library-consolidation)
@@ -53,7 +53,7 @@ Proposal 1 grouped sources and build rules under `excu` and `exux` in `extk-1.2/
 ---
 ## 2. Library consolidation
 
-Proposal 1 would rename `libec2` to `libexcu2` and combine the GUI features of `libex2` with the shared widgets and builder runtime of `libextk` in `libexux2`. Only the source directory and aggregate build target would keep the name `libex2`. The [current build keeps three separate libraries](21_ExTk_Library_Layout.md#23-current-library-dependencies).
+Proposal 1 would rename `libec2` to `libexcu2` and combine the GUI features of `libex2` with the common widgets and builder runtime of `libexux` in `libexux2`. Only the source directory and aggregate build target would keep the name `libex2`. The [current build keeps three separate libraries](21_ExTk_Library_Layout.md#23-current-library-dependencies).
 
 ### 2.1. Shared sources and linkage
 
@@ -69,7 +69,7 @@ Proposal 1 would rename `libec2` to `libexcu2` and combine the GUI features of `
 
 In [ExWatch](../../../libex2/excu/exwatch.h), `EX_CORE_ONLY` controls the declarations for the GUI event loop and modal APIs. Only GUI builds store modal state and compile the [GUI loop](../../../libex2/extk/exmodal.cpp). The UX build therefore recompiles the common sources with its own settings. Embedding `libexcu2.a` in the UX library would lose that distinction.
 
-CU ships as an archive only. This lets an executable include the core code and lets [allocation instrumentation](../../../appdemo/tests/watch_alloc.h) cover calls from the linked archive. UX also offers a shared library for use by multiple apps. When the Cairo shared library incorporates the toolkit, apps that previously used `libex2` alone must also check ICU and HarfBuzz dependencies during deployment.
+CU ships as an archive only. This lets an executable include the core code and lets [allocation instrumentation](../../../appdemo/tests/watch_alloc.h) cover calls from the linked archive. UX also offers a shared library for use by multiple apps. When the Cairo shared library incorporates the toolkit, apps that previously used `libex2` alone must also check the ICU dependency during deployment.
 
 ### 2.2. Static and shared linkage measurements
 
@@ -91,10 +91,10 @@ The [measurements](../library/libexcu2-appcore-linux-x64.csv) show higher AR thr
 | Purpose | Current public headers | Proposed path | Proposed include directive | Proposed library |
 | --- | --- | --- | --- | --- |
 | Core Unit (CU) · console and communications | [excu2.h](../../../libex2/excu/excu2.h) | `extk-1.2/libex2/excu/excu2.h` | `#include <excu2.h>` | `libexcu2` |
-| User Experience (UX) · display and shared widgets | [extk2.h](../../../libex2/extk/extk2.h), [exux2.h](../../../libex2/exux/exux2.h) | `extk-1.2/libex2/exux/exux2.h` | `#include <exux2.h>` | `libexux2` |
+| User Experience (UX) · display and common widgets | [extk2.h](../../../libex2/extk/extk2.h), [exux2.h](../../../libex2/exux/exux2.h) | `extk-1.2/libex2/exux/exux2.h` | `#include <exux2.h>` | `libexux2` |
 | Toolkit (TK) · XML documents, projects, code generation, and hosting | [exbuilder.h](../../../libex2/exux/exbuilder.h) | `extk-1.2/libex2/exux/extk2.h` | `#include <extk2.h>` | `libexux2` |
 
-Proposal 1 specified `<excu2.h>` for console apps, `<exux2.h>` for general UX apps, and a builder header named `extk2.h` that included `exux2.h`. The current `extk2.h` is the base toolkit header. The shared widget header `exux2.h` includes `extk2.h`, and the builder header `exbuilder.h` includes `exux2.h`.
+Proposal 1 specified `<excu2.h>` for console apps, `<exux2.h>` for general UX apps, and a builder header named `extk2.h` that included `exux2.h`. The current `extk2.h` is the base toolkit header. The common widget header `exux2.h` includes `extk2.h`, and the builder header `exbuilder.h` includes `exux2.h`.
 
 Proposal 1 used two directories, `excu/` for the console and `exux/` for the GUI. The current [build settings](../../../mkcore/config.mk#L6-L9) put `excu/` in `EXCU_INCS`, add `exgl/` and `extk/` in `EXTK_INCS`, and add `exux/` in `EXUX_INCS`.
 
@@ -114,7 +114,7 @@ INCS += -I../libex2/excu -I../libex2/exux
 | Path | Contents |
 | --- | --- |
 | `extk-1.2/libex2/excu/` | Callbacks, connections, memory, threads, watches, timers, streams, serial ports, and sockets. |
-| `extk-1.2/libex2/exux/` | Windows, widgets, focus, rendering, and the shared widgets and builder runtime from `libextk`. |
+| `extk-1.2/libex2/exux/` | Windows, widgets, focus, rendering, and the common widgets and builder runtime from `libexux`. |
 | `extk-1.2/libex2/tests/excu/`, `extk-1.2/libex2/tests/exux/` | Library tests for each configuration. |
 | `extk-1.2/extkbldr/src/` | Editor-specific code stays here. |
 
@@ -138,8 +138,12 @@ extk-1.2/
 │   │   ├── exiconv.*
 │   │   ├── exlink.*
 │   │   ├── exmemory.*
+│   │   ├── exmodule.*
 │   │   ├── exobject.*
 │   │   ├── exoverlap.*
+│   │   ├── explat.*
+│   │   ├── explat_posix.cpp
+│   │   ├── explat_w32.cpp
 │   │   ├── exserial.*
 │   │   ├── exsocket.*
 │   │   ├── exstream.*
@@ -161,7 +165,7 @@ extk-1.2/
 │   │   ├── exrender.*
 │   │   ├── excairo.*
 │   │   ├── exglctx.*
-│   │   ├── exglapi.*
+│   │   ├── exgl.*
 │   │   ├── exglbitmap.*
 │   │   ├── exglfont.*
 │   │   ├── exgltypes.h
@@ -190,8 +194,7 @@ extk-1.2/
 │   │   ├── exdoc.*
 │   │   ├── exproject.*
 │   │   ├── exprojectview.*
-│   │   ├── excodegen.*
-│   │   └── explat.*
+│   │   └── excodegen.*
 │   └── tests/
 │       ├── excu/
 │       └── exux/
@@ -211,10 +214,10 @@ We compared the libraries and tools built from the source directories in [qtbase
 | Area | Qt 6.8.0 | Assessment for ExTk |
 | --- | --- | --- |
 | Core and display | Under `qtbase/src/`, `corelib/`, `gui/`, and `widgets/` build Core, Gui, and Widgets, respectively. | Keep the boundary between `excu/` and `exux/`. Console builds stay free of display dependencies, and a UX app selects one library. |
-| Widget sources | [Widgets](https://github.com/qt/qtbase/blob/v6.8.0/src/widgets/CMakeLists.txt) builds layouts from `kernel/`, buttons from `widgets/`, and list views from `itemviews/` into one module. | Keep public headers in `exux/`. Consider one level of internal directories for files that change together, such as drawing (`render/`), shared widgets (`widgets/`), and XML documents and projects (`xml/`). |
+| Widget sources | [Widgets](https://github.com/qt/qtbase/blob/v6.8.0/src/widgets/CMakeLists.txt) builds layouts from `kernel/`, buttons from `widgets/`, and list views from `itemviews/` into one module. | Keep public headers in `exux/`. Consider one level of internal directories for files that change together, such as drawing (`render/`), common widgets (`widgets/`), and XML documents and projects (`xml/`). |
 | Development tools and runtime code | Under `qtbase/src/tools/`, [uic](https://github.com/qt/qtbase/blob/v6.8.0/src/tools/uic/CMakeLists.txt) generates code. Under `qttools/src/`, the `designer/` editor and [UiTools](https://github.com/qt/qttools/blob/v6.8.0/src/uitools/CMakeLists.txt), which loads UIs at runtime, have separate directories. | Keep [ExDoc](../../../libex2/exux/exdoc.h) and [ExProjectView](../../../libex2/exux/exprojectview.h) in UX so devices can load XML and switch screens. Decide separately whether devices need [excodegen.cpp](../../../libex2/exux/excodegen.cpp), which generates C++ source. |
 
-At the time of the review, the separate `libex2` and `libextk` source directories under `extk-1.2/` contained 87 and 55 top-level `.cpp` and `.h` files, respectively. The count excludes subdirectories and tests. Subtracting the 36 CU files at the time left 106 files on the UX side. With the event counter and locking code now in `exthread.*`, the [SDK file list](../../../libex2/core_sdk.py) contains 34 CU source and header files. Even after combining the original base and shared widget headers, about 100 files would share one directory. The two-library design fits ExTk. We recommend grouping the internal files that maintainers consult together when changing a feature.
+At the time of the review, the separate `libex2` and `libexux` source directories under `extk-1.2/` contained 87 and 55 top-level `.cpp` and `.h` files, respectively. The count excludes subdirectories and tests. Subtracting the 36 CU files at the time left 106 files on the UX side. With the event counter and locking code now in `exthread.*`, the [SDK file list](../../../libex2/core_sdk.py) contains 34 CU source and header files. Even after combining the original base and common widget headers, about 100 files would share one directory. The two-library design fits ExTk. We recommend grouping the internal files that maintainers consult together when changing a feature.
 
 ### 4.2. Linking the code generator only into the host tool
 
@@ -223,20 +226,20 @@ We built the X11 Cairo release configuration (`-O2`, `-fPIC`) with GCC 13.3.0 on
 | Configuration | Size of ExTk shared libraries deployed to the device |
 | --- | ---: |
 | App using only the original `libex2` | 431,808 bytes |
-| App using both `libex2` and `libextk` | 1,202,384 bytes |
+| App using both `libex2` and `libexux` | 1,202,384 bytes |
 | Combined SO with all objects from both libraries | 1,161,792 bytes |
 | Combined SO with `etcodegen.o` linked only into `extkbldr` | 1,100,096 bytes |
 
 For apps that previously used both libraries, consolidation saved 40,592 bytes. For apps that used only `libex2`, deploying the same combined SO added 729,984 bytes. Counting the files an app links gives an incomplete picture of the storage it needs.
 
-Linking `etcodegen.o` only into the host tool saved another 61,696 bytes in the combined SO. We used this build of `extkbldr` to generate code from [demo.xml](../../../extkbldr/ui/demo.xml) and [settings-demo.xml](../../../extkbldr/ui/settings-project/settings-demo.xml). We linked the generated code against the SO without the generator object. Both the [screen test](../../../extkbldr/test/gen_main.cpp) and the [project test](../../../extkbldr/test/project_main.cpp) passed in a headless environment. The dependencies on ICU and HarfBuzz remained.
+Linking `etcodegen.o` only into the host tool saved another 61,696 bytes in the combined SO. We used this build of `extkbldr` to generate code from [demo.xml](../../../extkbldr/ui/demo.xml) and [settings-demo.xml](../../../extkbldr/ui/settings-project/settings-demo.xml). We linked the generated code against the SO without the generator object. Both the [screen test](../../../extkbldr/test/gen_main.cpp) and the [project test](../../../extkbldr/test/project_main.cpp) passed in a headless environment. The ICU dependency remained unchanged.
 
-The trial considered linking the generator only into `extkbldr` for devices that do not generate C++ code. In the current build, [excodegen.cpp](../../../libex2/exux/excodegen.cpp) is part of `libextk`. The builder API is available from [exbuilder.h](../../../libex2/exux/exbuilder.h). The measurements isolated one generator object. Deployment sizes still need verification for each app on the target board.
+The trial considered linking the generator only into `extkbldr` for devices that do not generate C++ code. In the current build, [excodegen.cpp](../../../libex2/exux/excodegen.cpp) is part of `libexux`. The builder API is available from [exbuilder.h](../../../libex2/exux/exbuilder.h). The measurements isolated one generator object. Deployment sizes still need verification for each app on the target board.
 
 ---
 ## 5. Makefile changes
 
-Proposal 1 would have the [library Makefile](../../../libex2/Makefile) select the two configurations and rename [core.mk](../../../libex2/core.mk) to `excu.mk`. It would combine the build rules from [target-ar](../../../libex2/target-ar/Makefile), [target-so](../../../libex2/target-so/Makefile), and [libextk](../../../libex2/exux/Makefile) in `exux.mk`, remove the three build directories, and keep [exgl.mk](../../../libex2/exgl.mk) and [profile.mk](../../../libex2/profile.mk). The current layout retains `target-ar/` and `target-so/` and places the `libextk` build rules and tests in `extk-1.2/libex2/exux/`.
+Proposal 1 would have the [library Makefile](../../../libex2/Makefile) select the two configurations and rename [core.mk](../../../libex2/core.mk) to `excu.mk`. It would combine the build rules from [target-ar](../../../libex2/target-ar/Makefile), [target-so](../../../libex2/target-so/Makefile), and [libexux](../../../libex2/exux/Makefile) in `exux.mk`, remove the three build directories, and keep [exgl.mk](../../../libex2/exgl.mk) and [profile.mk](../../../libex2/profile.mk). The current layout retains `target-ar/` and `target-so/` and places the `libexux` build rules and tests in `extk-1.2/libex2/exux/`.
 
 The first proposal listed the following GNU Make targets for `extk-1.2/` on a Linux host. Apps used static linking by default. See the [appdemo build guide](../../../appdemo/EXGL.en.md) for current build instructions.
 
@@ -329,10 +332,10 @@ A button created directly in C++ uses `ExButton`. The XML `<Button>` tag creates
 | `EtRegistry` | `ExRegistry` |
 | `EtXmlButton` | `ExXmlButton` |
 | `etFileExists()` | `exFileExists()` |
-| `etJoinPath()` | `exJoinPath()` |
-| `etAppInit()` | `exAppInit()` |
+| `etJoinPath()` | `ExPath::join()` |
+| `etAppInit()` | `ExHost::init()` |
 
-We renamed the platform files `etplat.*`, `etplat_posix.cpp`, and `etplat_w32.cpp` to `explat.*`, `explat_posix.cpp`, and `explat_w32.cpp`, respectively.
+Console and GUI apps share the path and file functions declared in [explat.h](../../../libex2/excu/explat.h). In `excu/`, `explat.cpp` implements the shared logic. The build adds `explat_posix.cpp` or `explat_w32.cpp` according to the operating system. [ExHost::init()](../../../libex2/exux/exhost.h) initializes the app with platform-specific arguments, and [exWriteTextFile()](../../../libex2/exux/exproject.h) saves a single file.
 
 ---
 ## 8. Grouping toolkit infrastructure under extk
@@ -384,7 +387,7 @@ At the time of the review, the toolkit used the prefix `Et` followed by `Widget`
 | [ExEvent](../../../libex2/exux/excore.h#L59-L65) | [ExEvCnt](../../../libex2/excu/exthread.h#L21-L51) | **`ExTkEvent`** | Enumerates `Click`, `Change`, `Press`, and `Release`. `ExEvCnt` counts notifications between threads. |
 | [ExLabel](../../../libex2/exux/exbasic.h#L212-L242) | [ExImage](../../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage` manages image data. `ExLabel` draws images and text, and `ExButton` inherits both features. |
 
-Proposal 1 kept the XML tag `<Image>` and proposed `ExImageView` and `ExTkEvent::Click` for generated code. The current registry maps `<Image>` to [ExLabel::createImage()](../../../libex2/exux/exbasic.cpp#L566-L578) and `<Label>` to [ExLabel::create()](../../../libex2/exux/exbasic.cpp#L628-L634). The XML attribute remains `onClick`. The [code generator](../../../libex2/exux/excodegen.cpp#L121-L124) writes the string `ExEvent::Click` returned by [exEventCpp()](../../../libex2/exux/excore.cpp#L34-L45).
+Proposal 1 kept the XML tag `<Image>` and proposed `ExImageView` and `ExTkEvent::Click` for generated code. The current registry maps `<Image>` to [ExLabel::createImage()](../../../libex2/exux/exbasic.cpp#L566-L578) and `<Label>` to [ExLabel::create()](../../../libex2/exux/exbasic.cpp#L628-L634). The XML attribute remains `onClick`. The [code generator](../../../libex2/exux/excodegen.cpp#L121-L124) writes the string `ExEvent::Click` returned by [exEventCpp()](../../../libex2/exux/excore.cpp#L36-L47).
 
 Proposal 1 used the inheritance chain `ExWidget` → `ExTkWidget` → `ExImageView`. In the [current implementation](../../../libex2/exux/exbasic.h), the C++ button follows `ExWidget` → `ExBasic` → `ExLabel` → [ExButton](../../../libex2/exux/exbutton.h). XML `<Button>` creates an `ExXmlButton` that derives directly from `ExBasic`.
 
@@ -395,11 +398,11 @@ Proposal 1 used the inheritance chain `ExWidget` → `ExTkWidget` → `ExImageVi
 | --- | --- | --- |
 | [appcore](../../../appcore/Makefile) | `libec2` | `libexcu2` |
 | [appdemo](../../../appdemo/Makefile) | `libex2` | `libexux2` |
-| [appdemo2](../../../appdemo2/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [apptetris](../../../apptetris/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [appkodi](../../../appkodi/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [appcai](../../../appcai/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [extkbldr](../../../extkbldr/Makefile) | `libextk` + `libex2` | `libexux2` |
+| [appdemo2](../../../appdemo2/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [apptetris](../../../apptetris/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [appkodi](../../../appkodi/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [appcai](../../../appcai/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [extkbldr](../../../extkbldr/Makefile) | `libexux` + `libex2` | `libexux2` |
 
 ---
 ## 12. Compatibility policy
@@ -472,4 +475,4 @@ The table summarizes Proposal 1. See [Section 11](#11-library-selection-by-app) 
 | Linkage | AR | AR / SO | AR / SO |
 | Legacy compatibility | None | None | None |
 
-**Final decision** — We rejected the library merger in Proposal 1 because it conflicted with the goal of keeping the toolkit lightweight. Today `appdemo` links only `libex2`, and apps that use shared widgets link both `libextk` and `libex2`.
+**Final decision** — We rejected the library merger in Proposal 1 because it conflicted with the goal of keeping the toolkit lightweight. Today `appdemo` links only `libex2`, and apps that use common widgets link both `libexux` and `libex2`.

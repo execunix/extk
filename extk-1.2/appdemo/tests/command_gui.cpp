@@ -3,6 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
+#include <exmodule.h>
 #include "watch.h"
 #include "exapp.h"
 #include <atomic>
@@ -130,10 +131,10 @@ struct Session {
 
 int main(int, char** argv) {
     Session test;
-    assert(ExInitProcess(&test.main, argv[0]));
+    assert(ExModule::init(&test.main, argv[0]));
     test.run(Mode::StopDelivery);
     test.run(Mode::StopRearm);
     test.run(Mode::Retry);
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("command_gui PASS");
 }

@@ -6,7 +6,7 @@
 #ifndef __exglfont_h__
 #define __exglfont_h__
 
-#include "exglapi.h"
+#include "exgl.h"
 
 // A face can supply transient 8-bit coverage masks instead of packed strikes.
 // Consume the mask before requesting another glyph from the same face.
@@ -17,7 +17,7 @@ struct ExglGlyph {
 };
 struct ExglFontFace {
     bool bold = false;
-    void (*metrics)(ExglFontFace*, double, exgl_font_extents_t*) noexcept = nullptr;
+    void (*metrics)(ExglFontFace*, double, ExglFontExtents*) noexcept = nullptr;
     bool (*glyph)(ExglFontFace*, double, uint32, bool, ExglGlyph&) noexcept = nullptr;
 };
 
@@ -33,35 +33,34 @@ void exglFreeFonts() noexcept;
 size_t exglFontBytes() noexcept;
 
 ExglFontFace* exglFontFace(bool bold = false) noexcept;
-void exglFontExtents(ExglFontFace*, double, exgl_font_extents_t*) noexcept;
-void exglTextExtents(ExglFontFace*, double, const char*, exgl_text_extents_t*) noexcept;
+void exglFontExtents(ExglFontFace*, double, ExglFontExtents*) noexcept;
+void exglTextExtents(ExglFontFace*, double, const char*, ExglTextExtents*) noexcept;
 void exglDrawText(ExglFontFace*, double, const char*, double x, double y, void* user,
                   void (*blit)(void*, int, int, int, int, const uint8*)) noexcept;
 double exglAdvance16(ExglFontFace*, unsigned char ascii) noexcept;
 
 // Shared wire format for the host baker and target reader. All multi-byte
 // integers are little endian. No serialized C++ objects or native pointers.
-namespace ExglFontData {
-struct Strike { const char* name; int pixels; };
-constexpr Strike strikes[] = {
+struct ExglFontStrike { const char* name; int pixels; };
+constexpr ExglFontStrike ExglFontStrikes[] = {
     {"NanumGothic.ttf", 12}, {"NanumGothicBold.ttf", 16}, {"NanumGothicBold.ttf", 18}
 };
 // XGT1 uses the same wire layout but different strikes for toolkit labels.
-constexpr Strike widgetStrikes[] = {
+constexpr ExglFontStrike ExglFontWidgetStrikes[] = {
     {"NanumGothic.ttf", 14}, {"NanumGothic.ttf", 15}, {"NanumGothicBold.ttf", 16}
 };
-static_assert(sizeof(widgetStrikes) == sizeof(strikes));
-constexpr size_t strikeCount = sizeof(strikes) / sizeof(strikes[0]);
-constexpr size_t asciiCount = 127 - 32;
-constexpr size_t maxBytes = 4 * 1024 * 1024;
+static_assert(sizeof(ExglFontWidgetStrikes) == sizeof(ExglFontStrikes));
+constexpr size_t ExglFontStrikeCount = sizeof(ExglFontStrikes) / sizeof(ExglFontStrikes[0]);
+constexpr size_t ExglFontAsciiCount = 127 - 32;
+constexpr size_t ExglFontMaxBytes = 4 * 1024 * 1024;
 // "XGF1" or "XGT1", u32 count, (ascent, descent, height, maxAdvance) per strike
-constexpr size_t headerBytes = 8 + 4 * strikeCount;
+constexpr size_t ExglFontHeaderBytes = 8 + 4 * ExglFontStrikeCount;
 // u32 mask offset, width, height, left + 128, top + 128, advance
-constexpr size_t glyphBytes = 9;
+constexpr size_t ExglFontGlyphBytes = 9;
 // u32 codepoint, u16 advance in 1/16 px, glyph per strike
-constexpr size_t recordBytes = 6 + glyphBytes * strikeCount;
+constexpr size_t ExglFontRecordBytes = 6 + ExglFontGlyphBytes * ExglFontStrikeCount;
 
-inline uint32 nextCodepoint(const char*& p) noexcept {
+inline uint32 exglFontNextCodepoint(const char*& p) noexcept {
     const uint8 lead = static_cast<uint8>(*p++);
     if (lead < 0x80) return lead;
     if (lead < 0xc2 || lead > 0xf4) return 0xfffd;
@@ -76,7 +75,6 @@ inline uint32 nextCodepoint(const char*& p) noexcept {
     if ((n == 2 && cp < 0x800) || (n == 3 && cp < 0x10000) ||
         (cp >= 0xd800 && cp <= 0xdfff) || cp > 0x10ffff) return 0xfffd;
     return cp;
-}
 }
 
 #endif//__exglfont_h__

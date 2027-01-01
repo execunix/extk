@@ -1,6 +1,6 @@
 <svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="778" viewBox="0 0 920 778" role="img" aria-labelledby="title desc" lang="en">
-  <title id="title">How ExImage, ExCanvas, Exgl, and EXGL fit together</title>
-  <desc id="desc">ExCanvas owns ExImage. Exgl references the canvas. EXGL drawing and direct ExImage operations use the same row functions.</desc>
+  <title id="title">How ExImage, ExCanvas, ExglCtx, and EXGL fit together</title>
+  <desc id="desc">ExCanvas manages ExImage and the drawing storage. ExDrawFunc borrows ExglCtx for each request.</desc>
   <defs>
     <style>
       text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
@@ -26,19 +26,19 @@
   <path d="M615 160V113" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#tri)"/>
   <text x="630" y="146" text-anchor="start" class="label">Inherits</text>
   <rect x="30" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="150" y="234" text-anchor="middle" class="b">Exgl</text>
-  <text x="150" y="257" text-anchor="middle" class="label">canvas : const ExCanvas*</text>
-  <text x="150" y="278" text-anchor="middle" class="label">local : ExglCtx</text>
-  <text x="150" y="299" text-anchor="middle" class="label">fill_rect_rgba · show_text</text>
+  <text x="150" y="234" text-anchor="middle" class="b">ExDrawFunc</text>
+  <text x="150" y="257" text-anchor="middle" class="label">canvas : ExCanvas*</text>
+  <text x="150" y="278" text-anchor="middle" class="label">damage : const ExRegion*</text>
+  <text x="150" y="299" text-anchor="middle" class="label">canvas-&gt;gc()</text>
   <rect x="340" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="460" y="234" text-anchor="middle" class="b">ExCanvas</text>
-  <text x="460" y="257" text-anchor="middle" class="label">gc : ExImage</text>
-  <text x="460" y="278" text-anchor="middle" class="label">cr : exgl_t*</text>
+  <text x="460" y="257" text-anchor="middle" class="label">fbo : ExImage</text>
+  <text x="460" y="278" text-anchor="middle" class="label">gc() : ExglCtx&amp;</text>
   <text x="460" y="299" text-anchor="middle" class="label">origin · update · resize()</text>
   <rect x="650" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="770" y="234" text-anchor="middle" class="b">ExImage</text>
   <text x="770" y="257" text-anchor="middle" class="label">bits · width · height · bpl</text>
-  <text x="770" y="278" text-anchor="middle" class="label">crs : exgl_surface_t*</text>
+  <text x="770" y="278" text-anchor="middle" class="label">= ExglCtx::Surface</text>
   <text x="770" y="299" text-anchor="middle" class="label">Owns or borrows pixels</text>
   <path d="M270 262H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="302" y="251" text-anchor="middle" class="label">Refers to</text>
@@ -46,13 +46,13 @@
   <text x="616" y="251" text-anchor="middle" class="label">Owns</text>
   <rect x="30" y="406" width="240" height="125" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
   <text x="150" y="434" text-anchor="middle" class="b">ExglCtx</text>
-  <text x="150" y="457" text-anchor="middle" class="label">= exgl_t</text>
+  <text x="150" y="457" text-anchor="middle" class="label">fill_rect_rgba · textMetrics</text>
   <text x="150" y="478" text-anchor="middle" class="label">target · damage · origin</text>
   <text x="150" y="499" text-anchor="middle" class="label">Color · image · path · font</text>
-  <path d="M150 331V400" fill="none" stroke="#4b677f" stroke-width="2" marker-start="url(#dia)" marker-end="url(#arrow)"/>
-  <text x="162" y="372" text-anchor="start" class="label">Owns local</text>
+  <path d="M150 331V400" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="162" y="372" text-anchor="start" class="label">Borrows</text>
   <path d="M270 440H615V368H700V337" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="290" y="430" text-anchor="start" class="label">Read-only pointers to target and image</text>
+  <text x="290" y="430" text-anchor="start" class="label">target and image refer to ExImage</text>
   <rect x="650" y="406" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="770" y="434" text-anchor="middle" class="b">ExglBitmap · ExglSource</text>
   <text x="770" y="457" text-anchor="middle" class="label">Address · size · stride</text>
@@ -60,16 +60,16 @@
   <path d="M810 331V400" fill="none" stroke="#4b677f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
   <text x="822" y="372" text-anchor="start" class="label">Borrows</text>
   <rect x="30" y="590" width="240" height="104" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="150" y="614" text-anchor="middle" class="label">exglapi.cpp · exglctx.cpp</text>
+  <text x="150" y="614" text-anchor="middle" class="label">exgl.cpp · exglctx.cpp</text>
   <text x="150" y="635" text-anchor="middle" class="label">exglpath.cpp · exglraster.cpp</text>
-  <text x="150" y="658" text-anchor="middle" class="label">exgl_* functions and Exgl</text>
+  <text x="150" y="658" text-anchor="middle" class="label">ExglCtx</text>
   <text x="150" y="679" text-anchor="middle" class="label">Clip to damage</text>
   <rect x="340" y="590" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="460" y="618" text-anchor="middle" class="b">ExglBlend</text>
+  <text x="460" y="618" text-anchor="middle" class="b">exglBlendComposite()</text>
   <text x="460" y="641" text-anchor="middle" class="label">exglblend.h row operations</text>
   <text x="460" y="662" text-anchor="middle" class="label">NEON · SSE2 · portable C++</text>
   <rect x="650" y="590" width="240" height="104" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="770" y="618" text-anchor="middle" class="b">ExglBitmapOp</text>
+  <text x="770" y="618" text-anchor="middle" class="b">exglBitmapBlit()</text>
   <text x="770" y="641" text-anchor="middle" class="label">exglbitmap.cpp</text>
   <text x="770" y="662" text-anchor="middle" class="label">Fill · copy · blend · convert</text>
   <path d="M150 531V584" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
@@ -77,5 +77,5 @@
   <path d="M270 642H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M650 642H586" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="460" y="730" text-anchor="middle" class="label">Arrows point from the user to the object it uses. A diamond marks direct ownership as a member.</text>
-  <text x="460" y="754" text-anchor="middle" class="label">A non-null crs points to the image itself. In Cairo builds, AppGl wraps the same pixels in a separate surface.</text>
+  <text x="460" y="754" text-anchor="middle" class="label">EXGL uses ExImage as its surface. In Cairo builds, AppGl wraps the same pixels in a separate surface.</text>
 </svg>

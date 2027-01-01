@@ -32,6 +32,6 @@
     <text x="657.0" y="161.8" fill="#075e54" font-size="14">clicks = 2</text>
     <path d="M 350 142 L 402 142" stroke="#9bafc1" stroke-width="2.2"/>
     <path d="M 409 142 l -10 -5.5 v 11 Z" fill="#9bafc1"/>
-    <text x="380" y="226.1" fill="#405368" font-size="15">먼저 first를 한 번 누르고, 연결을 바꾼 다음 두 버튼을 한 번씩 누른 결과다.</text>
+    <text x="380" y="226.1" fill="#405368" font-size="15">first를 한 번 누르고 연결을 바꾼 뒤 두 버튼을 한 번씩 누른 결과입니다.</text>
   </g>
 </svg>

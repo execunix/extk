@@ -30,7 +30,7 @@ static bool generate(const ExModel& model, const ExCodegenOptions& opt,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -72,7 +72,7 @@ struct ExCodegenOptions {
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -80,7 +80,7 @@ The generator places `<base>_ui.h` and `<base>_ui.cpp` under `outDir`. An empty 
 
 If the default name matches one of the [X11 names checked by the generator](../../../../libex2/exux/excodegen.cpp), such as `Screen`, `Window`, `Status`, `XImage`, or `XEvent`, the generator appends `Form` regardless of the build configuration or `stub` setting. The UI class name adds `Ui` to the final name. For example, the default options for `screen.xml` produce the user class `ScreenForm`, which inherits from `ScreenFormUi`. Regenerating only the UI with `stub=false` preserves the name `ScreenFormUi`. If an explicit `className` conflicts with an X11 name, `generate()` returns `false` only when `stub=true`.
 
-Enabling `stub` adds `<base>.h` and `<base>.cpp` for user code. Enabling `mainFile` adds `<base>_main.cpp`. The generated executable defaults to `resDir`. If `resDir` is empty, the generator calls [`exAbsolutePath()`](Platform.md#exabsolutepath) on the model’s base directory, using `.` for an empty directory name. If conversion fails, the generator keeps the original path. The first command-line argument overrides this path.
+Enabling `stub` adds `<base>.h` and `<base>.cpp` for user code. Enabling `mainFile` adds `<base>_main.cpp`. The generated executable defaults to `resDir`. If `resDir` is empty, the generator calls [`ExPath::absolute()`](ExPath.md#absolute) on the model’s base directory, using `.` for an empty directory name. If conversion fails, the generator keeps the original path. The first command-line argument overrides this path.
 
 **Value**
 
@@ -119,7 +119,7 @@ static bool write(const std::vector<ExCodegenFile>& files, const ExCodegenOption
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -168,7 +168,7 @@ static std::vector<std::string> mergeStub(const ExCodegenFile& file,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -208,7 +208,7 @@ static std::string includeGuard(const std::string& stem);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

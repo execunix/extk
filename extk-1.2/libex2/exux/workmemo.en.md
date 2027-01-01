@@ -1,8 +1,8 @@
-# libextk implementation notes
+# libexux implementation notes
 
 [한국어](workmemo.md)
 
-[Change log](../../docs/refdoc/libextk.en.md) · [API index](../../docs/refdoc/en/api/README.md) ·
+[Change log](../../docs/refdoc/libexux.en.md) · [API index](../../docs/refdoc/en/api/README.md) ·
 [Application index](../../docs/refdoc/en/app/README.md) ·
 [Build and test](README.en.md#building-and-testing)
 
@@ -20,29 +20,30 @@
   [config.mk](../../mkcore/config.mk) to search `libex2/excu/`, `libex2/exgl/`, and `libex2/extk/`.
   Widget extensions such as [ExButton](exbutton.h) and
   [ExButtonGroup](exbuttongroup.h) belong in `libex2/exux/`.
-- Include [exux2.h](exux2.h) for shared widgets and
+- Include [exux2.h](exux2.h) for common widgets and
   [exbuilder.h](exbuilder.h) for XML screens and projects.
   Use `EXUX_INCS` for both headers to add `libex2/exux/` to the search path.
-  Shared widgets and XML screens draw with
+  Common widgets and XML screens draw with
   [EXGL](README.en.md#choosing-a-renderer-for-buttons-and-list-views).
-  For static linking, specify `libextk`, `libex2`, and system libraries in that order.
+  For static linking, specify `libexux`, `libex2`, and system libraries in that order.
 - The [Makefile](Makefile) in [`extk-1.2/libex2/exux/`](./) builds the extended widgets and the
-  builder runtime into `libextk`.
+  builder runtime into `libexux`.
   The same directory contains the [tests](tests/) and guides.
-  The editor and examples are in [`extk-1.2/extkbldr/`](../../extkbldr/).
+  [`extk-1.2/extkbldr/`](../../extkbldr/) contains the editor and examples.
   Run `make extkbldr` with the [top-level Makefile](../../Makefile) to build the editor.
 
 ## Screens and projects
 
 - In the [widget gallery](../../extkbldr/ui/widgets.xml), check the properties and events
-  of the [20 standard widgets](../../extkbldr/WIDGETS.md).
+  of the [21 standard widgets](../../extkbldr/WIDGETS.md).
   The builder uses `ExLabel::createImage()` for `<Image>` and `ExLabel::create()` for `<Label>`.
   Check both the XML loader and [code generator](excodegen.cpp) when changing
   [ExClass](excore.h). The `create` function and `cppFactory` name must select the same factory.
   Both tags support `src` and `fit`.
   Only `<Label>` supports `text`, `align`, and `valign`.
   XML's `<Button>` corresponds to `ExXmlButton`.
-  [ExTextField](extextfield.h) handles one-line UTF-8 input.
+  [ExTextField](extextfield.h) handles single-line and multiline input.
+  [ExTextEditor](extexteditor.h) edits documents.
 - After you register a widget in [exRegisterBuiltins()](exbasic.cpp), the editor
   uses [UiEditor::canPlace()](../../extkbldr/src/editor.cpp) to decide
   whether the widget can go on the canvas.
@@ -50,6 +51,7 @@
   Set the initial size and properties in `kDefaults` in the same file.
   To update the list, run the following command from `extk-1.2/` on an x86-64 host.
   `out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md`
+  Leave the tables intact and start each sentence of the widget descriptions on a new line.
 - [ExXmlListView](exxmllistview.cpp) stores row strings in its internal model.
   During initialization, [ExListView](exlistview.cpp) and its scroll buttons call
   [ExBasic::inheritedResources()](exbasic.cpp) to share the nearest `ExBasic` ancestor’s resources.
@@ -77,8 +79,8 @@
 
 ## Editor and file saving
 
-- Cairo paths draw the [ExTk icon](../../extkbldr/src/editoricon.cpp)
-  independently of installed fonts.
+- The [ExTk icon](../../extkbldr/src/editoricon.cpp) works independently of installed fonts.
+  The editor draws it with Cairo for `CONF_CAIRO=y` and EXGL for `n`.
   The [X11 host](exhost_x11.cpp) writes the UTF-8 title to `_NET_WM_NAME` and also
   updates `WM_NAME` for older window managers.
 - [Text size changes](../../extkbldr/src/workbench.cpp) exclude the design canvas.
@@ -117,19 +119,26 @@
   [Search](../../extkbldr/src/workfiles.cpp) compares text in NFC and maps matches back
   to the same line and character positions in the original text.
   Do not use byte offsets from the normalized string directly in the original text.
-- The shared [ExTextLayout](extextlayout.cpp) uses ICU for extended grapheme
-  cluster boundaries and EXGL for width measurements to lay out a single line from left to right.
-  It does not support bidirectional paragraphs or automatic per-glyph font fallback.
-- [AppTextLayout](../../appdemo2/src/view/drawing.cpp) in appdemo2 uses Cairo.
-  The [shared Visual Studio settings](../../mkcore/extk-text.props) define `EXTK_USE_HARFBUZZ=0`
-  by default, so even FreeType fonts use `shapeNative()`.
-  Pass `/p:ExtkUseHarfBuzz=true` to set `EXTK_USE_HARFBUZZ=1` and use HarfBuzz for FreeType fonts.
-- Build both settings in x64 Debug and Release with Visual Studio 2022 and 2026.
-  With HarfBuzz enabled, verify that the build finds the x64 library under `EXTK_TEXT_ROOT`
-  or in the solution’s `extk` directory.
-  For the default build, inspect `appdemo2.exe` and `extkbldr.exe` with `dumpbin /dependents`
-  at the developer command prompt.
-  The dependencies should include `icu.dll` and omit the HarfBuzz DLL.
+- [ExTextLayout](extextlayout.cpp) and appdemo2’s
+  [AppTextLayout](../../appdemo2/src/view/drawing.cpp) use ICU to find grapheme boundaries
+  in the original text and map each grapheme
+  in the NFC display string to its original UTF-8 byte offset.
+  [HanShape](exhanshape.cpp) lays out a single line of modern Hangul, Latin letters, and digits
+  from left to right for supported FreeType fonts.
+  It disables contextual alternates (`calt`) by default in Hangul runs and splits each legacy
+  `kern` adjustment between adjacent glyphs.
+  Verify that the caret can stop at the original grapheme boundaries inside ligatures.
+- Draw FreeType glyphs by index in the same font and look up EXGL font pack entries by code point.
+  Check whether the default FreeType font in the same `ExRes` can supply a missing character.
+  Each renderer uses its native layout path for fonts that HanShape does not support.
+- The [shared Visual Studio settings](../../mkcore/msvc/extk-text.props) default to
+  `EXTK_USE_EXTERNAL_ICU=0`.
+  Pass `/p:ExtkUseExternalIcu=true` to MSBuild to set `EXTK_USE_EXTERNAL_ICU=1`.
+  Build both configurations in x64 Debug and Release with Visual Studio 2022 and 2026.
+  For external ICU, verify that the build finds the x64 libraries under `EXTK_TEXT_ROOT` or
+  in the solution’s `extk` directory.
+  For the default build, run `dumpbin /dependents` on `appdemo2.exe` and `extkbldr.exe`
+  at the developer command prompt and check for `icu.dll`.
 - On Linux, run the optional test below if the IBus Hangul engine, Xvfb, X authentication
   and information tools, D-Bus, and xdotool are installed.
   With a temporary home directory and a separate session, the test checks Korean/English mode
@@ -150,7 +159,7 @@ extkbldr/test/x11_ibus.sh out/dbg/extkbldr_x11_x64_a.bin
   position, tab switching during composition, and text size changes.
   The Wine tests simulate messages and check candidate area values.
 - Tests with i.MX8 SDK 3.3 covered static and shared linking.
-  Even statically linked apps use the HarfBuzz and ICU shared libraries.
+  Apps that link `libexux` and `libex2` statically still use the ICU shared libraries.
   Before deployment, run `readelf -d out/dbg/appdemo2_fb0_a64_a.bin` and compare its `NEEDED`
   entries with the libraries on the target image.
   Measure input latency and memory use separately on the board.
@@ -217,10 +226,12 @@ Use different directories for debug and release builds.
 Check the cross-build with `make CONF_SDK=MX8 CONF_X11=n appdemo2`.
 The default executable is `out/dbg/appdemo2_fb0_a64_a.bin`.
 To check shared linking, add `LINK_LIBEX2_AR=n` to the same command.
-Both `libextk_fb0_a64.so` and `libex2_fb0_a64.so` should appear in the `NEEDED` entries
+Both `libexux_fb0_a64.so` and `libex2_fb0_a64.so` should appear in the `NEEDED` entries
 reported by `readelf -d out/dbg/appdemo2_fb0_a64.bin`.
 
 The builder preserves existing user-editable `.mk` files.
+Check that the [generated Makefile](../../extkbldr/README.en.md#using-generated-code) selects
+`libexux` and `libex2` with matching settings from the same `OUTDIR`.
 If an existing file refers to `$(EXTK)/out` directly, set `OUTDIR` to the library directory
 for the selected build configuration.
 In files that append a release-only suffix, use `SUFFIX = $(CONF)$(MACH)`.

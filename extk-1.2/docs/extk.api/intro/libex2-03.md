@@ -28,7 +28,7 @@ GUI 앱과 콘솔 앱은 기본 루프, 잠금 방식, 감시 대상 등록과 �
 
 ![기본 루프는 타이머부터, GUI 루프는 메시지부터 처리하고, 두 루프 모두 대기할 때 잠금을 풀고 I/O 콜백 전에 다시 잠급니다.](img/libex2-03-01-watch-loop.svg)
 
-[기본 루프 `process()`](libec2-03.md#3-기본-루프)는 타이머와 입출력을 처리합니다. [GUI 루프](../../../libex2/extk/exmodal.cpp)는 `ExMainLoop()` → `guiloop()` → `beginModal()` → `runModal()` 순으로 진입합니다. 매 주기에는 **메시지 처리**(`dispatch()`) → **타이머 실행** → **화면 갱신과 정리**(`mainWnd->flush()`, `ExApp::collect()`) → **대기와 I/O 처리** 순으로 진행합니다. 윈도우가 없으면 화면 갱신 단계를 건너뜁니다.
+[기본 루프 `process()`](libec2-03.md#3-기본-루프)는 타이머와 입출력을 처리합니다. [GUI 루프](../../../libex2/extk/exmodal.cpp)는 `ExMainLoop()` → `guiloop()` → `beginModal()` → `runModal()` 순으로 진입합니다. 한 주기는 **메시지 처리**(`dispatch()`) → **타이머 실행** → **화면 갱신과 정리**(`mainWnd->flush()`, `ExApp::collect()`) → **대기와 I/O 처리** 순으로 진행합니다. 윈도우가 없으면 화면 갱신 단계를 건너뜁니다.
 
 한 주기에는 메시지를 최대 64개, 이어서 만료된 타이머를 최대 64개 처리합니다. `dispatch()`가 메시지 처리 한도에 이르면 워치를 다시 깨웁니다. 중첩 루프가 깨우기 신호를 먼저 소비해도 내부 큐에 메시지가 남아 있으면 대기 시간을 0으로 둡니다. 큐가 비었으면 그리기 직후 [`TimerSet::waitAt()`](../../../libex2/excu/extimer.cpp)으로 대기 시간을 다시 계산합니다. 타이머가 이미 만료됐으면 준비된 입출력만 처리하고 다음 주기로 넘어갑니다.
 
@@ -51,7 +51,7 @@ GUI 앱과 콘솔 앱은 기본 루프, 잠금 방식, 감시 대상 등록과 �
 
 | 이름 | 값 |
 | --- | --- |
-| `exWatchMain` | `ExApp::init()` / `ExInitProcess()`에 넘긴 Main Watch |
+| `exWatchMain` | `ExApp::init()` / `ExModule::init()`에 넘긴 Main Watch |
 | `exWatchDisp` | GUI 메시지를 처리할 워치입니다. 초기화 직후에는 Main Watch를, `ExApp::runGui()` 실행 중에는 GUI 스레드의 워치를 가리킵니다. |
 | `exWatchLast` | `ExTimer::init(nullptr, …)`의 기본 대상입니다. 초기화 직후에는 Main Watch를 가리키고, `runGui()`가 GUI 스레드를 시작할 때 `exWatchDisp`와 함께 바뀝니다. |
 

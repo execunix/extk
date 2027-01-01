@@ -2,7 +2,7 @@
 
 [English](en/01_libex2_API_Reference.md)
 
-[개발 노트 목록](README.md) · [libex2 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk) · [함수별 레퍼런스](../refdoc/ko/api/README.md) · [한영 API 색인](../refdoc/README.md) · [22편 · 통합 설계](22_Integrated_Design.md)
+[개발 노트 목록](README.md) · [libex2 계층도](../refdoc/ko/api/ClassHierarchy.md#libex2) · [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libexux) · [함수별 레퍼런스](../refdoc/ko/api/README.md) · [한영 API 색인](../refdoc/README.md) · [22편 · 통합 설계](22_Integrated_Design.md)
 
 [libex2](../../libex2/)는 위젯 트리, `ExWindow`, 렌더링과 이벤트 루프를 제공합니다. 첫 예제에서는 위젯을 활성화한 뒤 메모리 캔버스의 색이 바뀌는지 확인합니다. 아래 표에서 실습, 클래스 선언, 빌드 방법으로 바로 이동할 수 있습니다.
 
@@ -51,9 +51,14 @@ struct Receiver : ExWidget {
 };
 
 void paint(void*, ExCanvas* target, const ExWgtRes* widget, const ExRegion* clip) {
-    AppGl cr(target, clip);
-    cairo_set_source_rgb(cr, widget->value == 2, widget->value == 1, 0);
-    cairo_paint(cr);
+    if (!target->prepare<AppGl>()) return;
+    AppGl& gl = target->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(clip);
+    cairo_set_source_rgb(gl, widget->value == 2, widget->value == 1, 0);
+    cairo_paint(gl);
+    gl.restoreDraw();
 }
 
 int main() {
@@ -83,9 +88,8 @@ int main() {
     assert(window.getFocused() == &field && link.linked());
 
     const auto pixel = [&window](int x, int y) {
-        const auto& gc = window.canvas->gc;
-        exgl_surface_flush(gc.crs);
-        return reinterpret_cast<const uint32*>(gc.bits + y * gc.bpl)[x];
+        const auto& fbo = window.canvas->fbo;
+        return reinterpret_cast<const uint32*>(fbo.bits + y * fbo.bpl)[x];
     };
     ExRegion painted;
     if (window.render(painted) != 0U) return 1;
@@ -175,7 +179,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | --- | --- |
 | 변경 요청 | 내용이 바뀌면 `damage()`를 호출해주세요. 위치나 크기를 바꿀 때는 `setPos()`, `setSize()` 또는 `setArea()`를 사용해주세요. `area`에 직접 쓰면 이동에 필요한 영역 계산을 건너뛸 수 있습니다. |
 | 가시 영역 계산 | [Culling4ST](../../libex2/extk/exrender.cpp)가 앞에 있는 위젯의 불투명 영역을 누적합니다. 전체를 불투명하게 채우는 위젯에만 `setOpaque(true)`를 적용해주세요. 부분적으로 가리는 범위는 위젯 기준 `setOpaqueRegion()`으로 지정합니다. |
-| 그리기 | `Drawing4ST`가 뒤에서 앞으로 `drawFunc`를 호출합니다. `AppGl cr(target, clip)`로 콜백의 클립을 적용하면 `cairo_paint()`도 그 영역 안에만 그립니다. |
+| 그리기 | `Drawing4ST`가 뒤에서 앞으로 `drawFunc`를 호출합니다. `gl.clip(clip)`으로 콜백의 클립을 적용하면 `cairo_paint()`도 그 영역 안에만 그립니다. |
 | 결과 전달 | `window.render(painted)`는 백버퍼를 갱신하고 최종 영역을 `painted`에 기록합니다. [캔버스](../../libex2/extk/excanvas.h)의 `update`와 별개인 `ExRegion`을 넘겨주세요. 실제 표시 경로는 [flush()](../refdoc/ko/api/ExWindow.md#flush)와 앱의 `flushFunc`에서 확인하면 됩니다. |
 
 [ExRender](../refdoc/ko/api/ExRender.md)의 `render4MT()`는 `render()`를 호출하는 호환 함수입니다. 위젯 콜백은 GUI 스레드에서 실행합니다. 내용이 바뀌지 않은 패널을 옮길 때 부모에 합성할 픽셀은 [OwnGC](02_ExRender_OwnGC_Analysis.md)의 `copyRgn`에서 확인하면 됩니다. 작업 스레드에서 다음 이미지를 만들 때는 [ExSurface](../refdoc/ko/api/ExSurface.md)를 사용할 수 있습니다.
@@ -201,8 +205,8 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 채널 추출과 변환 | `ExAValue`, `ExRValue`, `ExGValue`, `ExBValue`로 채널을 읽습니다. `Ex8888to565`와 `Ex565to8888`을 거치면 낮은 비트와 알파 정보가 사라집니다. |
 | 반투명 색상 | 채널 조합 매크로는 RGB에 알파를 곱하지 않습니다. Cairo ARGB32 버퍼에 직접 기록할 때는 알파를 미리 곱한 값을 써주세요. Cairo로 그릴 때는 `cairo_set_source_rgba()`를 사용할 수 있습니다. |
 | 이미지 파일 읽기 | [load(path, true)](../../libex2/extk/eximage.cpp)는 정보 조회에 사용합니다. 픽셀이 필요하면 `load(path)`의 성공 여부와 `bits`를 확인해주세요. 기존 이미지를 다시 불러올 때는 이전 버퍼가 해제될 수 있습니다. |
-| 버퍼 접근 | `getBitsSize()`는 `bpl × height` 바이트입니다. `AppGl`이 그리기를 마친 뒤 예제처럼 `bits + y * bpl`에서 행을 찾습니다. `ExImage::crs`는 EXGL 표면입니다. 별도의 Cairo 표면이 남아 있다면 그 표면에 직접 접근하기 전에 `cairo_surface_flush()`를, 쓴 뒤에 `cairo_surface_mark_dirty()`를 호출합니다. |
-| 그리기와 복사 | `fillBox()`로 영역을 채우고 `blit()`으로 복사합니다. `clear()`는 이미지 자원을 해제하므로 화면을 단색으로 칠할 때는 채우기 함수를 사용해주세요. |
+| 버퍼 접근 | `getBitsSize()`는 `bpl × height` 바이트입니다. `AppGl`이 그리기를 마친 뒤 예제처럼 `bits + y * bpl`에서 행을 찾습니다. EXGL 표면이 필요한 함수에는 `&fbo`를 전달합니다. 별도의 Cairo 표면이 남아 있다면 그 표면에 직접 접근하기 전에 `cairo_surface_flush()`를, 쓴 뒤에 `cairo_surface_mark_dirty()`를 호출합니다. |
+| 그리기와 복사 | `ExImage::fill()`은 이미지 전체를 채우고 `clear()`는 이미지 자원을 해제합니다. 상자는 `exglBitmapFill()`로 채우고 테두리는 `exglBitmapDrawBox()`로 그립니다. 픽셀을 복사하거나 합성할 때는 `exglBitmapBlit()`을 사용합니다. |
 
 ---
 ## 6. 콜백과 수명
@@ -236,7 +240,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | 콜백 호출 횟수가 줄어도 화면 갱신이 느립니다. | [성능 측정 예제](03_ExRender_Performance_Guide.md)로 내용을 그리는 시간과 부모 캔버스에 합성하는 시간을 따로 측정해주세요. 추가 메모리 사용량과 전체 경과 시간도 확인해주세요. |
 | 종료할 때 접근 오류가 납니다. | 위젯의 파괴 순서, `Ex_FreeMemory`, 예약된 타이머와 메시지, 작업자 종료 여부를 [수명 테스트](../../libex2/exux/tests/connection.cpp)와 비교해주세요. |
 
-버튼, 레이아웃, XML 위젯에 필요한 헤더는 [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 확인하면 됩니다. [툴킷과 빌더](#922-툴킷과-빌더-exux2h-exbuilderh)에는 선언을, [빌드와 실행](#9233-빌드와-실행)에는 정적 링크 순서를 정리했습니다.
+버튼, 레이아웃, XML 위젯에 필요한 헤더는 [툴킷 계층도](../refdoc/ko/api/ClassHierarchy.md#libexux)에서 확인하면 됩니다. [툴킷과 빌더](#922-툴킷과-빌더-exux2h-exbuilderh)에는 선언을, [빌드와 실행](#9233-빌드와-실행)에는 정적 링크 순서를 정리했습니다.
 
 ---
 ## 9. API 상세 참조
@@ -277,7 +281,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 
 기본 위젯만 쓰는 앱은 `#include <extk2.h>`와 `libex2`를 사용합니다. [extk2.h](../../libex2/extk/extk2.h)는 [extools.h](../../libex2/excu/extools.h)를 비롯한 주요 헤더를 모아 제공합니다. [exwproc.h](../../libex2/extk/exwproc.h)처럼 별도 인터페이스가 필요하면 그 헤더를 직접 포함해주세요.
 
-버튼과 버튼 그룹, 대화상자, 레이아웃, 리스트뷰, 텍스트 입력은 [exux2.h](../../libex2/exux/exux2.h)로 사용합니다. 예를 들어 [ExButton](../refdoc/ko/api/ExButton.md)은 [ExWidget](../refdoc/ko/api/ExWidget.md)에서 `ExBasic`을 거쳐 파생된 `ExLabel`을 상속합니다. [ExHost](../../libex2/exux/exhost.h)는 플랫폼별 표시와 입력을 관리합니다. XML 프로젝트와 빌더 API에는 [exbuilder.h](../../libex2/exux/exbuilder.h)를 포함해주세요. 정적 링크 순서는 `libextk`, `libex2`, 시스템 라이브러리입니다.
+버튼과 버튼 그룹, 대화상자, 레이아웃, 리스트뷰, 텍스트 입력은 [exux2.h](../../libex2/exux/exux2.h)로 사용합니다. 예를 들어 [ExButton](../refdoc/ko/api/ExButton.md)은 [ExWidget](../refdoc/ko/api/ExWidget.md)에서 `ExBasic`을 거쳐 파생된 `ExLabel`을 상속합니다. [ExHost](../../libex2/exux/exhost.h)는 플랫폼별 표시와 입력을 관리합니다. XML 프로젝트와 빌더 API에는 [exbuilder.h](../../libex2/exux/exbuilder.h)를 포함해주세요. 정적 링크 순서는 `libexux`, `libex2`, 시스템 라이브러리입니다.
 
 | 헤더 | 내용 |
 |---|---|
@@ -303,11 +307,13 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | [`exmodal.h`](../../libex2/extk/exmodal.h) | `ExModalEnd`, `ExModalCtrl`, `ExModalHandle`, `ExModalResult` |
 | [`extimer.h`](../../libex2/excu/extimer.h) | `ExTimer`, 수명 연동과 반복 실행 |
 | [`exmessage.h`](../../libex2/extk/exmessage.h) | `ExMsg`, `ExMsgFifo`, Linux용 `WM_*`/`VK_*` 상수 |
-| [`exthread.h`](../../libex2/excu/exthread.h) | `ExThread`, `ExEvCnt`, `ExMutex`, `ExAutoLock`, 프로세스 초기화 |
+| [`exthread.h`](../../libex2/excu/exthread.h) | `ExThread`, `ExEvCnt`, `ExMutex`, `ExAutoLock` |
 | [`eximage.h`](../../libex2/extk/eximage.h) | `ExImage`, 색상/픽셀 포맷 매크로 |
 | [`appgl.h`](../../appcommon/appgl.h) | 앱의 `AppGl` 클래스와 Cairo API |
 | [`exmemory.h`](../../libex2/excu/exmemory.h) | `tmemfifo`, 힙/메모리 함수 |
 | [`exiconv.h`](../../libex2/excu/exiconv.h) | 코드페이지 변환, 문자열 분리/trim |
+| [`exmodule.h`](../../libex2/excu/exmodule.h) | [`ExModule::max_path`](../refdoc/ko/api/ExModule.md#max_path), [`ExModule::init()`](../refdoc/ko/api/ExModule.md#init), [`ExModule::fini()`](../refdoc/ko/api/ExModule.md#fini), [`ExModule::getName()`](../refdoc/ko/api/ExModule.md#getname), [`ExModule::getPath()`](../refdoc/ko/api/ExModule.md#getpath), [`ExModule::getFullPath()`](../refdoc/ko/api/ExModule.md#getfullpath) |
+| [`explat.h`](../../libex2/excu/explat.h) | [`ExPath::join()`](../refdoc/ko/api/ExPath.md#join), [`exFileExists()`](../refdoc/ko/api/Platform.md#exfilestamp) |
 | [`extools.h`](../../libex2/excu/extools.h) | `systemf`, `atoi32` 계열, `tstring`, `ttocken` |
 | [`exdebug.h`](../../libex2/excu/exdebug.h) | `dprint`, `exassert`, `exerror` |
 | [`exwproc.h`](../../libex2/extk/exwproc.h) | `ExWindowMap`, `DefWndProc` |
@@ -611,7 +617,7 @@ public:
     ExPoint toLogical(const ExPoint& pixel) const noexcept;
     ExBox toPhysical(const ExBox& box) const noexcept;
     ExBox toLogical(const ExBox& box) const noexcept;
-    exgl_matrix_t matrix() const noexcept;
+    ExglMatrix matrix() const noexcept;
 };
 ```
 
@@ -1141,7 +1147,7 @@ enum ExRenderFlags {
 ---
 ### 9.9. ExCanvas (excanvas.h)
 
-캔버스가 준비되면 EXGL 컨텍스트 `cr`은 `base`를 가리키고 `gc`에 그립니다. 앱은 [`dc`](../refdoc/ko/api/ExCanvas.md#dc)에 앱이 소유한 백엔드를 연결하고 그리기 콜백에서 같은 `gc`를 공유할 수 있습니다.
+그리기 콜백에서 `canvas->gc()`는 `fbo`에 그리는 EXGL 컨텍스트를 반환합니다. 앱은 [`dc`](../refdoc/ko/api/ExCanvas.md#dc)에 앱이 소유한 백엔드를 연결하고 그리기 콜백에서 같은 `fbo`를 공유할 수 있습니다.
 
 ```text
 class ExCanvas : public ExObject {
@@ -1150,19 +1156,21 @@ public:
     ExRegion update;
     ExRegion opaque;
     ExRegion copyRgn;
-    ExImage gc;
+    ExImage fbo;
 #ifdef WIN32
     ExMemDC* memDC = nullptr;
 #endif
-    ExglCtx base;
     int32 reservedHeight = 0;
     int32 reservedWidth = 0;
-    exgl_t* cr;
-    mutable exgl_font_extents_t fe;
     ExAppGl* dc = nullptr;
 public:
     ~ExCanvas() noexcept override;
     explicit ExCanvas() noexcept;
+    ExglCtx& gc() noexcept;
+    template<class T> T& gc() noexcept;
+    template<class T> bool prepare() noexcept;
+    bool isReady() const noexcept;
+    bool covers(const ExBox& box) const noexcept;
     bool frameFailed() const noexcept;
     bool init(ExWidget* widget);
     bool init(int32 w, int32 h);
@@ -1215,7 +1223,7 @@ struct ExRender {
 
 #### 9.10.1. drawFunc 작성
 
-그리기 콜백에서는 `self->calcRect()` 또는 `self->calcBox()`로 윈도우 기준 좌표를 구하고 `AppGl cr(canvas, damage)`로 그리기 범위를 제한합니다. 위젯 상태는 읽기만 합니다. 배치나 표시 변경과 `damage()` 호출은 입력 처리기나 타이머 등 콜백 밖에서 합니다. [9.23절 예제](#923-사용-예와-최소-앱-골격)에서 `ExDrawFunc`를 멤버 함수와 연결하는 방법을 확인하면 됩니다.
+그리기 콜백에서는 `self->calcRect()` 또는 `self->calcBox()`로 윈도우 기준 좌표를 구하고 `gl.clip(damage)`로 그리기 범위를 제한합니다. 위젯 상태는 읽기만 합니다. 배치나 표시 변경과 `damage()` 호출은 입력 처리기나 타이머 등 콜백 밖에서 합니다. [9.23절 예제](#923-사용-예와-최소-앱-골격)에서 `ExDrawFunc`를 멤버 함수와 연결하는 방법을 확인하면 됩니다.
 
 ---
 ### 9.11. ExApp / 메인 루프 (exapp.h)
@@ -1305,7 +1313,7 @@ inline uint32 ExRegAppMessage();
 #endif
 ```
 
-`ExMainLoop()`는 `exWatchDisp`의 GUI 루프를 실행합니다. `exWatchDisp`가 지정된 동안에는 단일 스레드 GUI와 분리 실행 모두 그 워치에서만 모달 루프에 진입할 수 있습니다. `ExQuitMainLoop()`로 종료를 요청해주세요. [`watch.beginModal(ctrl)`](../refdoc/ko/api/ExWatch.md#beginmodal)로 지역 제어 객체를 등록하고 응답자에게 같은 워치와 핸들을 전달합니다. `watch.runModal(ctrl)`은 `watch.endModal(handle)`의 정상 응답과 `watch.cancelModal(handle)`의 취소를 구분합니다. `ExApp::fini(retCode)`는 정리 후 프로세스를 종료하므로 `main()`으로 복귀하는 예제에서는 `ExFiniProcess()`로 직접 정리합니다.
+`ExMainLoop()`는 `exWatchDisp`의 GUI 루프를 실행합니다. `exWatchDisp`를 지정하면 그 워치만 모달 루프에 진입할 수 있습니다. GUI를 별도 스레드에서 실행할 때도 이 규칙이 적용됩니다. `ExQuitMainLoop()`로 종료를 요청해주세요. [`watch.beginModal(ctrl)`](../refdoc/ko/api/ExWatch.md#beginmodal)로 지역 제어 객체를 등록하고 응답자에게 같은 워치와 핸들을 전달합니다. `watch.runModal(ctrl)`은 `watch.endModal(handle)`의 정상 응답과 `watch.cancelModal(handle)`의 취소를 구분합니다. `ExApp::fini(retCode)`는 정리 후 프로세스를 종료하므로 `main()`으로 복귀하는 예제에서는 `ExModule::fini()`로 직접 정리합니다.
 
 #### 9.11.3. 메인 루프에서의 flush
 
@@ -1558,23 +1566,17 @@ public:
     static void exit(void* retval);
 #endif
     static ExThread* self() noexcept;           // TLS에 저장된 현재 스레드
-    static ExThread* getTlsSelf() noexcept;
-    static void setTlsSelf(ExThread* self) noexcept;
 };
-#define ExThreadExit ExThread::exit
-#define ExThreadSelf ExThread::self
 
-extern const char* exModulePath;
-extern const char* exModuleName;
-bool   ExInitProcess(ExWatch* self, const char* pathname = nullptr);
-void   ExFiniProcess();
 void   ExGetCurrentTime(ExTimeVal* result) noexcept;
 uint64 ExThreadGetTime() noexcept;
 ```
 
 `ExThread worker("worker")`를 생성하고 `worker.create(ExThread::Proc(this, &MyObj::run))`으로 시작합니다. `uint32 MyObj::run(const ExThread*)` 콜백이 끝날 때까지 수신자가 살아 있어야 합니다. 조인 가능한 스레드는 `join()` 결과를 확인하고 정리해주세요. `ExThread::self()`는 현재 스레드의 TLS를 조회합니다.
 
-Windows에서 `join()`이 시간 초과로 `false`를 반환하면 핸들을 유지하므로 다시 기다릴 수 있습니다. Linux에서는 `wait`를 무시합니다. [ExThread API](../refdoc/ko/api/ExThread.md)에서 상태 전이와 프로세스 등록·해제 조건을 확인하면 됩니다.
+Linux에서 [`ExModule::init()`](../refdoc/ko/api/ExModule.md#init)은 비어 있지 않은 `pathname`을 복사해 초기화와 종료 로그에 사용합니다. [`getName()`](../refdoc/ko/api/ExModule.md#getname), [`getPath()`](../refdoc/ko/api/ExModule.md#getpath), [`getFullPath()`](../refdoc/ko/api/ExModule.md#getfullpath)는 스레드 등록 전에도 호출할 수 있습니다. 처음 조회에 성공하면 실행 파일의 전체 경로를 저장하고 각각 파일명, 디렉터리, 전체 경로를 가리키는 `std::string_view`를 반환합니다. 세 뷰는 [`fini()`](../refdoc/ko/api/ExModule.md#fini) 뒤에도 유효합니다. 경로 버퍼의 크기 [`ExModule::max_path`](../refdoc/ko/api/ExModule.md#max_path)는 종료 널 문자를 포함해 512바이트입니다.
+
+Windows에서 `join()`이 시간 초과로 `false`를 반환하면 핸들을 유지하므로 다시 기다릴 수 있습니다. Linux에서는 `wait`를 무시합니다. [ExThread API](../refdoc/ko/api/ExThread.md)에서 상태 전이를, [ExModule API](../refdoc/ko/api/ExModule.md)에서 프로세스 등록·해제 조건을 확인하면 됩니다.
 
 #### 9.15.2. ExEvCnt / ExMutex / ExAutoLock
 
@@ -1637,7 +1639,6 @@ public:
     uint32 chroma;
     uint32 flags;
     uint8* bits;
-    exgl_surface_t* crs;
     ~ExImage() noexcept override;
     explicit ExImage() noexcept;
     struct Buffer { void* data; size_t bytes; int32 stride = 0; };
@@ -1653,7 +1654,6 @@ public:
     bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
     bool fill(uint32 argb) noexcept;
     bool makeTrans(uint32 transColor) noexcept;
-    bool makeGhost() noexcept;
     bool applyOpacity(uint8 opacity) noexcept;
     bool grayscale() noexcept;
     bool invert() noexcept;
@@ -1661,31 +1661,16 @@ public:
     bool scaleFrom(const ExImage& src, const ExBox* area = nullptr) noexcept;
     bool rotateFrom(const ExImage& src, int32 degrees) noexcept;
     void clear();
-    void fillBoxAlphaEx(const ExBox* box, uint8 alpha, uint8 a_out);
-    void fillBoxAlpha(const ExBox* box, uint8 alpha);
-    void fillBoxRgbEx(const ExBox* box, uint32 rgb, uint32 rgb_out);
-    void fillBoxRgb(const ExBox* box, uint32 rgb);
-    void fillBoxEx(const ExBox* box, uint32 color, uint32 c_out);
-    void fillBox(const ExBox* box, uint32 color);
-    void drawBox(const ExBox* box, uint32 color);
-    void blit(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    void blitRgb(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    void blitAlpha(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    static void Blit(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    static void BlitRgb(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    static void BlitAlpha(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
-    static void BlitAlphaOver(ExImage* dstimg, int32 dx, int32 dy, int32 w, int32 h, const ExImage* srcimg, int32 sx, int32 sy);
     static int32 getBitsPerPixel(uint32 type) noexcept;
     static int32 getBytesPerLine(int32 w, int32 bpp) noexcept;
 };
 ```
 
-`bits`는 픽셀 데이터, `bpl`은 32비트 경계에 맞춘 한 행의 바이트 수, `crs`는 렌더러가 사용하는 표면입니다. `getBitsSize()`는 `bpl`과 `height`의 곱을 반환합니다. `blitRgb()`는 ARGB 전체를, `blitAlpha()`는 알파만 복사하고 `blitAlphaOver()`는 알파 합성을 합니다.
+`bits`는 픽셀 데이터의 시작 주소이고 `bpl`은 32비트 경계에 맞춘 한 행의 바이트 수입니다. `ExglCtx::Surface`는 `ExImage`의 별칭입니다. `getBitsSize()`는 `bpl`과 `height`의 곱을 반환합니다.
 
-`Buffer`를 넘기면 외부 픽셀 저장소를 빌려 씁니다. 이미지 정리가 끝날 때까지 저장소를 유지합니다. 렌더러가 표면 관리용 메모리를 별도로 할당할 수 있습니다.
+`Buffer`를 넘기면 외부 픽셀 저장소를 빌려 씁니다. 이미지 정리가 끝날 때까지 저장소를 유지합니다. 픽셀을 직접 쓴 뒤에는 `ExglSurface::markDirty(&image)`를 호출합니다.
 
-[eximage.cpp](../../libex2/extk/eximage.cpp)의 `load()`는 확장자에 따라 PNG, BMP, JPEG 로더를 선택합니다. `query = true`이면 정보만 조회합니다. 픽셀을 읽은 뒤 32bpp `Ex_IMAGE_DIRECT_8888` PNG에 알파 사전 곱셈을 적용합니다. `loadFd()`와 `savePngFd()`는 호출자가 연 `ExIoFd`를 사용합니다. `makeTrans()`는 색상 키를 투명하게 만들고 `makeGhost()`는 모든 성분에 128/255를 곱합니다. [ExImage와 EXGL](09_ExRender_With_ExImage_And_EXGL.md)에서 변환과 성능을 비교합니다.
+[eximage.cpp](../../libex2/extk/eximage.cpp)의 `load()`는 확장자에 따라 PNG, BMP, GIF, JPEG, TIFF 로더를 선택합니다. `query = true`이면 정보만 조회합니다. GIF87a와 GIF89a는 첫 프레임만 논리 화면 크기로 읽습니다. Classic TIFF는 첫 페이지를 읽습니다. 픽셀을 읽은 뒤 32bpp `Ex_IMAGE_DIRECT_8888` PNG에 알파 사전 곱셈을 적용합니다. `loadFd()`와 `savePngFd()`는 호출자가 연 `ExIoFd`를 사용합니다. `makeTrans()`는 색상 키를 투명하게 만들고 `applyOpacity(128)`은 모든 성분에 128/255를 곱합니다. [ExImage와 EXGL](09_ExRender_With_ExImage_And_EXGL.md)에서 변환과 성능을 비교합니다.
 
 #### 9.16.2. 픽셀 포맷
 
@@ -1694,12 +1679,12 @@ public:
 | `Ex_IMAGE_DIRECT_8888` | 0x20 | AARRGGBB | 32 |
 | `Ex_IMAGE_DIRECT_888` | 0x21 | RRGGBB | 24 |
 | `Ex_IMAGE_DIRECT_565` | 0x22 | RGB565 | 16 |
-| `Ex_IMAGE_DIRECT_555` | 0x23 | xRGB555 | 15 |
-| `Ex_IMAGE_DIRECT_444` | 0x24 | xRGB444 | 12 |
+| `Ex_IMAGE_DIRECT_555` | 0x23 | xRGB555 | 16 |
+| `Ex_IMAGE_DIRECT_444` | 0x24 | xxxxRGB444 | 16 |
 | `Ex_IMAGE_DIRECT_4444` | 0x25 | ARGB4444 | 16 |
 | `Ex_IMAGE_DIRECT_1555` | 0x26 | ARGB1555 | 16 |
 
-파일 형식 `Ex_IMM_BMP`(0) `GIF` `JPG` `PCX` `TGA` `PNG`(5) `TIFF` `XBM` `PHIMAGE`와 로드 옵션 `Ex_IMM_LOAD`, `Ex_IMM_QUERY` 등이 정의되어 있습니다.
+[loadFd()](../refdoc/ko/api/ExImage.md#loadfd)는 기본 빌드에서 `Ex_IMM_BMP`(0), `Ex_IMM_GIF`(1), `Ex_IMM_JPG`(2), `Ex_IMM_PNG`(5), `Ex_IMM_TIFF`(6)을 지원합니다. 나머지 파일 형식 상수는 디코더를 제공하지 않습니다. `Ex_IMM_LOAD`와 `Ex_IMM_QUERY`는 로드 옵션 상수이며 `loadFd()`의 세 번째 인자 `query`는 `bool`입니다.
 
 #### 9.16.3. 색상 매크로 (uint32 = 0xAARRGGBB)
 
@@ -1712,26 +1697,49 @@ public:
 | 16비트 분해 | `ExRedValue565` 등 RGB 채널의 `Value565`, `Value555`, `Value1555`, `Value444`, `Value4444` 계열과 `ExAlphaValue1555`, `ExAlphaValue4444` |
 | 기타 | `_ExSWAPRGB(c)` (R↔B 교환), `ExCalcPercentage(a,b)` (16.16 고정소수점 a/b 백분율) |
 
+#### 9.16.4. EXGL의 직접 픽셀 연산
+
+EXGL과 Cairo 구성 모두 [EXGL 함수](../../libex2/exgl/exgl.h)에 이미지 참조를 전달합니다. 이미지 좌표를 사용하며 위젯 그리기 콜백에서는 전달받은 손상 영역만 그립니다.
+
+```text
+enum class ExglFillMode { Replace, Rgb, Alpha, AlphaOr };
+enum class ExglBlitMode { Copy, Alpha, Over };
+
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 value,
+                    ExglFillMode mode = ExglFillMode::Replace) noexcept;
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 inside, uint32 outside,
+                    ExglFillMode mode = ExglFillMode::Replace) noexcept;
+void exglBitmapDrawBox(ExImage& dst, const ExBox& box, uint32 argb) noexcept;
+void exglBitmapBlit(ExImage& dst, const ExRect& area, const ExImage& src,
+                    const ExPoint& from = {0, 0}, ExglBlitMode mode = ExglBlitMode::Copy) noexcept;
+```
+
+[`exglBitmapFill()`](../refdoc/ko/api/ExImage.md#exglbitmapfill)은 기본적으로 네 채널을 교체합니다. 값을 두 개 넘기면 상자 바깥까지 채웁니다. [`exglBitmapDrawBox()`](../refdoc/ko/api/ExImage.md#exglbitmapdrawbox)는 잘린 상자 안쪽에 1픽셀 두께로 테두리를 그립니다. 1×1이면 한 픽셀만 찍습니다.
+
+[`exglBitmapBlit()`](../refdoc/ko/api/ExImage.md#exglbitmapblit)은 원본의 `from`을 대상 사각형 `area`의 왼쪽 위에 맞춥니다. `Copy`는 ARGB 전체를, `Alpha`는 알파만 복사합니다. `Over`는 알파를 미리 곱한 픽셀을 합성합니다. 원본과 대상 버퍼는 겹치지 않아야 합니다.
+
 ---
 ### 9.17. 그리기 API (appgl.h)
 
 #### 9.17.1. EXGL과 Cairo
 
-기본 빌드는 [exglapi.h](../../libex2/exgl/exglapi.h)의 `exgl_*` API를 사용합니다. 선택 구성의 [앱 공용 AppGl](../../appcommon/appgl.h)은 Cairo를 직접 호출합니다. 다음은 EXGL의 사각형 그리기 함수입니다.
+기본 빌드는 [ExglCtx](../../libex2/exgl/exglctx.h)의 멤버 함수를 사용합니다. 선택 구성의 [앱 공용 AppGl](../../appcommon/appgl.h)은 Cairo를 직접 호출합니다. 다음은 EXGL의 사각형 그리기 함수입니다.
 
 ```text
-exgl_t* exgl_create(exgl_surface_t* target);
-void exgl_set_source_rgb(exgl_t* c, double red, double green, double blue);
-void exgl_rectangle(exgl_t* c, double x, double y, double width, double height);
-void exgl_fill(exgl_t* c);
-void exgl_destroy(exgl_t* c);
+static ExglCtx* ExglCtx::create(ExImage* target) noexcept;
+void ExglCtx::setSourceRgb(double r, double g, double b) noexcept;
+ExglFontExtents ExglCtx::fontExtents() const noexcept;
+ExglTextExtents ExglCtx::textExtents(const char* text) const noexcept;
+void ExglCtx::rectangle(double x, double y, double w, double h) noexcept;
+void ExglCtx::fill() noexcept;
+static void ExglCtx::destroy(ExglCtx* gc) noexcept;
 ```
 
 `FD8V()`는 `int32` 또는 `uint32` 값을 255로 나눕니다. 반환형은 Windows에서 `float32`, Linux에서 `float64`입니다.
 
 #### 9.17.2. AppGl
 
-기본 구성에서 `AppGl`은 `Exgl`의 별칭입니다. 아래는 `CONF_CAIRO=1`로 컴파일한 앱의 주요 선언입니다. [AppGl 생성자](../../appcommon/appgl.cpp)는 `canvas->gc`의 픽셀 버퍼를 빌려 별도의 Cairo 표면과 컨텍스트를 만들고 `-canvas->origin`만큼 이동한 뒤 전달받은 `damage` 영역으로 그리기를 제한합니다. 소멸자는 표면을 동기화하고 컨텍스트를 해제한 뒤 EXGL에 픽셀 변경을 알립니다. `ExCanvas::cr`과 `ExImage::crs`는 이때도 EXGL 포인터입니다.
+기본 구성에서 `AppGl`은 `ExglCtx`의 별칭입니다. `CONF_CAIRO=1`로 컴파일하면 [`prepare<AppGl>()`](../../appcommon/appgl.cpp)이 `canvas->fbo`의 픽셀에 재사용할 Cairo 컨텍스트를 연결합니다. `saveDraw()`와 `identityMatrix()` 다음에 `clip(damage)`를 호출하면 캔버스 원점을 보정하고 전달받은 사각형 안에서만 그립니다. `restoreDraw()`는 상태와 경로를 복원하고 표면을 플러시한 뒤 EXGL에 픽셀 변경을 알립니다. `ExCanvas::gc()`는 계속 EXGL 컨텍스트를 반환합니다.
 
 ```text
 class AppGl {
@@ -1744,44 +1752,43 @@ public:
         bool load(const char* path, const char* name);
         void destroy();
     };
-    using Rect = Exgl::Rect;
-    using Point = Exgl::Point;
-    using Box = Exgl::Box;
-    using Color = Exgl::Color;
-    using Size = Exgl::Size;
+    using Rect = ExglCtx::Rect;
+    using Point = ExglCtx::Point;
+    using Box = ExglCtx::Box;
+    using Color = ExglCtx::Color;
+    using Size = ExglCtx::Size;
     using Context = cairo_t;
     using FontFace = cairo_font_face_t;
     using Surface = cairo_surface_t;
-    using FontExtents = cairo_font_extents_t;
-    using TextExtents = cairo_text_extents_t;
-    using Pattern = cairo_pattern_t;
+    using Pattern = ExglPattern;
     using ImageSurface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
     static ImageSurface surface(const ExImage& image) noexcept;
     ~AppGl() noexcept;
-    AppGl(const ExCanvas* const canvas, const ExRegion* const damage) noexcept;
+    AppGl(ExCanvas* canvas, const ExRegion* damage) noexcept;
+    explicit AppGl(ExglCtx& gl) noexcept;
+    [[nodiscard]] bool saveDraw() noexcept;
+    void identityMatrix() noexcept;
+    void clip(const ExRegion* region) noexcept;
+    void restoreDraw() noexcept;
     operator cairo_t* () const noexcept;
-    cairo_t* cr() const noexcept;
+    cairo_t* gc() const noexcept;
     void fill_rect_rgba(const Rect& r, const Color& c);
     void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
-    static void text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
-                            const char* utf8, cairo_text_extents_t* te);
-    static const uint32 Left = (1U << 0);
-    static const uint32 Right = (2U << 0);
-    static const uint32 Center = (0U << 0);
-    static const uint32 Top = (1U << 2);
-    static const uint32 Bottom = (2U << 2);
-    static const uint32 VCenter = (0U << 2);
-    static Point text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te,
-                            const Rect& r, uint32 align = 0U);
-    Point text_align(const char* utf8, const Rect& r, uint32 align = 0U);
-    void show_text(const char* utf8, const Color& c, const Rect& r, uint32 align = 0U);
-    void show_text(const char* utf8, const Color& c, const Point& p);
-    void show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, float64 y);
+    ExglTextMetrics textMetrics(const char* text) const;
     void set_font(cairo_font_face_t* font, float64 size);
 };
+
+void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
+                const ExglPoint& point);
+void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
+                const ExglRect& box, uint32 flags = 0U);
 ```
 
-`Color` 생성자의 인자 순서는 빨강·초록·파랑·알파입니다. `setv()`는 8비트 채널 값으로 설정합니다. 텍스트 정렬은 가로와 세로 플래그를 조합합니다. `Center`와 `VCenter`는 모두 0입니다.
+`Color` 생성자의 인자 순서는 빨강·초록·파랑·알파입니다. `setv()`는 8비트 채널 값으로 설정합니다.
+
+독립 함수 [`exDrawText()`](../refdoc/ko/api/AppGl.md#exdrawtext)는 첫 인자로 `AppGl`이나 `ExglCtx`를 받습니다. 기준선 시작점을 넘기면 그 위치에서 한 줄을 그립니다. 사각형을 넘기면 `flags`에 `ExglText`의 가로·세로 정렬 상수를 비트 OR로 조합해 정렬합니다. `ExglText::Left | ExglText::VCenter`는 왼쪽 가운데에 정렬합니다. `ExglText::Center`와 `ExglText::VCenter`는 모두 0이므로 인자를 생략하면 가로와 세로 모두 가운데에 정렬합니다.
+
+[`ExglText::align()`](../../libex2/exgl/exgltypes.h)은 `AppGl`과 `ExglCtx`가 공유하는 정렬 함수입니다. 같은 문구를 반복해 그릴 때는 `gl.textMetrics(text)`로 구한 [`ExglTextMetrics`](../../libex2/exgl/exgltypes.h)를 저장합니다. 사각형의 위치나 크기가 바뀌면 `ExglText::align(metrics, rc)`로 기준선 시작점을 계산해 `exDrawText()`에 전달합니다. 이 과정에는 `libexux`가 필요하지 않습니다.
 
 ---
 ### 9.18. 메모리 유틸리티 (exmemory.h)
@@ -2001,7 +2008,7 @@ LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 ---
 ### 9.22. 툴킷과 빌더 (exux2.h, exbuilder.h)
 
-[libextk의 클래스 계층](../refdoc/ko/api/ClassHierarchy.md#libextk)에서 C++ 버튼의 상속 순서는 `ExWidget` → [ExBasic → ExLabel](../../libex2/exux/exbasic.h) → [ExButton](../refdoc/ko/api/ExButton.md)입니다. XML `<Image>`와 `<Label>`은 모두 [ExLabel](../../libex2/exux/exbasic.cpp#L1872-L1874)을 만듭니다. `<Image>`는 `src`로 지정한 이미지만 `fit`에 맞춰 그리고, 이미지가 없으면 빈 이미지 표식을 그립니다. `<Label>`은 이미지 위에 문구를 그리고, `src`가 비어 있으면 문구만 그립니다. `ExButton`은 `ExLabel`의 이미지와 문구 속성을 상속합니다. XML `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`을 만듭니다.
+[libexux의 클래스 계층](../refdoc/ko/api/ClassHierarchy.md#libexux)에서 C++ 버튼의 상속 순서는 `ExWidget` → [ExBasic → ExLabel](../../libex2/exux/exbasic.h) → [ExButton](../refdoc/ko/api/ExButton.md)입니다. XML `<Image>`와 `<Label>`은 모두 [ExLabel](../../libex2/exux/exbasic.cpp#L1949-L1951)을 만듭니다. `<Image>`는 `src`로 지정한 이미지만 `fit`에 맞춰 그리고, 이미지가 없으면 빈 이미지 표식을 그립니다. `<Label>`은 이미지 위에 문구를 그리고, `src`가 비어 있으면 문구만 그립니다. `ExButton`은 `ExLabel`의 이미지와 문구 속성을 상속합니다. XML `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`을 만듭니다.
 
 | 작업 | 헤더와 진입점 |
 |---|---|
@@ -2010,7 +2017,7 @@ LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 | XML 위젯 이벤트 | [ExBasic::on()](../../libex2/exux/exbasic.h#L86-L88)에 [ExEvent](../../libex2/exux/excore.h#L59-L65) 값과 핸들러를 전달합니다. XML의 `onClick`은 C++의 `ExEvent::Click`에 대응합니다. |
 | 화면 배치 | [ExLayout](../refdoc/ko/api/ExLayout.md)은 빌린 위젯을 배치합니다. 가로·세로·격자·스택 배치가 있습니다. |
 | 대화상자와 리스트뷰 | [ExDialog](../refdoc/ko/api/ExDialog.md), [ExListView](../refdoc/ko/api/ExListView.md), [ExListModel](../refdoc/ko/api/ExListModel.md)을 사용합니다. |
-| 텍스트 입력과 작업 스레드 출력 | [ExTextField](../../libex2/exux/extextfield.h)는 한 줄 입력을 받습니다. [ExSurface](../refdoc/ko/api/ExSurface.md)는 작업 스레드에서 완성한 프레임을 GUI에 전달합니다. |
+| 텍스트 입력과 작업 스레드 출력 | [ExTextField](../../libex2/exux/extextfield.h)는 한 줄이나 여러 줄을 편집합니다. [setText()](../refdoc/ko/api/ExTextField.md#settext)로 본문과 취소 시 복원할 값을 지정합니다. [ExSurface](../refdoc/ko/api/ExSurface.md)는 작업 스레드에서 완성한 프레임을 GUI에 전달합니다. |
 | XML 검증과 위젯 생성 | [exdoc.h](../../libex2/exux/exdoc.h)의 `ExModel`이 문서를 검사하고 `ExDoc`이 부모 위젯 아래에 화면을 만듭니다. |
 | 프로젝트 표시와 코드 생성 | [ExProject](../../libex2/exux/exproject.h)가 프로젝트를 읽고 [ExProjectView](../../libex2/exux/exprojectview.h)가 화면을 구성합니다. [ExCodegen](../../libex2/exux/excodegen.h)으로 C++ 출력 파일을 생성합니다. |
 
@@ -2024,12 +2031,13 @@ const std::string& getSrc() const noexcept;
 void setSrc(const std::string& v);
 int32 getFit() const noexcept;
 void setFit(int32 v);
+const std::string& getText() const noexcept;
+void setText(std::string_view v);
+void setText(const char* text);
 
 // ExButton
 static ExButton* create(ExWidget* parent);
 uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
-const char* getText() const noexcept;
-void setText(const char* text);
 void setEnabled(bool enable);
 bool isEnabled() const noexcept;
 template <typename A>
@@ -2109,8 +2117,12 @@ struct Demo : ExWindow {
     int frames = 0;
 
     void draw(ExCanvas* target, const ExWgtRes* self, const ExRegion* damage) {
-        Exgl cr(target, damage);
-        cr.fill_rect_rgba(self->calcRect(), Exgl::Color(0.1, 0.1, frames * 0.2));
+        ExglCtx& gl = target->gc();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.fill_rect_rgba(self->calcRect(), ExglCtx::Color(0.1, 0.1, frames * 0.2));
+        gl.restoreDraw();
     }
 
     uint32 onTick(ExTimer*, ExCbInfo*) {
@@ -2131,7 +2143,7 @@ int main(int argc, char* argv[]) {
     ExWatch watch("demo");
     ExApp::init(&watch, argc, argv);
     if (!watch.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     watch.enter();
@@ -2151,7 +2163,7 @@ int main(int argc, char* argv[]) {
     }
     watch.leave();
     watch.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```
@@ -2225,7 +2237,7 @@ int main(int argc, char* argv[]) {
 SDK를 설정하지 않은 Linux x86-64 호스트의 `extk-1.2/`에서 실행해주세요. 아래 명령은 9.23.1절과 9.23.2절의 코드를 각각 `core.cpp`와 `button.cpp`로 추출하고 기본 디버그 구성의 정적 라이브러리와 링크합니다. 두 예제 모두 EXGL로 그립니다. 툴킷 예제에는 ICU 개발 패키지도 필요합니다. 소스와 실행 파일, PNG는 `demo` 임시 디렉터리에 저장합니다.
 
 ```sh
-make CONF_X11=y libextk
+make CONF_X11=y libexux
 demo=$(mktemp -d)
 awk -v dir="$demo" '
     /^#### 9[.]23[.]1[.] / {file = dir "/core.cpp"}
@@ -2238,19 +2250,19 @@ g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
     "$demo/core.cpp" out/dbg/libex2_x11_x64.a -lX11 -lpthread -lm -lz -lpng16 -ljpeg \
     -lfreetype -o "$demo/core"
 g++ -std=c++17 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
-    "$demo/button.cpp" out/dbg/libextk_x11_x64.a out/dbg/libex2_x11_x64.a \
-    -lX11 -lpthread -lm -lz -lpng16 -ljpeg -lfreetype -licuuc -o "$demo/button"
+    "$demo/button.cpp" out/dbg/libexux_x11_x64.a out/dbg/libex2_x11_x64.a \
+    -lX11 -lpthread -lm -lz -lpng16 -ljpeg -lfreetype -licui18n -licuuc -licudata -o "$demo/button"
 font="$PWD/appdemo/res/font/NanumGothic.ttf"
 (cd "$demo" && ./core && ./button "$font" --png && file button.png)
 ```
 
-X 서버가 연결된 환경에서 같은 셸로 `"$demo/button" "$font"` 명령을 실행하면 버튼을 직접 누를 수 있습니다. fb0 호스트 빌드는 `make CONF_X11=n libextk`로 준비하고 컴파일 명령에서 `-DCONF_X11`과 `-lX11`을 빼고 `_x11_x64.a`를 `_fb0_x64.a`로 바꿔주세요. fb0 구성의 툴킷 예제는 `--png`로 실행해주세요.
+X 서버가 연결된 환경에서 같은 셸로 `"$demo/button" "$font"` 명령을 실행하면 버튼을 직접 누를 수 있습니다. fb0 호스트 빌드는 `make CONF_X11=n libexux`로 준비하고 컴파일 명령에서 `-DCONF_X11`과 `-lX11`을 빼고 `_x11_x64.a`를 `_fb0_x64.a`로 바꿔주세요. fb0 구성의 툴킷 예제는 `--png`로 실행해주세요.
 
 | 구성 | 선택 방법과 출력 |
 |---|---|
 | `libex2`만 빌드 | `make CONF_X11=y libex2`로 9.23.1절의 메모리 캔버스 예제에 필요한 라이브러리를 빌드합니다. |
 | 디버그·릴리스 | 기본은 `out/dbg/`입니다. `make release`, `RELEASE_BUILD=y`, `BUILD_VARIANT=release` 또는 `VARIANT=release`를 선택하면 `out/rel/`을 사용합니다. `OUTDIR`을 지정하면 그 경로가 우선합니다. |
-| i.MX8 | 별도 셸에서 `. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux`로 SDK를 설정한 뒤 `make CONF_SDK=MX8 CONF_X11=n libextk`를 실행해주세요. 아키텍처 접미사는 `_a64`입니다. |
+| i.MX8 | 별도 셸에서 `. /opt/fslc-xwayland/3.3/environment-setup-cortexa53-crypto-fslc-linux`로 SDK를 설정한 뒤 `make CONF_SDK=MX8 CONF_X11=n libexux`를 실행해주세요. 아키텍처 접미사는 `_a64`입니다. |
 | 앱 링크 | `LINK_LIBEX2_AR`은 대상 Makefile의 설정이나 명시한 값으로 한 가지 방식을 선택합니다. 정적 링크 앱은 `_a.bin`, 공유 링크 앱은 아키텍처 뒤에 `.bin`을 붙입니다. 라이브러리 파일명에는 앱의 `_a` 접미사를 붙이지 않습니다. |
 
 ---
@@ -2265,6 +2277,6 @@ X 서버가 연결된 환경에서 같은 셸로 `"$demo/button" "$font"` 명령
 | 시간과 이벤트 | `start()`는 밀리초, `startUs()`와 `startAt()` 및 내부 시각은 마이크로초 단위입니다. Linux의 `ExEvCnt::reset()`은 읽기 동작이므로 신호가 없으면 대기합니다. |
 | 변경 영역 | `ExRegion`은 명시적 복사 생성자를 사용합니다. `render(painted)`에는 캔버스의 `update`와 별개인 객체를 전달해주세요. |
 | 렌더링 | `render4MT()`는 호출한 스레드에서 `render()`를 그대로 실행합니다. Linux에서 실제 윈도우로 출력하려면 표시 콜백이나 호스트를 준비해주세요. |
-| 이미지 | `ExImage::load()`는 PNG, BMP, JPEG를 선택합니다. `ExAAverageColor(a,b)`는 알파까지 포함해 두 픽셀의 성분별 평균을 구합니다. |
+| 이미지 | `ExImage::load()`는 PNG, BMP, GIF, JPEG, TIFF를 선택합니다. `ExAAverageColor(a,b)`는 알파까지 포함해 두 픽셀의 성분별 평균을 구합니다. |
 | 자료형·메모리 | `exmin()`과 `exmax()`는 좌변값 참조를 받습니다. `exbcopy()`의 첫 번째 인자는 원본입니다. `wcs2utf8()`의 정적 버퍼는 동시에 공유하지 말아주세요. |
 | 빌드 | 공개 클래스의 데이터 배치나 함수 원형을 변경하면 라이브러리와 이를 사용하는 앱을 동일한 헤더와 설정으로 다시 빌드해주세요. |

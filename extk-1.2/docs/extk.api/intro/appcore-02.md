@@ -37,12 +37,12 @@ printf 'selftest tcp --size 16 --count 2 --window 2\npost batch 64 129\nhalt\n' 
 
 | 단계 | 소스와 함수 | 상태가 유지되는 범위 |
 | --- | --- | --- |
-| 시작 | [appcore.cpp의 main()](../../../appcore/src/appcore.cpp) | `ExWatch mainWatch`를 만들고 `ExInitProcess()`로 등록합니다. 프로세스가 끝날 때까지 이 객체를 유지합니다. |
+| 시작 | [appcore.cpp의 main()](../../../appcore/src/appcore.cpp) | `ExWatch mainWatch`를 만들고 `ExModule::init()`으로 등록합니다. 프로세스가 끝날 때까지 이 객체를 유지합니다. |
 | 명령 해석 | [command.cpp의 parse()](../../../appcore/src/command.cpp) | 인자와 기본값을 [Options](../../../appcore/src/testcase.h)에 담습니다. 전체 자체 시험이면 항목별로 조건을 만듭니다. |
 | 시험 시작 | [runner.cpp의 execute()](../../../appcore/src/runner.cpp) | `main.init(mainStorage, 0)`과 `main.enter()`를 호출하고 새 `Stats`와 `Run`을 만듭니다. |
 | 처리 | [network.cpp](../../../appcore/src/test/network.cpp) · [watch.cpp](../../../appcore/src/test/watch.cpp) | 각 시험이 소켓, 타이머 또는 게시용 저장소를 준비합니다. 기본 TCP 자체 시험은 Main Watch에서, `tcp listen`은 `WatchNet`에서 `Run::process()`를 실행합니다. |
 | 결과 출력 | [runner.cpp의 execute()와 summary()](../../../appcore/src/runner.cpp) | 워커가 있으면 종료를 기다립니다. Main Watch에서 `leave()`와 `fini()`를 마친 뒤 판정과 통계를 출력합니다. |
-| 종료 | [appcore.cpp의 main()](../../../appcore/src/appcore.cpp) | `halt`로 명령 입력을 끝내고 `ExFiniProcess()`로 프로세스 등록을 해제합니다. |
+| 종료 | [appcore.cpp의 main()](../../../appcore/src/appcore.cpp) | `halt`로 명령 입력을 끝내고 `ExModule::fini()`로 프로세스 등록을 해제합니다. |
 
 인자를 붙인 실행, 대화형 입력, `--batch FILE`은 같은 명령 해석기를 사용합니다. 위의 `post batch 64 129`는 `--selftest batch --window 64 --count 129`로 바뀝니다. `--batch FILE`의 `batch`는 여러 명령을 차례로 읽는 실행 방식이고, `--selftest batch`의 `batch`는 `postBatch()`를 검증하는 시험 이름입니다.
 
@@ -58,16 +58,16 @@ printf 'tcp listen 0\nset 10 256\nstats\nhalt\n' | out/dbg/appcore_linux_x64_a.b
 
 ### 2.1. Main Watch와 추가 Watch의 차이
 
-`appcore`가 시작되면 이미 메인 스레드가 `main()`을 실행하고 있습니다. [ExInitProcess()](../../../libex2/excu/exthread.cpp)는 이 스레드의 ID를 `mainWatch`에 기록하고, 스레드 로컬 저장소에 `mainWatch`의 주소를 등록합니다. 이때부터 메인 스레드에서 `ExThread::self()`를 호출하면 Main Watch를 가리킵니다.
+`appcore`가 시작되면 이미 메인 스레드가 `main()`을 실행하고 있습니다. [ExModule::init()](../../../libex2/excu/exmodule.cpp)은 이 스레드의 ID를 `mainWatch`에 기록하고, 스레드 로컬 저장소에 `mainWatch`의 주소를 등록합니다. 이때부터 메인 스레드에서 `ExThread::self()`를 호출하면 Main Watch를 가리킵니다.
 
 [ExWatch::init()](../../../libex2/excu/exwatch.cpp)의 두 번째 인자는 새 스레드에 할당할 스택 크기입니다. `appcore`는 Main Watch와 뒤이어 만드는 워커를 다음과 같이 초기화합니다.
 
 | 구분 | Main Watch | 네트워크 워커 `WatchNet` |
 | --- | --- | --- |
-| 스레드 연결 | `ExInitProcess(&mainWatch, …)`로 기존 메인 스레드에 연결합니다. | [execute()](../../../appcore/src/runner.cpp)가 [WatchNet](../../../appcore/src/testcase.h) 인스턴스를 만듭니다. |
+| 스레드 연결 | `ExModule::init(&mainWatch, …)`로 기존 메인 스레드에 연결합니다. | [execute()](../../../appcore/src/runner.cpp)가 [WatchNet](../../../appcore/src/testcase.h) 인스턴스를 만듭니다. |
 | 초기화 | `main.init(mainStorage, 0)`으로 메인 스레드에서 입출력과 타이머를 준비합니다. | `worker->init(workerStorage, 4U * 1024U * 1024U)`으로 스택 크기를 4 MiB로 지정해 새 스레드를 시작합니다. |
 | 실행 | 메인 스레드에서 `main.enter()`로 잠금을 잡고 이벤트 루프를 실행합니다. | 새 스레드가 `ExWatch::proc()`에 진입해 잠금을 잡고 `IoWorker::process()`를 호출합니다. |
-| 종료 | 시험마다 `leave()`와 `fini()`로 정리합니다. 메인 스레드와의 연결은 `ExFiniProcess()`에서 해제합니다. | `worker->fini()`가 스레드의 종료를 기다린 뒤 입출력 자원을 정리합니다. |
+| 종료 | 시험마다 `leave()`와 `fini()`로 정리합니다. 메인 스레드와의 연결은 `ExModule::fini()`에서 해제합니다. | `worker->fini()`가 스레드의 종료를 기다린 뒤 입출력 자원을 정리합니다. |
 
 `mainStorage`와 `workerStorage`는 각각 별도의 `ExWatch::Storage<WatchNet::IoCapacity>`입니다. 메인 스레드는 시험마다 정적 저장소를 재사용합니다. 워커는 `execute()`가 끝나기 전에 저장소 사용을 마칩니다.
 
@@ -183,7 +183,7 @@ Main Watch와 워커는 각각 자기 [ExMutex](../../../libex2/excu/exwatch.h)�
 | `post`, `batch` | 한 묶음의 게시 시작부터 완료 통지를 받을 때까지 | `rx`는 항목 수이고 `samples`는 묶음 수입니다. |
 | `timer` | 예약한 만료 시각부터 콜백에 들어올 때까지 | `--timers 3 --count 5`이면 표본은 15건입니다. |
 
-`--timeout`은 접속이나 응답처럼 개별 통신을 기다리는 시간에 적용합니다. `--deadline`은 한 시험 전체에 적용합니다. 둘 다 단위는 ms입니다. 시간 초과가 발생하면 `timeout`과 `errors`가 함께 증가할 수 있으므로 두 값을 더해 실패 건수로 해석하면 같은 사건을 두 번 세게 됩니다.
+`--timeout`은 접속이나 응답처럼 개별 통신을 기다리는 시간에 적용합니다. `--deadline`은 한 시험 전체에 적용합니다. 둘 다 단위는 ms입니다. 시간이 초과되면 `timeout`과 `errors`가 함께 증가할 수 있습니다. 두 값을 더하면 같은 실패를 두 번 셀 수 있습니다.
 
 ## 마치며
 

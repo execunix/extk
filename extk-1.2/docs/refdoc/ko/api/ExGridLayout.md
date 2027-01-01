@@ -28,7 +28,7 @@ explicit ExGridLayout(int32 columns) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -64,7 +64,7 @@ void setRowSpacing(int32 value) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -100,7 +100,7 @@ void apply(ExRect bounds) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

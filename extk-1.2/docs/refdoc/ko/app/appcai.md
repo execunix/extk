@@ -35,7 +35,7 @@ appcai --help
 | `--snapshot FILE.png` | 오디오를 끄고 윈도우 없이 격자 전체를 PNG로 저장한 뒤 종료합니다. |
 | `--help`, `-h` | 사용법을 출력하고 종료합니다. |
 
-캡처할 때는 입력을 지정한 모든 칸에 첫 프레임이 도착할 때까지 최대 5초간 기다립니다. 한 칸이라도 첫 프레임이 도착하지 않으면 캡처에 실패합니다. 입력이 하나도 없으면 빈 격자를 저장합니다.
+캡처할 때는 현재 격자에 표시되는 채널 중 `URL`이 비어 있지 않은 채널의 첫 프레임을 기다립니다. 대기 시간은 대상 채널 전체를 합해 최대 5초입니다. 그 안에 한 채널이라도 첫 프레임이 도착하지 않으면 캡처에 실패합니다. 대상 채널이 없으면 빈 격자를 저장합니다.
 
 ## Controls
 
@@ -50,11 +50,18 @@ appcai --help
 
 ## Environment
 
+`CONF_CAIRO=y`(기본값)는 Cairo로, `CONF_CAIRO=n`은 EXGL로 영상을 합성합니다. 테두리와 채널 이름은 항상 EXGL로 그립니다. Linux와 MSYS2에서는 Make에 `CONF_CAIRO=n`을, Visual Studio에서는 MSBuild에 `/p:CONF_CAIRO=n`을 전달하면 앱에서 Cairo를 직접 링크하지 않습니다. 재생 기능은 별도로 선택하며 FFmpeg 등 외부 라이브러리가 Cairo를 불러올 수 있습니다.
+
 Linux에서는 기본값 `CONF_X11=y`로 빌드한 뒤 `DISPLAY`로 지정한 X 서버에서 윈도우를 엽니다. `--snapshot`에는 X 서버가 필요하지 않습니다. `CONF_X11=n`으로 빌드하면 캡처만 지원합니다. Windows에서는 MSYS2 MINGW64의 [공용 빌드 설정](../../../../mkcore/extk-win32.mk)이나 Visual Studio 솔루션의 `appcai` 프로젝트를 사용합니다.
 
-[Visual Studio 2022](../../../../build-vs2022/appcai/appcai.vcxproj)·[2026](../../../../build-vs2026/appcai/appcai.vcxproj)의 x64 빌드는 저장소 옆의 `external/`에서 FFmpeg 패키지를 찾습니다. `extk-1.2/` 기준으로 Debug는 `../../external/ffmpeg-d/`를, Release는 `../../external/ffmpeg/`를 사용합니다. Release는 `ffmpeg/`가 없으면 `ffmpeg-r/`을 사용합니다. MSVC 빌드는 WinMM으로 소리를 재생하므로 SDL2가 필요하지 않습니다.
+[Visual Studio 2022](../../../../build-vs2022/appcai/appcai.vcxproj)·[2026](../../../../build-vs2026/appcai/appcai.vcxproj)의 x64 빌드는 저장소 옆의 `external/`에서 FFmpeg 패키지를 찾습니다. [MSBuild 설정](../../../../mkcore/msvc/appcai-media.props)은 아래 두 경로 중 하나라도 있으면 재생 기능을 켜고 빌드 구성에 맞는 패키지만 사용합니다. MSVC 빌드는 WinMM으로 소리를 재생하므로 SDL2가 필요하지 않습니다.
 
-패키지의 `include/`에 헤더를, `bin/`에 임포트 라이브러리와 DLL을 둡니다. 빌드할 때 필요한 DLL을 실행 파일 옆에 복사합니다. MSBuild에서 `/p:AppcaiMediaDir=C:\sdk\ffmpeg`로 다른 패키지를 지정할 수 있습니다. 패키지가 불완전하면 빌드를 중단합니다. 외부 패키지가 하나도 없거나 `/p:AppcaiMedia=false`를 지정하면 재생 기능을 끕니다.
+| 구성 | 자동으로 찾는 패키지 경로(`extk-1.2/` 기준) |
+| --- | --- |
+| Debug | `../../external/ffmpeg-110526/bin/ffmpeg-d/` |
+| Release | `../../external/ffmpeg-110526/bin/ffmpeg/` |
+
+패키지의 `include/`에 헤더를, `bin/`에 임포트 라이브러리와 DLL을 둡니다. 빌드할 때 필요한 DLL을 실행 파일 옆에 복사합니다. MSBuild에서 `/p:AppcaiMediaDir=C:\sdk\ffmpeg`로 다른 패키지를 지정할 수 있습니다. 재생 기능이 켜져 있을 때 선택한 구성의 패키지나 필수 파일이 없으면 빌드를 중단합니다. 자동으로 찾은 패키지와 별도로 지정한 경로가 모두 없거나 `/p:AppcaiMedia=false`를 지정하면 재생 기능을 끕니다.
 
 윈도우와 캡처에 사용할 글꼴은 환경 변수 `EX_FONT`에 파일 경로로 지정합니다. 생략하면 [ExRes::ensureDefaultFont()](../../../../libex2/exux/excore.cpp)가 `appdemo/res/font/NanumGothic.ttf`와 시스템 글꼴을 차례로 찾습니다.
 
@@ -65,6 +72,9 @@ Linux와 MSYS2의 GNU Make 빌드에서 재생하려면 FFmpeg 5.1 이상과 SDL
 | `APPCAI_MEDIA=auto` | 기본값입니다. 필요한 개발 패키지가 모두 있으면 재생 기능을 켭니다. |
 | `APPCAI_MEDIA=y` | 필요한 패키지가 빠져 있으면 빌드를 중단합니다. |
 | `APPCAI_MEDIA=n` | 재생 기능을 끕니다. |
+
+재생 기능을 켜면 EXGL에서도 FFmpeg가 librsvg와 Pango를 거쳐 HarfBuzz를 불러올 수 있습니다.
+대상 패키지의 [배포 의존성](../../../TEXT-DEPLOY.md)을 확인해주세요.
 
 재생 기능을 끈 빌드에서도 빈 격자를 표시하거나 캡처하고 시험을 실행할 수 있습니다. 표시할 채널에 비어 있지 않은 `URL`을 지정하면 오류로 종료합니다.
 

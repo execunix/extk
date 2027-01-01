@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="widget-tree" width="760" height="548" viewBox="0 0 760 548" preserveAspectRatio="xMinYMin meet" role="group" aria-label="위젯 상속 계층도">
+<svg xmlns="http://www.w3.org/2000/svg" class="widget-tree" width="760" height="604" viewBox="0 0 760 604" preserveAspectRatio="xMinYMin meet" role="group" aria-label="위젯 상속 계층도">
 <title>위젯 상속 계층도</title><desc>선은 기반 클래스와 직접 파생된 클래스를 연결합니다. 이름을 누르면 클래스 문서가 열립니다.</desc>
 <style>
 .widget-tree a {cursor:pointer;text-decoration:none}
@@ -12,7 +12,7 @@
 .widget-tree a:hover rect,.widget-tree a:focus rect {stroke:#e88617;stroke-width:4}
 </style>
 <g fill="none" stroke="#6d89ac" stroke-width="2" stroke-linejoin="round">
-<path class="wide" d="M380 50V66 M80 66H680 M80 66V82 M230 66V82 M380 66V82 M530 66V82 M680 66V82 M380 126V144 M12 144H512 M12 184h20 M48 240h20 M12 296h20 M48 352h20 M48 408h20 M48 464h20 M48 520h20 M12 144V296 M48 206V240 M48 318V520 M262 184h20 M262 240h20 M262 296h20 M262 352h20 M262 408h20 M262 464h20 M262 520h20 M262 144V520 M512 184h20 M512 240h20 M512 296h20 M512 352h20 M512 408h20 M512 464h20 M512 520h20 M512 144V520"/>
+<path class="wide" d="M380 50V66 M80 66H680 M80 66V82 M230 66V82 M380 66V82 M530 66V82 M680 66V82 M380 126V144 M12 144H512 M12 184h20 M48 240h20 M12 296h20 M48 352h20 M48 408h20 M48 464h20 M48 520h20 M12 144V296 M48 206V240 M48 318V520 M262 184h20 M262 240h20 M262 296h20 M262 352h20 M262 408h20 M262 464h20 M262 520h20 M262 144V520 M512 184h20 M512 240h20 M512 296h20 M512 352h20 M512 408h20 M512 464h20 M512 520h20 M512 576h20 M512 144V576"/>
 </g>
 <a href="../ExWidget.md" data-widget="ExWidget" data-base="" class="root" transform="translate(300 6)" aria-label="ExWidget" tabindex="0">
 <rect width="160" height="44" rx="8"/>
@@ -77,22 +77,25 @@
 <a href="../ExTextField.md" data-widget="ExTextField" data-base="ExBasic" class="node" transform="translate(532 162)" aria-label="ExTextField" tabindex="0">
 <rect width="205" height="44" rx="8"/>
 <text x="102.5" y="28">ExTextField</text></a>
-<a href="../ExListBox.md" data-widget="ExListBox" data-base="ExBasic" class="node" transform="translate(532 218)" aria-label="ExListBox" tabindex="0">
+<a href="../ExTextEditor.md" data-widget="ExTextEditor" data-base="ExBasic" class="node" transform="translate(532 218)" aria-label="ExTextEditor" tabindex="0">
+<rect width="205" height="44" rx="8"/>
+<text x="102.5" y="28">ExTextEditor</text></a>
+<a href="../ExListBox.md" data-widget="ExListBox" data-base="ExBasic" class="node" transform="translate(532 274)" aria-label="ExListBox" tabindex="0">
 <rect width="205" height="44" rx="8"/>
 <text x="102.5" y="28">ExListBox</text></a>
-<a href="../ExComboBox.md" data-widget="ExComboBox" data-base="ExBasic" class="node" transform="translate(532 274)" aria-label="ExComboBox" tabindex="0">
+<a href="../ExComboBox.md" data-widget="ExComboBox" data-base="ExBasic" class="node" transform="translate(532 330)" aria-label="ExComboBox" tabindex="0">
 <rect width="205" height="44" rx="8"/>
 <text x="102.5" y="28">ExComboBox</text></a>
-<a href="../ExTabBar.md" data-widget="ExTabBar" data-base="ExBasic" class="node" transform="translate(532 330)" aria-label="ExTabBar" tabindex="0">
+<a href="../ExTabBar.md" data-widget="ExTabBar" data-base="ExBasic" class="node" transform="translate(532 386)" aria-label="ExTabBar" tabindex="0">
 <rect width="205" height="44" rx="8"/>
 <text x="102.5" y="28">ExTabBar</text></a>
-<a href="../ExXmlButton.md" data-widget="ExXmlButton" data-base="ExBasic" class="node" transform="translate(532 386)" aria-label="ExXmlButton" tabindex="0">
+<a href="../ExXmlButton.md" data-widget="ExXmlButton" data-base="ExBasic" class="node" transform="translate(532 442)" aria-label="ExXmlButton" tabindex="0">
 <rect width="205" height="44" rx="8"/>
 <text x="102.5" y="28">ExXmlButton</text></a>
-<a href="../ExXmlListView.md" data-widget="ExXmlListView" data-base="ExBasic" class="node" transform="translate(532 442)" aria-label="ExXmlListView" tabindex="0">
+<a href="../ExXmlListView.md" data-widget="ExXmlListView" data-base="ExBasic" class="node" transform="translate(532 498)" aria-label="ExXmlListView" tabindex="0">
 <rect width="205" height="44" rx="8"/>
 <text x="102.5" y="28">ExXmlListView</text></a>
-<a href="../ExXmlSurface.md" data-widget="ExXmlSurface" data-base="ExBasic" class="node" transform="translate(532 498)" aria-label="ExXmlSurface" tabindex="0">
+<a href="../ExXmlSurface.md" data-widget="ExXmlSurface" data-base="ExBasic" class="node" transform="translate(532 554)" aria-label="ExXmlSurface" tabindex="0">
 <rect width="205" height="44" rx="8"/>
 <text x="102.5" y="28">ExXmlSurface</text></a>
 </svg>

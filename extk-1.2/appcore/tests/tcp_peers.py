@@ -35,7 +35,7 @@ def reply(peer, request):
 def response(proc, command=None):
     if command:
         print(command, file=proc.stdin, flush=True)
-    # Linux builds can also write ExInitProcess and watch diagnostics to stdout.
+    # Linux builds can also write ExModule::init and watch diagnostics to stdout.
     for line in proc.stdout:
         if line.startswith(("READY ", "SET ", "ERROR ", "PASS ", "FAIL ", "STOP ")):
             return line.strip()

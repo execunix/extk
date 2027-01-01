@@ -6,7 +6,7 @@
 
 [libex2/excu/exthread.h](../../../../libex2/excu/exthread.h) · [libex2/excu/exthread.cpp](../../../../libex2/excu/exthread.cpp)
 
-[`create`](#create) · [`Proc`](#create) · [`join`](#join) · [`self`](#self) · [`getTlsSelf`](#self) · [`setTlsSelf`](#self) · [`getState`](#getstate) · [`id`](#getstate) · [`getPriority`](#getpriority) · [`setPriority`](#getpriority) · [`exit`](#exit) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
+[`create`](#create) · [`Proc`](#create) · [`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`id`](#getstate) · [`getPriority`](#getpriority) · [`setPriority`](#getpriority) · [`exit`](#exit) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime)
 
 ## create
 
@@ -61,7 +61,7 @@ Linux, Windows. 실행 중인 객체를 다시 시작하지 말아주세요.
 
 **See also**
 
-[`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`ExInitProcess`](#exinitprocess) · [`ExFiniProcess`](#exfiniprocess) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime) · [`ExWatch::init`](ExWatch.md#init) · [예제](#examples)
+[`join`](#join) · [`self`](#self) · [`getState`](#getstate) · [`ExModule::init`](ExModule.md#init) · [`ExModule::fini`](ExModule.md#fini) · [`ExGetCurrentTime`](#exgetcurrenttime) · [`ExThreadGetTime`](#exthreadgettime) · [`ExWatch::init`](ExWatch.md#init) · [예제](#examples)
 
 ## join
 
@@ -109,13 +109,11 @@ Linux, Windows. 대상과 다른 스레드에서 호출합니다.
 #include <extk2.h>
 
 static ExThread* self() noexcept;
-static ExThread* getTlsSelf() noexcept;
-static void setTlsSelf(ExThread* self) noexcept;
 ```
 
 **Arguments**
 
-- `self` — 현재 스레드의 로컬 저장소에 기록할 포인터입니다. `nullptr`로 지울 수 있습니다.
+인자가 없습니다.
 
 **Library**
 
@@ -123,11 +121,11 @@ static void setTlsSelf(ExThread* self) noexcept;
 
 **Description**
 
-스레드 로컬 저장소를 조회합니다. `create()`로 만든 작업 스레드와 `ExInitProcess()`에 등록한 메인 스레드에서 사용할 수 있습니다. `self()`는 `getTlsSelf()`가 읽은 포인터를 반환합니다. `setTlsSelf()`는 라이브러리가 이 포인터를 기록할 때 사용합니다. 이 함수만 호출하면 스레드 ID, 상태와 워치 잠금은 그대로입니다. 앱에서는 [ExInitProcess()](#exinitprocess)와 [create()](#create)에 등록을 맡겨주세요.
+스레드 로컬 저장소에서 현재 스레드의 객체를 조회합니다. 메인 스레드는 [`ExModule::init()`](ExModule.md#init)이 등록하며, [`create()`](#create)로 만든 작업 스레드는 시작할 때 등록됩니다.
 
 **Returns**
 
-등록한 객체의 주소입니다. 등록되지 않은 스레드에서는 `nullptr`입니다. `setTlsSelf()`는 반환값이 없습니다.
+등록한 객체의 주소입니다. 등록되지 않은 스레드에서는 `nullptr`입니다.
 
 **Classification**
 
@@ -253,73 +251,6 @@ Linux와 Windows에서 작업 스레드가 호출합니다.
 
 [`create`](#create) · [`self`](#self) · [`ExWatch::process`](ExWatch.md#process) · [예제](#examples)
 
-## ExInitProcess
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-extern const char* exModulePath;
-extern const char* exModuleName;
-bool ExInitProcess(ExWatch* self, const char* pathname = nullptr);
-```
-
-**Arguments**
-
-- `self` — Main Watch입니다. `nullptr`이면 기본 워치를 사용합니다.
-- `pathname` — Linux에서 사용할 실행 경로입니다. 생략하거나 빈 문자열을 넘기면 `/proc/self/exe`를 읽습니다. Windows에서는 이 인자를 무시합니다.
-
-**Library**
-
-`libec2` / `libex2`
-
-**Description**
-
-작업 스레드를 만들기 전에 메인 스레드를 등록합니다. Windows에서는 실제 스레드 핸들을 복제하고 실행 경로를 UTF-8로 변환합니다. `exModulePath`와 `exModuleName`에 디렉터리와 파일명을 저장합니다. 로그에는 Windows에서 역슬래시, Linux에서 슬래시를 사용합니다. `libec2`에서는 `exWatchMain`과 `exWatchLast`가 등록한 워치를 가리키고 `exWatchDisp`는 `nullptr`입니다. GUI 라이브러리에서는 [`ExApp::runGui()`](ExApp.md#rungui)가 실행되는 동안 `exWatchDisp`와 `exWatchLast`가 GUI 스레드의 워치를 가리킵니다.
-
-**Returns**
-
-등록하면 `true`를 반환합니다. 이미 등록했거나 워치가 `Idle` 상태가 아니면 `false`입니다. 파일명이 비어 있거나 경로 조회·변환, 문자열 복사, 핸들 복제에 실패해도 `false`를 반환합니다.
-
-**Classification**
-
-Linux, Windows.
-
-**See also**
-
-[`ExFiniProcess`](#exfiniprocess) · [예제](#examples)
-
-## ExFiniProcess
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void ExFiniProcess();
-```
-
-**Library**
-
-`libec2` / `libex2`
-
-**Description**
-
-보조 스레드를 정리한 뒤 등록한 메인 스레드에서 호출합니다. 경로 문자열과 Windows에서 복제한 핸들을 해제하고 현재 스레드 등록과 전역 워치 포인터를 초기 상태로 되돌립니다. 이후 다시 초기화할 수 있습니다.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-Linux, Windows.
-
-**See also**
-
-[`ExInitProcess`](#exinitprocess) · [예제](#examples)
-
 ## ExGetCurrentTime
 
 **Synopsis**
@@ -408,7 +339,7 @@ struct Loader : ExThread {
 
 int main() {
     ExWatch mainWatch("main");
-    if (!ExInitProcess(&mainWatch, "./loader")) return 1;
+    if (!ExModule::init(&mainWatch, "./loader")) return 1;
     Loader loader;
     const bool started = loader.create(ExThread::Proc(&loader, &Loader::run));
 #ifdef WIN32
@@ -416,7 +347,7 @@ int main() {
 #else
     const bool ok = started && loader.join();
 #endif
-    ExFiniProcess();
+    ExModule::fini();
     if (!ok) return 1;
     std::printf("same=%d\n", loader.same);
     return loader.same ? 0 : 1;

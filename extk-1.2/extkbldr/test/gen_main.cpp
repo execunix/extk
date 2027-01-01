@@ -9,6 +9,8 @@
 //
 
 #include <exux2.h>
+#include <explat.h>
+#include <exproject.h>
 #include "demo.h" // generated stub, includes demo_ui.h and exbuilder.h
 #include "selection_ui.h"
 
@@ -150,7 +152,7 @@ void Form::load(ExBasic& widget, int32 number) {
 
 #ifdef __linux__
 static void testStubOwnership(const std::string& path) {
-    const std::string file = exJoinPath(exDirName(path), "stub_sync");
+    const std::string file = ExPath::join(ExPath::dirName(path), "stub_sync");
     const std::string header = file + ".h", source = file + ".cpp";
     const auto read = [](const std::string& name) {
         std::ifstream in(name);
@@ -160,7 +162,7 @@ static void testStubOwnership(const std::string& path) {
     std::vector<ExCodegenFile> files;
     ExCodegenResult result;
     ExCodegenOptions opt;
-    opt.outDir = exDirName(path);
+    opt.outDir = ExPath::dirName(path);
     opt.baseName = "stub_sync";
     std::string err;
     expect(ExModel::parseString(R"(<Screen w="80" h="60"><Button w="40" h="20" onClick="save"/></Screen>)",
@@ -202,7 +204,7 @@ static void testStubOwnership(const std::string& path) {
     opt.force = true;
     expect(ExCodegen::generate(model, opt, files, err) && ExCodegen::write(files, opt, result, err),
            "create a legacy UI-only screen");
-    const auto entry = exJoinPath(opt.outDir, "screen_main.cpp");
+    const auto entry = ExPath::join(opt.outDir, "screen_main.cpp");
     const auto oldEntry = read(entry);
     expect(oldEntry.find("class ScreenUi ui;") != std::string::npos, "legacy entry uses an elaborated class name");
     opt.className.clear();
@@ -302,8 +304,8 @@ static void testSelection(const std::string& path) {
                    other->getScroll() == offset && list->getScroll() == offset,
                    "first layout uses the final row height, border and selection");
         }
-        const auto& a = xml.canvas->gc;
-        const auto& b = cpp.canvas->gc;
+        const auto& a = xml.canvas->fbo;
+        const auto& b = cpp.canvas->fbo;
         expect(!xml.render() && !cpp.render() && a.bpl == b.bpl &&
                !std::memcmp(a.bits, b.bits, static_cast<size_t>(a.bpl) * SelectionUi::screenHeight),
                "XML and generated ListBox pixels match");
@@ -440,7 +442,7 @@ static void testReplacement(ExWindow* window) {
 }
 
 static void testFontFallback(ExWindow* win, const std::string& resDir) {
-    const std::string file = exJoinPath(resDir, "demo.xml");
+    const std::string file = ExPath::join(resDir, "demo.xml");
     ExModel source;
     expect(ExModel::parseFile(file, source), "read the sample's declared font");
     std::string font;
@@ -512,7 +514,7 @@ int main(int argc, char* argv[]) {
     expect(!demo.chkWifi->getChecked() && demo.wifiLast == 0, "checkbox toggles and reports 0");
 
     (void)win->render();
-    expect(exgl_surface_write_to_png(exgl_get_target(win->canvas->cr), argv[2]) == EXGL_STATUS_SUCCESS, "png written");
+    expect(win->canvas->fbo.savePng(argv[2]), "png written");
 
     testDocument(win);
     testSelection(argv[3]);

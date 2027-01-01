@@ -39,7 +39,8 @@ SELECTION_SOURCE = ROOT / "extkbldr" / "test" / "selection.xml"
 SELECTION = Path("examples") / SELECTION_SOURCE.name
 SHARED_API = "libec2 / libex2"
 UX_API = "libex2 · UX"
-API_GROUPS = ("", SHARED_API, UX_API, "libextk")
+WIDGET_API = "libexux"
+API_GROUPS = ("", SHARED_API, UX_API, WIDGET_API)
 APPS = {
     "appcore": "appcore.svg",
     "appdemo": "appdemo-panels.png",
@@ -115,8 +116,8 @@ def parse(path):
         paragraphs = [t for t in tokens if t.type == "inline"]
         libs = [value.content for label, value in zip(paragraphs, paragraphs[1:]) if label.content == "**Library**"]
         shared = any("`libec2`" in value for value in libs)
-        toolkit = any("`libextk`" in value for value in libs)
-        group = SHARED_API if shared else ("libextk" if toolkit else UX_API)
+        widgets = any(f"`{WIDGET_API}`" in value for value in libs)
+        group = SHARED_API if shared else (WIDGET_API if widgets else UX_API)
     elif section == "app" and name != "README":
         group, sep, number = name.partition("-")
         if group not in APPS or (sep and not re.fullmatch(r"[0-9]{2}", number)):

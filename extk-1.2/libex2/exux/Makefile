@@ -19,7 +19,7 @@ include $(TOPDIR)/libex2/exgl.mk
 # make RELEASE_BUILD=y -j$(nproc)
 # make CONF_X11=y -j$(nproc)
 
-TARGET := $(OUTDIR)/libextk$(CONF)$(MACH)
+TARGET := $(OUTDIR)/libexux$(CONF)$(MACH)
 OBJDIR := $(TARGET)
 CORE := $(OUTDIR)/libex2$(CONF)$(MACH)
 
@@ -34,7 +34,7 @@ ifeq ($(CONF_X11), y)
 DFLAG += -DCONF_X11
 endif
 
-LIBS += -licuuc -lfreetype
+LIBS += -Wl,--push-state,--as-needed -licui18n -Wl,--pop-state -licuuc -lfreetype
 TESTSRCS := $(filter-out tests/cairo.cpp,$(sort $(wildcard tests/*.cpp)))
 CXXSRCS := $(sort $(wildcard *.cpp))
 CXXOBJS := $(addprefix $(OBJDIR)/, $(addsuffix .o, $(basename $(CXXSRCS))))
@@ -129,10 +129,16 @@ CXXSRCS += tests/x11/fullscreen.cpp tests/x11/events.cpp
 $(OBJDIR)/tests/x11/%.bin: $(OBJDIR)/tests/x11/%.o $(CORE).a
 	$(CXX) $^ $(LDFLAGS) -o $@
 
-test-x11: $(OBJDIR)/tests/x11/fullscreen.bin $(OBJDIR)/tests/x11/events.bin
+# The clipboard protocol is implemented in libexux.
+CXXSRCS += tests/x11/clipboard.cpp
+$(OBJDIR)/tests/x11/clipboard.bin: $(OBJDIR)/tests/x11/clipboard.o $(TARGET).a
+	$(CXX) $< $(ALIBS) $(LDFLAGS) -o $@
+
+test-x11: $(OBJDIR)/tests/x11/fullscreen.bin $(OBJDIR)/tests/x11/events.bin $(OBJDIR)/tests/x11/clipboard.bin
 	@test -n "$$DISPLAY" || { echo "test-x11 requires DISPLAY" >&2; exit 2; }
 	$(OBJDIR)/tests/x11/fullscreen.bin
 	$(OBJDIR)/tests/x11/events.bin
+	$(OBJDIR)/tests/x11/clipboard.bin
 else
 test-x11:
 	@echo "test-x11 requires CONF_X11=y" >&2

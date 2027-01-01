@@ -8,18 +8,26 @@
 #include "lcdout.h"
 #include "env.h"
 #include <cstdio>
-#include <cairo/cairo.h>
 #if defined(CONF_X11) || defined(WIN32)
 #include <limits>
 #include <memory>
-#endif
-#if defined(CONF_X11) || defined(WIN32)
 #include "watch.h"
 #endif
 
 namespace demo2 {
 
 LcdOut gLcdOut;
+
+#if defined(CONF_X11) || defined(WIN32)
+static int32 displayStride(int32 width) noexcept
+{
+#if CONF_CAIRO
+    return cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, width);
+#else
+    return ExglSurface::strideForWidth(ExglFormat::Argb32, width);
+#endif
+}
+#endif
 
 #ifdef CONF_X11
 /**
@@ -61,10 +69,10 @@ void LcdOut::onPaint(ExWindow* window, const ExRegion* updateRgn)
 }
 
 /**
- * @brief XImage와 그 픽셀을 공유하는 Cairo 출력 표면을 만든다.
+ * @brief XImage의 픽셀을 공유하는 출력 버퍼를 준비한다.
  *
  * X11 이미지가 ARGB32에 필요한 픽셀 크기와 행 바이트 수를 갖는지 검사한다.
- * 새 이미지, 데이터, 표면, 컨텍스트를 모두 확보한 뒤 기존 출력을 교체한다.
+ * 새 이미지와 렌더러의 출력 준비가 모두 끝난 뒤 기존 출력을 교체한다.
  * @param size 새 출력 이미지의 픽셀 크기.
  * @return 새 출력을 설치했으면 참, 형식이 맞지 않거나 생성에 실패하면 거짓.
  */
@@ -75,7 +83,7 @@ bool LcdOut::initX11(const ExSize& size)
     std::unique_ptr<XImage, decltype(destroy_image)> image(
         XCreateImage(x11.display, x11.visual, x11.depth, ZPixmap, 0, nullptr,
                      size.w, size.h, 32, 0), destroy_image);
-    const int32 stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, size.w);
+    const int32 stride = displayStride(size.w);
     if (!image || (image->bits_per_pixel != 32) || (image->bytes_per_line < stride)) {
         return false;
     }
@@ -86,9 +94,10 @@ bool LcdOut::initX11(const ExSize& size)
     if (image->data == nullptr) {
         return false;
     }
+#if CONF_CAIRO
     std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)> surface(
         cairo_image_surface_create_for_data(reinterpret_cast<uint8*>(image->data), CAIRO_FORMAT_ARGB32,
-                                         size.w, size.h, image->bytes_per_line), cairo_surface_destroy);
+                                            size.w, size.h, image->bytes_per_line), cairo_surface_destroy);
     if (cairo_surface_status(surface.get()) != CAIRO_STATUS_SUCCESS) {
         return false;
     }
@@ -96,11 +105,20 @@ bool LcdOut::initX11(const ExSize& size)
     if (cairo_status(context.get()) != CAIRO_STATUS_SUCCESS) {
         return false;
     }
-
+#else
+    ExglPresenter next;
+    if (!next.bind(reinterpret_cast<uint8*>(image->data), size.w, size.h, image->bytes_per_line, 0)) {
+        return false;
+    }
+#endif
     // Keep the old drawable alive until all allocations for the new one succeed.
     (void)fini();
+#if CONF_CAIRO
     cr = context.release();
     crs = surface.release();
+#else
+    presenter = next;
+#endif
     x11.ximg = image.release();
     env.fb0_bits = reinterpret_cast<uint8*>(x11.ximg->data);
     env.fb0_w = size.w;
@@ -130,7 +148,7 @@ void LcdOut::onPaint(ExWindow* const window, const ExRegion* const updateRgn)
         return;
     }
     if (frame_ready && window->canvas != nullptr) {
-        const ExImage& image = window->canvas->gc;
+        const ExImage& image = window->canvas->fbo;
         ExBox clip(paint.rcPaint);
         if (clip.intersect(0, 0, image.width, image.height)) {
             // Supply a top-down band with the original row stride and copy
@@ -142,7 +160,6 @@ void LcdOut::onPaint(ExWindow* const window, const ExRegion* const updateRgn)
             bitmap.bmiHeader.biPlanes = 1;
             bitmap.bmiHeader.biBitCount = 32;
             bitmap.bmiHeader.biCompression = BI_RGB;
-            exgl_surface_flush(image.crs);
             const uint8* const bits = image.bits + static_cast<size_t>(clip.t) * image.bpl;
             if (!SetDIBitsToDevice(dc, clip.l, clip.t, clip.width(), clip.height(),
                                    clip.l, 0, 0, clip.height(), bits, &bitmap, DIB_RGB_COLORS)) {
@@ -158,14 +175,14 @@ void LcdOut::onPaint(ExWindow* const window, const ExRegion* const updateRgn)
 /**
  * @brief ARGB32 행 바이트 수와 높이의 곱이 캔버스 할당 범위에 드는지 확인한다.
  *
- * Cairo가 계산한 행 바이트 수를 사용해 할당 크기가 부호 있는 32비트 범위인지
+ * 렌더러가 계산한 행 바이트 수를 사용해 할당 크기가 부호 있는 32비트 범위인지
  * 곱셈 전에 검사한다.
  * @param size 요청한 캔버스의 픽셀 크기.
  * @return 행 바이트 수와 높이가 양수이며 전체 바이트 수를 표현할 수 있으면 참.
  */
 static bool valid_canvas_size(const ExSize& size) noexcept
 {
-    const int32 stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, size.w);
+    const int32 stride = displayStride(size.w);
     // ExCanvas calculates the allocation size using a signed stride and height.
     return (stride > 0) && (size.h > 0) && (size.h <= std::numeric_limits<int32>::max() / stride);
 }
@@ -178,7 +195,7 @@ static bool valid_canvas_size(const ExSize& size) noexcept
 bool LcdOut::resizeCanvas(ExWindow* const window, const ExSize& size)
 {
     if (size == window->area.u.sz && window->canvas != nullptr &&
-        size.w == window->canvas->gc.width && size.h == window->canvas->gc.height) {
+        size.w == window->canvas->fbo.width && size.h == window->canvas->fbo.height) {
         return true;
     }
     if (!valid_canvas_size(size)) {
@@ -195,8 +212,8 @@ bool LcdOut::resizeCanvas(ExWindow* const window, const ExSize& size)
 #else
     env.fb0_w = size.w;
     env.fb0_h = size.h;
-    env.fb0_bpp = canvas->gc.bpp;
-    env.fb0_bpl = canvas->gc.bpl;
+    env.fb0_bpp = canvas->fbo.bpp;
+    env.fb0_bpl = canvas->fbo.bpl;
 #endif
     frame_ready = false;
     if (window->canvas) {
@@ -241,8 +258,10 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
 #ifdef WIN32
     const HWND hwnd = window->getHwnd();
     if (hwnd == nullptr || window->canvas == nullptr) {
-#else
+#elif CONF_CAIRO
     if (cr == nullptr || window->canvas == nullptr) {
+#else
+    if (env.fb0_bits == nullptr || window->canvas == nullptr) {
 #endif
         return;
     }
@@ -252,7 +271,7 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
     gWatchGui.inputMethod.update();
 #endif
 #ifdef WIN32
-    const ExBox bounds(0, 0, window->canvas->gc.width, window->canvas->gc.height);
+    const ExBox bounds(0, 0, window->canvas->fbo.width, window->canvas->fbo.height);
 #else
     const ExScreenTransform screen = env.screen();
     const ExSize size = screen.logicalSize();
@@ -285,9 +304,10 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
         }
     }
 #else
+#if CONF_CAIRO
     cairo_save(cr);
     const auto mtx = screen.matrix();
-    const cairo_matrix_t transform{mtx.xx, mtx.yx, mtx.xy, mtx.yy, mtx.x0, mtx.y0};
+    const cairo_matrix_t transform{mtx.xx(), mtx.yx(), mtx.xy(), mtx.yy(), mtx.x0(), mtx.y0()};
     cairo_transform(cr, &transform);
     for (int32 i = 0; i < painted.n_boxes; ++i) {
         const ExBox& clip = painted.boxes[i];
@@ -297,10 +317,19 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
     }
     cairo_clip(cr);
 
-    cairo_set_source_surface(cr, AppGl::surface(window->canvas->gc).get(), 0., 0.);
+    cairo_set_source_surface(cr, AppGl::surface(window->canvas->fbo).get(), 0., 0.);
     cairo_paint(cr);
 
     cairo_restore(cr);
+#else
+    const ExImage& image = window->canvas->fbo;
+    for (int32 i = 0; i < painted.n_boxes; ++i) {
+        const ExBox& clip = painted.boxes[i];
+        dprint(env.dp_fps, "%s: clip %d,%d-%dx%d\n", _func_,
+               clip.l, clip.t, clip.width(), clip.height());
+        (void)presenter.present(image.bits, image.width, image.height, image.bpl, clip);
+    }
+#endif
 
 #ifdef CONF_X11
     frame_ready = true;
@@ -312,6 +341,7 @@ void LcdOut::onFlush(ExWindow* window, const ExRegion* /*updateRgn*/)
     env.flush_count++;
 }
 
+#if CONF_CAIRO
 /**
  * @brief Cairo PNG 인코더가 제공한 바이트를 파일에 기록한다.
  * @param data 출력용 `std::FILE` 포인터.
@@ -325,6 +355,7 @@ static cairo_status_t write_png_chunk(void* data, const unsigned char* bytes, un
     return std::fwrite(bytes, 1, length, output) == length
            ? CAIRO_STATUS_SUCCESS : CAIRO_STATUS_WRITE_ERROR;
 }
+#endif
 
 /**
  * @brief 윈도우 캔버스를 새 PNG 파일로 저장한다.
@@ -338,7 +369,7 @@ static cairo_status_t write_png_chunk(void* data, const unsigned char* bytes, un
  */
 bool LcdOut::capturePng(ExWindow& window, const char* filename)
 {
-    if (window.canvas == nullptr || window.canvas->cr == nullptr) {
+    if (window.canvas == nullptr || !window.canvas->isReady()) {
         std::fprintf(stderr, "capture: window canvas unavailable\n");
         return false;
     }
@@ -356,15 +387,32 @@ bool LcdOut::capturePng(ExWindow& window, const char* filename)
         removeFile(path);
         return false;
     }
+#if CONF_CAIRO
     const cairo_status_t status = cairo_surface_write_to_png_stream(
-        AppGl::surface(window.canvas->gc).get(), &write_png_chunk, output);
-    const bool closed = (std::fclose(output) == 0);
-    if (status != CAIRO_STATUS_SUCCESS) {
+        AppGl::surface(window.canvas->fbo).get(), &write_png_chunk, output);
+    const bool written = status == CAIRO_STATUS_SUCCESS;
+    if (!written) {
         std::fprintf(stderr, "capture: %s: %s\n", filename, cairo_status_to_string(status));
-    } else if (!closed) {
+    }
+#else
+#ifdef WIN32
+    // Borrow the underlying handle. The FILE stream still owns it.
+    const int fd = _fileno(output);
+    const ExIoFd file = fd < 0 ? INVALID_HANDLE_VALUE : reinterpret_cast<ExIoFd>(_get_osfhandle(fd));
+#else
+    const ExIoFd file = fileno(output);
+#endif
+    const auto& image = window.canvas->fbo;
+    const bool written = image.savePngFd(file);
+    if (!written) {
+        std::fprintf(stderr, "capture: %s: PNG write failed\n", filename);
+    }
+#endif
+    const bool closed = (std::fclose(output) == 0);
+    if (written && !closed) {
         std::perror(filename);
     }
-    if (status != CAIRO_STATUS_SUCCESS || !closed) {
+    if (!written || !closed) {
         removeFile(path);
         return false;
     }
@@ -372,11 +420,11 @@ bool LcdOut::capturePng(ExWindow& window, const char* filename)
 }
 
 /**
- * @brief 현재 빌드의 화면 출력에 맞는 Cairo 표면과 컨텍스트를 준비한다.
+ * @brief 현재 빌드의 렌더러에 맞게 화면 출력을 준비한다.
  *
  * Windows는 윈도우 캔버스를 직접 출력하므로 크기와 행 바이트 수만 준비한다.
  * X11은 출력 이미지를 생성하고 fb0는 매핑된 메모리의 행 간격을 보존한다.
- * @return 출력 표면과 컨텍스트를 사용할 수 있으면 참.
+ * @return 화면 출력을 사용할 수 있으면 참.
  */
 bool LcdOut::init()
 {
@@ -387,7 +435,7 @@ bool LcdOut::init()
     env.fb0_w = env.sm_w;
     env.fb0_h = env.sm_h;
     env.fb0_bpp = 32;
-    env.fb0_bpl = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, env.sm_w);
+    env.fb0_bpl = displayStride(env.sm_w);
     return true;
 #elif defined(CONF_X11)
     const ExSize size(env.fb0_w, env.fb0_h);
@@ -398,6 +446,7 @@ bool LcdOut::init()
         return false;
     }
 
+#if CONF_CAIRO
     const cairo_format_t format = CAIRO_FORMAT_ARGB32;
     const int32 stride = cairo_format_stride_for_width(format, env.fb0_w);
     if (stride != env.fb0_bpl) {
@@ -417,11 +466,15 @@ bool LcdOut::init()
         return false;
     }
     return true;
+#else
+    return env.fb0_bpp == 32 &&
+           presenter.bind(env.fb0_bits, env.fb0_w, env.fb0_h, env.fb0_bpl, env.fb0_rotate);
+#endif
 #endif // CONF_X11
 }
 
 /**
- * @brief Cairo 출력 컨텍스트와 표면을 해제한다.
+ * @brief 화면 출력에 사용하는 자원을 해제한다.
  *
  * X11에서는 픽셀 메모리를 소유한 XImage를 함께 해제하고 프레임 준비 상태를
  * 초기화한다. fb0 매핑은 `WatchGui`에서 관리한다.
@@ -430,6 +483,7 @@ bool LcdOut::init()
 bool LcdOut::fini()
 {
 #ifdef __linux__
+#if CONF_CAIRO
     if (cr != nullptr) {
         cairo_destroy(cr);
         cr = nullptr;
@@ -438,6 +492,9 @@ bool LcdOut::fini()
         cairo_surface_destroy(crs);
         crs = nullptr;
     }
+#else
+    presenter = ExglPresenter{};
+#endif
 #ifdef CONF_X11
     ExApp::EnvX11& x11 = ExApp::x11;
     if (x11.ximg != nullptr) {

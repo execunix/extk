@@ -32,7 +32,7 @@ Place one opaque 48 × 32 pixel panel on a black 128 × 80 pixel `ExWindow`. The
 
 Run on Linux x86-64 host `extk-1.2/`. Use the default `OUTDIR` without activating the SDK. Get ready for GNU Make, g++ with C++17 support, pkg-config, and project development packages. [Core Static Library Makefile](../../../libex2/target-ar/Makefile) and [Build settings](../../../mkcore/config.mk).
 
-The command below extracts the first C++ code block from this document into a temporary directory and executes it. In line with `CONF_X11=y`, specify `-DCONF_X11` in the example. You don't need an X server to open a native window.
+The commands below extract the first C++ block in this note into a temporary directory, compile it, and run it. The compiler flag `-DCONF_X11` matches the `CONF_X11=y` build. The example opens no native window, so it runs without an X server.
 
 ```sh
 (
@@ -40,7 +40,7 @@ The command below extracts the first C++ code block from this document into a te
     make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/devnote/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
+        docs/devnote/en/03_ExRender_Performance_Guide.md > "$work/bench.cpp"
     g++ -std=c++17 -Wall -O2 -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
         -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp \
         "$work/bench.cpp" out/rel/libex2_x11_x64.a \
@@ -52,7 +52,7 @@ The command below extracts the first C++ code block from this document into a te
 )
 ```
 
-If successful, print eight lines from `plain move` to `own idle`. If the initialization, pixel, update region, drawing, or last blank frame check fails, the combination is known as a standard error and exits with a non-zero state. If it fails, the temporary file remains, so check with the output.
+On success, the program prints eight lines from `plain move` through `own idle`. It checks initialization, pixels, update regions, draw and composite counts, and the final idle frame. If a check fails, the program reports the failing combination on standard error and exits with a nonzero status. The temporary files remain available for diagnosis.
 
 ---
 ## 4. Benchmark code
@@ -81,18 +81,23 @@ struct Scene {
     ~Scene() { window.destroy(); }
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppGl cr(target, damage);
+        if (!target->prepare<AppGl>()) return;
+        AppGl& gl = target->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
         if (w == &window) {
-            cairo_set_source_rgb(cr, 0, 0, 0);
+            cairo_set_source_rgb(gl, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {
             ++copies;
             const auto r = panel.calcRect();
-            cr.set_source_surface(&panel.canvas->gc, r.x, r.y);
+            gl.set_source_surface(&panel.canvas->fbo, r.x, r.y);
         } else {
             ++fills;
-            cairo_set_source_rgb(cr, panel.value, 1 - panel.value, 0);
+            cairo_set_source_rgb(gl, panel.value, 1 - panel.value, 0);
         }
-        cairo_paint(cr);
+        cairo_paint(gl);
+        gl.restoreDraw();
     }
 
     bool init(bool own) {
@@ -115,8 +120,7 @@ struct Scene {
     }
 
     bool check() const {
-        const auto& image = window.canvas->gc;
-        exgl_surface_flush(image.crs);
+        const auto& image = window.canvas->fbo;
         const ExBox box(panel.area);
         const uint32 color = panel.value ? 0xffff0000U : 0xff00ff00U;
         for (int y = 0; y < image.height; ++y) {
@@ -172,7 +176,7 @@ bool run(bool own, const Scenario& action) {
     std::printf("%s %s p50=%lld p95=%lld ns fills=%d copies=%d extra=%zu B\n",
                 own ? "own" : "plain", action.name,
                 ns[(count * 50 + 99) / 100 - 1], ns[(count * 95 + 99) / 100 - 1],
-                s.fills, s.copies, gc ? gc->gc.getBitsSize() : size_t{0});
+                s.fills, s.copies, gc ? gc->fbo.getBitsSize() : size_t{0});
     return true;
 }
 

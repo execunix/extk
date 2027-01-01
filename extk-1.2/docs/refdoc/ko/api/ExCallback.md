@@ -8,7 +8,7 @@
 
 [`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`ExCallbackHandle`](#excallbackpool) · [`ExCallbackBatch`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
 
-콘솔 앱은 `<excu2.h>`의 [ExCallback](#excallback)과 [ExCbInfo](#excbinfo)를 사용합니다. GUI 앱은 `<extk2.h>`를 포함해 같은 콜백과 함께 [ExDrawFunc](#exdrawfunc)와 [ExFlushFunc](#exflushfunc)를 사용합니다. [위젯의 이름 있는 이벤트](ClassHierarchy.md#libextk)는 `<exux2.h>`에서 [`ExBasic::on()`](ExBasic.md#on)으로 연결합니다.
+콘솔 앱은 `<excu2.h>`의 [ExCallback](#excallback)과 [ExCbInfo](#excbinfo)를 사용합니다. GUI 앱은 `<extk2.h>`를 포함해 같은 콜백과 함께 [ExDrawFunc](#exdrawfunc)와 [ExFlushFunc](#exflushfunc)를 사용합니다. [위젯의 이름 있는 이벤트](ClassHierarchy.md#libexux)는 `<exux2.h>`에서 [`ExBasic::on()`](ExBasic.md#on)으로 연결합니다.
 
 ## ExCallback
 
@@ -470,12 +470,15 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 - `src`, `next` — 이동할 원본과 새로 저장할 호출 대상입니다.
 - `f` — 일반 함수, 정적 멤버 함수 또는 멤버 함수 포인터입니다.
 - `d` — 일반 함수의 첫 인자 또는 멤버 함수를 호출할 수신자입니다.
+- `damage` — 호출자는 유효하고 비어 있지 않은 윈도우 좌표의 영역을 전달하고 콜백이 끝날 때까지 유지합니다. 직접 호출과 중첩 호출에도 같은 규칙을 적용합니다. 콜백은 영역의 유효성을 다시 검사하지 않습니다.
 
 **Library**
 
 `libex2` · [excbfunc.h](../../../../libex2/extk/excbfunc.h)
 
 **Description**
+
+`operator()`는 전달받은 캔버스, 위젯 리소스와 영역으로 콜백을 호출합니다. 콜백에서 [컨텍스트](ExCanvas.md#gc)를 빌리고 `saveDraw()`, `identityMatrix()`, `clip(damage)` 순서로 그리기를 준비합니다. 그린 뒤에는 `restoreDraw()`로 복원합니다.
 
 캔버스는 `ExCanvas*`, 위젯과 변경 영역은 `const ExWgtRes*`와 `const ExRegion*`로 받습니다. 변경 영역으로 그리기를 제한합니다.
 
@@ -716,7 +719,7 @@ extern uint32 ex_but_timer_default_repeat;
 
 **Value**
 
-기본 반복은 250밀리초 뒤부터 100밀리초 간격입니다. 기본값이 0인 더블클릭 기준은 두 값 모두 설정해야 합니다. 같은 `ExWindow`와 위젯에서 두 번 누를 때 경과 시간이 `double_click_time`(마이크로초, 0.3초는 `300000U`) 미만이고 가로·세로 거리의 합이 `double_click_distance`(픽셀) 미만이면 두 번째 메시지가 `WM_LBUTTONDBLCLK`로 바뀝니다. 두 입력의 시간 차이는 `ExMsg::time`(밀리초)을 기준으로 계산합니다. 값이 0이면 메시지를 처리할 때 `ExGetTickCount()`로 시간을 구합니다.
+기본 반복은 250밀리초 뒤부터 100밀리초 간격입니다. 두 번 클릭을 감지하려면 기본값이 0인 시간과 거리 기준을 모두 설정해야 합니다. 같은 `ExWindow`와 위젯에서 두 번 누를 때 경과 시간이 `double_click_time`(마이크로초, 0.3초는 `300000U`) 미만이고 가로·세로 거리의 합이 `double_click_distance`(픽셀) 미만이면 두 번째 메시지가 `WM_LBUTTONDBLCLK`로 바뀝니다. 두 입력의 시간 차이는 `ExMsg::time`(밀리초)을 기준으로 계산합니다. 값이 0이면 메시지를 처리할 때 `ExGetTickCount()`로 시간을 구합니다.
 
 **Classification**
 
@@ -972,8 +975,13 @@ struct Draggable {
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppGl cr(canvas, damage);
-        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
+        if (!canvas->prepare<AppGl>()) return;
+        AppGl& gl = canvas->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
+        gl.restoreDraw();
     }
 public:
     void attach(ExWidget* wgt) {
@@ -995,8 +1003,13 @@ public:
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppGl cr(canvas, damage);
-        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+        if (!canvas->prepare<AppGl>()) return;
+        AppGl& gl = canvas->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+        gl.restoreDraw();
     })) return false;
     widget.drawFunc = std::move(draw);
     return true;

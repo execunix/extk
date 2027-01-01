@@ -33,7 +33,7 @@ public:
         std::unique_ptr<ExCanvas> previous;
         // Reuse the buffer only if the new area fits in both dimensions. Combining the
         // largest width and height from different sizes wastes space on aspect changes.
-        if (w > canvas->gc.width || h > canvas->gc.height) {
+        if (w > canvas->fbo.width || h > canvas->fbo.height) {
             auto next = std::make_unique<ExCanvas>();
             if (!next->init(w, h)) return false;
             next->origin = canvas->origin;
@@ -56,10 +56,14 @@ public:
     int32 height() const noexcept { return area.h; }
 
     void onDrawBackdrop(ExCanvas* cv, const ExWgtRes* wgtres, const ExRegion* damage) {
-        Exgl cr(cv, damage);
+        ExglCtx& gl = cv->gc();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
         const uint32 c = host->backdrop;
-        cr.fill_rect_rgba(Exgl::Rect(wgtres->calcRect()),
-                          Exgl::Color(FD8V((c >> 16) & 0xFFU), FD8V((c >> 8) & 0xFFU), FD8V(c & 0xFFU), 1.));
+        gl.fill_rect_rgba(ExglCtx::Rect(wgtres->calcRect()),
+                          ExglCtx::Color(FD8V((c >> 16) & 0xFFU), FD8V((c >> 8) & 0xFFU), FD8V(c & 0xFFU), 1.));
+        gl.restoreDraw();
     }
 
     void onFlushHost(ExHostWindow* w, const ExRegion* updateRgn) {

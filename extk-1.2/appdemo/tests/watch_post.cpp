@@ -234,7 +234,7 @@ int main(int argc, char** argv) {
     const int cpu = argc == 4 ? std::atoi(argv[3]) : -1;
     dprint_verbose = -1;
     Watch owner;
-    ExInitProcess(&owner, argv[0]);
+    ExModule::init(&owner, argv[0]);
     if (argc == 4) pin(std::atoi(argv[2]));
     for (bool remote : {false, true}) {
         for (const unsigned n : {1U, 8U, 32U, 64U}) {
@@ -250,5 +250,5 @@ int main(int argc, char** argv) {
             }
         }
     }
-    ExFiniProcess();
+    ExModule::fini();
 }

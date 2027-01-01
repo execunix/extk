@@ -4,45 +4,48 @@
  */
 
 #include <new>
-#include "exglapi.h"
+#include "exgl.h"
 #include "eximage.h"
 #include "exapp.h"
-
 
 #define logdraw dprint0
 #define logdra0 dprint0
 
 #ifdef DEBUG
 // test sample
-static void s_fill(void* data, const ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+static void s_fill(void* data, ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
 #if 1
-    if (!(canvas && canvas->cr))
+    if (!(canvas && canvas->isReady()))
         return;
-    Exgl cr(canvas, damage);
-    Exgl::Box bx(wgtres->calcBox());
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    ExglCtx::Box bx(wgtres->calcBox());
 
     //bx.l += 1.F;
     //bx.t += 1.F;
     //bx.r -= 1.F;
     //bx.b -= 1.F;
 
-    exgl_new_path(cr);
-    exgl_move_to(cr, bx.l, bx.t);
-    exgl_line_to(cr, bx.r, bx.t);
-    exgl_line_to(cr, bx.r, bx.b);
-    exgl_line_to(cr, bx.l, bx.b);
-    exgl_close_path(cr);
+    gl.new_path();
+    gl.move_to(bx.l, bx.t);
+    gl.line_to(bx.r, bx.t);
+    gl.line_to(bx.r, bx.b);
+    gl.line_to(bx.l, bx.b);
+    gl.close_path();
 
-    Exgl::Color lc; // line color
+    ExglCtx::Color lc; // line color
     uint32 c = ((uint64)wgtres) & 0xffffff;
     lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 96);
 
-    exgl_set_line_width(cr, 1.f);
-    exgl_set_line_join(cr, EXGL_LINE_JOIN_ROUND);
-    exgl_set_line_cap(cr, EXGL_LINE_CAP_ROUND);
-    exgl_set_antialias(cr, EXGL_ANTIALIAS_GRAY);
-    exgl_set_source_rgba(cr, lc.r, lc.g, lc.b, lc.a);
-    exgl_stroke(cr);
+    gl.set_line_width(1.f);
+    gl.gc()->setLineJoin(ExglLineJoin::Round);
+    gl.gc()->setLineCap(ExglLineCap::Round);
+    gl.gc()->setAntialias(ExglAntialias::Gray);
+    gl.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
+    gl.stroke();
+    gl.restoreDraw();
 #else // deprecated
     HWND hwnd = wgtres->getWindow()->getHwnd();
     HDC hdc = GetDC(hwnd ? hwnd : GetDesktopWindow());
@@ -476,7 +479,7 @@ void ExWidget::addUpdateRegion(const ExRegion& rgn) {
     if (isVisible()) {
         for (ExWidget* w = this; w != nullptr; w = w->parent) {
             if (w->canvas != nullptr) {
-                if (!w->canvas->cr && !w->isClassDisjoint()) {
+                if (!w->canvas->isReady() && !w->isClassDisjoint()) {
                     w->resetArea(); // Retry a failed OwnGC allocation on new damage.
                 }
                 auto& update = w->canvas->update;

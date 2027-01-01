@@ -45,13 +45,11 @@ bool ExSurface::Producer::publish(int32 width, int32 height, const Paint& paint)
             image.reset();
             return false;
         }
-        image->crs = image.get();
         image->fill(0U);
     }
     // The callback writes a premultiplied frame using the image stride.
-    exgl_surface_flush(image.get());
     const bool complete = paint(image.get());
-    exgl_surface_mark_dirty(image.get());
+    ExglSurface::markDirty(image.get());
     if (!complete || !image) {
         image.reset();
         return false;
@@ -119,9 +117,13 @@ void ExSurface::draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* d
     if (rc.w <= 0 || rc.h <= 0) {
         return;
     }
-    Exgl cr(canvas, damage);
-    if (widget->getFlags(Ex_Opaque)) cr.fill_rect_rgba(rc, Exgl::Color(0., 0., 0.));
-    if (!frames || !frames->front) return;
-    const auto& view = *frames->front;
-    exglDrawImage(cr, view, rc.x, rc.y, rc.w, rc.h);
+    const bool opaque = widget->getFlags(Ex_Opaque) != 0U;
+    if (!opaque && (!frames || !frames->front)) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    if (opaque) gl.fill_rect_rgba(rc, ExglCtx::Color(0., 0., 0.));
+    if (frames && frames->front) gl.drawImage(*frames->front, rc.x, rc.y, rc.w, rc.h);
+    gl.restoreDraw();
 }

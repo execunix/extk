@@ -4,7 +4,9 @@
  */
 
 #include "editwin.h"
-#include <extextlayout.h>
+#include "textprint.h"
+#include <explat.h>
+#include <extextdraw_p.h>
 #include "editorstyle.h"
 #include "worklist.h"
 
@@ -33,8 +35,8 @@ void label(T* control, const std::string& text) {
 }
 
 std::string displayName(const std::string& path) {
-    const auto name = exBaseName(path);
-    return name.empty() ? path : name;
+    const auto name = ExPath::baseName(path);
+    return name.empty() ? path : std::string(name);
 }
 
 // Use line art so the icons do not depend on a particular symbol font.
@@ -53,57 +55,57 @@ public:
 private:
     SideView page = SideView::Files;
 
-    void paint(Exgl& cr, const Exgl::Rect& rc) override {
-        auto* c = cr.cr();
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+        auto* const gc = &gl;
         const bool active = bg == activeColor;
         const bool hover = getFlags(Ex_PtrEntered) != 0U;
         const uint32 ink = active || hover ? white : 0xFFB3B3B3U;
-        fillRoundRect(c, rc, 0., hover ? 0xFF424242U : railColor);
-        if (active) fillRoundRect(c, {rc.x, rc.y, 3., rc.h}, 0., activeColor);
+        fillRoundRect(gc, rc, 0., hover ? 0xFF424242U : railColor);
+        if (active) fillRoundRect(gc, {rc.x, rc.y, 3., rc.h}, 0., activeColor);
         const bool caption = rc.h >= 47.;
         const double cy = rc.y + (rc.h - (caption ? 15. : 0.)) * .5;
-        exgl_save(c);
-        exgl_translate(c, rc.x + rc.w * .5 - 12., std::floor(cy) - 12.);
-        exgl_set_line_width(c, 1.65);
-        exgl_set_line_cap(c, EXGL_LINE_CAP_ROUND);
-        exgl_set_line_join(c, EXGL_LINE_JOIN_ROUND);
-        source(c, ink);
+        gc->save();
+        gc->translate(rc.x + rc.w * .5 - 12., std::floor(cy) - 12.);
+        gc->setLineWidth(1.65);
+        gc->setLineCap(ExglLineCap::Round);
+        gc->setLineJoin(ExglLineJoin::Round);
+        source(gc, ink);
         switch (page) {
             case SideView::Files:
-                exgl_move_to(c, 5., 18.); exgl_line_to(c, 2., 18.); exgl_line_to(c, 2., 2.);
-                exgl_line_to(c, 14., 2.); exgl_line_to(c, 14., 4.);
-                exgl_move_to(c, 7., 6.); exgl_line_to(c, 16., 6.); exgl_line_to(c, 22., 12.);
-                exgl_line_to(c, 22., 22.); exgl_line_to(c, 7., 22.); exgl_close_path(c);
-                exgl_move_to(c, 16., 6.); exgl_line_to(c, 16., 12.); exgl_line_to(c, 22., 12.);
+                gc->moveTo(5., 18.); gc->lineTo(2., 18.); gc->lineTo(2., 2.);
+                gc->lineTo(14., 2.); gc->lineTo(14., 4.);
+                gc->moveTo(7., 6.); gc->lineTo(16., 6.); gc->lineTo(22., 12.);
+                gc->lineTo(22., 22.); gc->lineTo(7., 22.); gc->closePath();
+                gc->moveTo(16., 6.); gc->lineTo(16., 12.); gc->lineTo(22., 12.);
                 break;
             case SideView::Search:
-                exgl_arc(c, 14., 10., 8., 0., 6.2831853);
-                exgl_move_to(c, 8., 16.); exgl_line_to(c, 2., 22.);
+                gc->arc(14., 10., 8., 0., 6.2831853);
+                gc->moveTo(8., 16.); gc->lineTo(2., 22.);
                 break;
             case SideView::Widgets:
-                exgl_rectangle(c, 2., 3., 8., 8.); exgl_rectangle(c, 2., 14., 8., 8.);
-                exgl_rectangle(c, 13., 14., 8., 8.);
-                exgl_move_to(c, 17.5, 1.); exgl_line_to(c, 23., 6.5);
-                exgl_line_to(c, 17.5, 12.); exgl_line_to(c, 12., 6.5); exgl_close_path(c);
+                gc->rectangle(2., 3., 8., 8.); gc->rectangle(2., 14., 8., 8.);
+                gc->rectangle(13., 14., 8., 8.);
+                gc->moveTo(17.5, 1.); gc->lineTo(23., 6.5);
+                gc->lineTo(17.5, 12.); gc->lineTo(12., 6.5); gc->closePath();
                 break;
             case SideView::Settings:
                 for (int i = 0; i < 3; ++i) {
                     const double x = i == 1 ? 16. : 8., y = 5. + i * 7.;
-                    exgl_move_to(c, 2., y); exgl_line_to(c, x - 2.5, y);
-                    exgl_move_to(c, x + 2.5, y); exgl_line_to(c, 22., y);
-                    exgl_move_to(c, x + 2.5, y); exgl_arc(c, x, y, 2.5, 0., 6.2831853);
+                    gc->moveTo(2., y); gc->lineTo(x - 2.5, y);
+                    gc->moveTo(x + 2.5, y); gc->lineTo(22., y);
+                    gc->moveTo(x + 2.5, y); gc->arc(x, y, 2.5, 0., 6.2831853);
                 }
                 break;
             case SideView::Preview:
-                exgl_rectangle(c, 1., 3., 22., 15.);
-                exgl_move_to(c, 12., 18.); exgl_line_to(c, 12., 22.);
-                exgl_move_to(c, 7., 22.); exgl_line_to(c, 17., 22.);
-                exgl_move_to(c, 10., 7.); exgl_line_to(c, 15., 10.5); exgl_line_to(c, 10., 14.); exgl_close_path(c);
+                gc->rectangle(1., 3., 22., 15.);
+                gc->moveTo(12., 18.); gc->lineTo(12., 22.);
+                gc->moveTo(7., 22.); gc->lineTo(17., 22.);
+                gc->moveTo(10., 7.); gc->lineTo(15., 10.5); gc->lineTo(10., 14.); gc->closePath();
                 break;
         }
-        exgl_stroke(c);
-        exgl_restore(c);
-        if (caption) drawText(cr, text, {rc.x, rc.y + rc.h - 21., rc.w, 16.}, ExAlignCenter, ExAlignMiddle, ink);
+        gc->stroke();
+        gc->restore();
+        if (caption) drawText(gl, text, {rc.x, rc.y + rc.h - 21., rc.w, 16.}, ExAlignCenter, ExAlignMiddle, ink);
     }
 };
 
@@ -122,34 +124,31 @@ public:
 private:
     bool isSource = false;
 
-    std::string tabTitle(Exgl& cr, float64 width) const {
-        auto* face = fontFace();
-        if (!face) return {};
-        cr.set_font(face, fontPx());
-        ExTextLayout title, dots;
-        if (!title.shape(cr.cr(), text)) return {};
-        if (title.width() <= width) return text;
-        dots.shape(cr.cr(), "...");
-        const double available = width - dots.width();
-        size_t end = title.byteAt(available);
-        if (title.xAt(end) > available) end = exPrevGrapheme(text, end);
-        return text.substr(0, end) + "...";
+    void drawTitle(ExglCtx& gl, const ExglCtx::Rect& box, uint32 color) const {
+        if (text.empty() || box.w <= 0.) return;
+        auto* const gff = fontFace();
+        if (!gff) return;
+        gl.set_font(gff, fontPx());
+        ExTextLayout line;
+        if (!line.shape(&gl, text)) return;
+        if (line.width() > box.w && exEllipsizeText(&gl, line, text, box.w, "...").empty()) return;
+        exDrawText(&gl, line, box, ExglText::Left | ExglText::VCenter, [&] { source(&gl, color); });
     }
 
-    void paint(Exgl& cr, const Exgl::Rect& rc) override {
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
         const bool active = bg == cDesign;
         const bool hover = getFlags(Ex_PtrEntered) != 0;
-        fillRoundRect(cr.cr(), rc, 0., active || !hover ? bg : cButton);
-        if (active) fillRoundRect(cr.cr(), {rc.x, rc.y, rc.w, 2.}, 0., activeColor);
-        drawText(cr, isSource ? "</>" : "UI", {rc.x + 6., rc.y, 24., rc.h}, ExAlignCenter, ExAlignMiddle,
+        fillRoundRect(&gl, rc, 0., active || !hover ? bg : cButton);
+        if (active) fillRoundRect(&gl, {rc.x, rc.y, rc.w, 2.}, 0., activeColor);
+        drawText(gl, isSource ? "</>" : "UI", {rc.x + 6., rc.y, 24., rc.h}, ExAlignCenter, ExAlignMiddle,
                  isSource ? 0xFF4EC9B0U : cSet, 12.);
-        const Exgl::Rect title{rc.x + 35., rc.y, rc.w - (isSource ? 61. : 40.), rc.h};
-        exgl_save(cr.cr());
-        exgl_rectangle(cr.cr(), title.x, title.y, title.w, title.h);
-        exgl_clip(cr.cr());
-        drawText(cr, tabTitle(cr, title.w), title, ExAlignLeft, ExAlignMiddle, active || hover ? white : cDim);
-        exgl_restore(cr.cr());
-        if (isSource) drawText(cr, "×", {rc.x + rc.w - 24., rc.y, 24., rc.h},
+        const ExglCtx::Rect title{rc.x + 35., rc.y, rc.w - (isSource ? 61. : 40.), rc.h};
+        gl.save();
+        gl.rectangle(title.x, title.y, title.w, title.h);
+        gl.clip();
+        drawTitle(gl, title, active || hover ? white : cDim);
+        gl.restore();
+        if (isSource) drawText(gl, "×", {rc.x + rc.w - 24., rc.y, 24., rc.h},
                                ExAlignCenter, ExAlignMiddle, cText, 16.);
     }
 
@@ -223,7 +222,7 @@ void EditorView::buildFilePane() {
         auto* b = mkButton(pane, x, 39, w, 26, text, cButton, 12);
         b->on(ExEvent::Click, [run](ExBasic&, int32) { run(); });
     };
-    action(12, 44, "상위", [this] { browse(exJoinPath(workDir, "..")); });
+    action(12, 44, "상위", [this] { browse(ExPath::join(workDir, "..")); });
     action(60, 62, "새로고침", [this] { refreshFiles(); });
     action(126, 44, "열기", [this] { cmdOpen(); });
     action(174, 58, "새 파일", [this] { newText(); });
@@ -231,15 +230,43 @@ void EditorView::buildFilePane() {
     fileList = WorkList::create(pane, 102, 26);
 
     pane = panes[indexOf(SideView::Search)];
-    mkLabel(pane, margin, 6, inner, 24, "폴더 검색", cText);
+    searchHeading = mkLabel(pane, margin, 6, inner, 24, "폴더 검색", cText);
     queryField = EdField::create(pane, this);
     queryField->setGeometry(margin, 39, inner - 57, 28);
     queryField->setPlaceholder("검색어 입력");
     auto* find = mkButton(pane, 181, 39, 51, 28, "검색", cAccent);
-    find->on(ExEvent::Click, [this](ExBasic&, int32) { search(queryField->getText()); });
+    find->on(ExEvent::Click, [this](ExBasic&, int32) {
+        if (textSearch) findText(false, false);
+        else search(queryField->getText());
+    });
     searchScope = mkLabel(pane, margin, 74, inner, 20, "", cDim, 12);
     resultLabel = mkLabel(pane, margin, 96, inner, 25, "하위 폴더를 포함합니다.", cSet, 12);
     hitList = WorkList::create(pane, 124, 48);
+    replacePanel = ExPanel::create(pane);
+    replacePanel->setGeometry(margin, 74, inner, 164);
+    replacePanel->setBg(cPanel);
+    replacement = EdField::create(replacePanel, this);
+    replacement->setGeometry(0, 0, inner, 28);
+    replacement->setPlaceholder("바꿀 내용");
+    const auto command = [&](int x, int y, int w, const char* name, auto run) {
+        auto* button = mkButton(replacePanel, x, y, w, 27, name, cButton, 12);
+        button->on(ExEvent::Click, [button, run](ExBasic&, int32) { run(button); });
+    };
+    command(0, 36, 106, "이전", [this](auto*) { findText(true, false); });
+    command(112, 36, 106, "다음", [this](auto*) { findText(false, false); });
+    command(0, 69, 106, "바꾸기", [this](auto*) { findText(false, true); });
+    command(112, 69, 106, "모두 바꾸기", [this](auto*) { findText(false, true, true); });
+    const auto option = [&](int x, const char* name, bool& active) {
+        command(x, 102, 70, name, [&active](auto* button) {
+            active = !active;
+            button->setBg(active ? cAccent : cButton);
+        });
+    };
+    option(0, "대소문자", searchOptions.matchCase);
+    option(74, "단어", searchOptions.wholeWord);
+    option(148, "정규식", searchOptions.regex);
+    command(0, 135, inner, "폴더 검색으로 전환", [this](auto*) { showSide(SideView::Search); });
+    replacePanel->setVisible(false);
 }
 
 void EditorView::buildSettingsPane() {
@@ -301,6 +328,12 @@ void EditorView::openSideItem(ExListBox* list, int32 index, bool enter) {
         else chooseFile(entry.path);
     } else if (list == hitList && i < matches.size()) {
         const auto& hit = matches[i];
+        if (!enter && textEditor->isDirty() && !sameWorkFile(hit.path, textEditor->path())) {
+            confirmPending = "search";
+            host.window()->giveFocus(list);
+            status("현재 편집 내용을 유지하고 검색 결과를 열려면 Enter를 눌러주세요.", true);
+            return;
+        }
         openText(hit.path, hit.line, hit.column);
     } else if (list == moduleList && project && i < project->modules.size()) {
         cmdSwitchModule(project->modules[i].id);
@@ -314,7 +347,7 @@ void EditorView::openSideItem(ExListBox* list, int32 index, bool enter) {
 void EditorView::updateSettings() {
     label(projectLabel, project ? displayName(project->path) : displayName(ed.getPath()));
     const auto update = [this](EdField* field, const std::string& value) {
-        if (focus != field && field->getText() != value) field->setValue(value);
+        if (focus != field && field->getText() != value) field->setText(value);
     };
     update(titleField, project ? project->title : UiEditor::attr(ed.root(), "title"));
     update(widthField, UiEditor::attr(ed.root(), "w"));
@@ -371,7 +404,27 @@ void EditorView::layoutTools(int32 width) {
     designTab->setGeometry(0, 0, tabW, kToolH);
     textTab->setGeometry(tabW + 1, 0, tabW, kToolH);
     textTab->setVisible(hasText);
-    const int32 left = (hasText ? 2 : 1) * (tabW + 1);
+    int32 left = (hasText ? 2 : 1) * (tabW + 1);
+    tabIndices.clear();
+    for (size_t i = 1; i < tabs.size() && left + tabW + 150 < width; ++i) {
+        const auto index = (currentTab + i) % tabs.size();
+        const auto slot = tabIndices.size();
+        if (slot == tabButtons.size()) {
+            auto* button = DocumentTab::create(pnlTool, true);
+            tabButtons.push_back(button);
+            button->on(ExEvent::Click, [this, slot](ExBasic&, int32 close) {
+                if (slot < tabIndices.size() && selectTextTab(tabIndices[slot]) && close) closeText();
+            });
+        }
+        tabIndices.push_back(index);
+        auto* button = tabButtons[slot];
+        const auto& doc = *tabs[index].doc;
+        label(button, (doc.isDirty() ? "●  " : "") + (doc.path().empty() ? std::string("새 파일") : displayName(doc.path())));
+        button->setGeometry(left, 0, tabW, kToolH);
+        button->setVisible(true);
+        left += tabW + 1;
+    }
+    for (size_t i = tabIndices.size(); i < tabButtons.size(); ++i) tabButtons[i]->setVisible(false);
     for (auto& pair : toolButtons) pair.second->setVisible(false);
     int32 right = width - 8;
     const auto place = [&](const char* name, int32 w, int32 room = 0) {
@@ -439,7 +492,8 @@ void EditorView::updateWorkbench() {
     label(designTab, (isDirty() ? "●  " : "") + displayName(ed.getPath()));
     if (hasText) {
         const std::string file = textEditor->path().empty() ? "새 텍스트 파일" : displayName(textEditor->path());
-        label(textTab, (textEditor->isDirty() ? "●  " : "") + file);
+        const auto index = tabs.size() > 1 ? std::to_string(currentTab + 1) + "/" + std::to_string(tabs.size()) + " " : "";
+        label(textTab, index + (textEditor->isDirty() ? "●  " : "") + file);
     }
     if (side == SideView::Preview) {
         label(previewLabel, testProject ? testProject->startup : displayName(ed.getPath()));
@@ -452,7 +506,7 @@ void EditorView::updateWorkbench() {
         }
     }
     const std::string info = textMode
-        ? "Ln " + std::to_string(textEditor->line()) + ", Col " + std::to_string(textEditor->column()) + "      UTF-8"
+        ? "Ln " + std::to_string(textEditor->line()) + ", Col " + std::to_string(textEditor->column()) + "      " + textEditor->document()->encoding()
         : std::to_string(screenW) + " × " + std::to_string(screenH) + "      " + std::to_string(previewScale) + "%      XML";
     label(lblPosition, info);
     const uint32 bg = statusErr ? 0xFFA1260DU : cAccent;
@@ -477,6 +531,7 @@ void EditorView::showSide(SideView page) {
             if (textMode && !textEditor->path().empty()) status(textEditor->path());
             break;
         case SideView::Search:
+            setTextSearch(false);
             label(searchScope, workDir);
             focusField(queryField);
             break;
@@ -511,7 +566,7 @@ bool EditorView::browse(const std::string& path) {
     label(folderLabel, displayName(workDir) + "    " + std::to_string(entries.size()));
     static_cast<WorkList*>(fileList)->populateFiles(entries);
     const auto& current = textMode ? textEditor->path() : ed.getPath();
-    const auto name = exBaseName(current);
+    const auto name = ExPath::baseName(current);
     for (size_t i = 0; i < entries.size(); ++i) {
         if (entries[i].name == name && sameWorkFile(entries[i].path, current)) {
             fileList->setSelected(static_cast<int32>(i));
@@ -548,8 +603,9 @@ bool EditorView::ownsDesignPath(const std::string& path) const {
 }
 
 bool EditorView::canSaveDesign(const std::string& path) {
-    if (textEditor->isDirty() &&
-        (sameWorkFile(path, textEditor->path()) || (project && ownsDesignPath(textEditor->path())))) {
+    for (const auto& tab : tabs) {
+        if (!tab.doc->isDirty() || (!sameWorkFile(path, tab.doc->path()) &&
+            !(project && ownsDesignPath(tab.doc->path())))) continue;
         status("같은 파일의 텍스트 변경 사항을 먼저 저장하거나 닫으세요.", true);
         return false;
     }
@@ -558,12 +614,14 @@ bool EditorView::canSaveDesign(const std::string& path) {
 
 void EditorView::showDesigner() {
     if (!textMode || dialogOpen() || !commitFocused()) return;
-    if (ownsDesignPath(textEditor->path()) && textEditor->isDirty()) {
+    for (const auto& tab : tabs) {
+        if (!tab.doc->isDirty() || !ownsDesignPath(tab.doc->path())) continue;
         status("같은 화면을 설계하려면 텍스트 변경 사항을 먼저 저장하거나 닫으세요.", true);
         return;
     }
     textMode = false;
-    fldPath->setValue(ed.getPath());
+    if (textSearch) setTextSearch(false);
+    fldPath->setText(ed.getPath());
     designTab->setBg(cDesign);
     textTab->setBg(cBar);
     layoutWorkbench();
@@ -571,9 +629,13 @@ void EditorView::showDesigner() {
 }
 
 void EditorView::refreshText() {
-    if (!hasText || textEditor->isDirty() || !ownsDesignPath(textEditor->path())) return;
-    std::string err;
-    if (!textEditor->loadFile(textEditor->path(), err)) status(err, true);
+    for (const auto& tab : tabs) {
+        if (tab.doc->isDirty() || !ownsDesignPath(tab.doc->path())) continue;
+        std::string err;
+        const auto& path = tab.doc->path();
+        if (!(tab.doc == textEditor->document() ? textEditor->loadFile(path, err) : tab.doc->loadFile(path, err)))
+            status(err, true);
+    }
 }
 
 void EditorView::activateText() {
@@ -588,7 +650,7 @@ void EditorView::activateText() {
     textMode = true;
     designTab->setBg(cBar);
     textTab->setBg(cDesign);
-    fldPath->setValue(textEditor->path());
+    fldPath->setText(textEditor->path());
     layoutWorkbench();
     host.window()->giveFocus(textEditor);
     status(textEditor->path().empty() ? "새 텍스트 파일    Ctrl+S로 저장하세요." : textEditor->path());
@@ -607,35 +669,57 @@ bool EditorView::replaceText(const std::string& next) {
 }
 
 void EditorView::newText() {
-    if (!replaceText("new")) return;
-    textEditor->newFile();
-    activateText();
+    if (dialogOpen() || !commitFocused()) return;
+    auto doc = std::make_shared<ExTextDocument>();
+    doc->setByteLimit(textFileLimit);
+    addTextTab({doc, {}});
 }
 
 void EditorView::closeText() {
     if (!hasText || !replaceText("close")) return;
-    textEditor->newFile();
-    hasText = false;
-    if (textMode) showDesigner();
-    else layoutWorkbench();
+    tabs.erase(tabs.begin() + currentTab);
+    hasText = !tabs.empty();
+    if (hasText) {
+        currentTab = std::min(currentTab, tabs.size() - 1);
+        textEditor->setDocument(tabs[currentTab].doc);
+        textEditor->restoreView(tabs[currentTab].view);
+        if (textMode) activateText();
+    } else {
+        currentTab = 0;
+        textEditor->setDocument({});
+    }
+    if (textMode && !dirtyTabs()) showDesigner();
+    layoutWorkbench();
+    checkpointText();
 }
 
 bool EditorView::openText(const std::string& path, int32 line, int32 column) {
+    return openEncodedText(path, line, column, "");
+}
+
+bool EditorView::openEncodedText(const std::string& path, int32 line, int32 column, const std::string& encoding) {
     if (dialogOpen() || !commitFocused()) return false;
-    if (ownsDesignPath(path) && isDirty()) {
-        status("같은 파일을 텍스트로 편집하려면 화면 설계를 먼저 저장하세요.", true);
+    if (ownsDesignPath(path) && (isDirty() || !encoding.empty())) {
+        status("설계 문서는 저장한 뒤 UTF-8로 열어주세요.", true);
         return false;
     }
-    const bool same = hasText && sameWorkFile(path, textEditor->path());
-    if (!same && !replaceText("open:" + path)) return false;
-    if (!same || !textEditor->isDirty()) {
-        std::string error;
-        if (!textEditor->loadFile(same ? textEditor->path() : path, error)) {
-            status(error, true);
+    const size_t index = tabFor(path);
+    if (index != tabs.size()) {
+        if (!encoding.empty() && tabs[index].doc->encoding() != encoding) {
+            status("인코딩을 변경하려면 열려 있는 탭을 먼저 닫아주세요.", true);
             return false;
         }
+        if (!selectTextTab(index)) return false;
+    } else {
+        auto doc = std::make_shared<ExTextDocument>();
+        doc->setByteLimit(textFileLimit);
+        std::string err;
+        if (!doc->loadFile(path, err, encoding)) {
+            status(err, true);
+            return false;
+        }
+        addTextTab({doc, {}});
     }
-    activateText();
     if (line > 0) textEditor->goTo(line, column);
     return true;
 }
@@ -651,18 +735,27 @@ bool EditorView::chooseFile(const std::string& path) {
     return openFile(path);
 }
 
-void EditorView::saveTextAs() {
-    const auto initial = textEditor->path().empty() ? exJoinPath(workDir, "untitled.txt") : textEditor->path();
-    if (!fileDlg.start(true, initial, [this](FileDialog::Result result, const std::string& name) {
-        if (result != FileDialog::Result::Cancel) saveText(name, result == FileDialog::Result::Overwrite);
+void EditorView::saveTextAs(const std::string& encoding) {
+    const auto initial = textEditor->path().empty() ? ExPath::join(workDir, "untitled.txt") : textEditor->path();
+    if (!fileDlg.start(true, initial, [this, encoding](FileDialog::Result result, const std::string& name) {
+        if (result != FileDialog::Result::Cancel) saveText(name, result == FileDialog::Result::Overwrite, encoding);
         else status("저장을 취소했습니다.");
     }, "")) status("저장 대화상자를 열 수 없습니다.", true);
 }
 
-bool EditorView::saveText(const std::string& path, bool overwrite) {
+bool EditorView::saveText(const std::string& path, bool overwrite, const std::string& encoding) {
+    const auto tab = tabFor(path);
+    if (tab != tabs.size() && tab != currentTab) {
+        status("다른 탭에 열린 파일입니다.", true);
+        return false;
+    }
     std::string error;
     const bool reload = ownsDesignPath(path);
     if (reload) {
+        if ((encoding.empty() ? textEditor->document()->encoding() : encoding).find("UTF-8") != 0) {
+            status("설계 문서는 UTF-8로 저장해주세요.", true);
+            return false;
+        }
         if (isDirty()) {
             status("같은 문서의 설계가 변경되었습니다. 텍스트를 다른 이름으로 저장하세요.", true);
             return false;
@@ -673,8 +766,9 @@ bool EditorView::saveText(const std::string& path, bool overwrite) {
             if (!checkManifest()) return false;
             ExProject checked;
             const auto& xml = sameWorkFile(path, project->path) ? textEditor->text() : manifestOnDisk;
+            const std::string baseDir(ExPath::dirName(project->path));
             if (!ExProject::parse(xml, project->path, checked, error, [&](const std::string& file, std::string& data) {
-                    const auto resolved = ExModel::resolve(exDirName(project->path), file);
+                    const auto resolved = ExModel::resolve(baseDir, file);
                     if (!sameWorkFile(path, resolved)) return readDesignFile(resolved, data);
                     data = textEditor->text();
                     return true;
@@ -690,11 +784,13 @@ bool EditorView::saveText(const std::string& path, bool overwrite) {
             }
         }
     }
-    if (!textEditor->saveFile(path, error, overwrite)) {
+    if (!textEditor->saveFile(path, error, overwrite, encoding)) {
         status(error, true);
         return false;
     }
     confirmPending.clear();
+    watchText();
+    checkpointText();
     if (reload) {
         const auto manifest = project ? project->path : ed.getPath();
         const auto module = activeModule;
@@ -702,7 +798,7 @@ bool EditorView::saveText(const std::string& path, bool overwrite) {
         if (project && project->module(module)) cmdSwitchModule(module);
         activateText();
     }
-    fldPath->setValue(textEditor->path());
+    fldPath->setText(textEditor->path());
     if (side == SideView::Files) refreshFiles();
     status("저장했습니다.  " + textEditor->path());
     return true;
@@ -732,11 +828,21 @@ void EditorView::changeFontSize(int32 step) {
 }
 
 bool EditorView::workbenchKey(const ExKey& k) {
-    const bool ctrl = (k.mods & ExModCtrl) != 0U;
+    const bool ctrl = (k.mods & (ExModCtrl | ExModAlt)) == ExModCtrl && k.text.empty();
     const bool shift = (k.mods & ExModShift) != 0U;
+    if (ctrl && k.code == ExKeyCode::Tab && !tabs.empty()) {
+        selectTextTab((currentTab + (shift ? tabs.size() - 1 : 1)) % tabs.size());
+        return true;
+    }
     if (ctrl && k.code == ExKeyCode::Char) {
         switch (k.ch) {
-            case U'f': showSide(SideView::Search); return true;
+            case U'f':
+                if (textMode && !shift) setTextSearch(true);
+                else showSide(SideView::Search);
+                return true;
+            case U'h': if (textMode) { setTextSearch(true, true); return true; } break;
+            case U'p': if (textMode) { printText(); return true; } break;
+            case U'g': if (textMode) { findText(shift, false); return true; } break;
             case U'o': cmdOpen(); return true;
             case U'n': shift ? newText() : cmdNew(); return true;
             case U'w': closeText(); return true;
@@ -754,6 +860,21 @@ bool EditorView::workbenchKey(const ExKey& k) {
         focus->selectAll();
         focus->backspace();
         return true;
+    }
+    if (textSearch && (focus == queryField || focus == replacement)) {
+        if (k.code == ExKeyCode::Escape) {
+            commitFocused();
+            host.window()->giveFocus(textEditor);
+            return true;
+        }
+        if (k.code == ExKeyCode::Tab) {
+            focusField(focus == queryField ? replacement : queryField);
+            return true;
+        }
+        if (k.code == ExKeyCode::Return) {
+            findText(shift, focus == replacement, ctrl && focus == replacement);
+            return true;
+        }
     }
     if (focus == queryField && k.code == ExKeyCode::Return) {
         if (commitFocused()) {
@@ -787,4 +908,70 @@ bool EditorView::workbenchKey(const ExKey& k) {
     if (host.window()->getFocused() != textEditor) host.window()->giveFocus(textEditor);
     if (textEditor->key(k)) confirmPending.clear();
     return true;
+}
+
+void EditorView::setTextSearch(bool active, bool replace) {
+    if (active) {
+        if (!textMode || dialogOpen() || !commitFocused()) return;
+        showSide(SideView::Search);
+    }
+    textSearch = active;
+    searchHeading->setText(active ? "현재 문서 찾기 · 바꾸기" : "폴더 검색");
+    searchScope->setVisible(!active);
+    resultLabel->setVisible(!active);
+    hitList->setVisible(!active);
+    replacePanel->setVisible(active);
+    if (active) {
+        const auto selection = textEditor->selection();
+        const size_t lo = std::min(selection.anchor, selection.caret), hi = std::max(selection.anchor, selection.caret);
+        if (lo < hi && hi - lo <= 4096 && textEditor->text().find_first_of("\r\n", lo) >= hi)
+            queryField->setText(textEditor->text().substr(lo, hi - lo));
+        auto* field = replace && !queryField->getText().empty() ? replacement : queryField;
+        focusField(field);
+        field->selectAll();
+    }
+}
+
+void EditorView::findText(bool previous, bool replace, bool all) {
+    if (!textMode || dialogOpen()) return;
+    const auto& query = queryField->getText();
+    if (query.empty()) { setTextSearch(true); return; }
+    std::string err;
+    searchOptions.backward = previous;
+    const auto& value = replacement->getText();
+    if (all) {
+        const auto count = textEditor->replaceAll(query, value, searchOptions, err);
+        status(err.empty() ? "바꾼 항목 " + std::to_string(count) + "개" : err, !err.empty());
+        return;
+    }
+    const bool changed = replace && textEditor->replaceMatch(query, value, searchOptions, err);
+    if (!err.empty()) { status(err, true); return; }
+    if (textEditor->find(query, searchOptions, err)) {
+        status("검색 결과 " + std::to_string(textEditor->line()) + "행");
+    } else if (changed && err.empty()) status("모든 항목을 바꿨습니다.");
+    else status(err.empty() ? "일치하는 항목이 없습니다." : err, true);
+}
+
+void EditorView::openEncoded() {
+    if (dialogOpen() || !commitFocused()) return;
+    if (!fileDlg.start(false, workDir, [this](FileDialog::Result result, const std::string& path) {
+        if (result != FileDialog::Result::Cancel) openEncodedText(path, 0, 1, "CP949");
+    }, "")) status("파일 대화상자를 열 수 없습니다.", true);
+}
+
+void EditorView::printText() {
+    if (!textMode || dialogOpen() || !commitFocused()) return;
+    const auto initial = (textEditor->path().empty() ? ExPath::join(workDir, "untitled") : textEditor->path()) + ".pdf";
+    if (!fileDlg.start(true, initial, [this](FileDialog::Result result, const std::string& path) {
+        if (result == FileDialog::Result::Cancel) return;
+        if ((ExPath::extension(path) != "pdf" && ExPath::extension(path) != "PDF") ||
+            ownsDesignPath(path) || tabFor(path) != tabs.size()) {
+            status("열려 있는 문서와 다른 PDF 파일 이름을 지정해주세요.", true);
+            return;
+        }
+        std::string err;
+        if (printTextPdf(textEditor->text(), ExRes::get().font(""), path,
+                         result == FileDialog::Result::Overwrite, err)) status(path);
+        else status(err, true);
+    }, "pdf")) status("인쇄 대화상자를 열 수 없습니다.", true);
 }

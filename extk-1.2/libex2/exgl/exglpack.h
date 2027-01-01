@@ -11,9 +11,8 @@
 
 // XGI1: count, then (width, height, payload bytes, checksum, BGRA pixels)
 // per image. All words little endian, rows tightly packed and premultiplied.
-namespace ExglPack {
-constexpr uint32 maxBytes = 64U * 1024U * 1024U;
-inline uint32 checksum(const uint8* bytes, size_t size) noexcept
+constexpr uint32 ExglPackMaxBytes = 64U * 1024U * 1024U;
+inline uint32 exglPackChecksum(const uint8* bytes, size_t size) noexcept
 {
     uint32 value = 2166136261U;
     for (size_t i = 0; i < size; ++i)
@@ -21,7 +20,7 @@ inline uint32 checksum(const uint8* bytes, size_t size) noexcept
     return value;
 }
 
-inline bool littleEndian() noexcept
+inline bool exglPackLittleEndian() noexcept
 {
     const uint32 marker = 1;
     return *reinterpret_cast<const unsigned char*>(&marker) == 1;
@@ -29,8 +28,7 @@ inline bool littleEndian() noexcept
 
 // Initialization only. Each destination must be distinct and empty.
 // The caller owns the images and releases them with clear().
-bool load(const char* path, ExImage* const* images, size_t count);
-FILE* openRead(const char* path);
-}
+bool exglPackLoad(const char* path, ExImage* const* images, size_t count);
+FILE* exglPackOpenRead(const char* path);
 
 #endif//__exglpack_h__

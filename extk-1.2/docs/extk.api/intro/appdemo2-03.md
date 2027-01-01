@@ -21,7 +21,7 @@
 ### Linux X11에서 실행하기
 
 X 서버에 연결할 수 있는 Linux x86-64 터미널에서 `extk-1.2/appdemo2/`로 이동한 뒤 실행해주세요.
-`CONF_X11=y`를 지정하면 같은 출력 방식을 사용하는 `libextk`와 `libex2`도 함께 빌드합니다.
+`CONF_X11=y`를 지정하면 같은 출력 방식을 사용하는 `libexux`와 `libex2`도 함께 빌드합니다.
 
 ```sh
 make CONF_X11=y -j"$(nproc)"
@@ -47,7 +47,7 @@ Linux fb0 빌드는 터치와 명령 입력을 사용합니다. 키보드가 없
 
 [`WatchApp`과 `WatchGui`](../../../appdemo2/src/watch.h)는 모두 `ExWatch`를 상속합니다.
 [Linux의 `main()`과 Windows의 `WinMain()`](../../../appdemo2/src/appdemo2.cpp)은 `ExApp::init()`에 `&gWatchApp`을 넘깁니다.
-[ExInitProcess()](../../../libex2/excu/exthread.cpp)는 이 Main Watch를 메인 스레드에 연결합니다.
+[ExModule::init()](../../../libex2/excu/exmodule.cpp)은 이 Main Watch를 메인 스레드에 연결합니다.
 [ExApp::runGui()](../../../libex2/extk/exapp.cpp)가 실행되는 동안 `exWatchMain`은 `gWatchApp`을, `exWatchDisp`와 `exWatchLast`는 `gWatchGui`를 가리킵니다.
 메인 스레드는 표준 입력과 명령용 FIFO 또는 파이프를 읽고, GUI 스레드는 `ExMainLoop()`에서 명령과 화면 입력을 처리합니다.
 
@@ -77,9 +77,9 @@ Linux fb0 빌드는 터치와 명령 입력을 사용합니다. 키보드가 없
 
 | 환경 | `WatchGui::startup()`의 작업 | `LcdOut`과 화면 출력 |
 | --- | --- | --- |
-| Linux X11 | X 서버에 연결하고 윈도우의 최소 크기를 640×360으로 맞춥니다. | [XImage와 픽셀을 공유하는 Cairo 표면](../../../appdemo2/src/lcdout.cpp)을 만들고 `XPutImage()`로 전송합니다. |
+| Linux X11 | X 서버에 연결하고 윈도우의 최소 크기를 640×360으로 맞춥니다. | [`XImage`의 픽셀 버퍼](../../../appdemo2/src/lcdout.cpp)에 Cairo 표면이나 `ExglPresenter`를 연결하고 `XPutImage()`로 전송합니다. |
 | Windows | 저장한 윈도우 크기로 화면 크기와 입력 범위를 설정합니다. | [WM_PAINT 처리기](../../../appdemo2/src/lcdout.cpp)에서 윈도우의 갱신 영역에 맞춰 캔버스를 전송합니다. |
-| Linux fb0 | [프레임버퍼](../../../appdemo2/src/watch.cpp)를 메모리에 매핑합니다. 터치 장치를 열 수 없으면 명령 입력으로 계속 진행합니다. | [장치의 행 바이트 수](../../../appdemo2/src/lcdout.cpp)를 사용해 매핑된 메모리 위에 Cairo 표면을 만듭니다. |
+| Linux fb0 | [프레임버퍼](../../../appdemo2/src/watch.cpp)를 메모리에 매핑합니다. 터치 장치를 열 수 없으면 명령 입력으로 계속 진행합니다. | [장치의 행 바이트 수](../../../appdemo2/src/lcdout.cpp)에 맞춰 매핑된 메모리에 Cairo 표면이나 `ExglPresenter`를 연결합니다. |
 
 ### X11 연결을 나중에 등록하는 이유
 
@@ -130,7 +130,7 @@ Esc를 누르면 [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp)이 [
 [메시지 필터와 모달 팝업](appdemo2-08.md)에서 사용자 리스트뷰 위에 편집기를 열 때의 동작도 확인하면 됩니다.
 
 두 스레드가 입력을 기다리는 방법은 운영체제에 따라 다릅니다.
-Linux에서는 [파일 디스크립터](../../../libex2/excu/exwatch.cpp)를 기다립니다. [Windows](../../../libex2/excu/exwatch_w32.cpp)에서 Main Watch는 `WaitForMultipleObjects()`로 이벤트 핸들을 기다리고, GUI 스레드는 `MsgWaitForMultipleObjectsEx()`로 핸들과 윈도우 메시지를 함께 기다립니다.
+Linux에서는 [파일 디스크립터](../../../libex2/excu/exwatch.cpp)를 기다립니다. [Windows](../../../libex2/excu/exwatch_w32.cpp)에서 Main Watch는 `WaitForMultipleObjects()`로 이벤트 핸들을 기다립니다. GUI 스레드는 `MsgWaitForMultipleObjectsEx()`로 핸들과 윈도우 메시지를 함께 기다립니다.
 Windows에서 윈도우를 옮기거나 크기를 조절하는 동안 GUI 루프가 지연돼도 Main Watch는 명령을 읽고 표시할 값을 계산합니다. GUI 스레드는 루프가 다시 진행될 때 그 명령을 실행합니다. 이동·크기 조절 중에도 Windows가 `WM_APP_FRAME`을 배달하면 GUI 스레드가 시계와 로봇, 커서 표시를 갱신합니다.
 
 ## 4. 장치 입력이 윈도우에 도착하는 경로
@@ -184,7 +184,7 @@ X11에서 F4를 누르거나 표준 입력으로 `key f4` 명령을 보내보면
 
 1. `run_window()`를 벗어날 때 [`WndMain::stopDisplay()`](../../../appdemo2/src/view/wndmain.cpp)가 Main Watch의 잠금을 잡고 표시 타이머를 해제합니다. 이어 [InputRecording::finish()](../../../appdemo2/src/inputrecording.cpp)에서 녹화 스트림을 닫고 재생 타이머를 해제합니다.
 2. 출력 장치와 `gWatchGui`가 유효한 동안 `window->destroy()`와 `ExApp::collect()`를 호출하고 윈도우 객체를 해제합니다. 이때 [로봇 페이지](../../../appdemo2/src/view/wgtpages.cpp)의 작업 스레드도 종료합니다.
-3. 고정 풀과 명령 목록에 등록이 남아 있으면 종료 코드를 `EXIT_FAILURE`로 설정합니다. GUI 스레드에서 `gLcdOut.fini()`와 [`WatchGui::cleanup()`](../../../appdemo2/src/watch.cpp)을 호출합니다. fb0에서는 Cairo 표면을 먼저 해제한 뒤 프레임버퍼 매핑을 해제합니다.
+3. 고정 풀과 명령 목록에 등록이 남아 있으면 종료 코드를 `EXIT_FAILURE`로 설정합니다. GUI 스레드에서 `gLcdOut.fini()`와 [`WatchGui::cleanup()`](../../../appdemo2/src/watch.cpp)을 호출합니다. fb0에서는 Cairo 표면을 해제하거나 `ExglPresenter`를 초기화한 뒤 프레임버퍼 매핑을 해제합니다.
 4. `WatchGui::runGui()`가 반환하면 Main Watch가 멈춥니다. 메인 스레드는 `ExApp::runGui()`에서 GUI 스레드와 합류한 뒤 [`WatchApp::cleanup()`](../../../appdemo2/src/watch.cpp)과 [`finiRes()`](../../../appdemo2/src/res.cpp)로 명령 입력과 리소스를 정리합니다. 앱이 정상적으로 종료될 때만 `saveEnv()`로 변경한 항목을 최신 INI 파일에 반영합니다. 이어서 `gWatchApp.fini()`로 Main Watch를 정리하고 [ExApp::fini()](../../../libex2/extk/exapp.cpp)로 프로세스 정리를 마칩니다.
 
 ## 6. 실습으로 메시지 경로 비교하기

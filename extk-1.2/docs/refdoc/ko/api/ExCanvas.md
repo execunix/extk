@@ -6,7 +6,111 @@
 
 [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h) · [libex2/extk/excanvas.cpp](../../../../libex2/extk/excanvas.cpp) · [libex2/extk/exwidget.cpp](../../../../libex2/extk/exwidget.cpp)
 
-[`dc`](#dc) · [`init`](#init) · [`createMemGC`](#creatememgc) · [`resize`](#resize) · [`frameFailed`](#framefailed)
+[`fbo`](#fbo) · [`gc()`](#gc) · [`prepare()`](#prepare) · [`dc`](#dc) · [`init`](#init) · [`createMemGC`](#creatememgc) · [`resize`](#resize) · [`isReady`](#isready-covers) · [`covers`](#isready-covers) · [`frameFailed`](#framefailed)
+
+## fbo
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+ExImage fbo; // ExCanvas public member
+```
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`gc()`가 반환하는 EXGL 컨텍스트는 `fbo`에 그립니다.
+픽셀 버퍼의 주소는 `fbo.bits`, 바이트 단위의 행 간격은 `fbo.bpl`에서 읽습니다.
+[`ensureSize()`](#resize)가 내부 버퍼를 교체할 수 있으므로 그릴 때마다 두 값을 다시 읽습니다.
+
+**Value**
+
+캔버스가 소유하거나 호출자에게서 빌린 픽셀 버퍼를 관리하는 ARGB32 [이미지](ExImage.md)입니다.
+
+**Classification**
+
+Linux와 Windows에서 GUI 스레드가 사용하는 공개 멤버입니다.
+
+**See also**
+
+[`init`](#init) · [`resize`](#resize) · [`dc`](#dc) · [예제](#examples)
+
+## gc
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+ExglCtx& gc() noexcept;
+template<class T> T& gc() noexcept;
+```
+
+**Arguments**
+
+`T`는 `ExglCtx` 또는 `<appgl.h>`의 `AppGl`입니다.
+
+**Library**
+
+`libex2` · [AppGl](AppGl.md#appgl)
+
+**Description**
+
+`gc()`는 캔버스에 내장된 EXGL 컨텍스트를 반환합니다. `gc<AppGl>()`을 호출하기 전에 [`prepare<AppGl>()`](#prepare)의 성공을 확인합니다. EXGL 구성에서는 두 함수가 같은 객체를 반환합니다. Cairo 구성에서 준비하지 않은 `AppGl`을 요청하면 `std::terminate()`를 호출합니다.
+
+조회는 상태와 픽셀을 변경하지 않습니다. 그릴 때 `saveDraw()`에 성공하면 `identityMatrix()`와 `clip(damage)`를 호출합니다. 조기 반환과 예외를 포함한 모든 종료 경로에서 `restoreDraw()`로 복원합니다. 두 백엔드를 번갈아 쓸 때는 각 구간을 복원한 다음 다른 구간을 시작합니다.
+
+**Returns**
+
+캔버스가 소유한 컨텍스트의 참조입니다. 버퍼를 변경한 뒤에는 다시 빌립니다. 빌린 컨텍스트를 직접 해제하지 않습니다.
+
+**Classification**
+
+Linux, Windows. `exWatchDisp`.
+
+**See also**
+
+[prepare](#prepare) · [ExglCtx](AppGl.md#exglctx) · [Examples](#examples)
+
+## prepare
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+#include <appgl.h>
+
+template<class T> bool prepare() noexcept;
+```
+
+**Arguments**
+
+앱 구성에 따라 `T`에 `ExglCtx` 또는 `AppGl`을 지정합니다.
+
+**Library**
+
+`libex2` · [AppGl](AppGl.md#appgl)
+
+**Description**
+
+EXGL은 버퍼 준비 상태를 확인합니다. Cairo 구성에서는 `prepare<AppGl>()`이 같은 `fbo`를 사용하는 컨텍스트를 연결하고 이후 호출에서 재사용합니다. 버퍼를 교체하거나 크기를 바꾼 뒤에는 다시 준비합니다. 그리는 동안 버퍼를 교체하거나 크기를 바꾸지 않습니다. 독립 이미지 그리기와 글꼴 측정에도 같은 순서를 사용합니다.
+
+**Returns**
+
+컨텍스트를 사용할 수 있으면 `true`를 반환합니다. 실패하면 그리기를 건너뜁니다.
+
+**Classification**
+
+Linux, Windows. `exWatchDisp`.
+
+**See also**
+
+[gc](#gc) · [Examples](#examples)
 
 ## dc
 
@@ -31,8 +135,8 @@ ExAppGl* dc = nullptr; // ExCanvas public member
 포인터를 설정해도 기본 위젯은 계속 EXGL로 그립니다.
 
 `init()`, `resize()`, `ensureSize()`, `deleteMemGC()`는 연결을 유지합니다.
-앱 백엔드는 그릴 때마다 현재 `gc`의 픽셀 주소와 행 간격을 사용합니다.
-Cairo를 사용할 때는 콜백 안에서 [`AppGl`](AppGl.md#appgl)을 만들고 크기를 바꾸기 전에 사용을 마칩니다.
+앱 백엔드는 그릴 때마다 현재 `fbo`의 픽셀 주소와 행 간격을 사용합니다.
+`canvas->prepare<AppGl>()`에 성공하면 콜백에서 `canvas->gc<AppGl>()`로 [AppGl](AppGl.md#appgl)을 빌립니다.
 캔버스마다 따로 연결하며, 백엔드를 먼저 해제할 때는 연결된 각 캔버스의 `dc`에 `nullptr`를 대입합니다.
 
 **Value**
@@ -72,18 +176,16 @@ bool init(int32 w, int32 h, ExImage::Buffer buffer);
 
 **Description**
 
-`buffer`를 생략하면 기존 버퍼를 해제하고 32비트 ARGB 이미지 `gc`와 표면 `gc.crs`,
-그리기 컨텍스트 `cr`을 준비합니다.
-전체 상자를 `update`에 추가합니다.
+`buffer`를 생략하면 기존 버퍼를 해제하고 32비트 ARGB 이미지 `fbo`를 준비합니다.
+초기화에 성공하면 `origin`을 왼쪽 위로 하는 새 이미지 전체로 `update`를 교체합니다.
 내부 버퍼의 모든 픽셀을 0(투명한 검은색)으로 초기화합니다.
 Linux에서는 화면 크기가 0일 수 있으므로 크기를 직접 지정하거나 배치가 끝난 위젯을 넘겨주세요.
 
 `buffer`를 지정할 때는 빈 캔버스를 사용합니다.
-행 끝 여백을 포함해 기존 픽셀을 유지하고 `update`를 전체 이미지 영역으로 설정합니다.
+행 끝 여백을 포함해 기존 픽셀을 유지하고 `origin`에서 시작하는 전체 이미지 영역으로 `update`를 교체합니다.
 `deleteMemGC()`를 호출하거나 캔버스를 소멸시킬 때까지 버퍼의 수명과 주소를 유지해주세요.
 메인 루프를 시작하기 전에 최대 크기로 초기화합니다.
-EXGL은 캔버스 안에 컨텍스트를 두고 고정된 작업 공간을 사용합니다.
-`cr`은 캔버스의 [`ExglCtx`](../../../../libex2/exgl/exglctx.h)를 가리킵니다. `exgl_t`는 `ExglCtx`의 별칭입니다. 앱에서는 `AppGl`로 Cairo 컨텍스트를 관리합니다.
+캔버스가 EXGL 컨텍스트를 보유합니다. Cairo를 사용하면 버퍼 준비 후 `prepare<AppGl>()`을 호출합니다.
 
 위젯 소멸자는 `canvas`를 `delete`합니다.
 윈도우에 연결할 때는 동적으로 할당하고 초기화에 성공한 뒤 소유권을 넘겨주세요.
@@ -94,7 +196,7 @@ EXGL은 캔버스 안에 컨텍스트를 두고 고정된 작업 공간을 사�
 준비에 성공하면 `true`를 반환합니다.
 너비나 높이가 0 이하이거나 제공한 버퍼가 유효하지 않거나 이미 사용 중인 캔버스에
 버퍼를 연결하려고 하면 `false`를 반환합니다.
-컨텍스트를 만들지 못해도 `false`를 반환합니다.
+`origin`에 크기를 더한 경계가 `INT32_MAX`를 넘거나 컨텍스트를 만들지 못해도 `false`를 반환합니다.
 
 **Classification**
 
@@ -125,13 +227,13 @@ virtual void deleteMemGC();
 
 **Description**
 
-기본 `createMemGC()`는 기존 컨텍스트와 이미지를 해제한 **뒤에** 크기를 검사하고 새 ARGB32 버퍼를 준비합니다. [`init(w, h)`](#init)과 `init(widget)`이 이 함수를 호출합니다. 기존 버퍼 안에서만 크기를 바꾸려면 [`resize()`](#resize)를 사용합니다.
+기본 `createMemGC()`는 너비, 높이, 버퍼 크기와 `origin`을 더한 경계를 먼저 검사합니다. 검사를 통과하면 새 ARGB32 버퍼를 확보한 뒤 기존 컨텍스트와 이미지를 해제합니다. [`init(w, h)`](#init)과 `init(widget)`이 이 함수를 호출합니다. 기존 버퍼 안에서만 크기를 바꾸려면 [`resize()`](#resize)를 사용합니다.
 
-`deleteMemGC()`는 `cr`과 `gc`의 픽셀 연결을 끊고 예약 너비와 높이를 0으로 만듭니다. 직접 소유한 픽셀은 해제하며, 호출자에게서 빌린 배열과 앱이 연결한 [`dc`](#dc)는 해제하지 않습니다. 호출 전에 기존 픽셀을 참조하는 앱의 그리기 객체를 정리해주세요.
+`deleteMemGC()`는 `fbo`의 픽셀 연결을 끊고 예약 너비와 높이를 0으로 만듭니다. 직접 소유한 픽셀은 해제하며, 호출자에게서 빌린 배열과 앱이 연결한 [`dc`](#dc)는 해제하지 않습니다. 호출 전에 기존 픽셀을 참조하는 앱의 그리기 객체를 정리해주세요.
 
 **Returns**
 
-`createMemGC()`는 버퍼와 컨텍스트를 만들면 `true`를 반환합니다. 크기가 유효하지 않거나 할당에 실패하면 `false`를 반환하며 이전 버퍼는 복원하지 않습니다. `deleteMemGC()`는 반환값이 없습니다.
+`createMemGC()`는 버퍼와 컨텍스트를 만들면 `true`를 반환합니다. 크기나 경계가 유효하지 않거나 새 버퍼 할당에 실패하면 기존 버퍼를 유지하고 `false`를 반환합니다. [`ensureSize()`](#resize)는 교체 전에 기존 버퍼를 먼저 해제합니다. `deleteMemGC()`는 반환값이 없습니다.
 
 **Classification**
 
@@ -170,7 +272,7 @@ bool ensureSize(int32 w, int32 h);
 
 **Returns**
 
-성공하면 `true`입니다. 너비나 높이가 0 이하이거나 `origin`에 크기를 더한 경계가 `INT32_MAX`를 넘으면 두 함수 모두 `false`입니다. `resize()`는 컨텍스트가 없거나 예약 범위를 넘는 요청을 받아도 기존 크기를 유지하고 `false`를 반환합니다. `ensureSize()`가 기존 버퍼를 해제한 뒤 `createMemGC()`의 추가 너비 검사나 메모리 할당에 실패하면 `false`를 반환합니다. 이때 기존 버퍼는 복원되지 않으며 다시 성공할 때까지 `cr`을 사용할 수 없습니다.
+성공하면 `true`입니다. 너비나 높이가 0 이하이거나 `origin`에 크기를 더한 경계가 `INT32_MAX`를 넘으면 두 함수 모두 `false`입니다. `resize()`는 버퍼가 없거나 예약 범위를 넘는 요청을 받아도 기존 크기를 유지하고 `false`를 반환합니다. `ensureSize()`는 크기나 경계 검사에 실패하면 기존 버퍼를 유지하고 `false`를 반환합니다. 기존 버퍼를 해제한 뒤 새 버퍼 생성에 실패하면 `false`를 반환하며 다시 성공할 때까지 `isReady()`는 `false`입니다.
 
 **Classification**
 
@@ -179,6 +281,43 @@ Linux와 Windows에서 쓰는 윈도우 캔버스. GUI 스레드에서 다루고
 **See also**
 
 [`init`](#init) · [`ExWidget::layout`](ExWidget.md#layout) · [`ExWindow::flush`](ExWindow.md#flush) · [예제](#examples)
+
+## isReady, covers
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+bool isReady() const noexcept;
+bool covers(const ExBox& box) const noexcept;
+```
+
+**Arguments**
+
+- `box` — 검사할 윈도우 좌표의 사각형입니다.
+
+**Library**
+
+`libex2`
+
+**Description**
+
+`isReady()`는 예약 공간이 있고 `fbo`의 ARGB32 픽셀 버퍼 크기와 행 간격이 유효한지 검사합니다.
+`covers()`는 `origin`과 현재 논리 크기를 기준으로 검사합니다. 예약 영역과 행 끝 여백은 포함하지 않습니다.
+두 함수는 그리기 상태나 갱신 영역을 변경하지 않습니다. 마지막 프레임의 성공 여부는 [`frameFailed()`](#framefailed)로 확인합니다.
+
+**Returns**
+
+`isReady()`는 그리기 대상이 준비되면 `true`입니다. `covers()`는 준비된 캔버스에 비어 있지 않은 `box` 전체가 들어갈 때만 `true`입니다.
+
+**Classification**
+
+Linux와 Windows에서 GUI 스레드가 사용합니다.
+
+**See also**
+
+[`init`](#init) · [`resize`](#resize) · [`ExWindow::render`](ExWindow.md#render)
 
 ## frameFailed
 
@@ -202,7 +341,9 @@ bool frameFailed() const noexcept;
 
 **Returns**
 
-최근 렌더링에서 공용 풀 오류, 클리핑 영역의 용량 초과 또는 전용 캔버스 크기 변경 실패로 프레임을 폐기했으면 `true`를 반환합니다. 초기값은 `false`입니다.
+최근 렌더링에서 루트 버퍼가 준비되지 않았거나 표시 범위가 부족해 프레임을 폐기했으면 `true`를 반환합니다. 공용 풀 오류, 클리핑 영역의 용량 초과, 전용 캔버스 크기 변경 실패로 폐기한 경우도 같습니다. 초깃값은 `false`입니다.
+
+그리기 상태를 저장하거나 복원하지 못해도 렌더러가 미완성 프레임을 폐기합니다.
 
 **Classification**
 
@@ -226,11 +367,17 @@ int main() {
     ExCanvas canvas;
     if (!canvas.init(64, 32, {pixels, sizeof(pixels)}) ||
         !canvas.resize(32, 16) || !canvas.resize(64, 32)) return 1;
-    Exgl gl(&canvas, nullptr);
-    exgl_set_source_rgb(gl, 0.1, 0.2, 0.3);
-    exgl_paint(gl);
-    if (exgl_status(gl) != EXGL_STATUS_SUCCESS) return 2;
-    std::printf("%d x %d\n", canvas.gc.width, canvas.gc.height);
+    if (!canvas.isReady() || !canvas.covers(ExBox(0, 0, 64, 32))) return 1;
+    auto& gl = canvas.gc();
+    if (!gl.saveDraw()) return 2;
+    gl.identityMatrix();
+    gl.clip(nullptr);
+    gl.setSourceRgb(0.1, 0.2, 0.3);
+    gl.paint();
+    const bool ok = gl.status() == ExglStatus::Ok;
+    gl.restoreDraw();
+    if (!ok) return 2;
+    std::printf("%d x %d\n", canvas.fbo.width, canvas.fbo.height);
     return canvas.update.contain(ExBox(0, 0, 64, 32)) == Ex_OverlapIn ? 0 : 3;
 }
 ```
@@ -263,7 +410,7 @@ bool resizeWindow(ExWindow& window, int32 w, int32 h) {
 ```
 
 같은 콜백으로 먼저 EXGL을 사용하고, 앱 백엔드를 연결한 뒤에는 `AppGl`로 그립니다.
-예제를 `-DCONF_CAIRO=1`로 컴파일하고 [앱의 Cairo 구현](AppGl.md#appgl)을 링크하면 두 번째 호출에서 Cairo가 같은 `gc`에 그립니다.
+예제를 `-DCONF_CAIRO=1`로 컴파일하고 [앱의 Cairo 구현](AppGl.md#appgl)을 링크하면 두 번째 호출에서 Cairo가 같은 `fbo`에 그립니다.
 
 ```cpp
 #include <extk2.h>
@@ -271,27 +418,39 @@ bool resizeWindow(ExWindow& window, int32 w, int32 h) {
 
 struct ExAppGl {
     void draw(ExCanvas* canvas, const ExRegion* damage) {
-        AppGl app(canvas, damage);
-        app.fill_rect_rgba(0, 0, 8, 8, AppGl::Color(0., 1., 0.));
+        if (!canvas->prepare<AppGl>()) return;
+        AppGl& gl = canvas->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.fill_rect_rgba(0, 0, 8, 8, AppGl::Color(0., 1., 0.));
+        gl.restoreDraw();
     }
 };
 
 void drawTile(ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
     if (canvas->dc) return canvas->dc->draw(canvas, damage);
-    Exgl gl(canvas, damage);
-    gl.fill_rect_rgba(0, 0, 8, 8, Exgl::Color(1., 0., 0.));
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    gl.fill_rect_rgba(0, 0, 8, 8, ExglCtx::Color(1., 0., 0.));
+    gl.restoreDraw();
 }
 
 int main() {
     ExAppGl backend;
     ExCanvas canvas;
     if (!canvas.init(8, 8)) return 1;
-    drawTile(&canvas, nullptr, nullptr);
+    ExDrawFunc draw;
+    if (!draw.bind(drawTile)) return 2;
+    const ExRegion damage(ExBox(0, 0, 8, 8));
+    draw(&canvas, nullptr, &damage);
     canvas.dc = &backend;
-    drawTile(&canvas, nullptr, nullptr);
+    draw(&canvas, nullptr, &damage);
     canvas.dc = nullptr;
     uint32 pixel = 0;
-    return canvas.gc.getPixel(0, 0, pixel) && pixel == 0xff00ff00U ? 0 : 2;
+    return canvas.fbo.getPixel(0, 0, pixel) && pixel == 0xff00ff00U ? 0 : 2;
 }
 ```
 

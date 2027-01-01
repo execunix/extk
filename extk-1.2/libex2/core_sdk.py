@@ -15,10 +15,10 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 # Keep the export explicit. A compiler or a recursive directory scan would
 # either miss another platform's files or pick up unrelated GUI dependencies.
-COMMON = """excallback exdebug exiconv exlink exmemory exobject exoverlap
+COMMON = """excallback exdebug exiconv exlink exmemory exmodule exobject exoverlap explat
             exserial exsocket exstream exthread extimer extools exwatch""".split()
 HEADERS = COMMON + "excu2 excompat exconfig exmacro extypes".split()
-SOURCES = COMMON + ["exwatch_w32"]
+SOURCES = COMMON + ["explat_posix", "explat_w32", "exwatch_w32"]
 TESTS = "core_runtime.cpp watch_common.cpp stream_fixed.cpp stream_storage.cpp watch_alloc.h".split()
 
 

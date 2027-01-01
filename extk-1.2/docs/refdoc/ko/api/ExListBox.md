@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -60,7 +60,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -98,11 +98,13 @@ std::string getSelectedText() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
 빈 문자열을 지정하면 항목이 모두 사라집니다. `A||C|`처럼 구분자를 연달아 쓰거나 마지막에 붙이면 빈 항목도 보존하므로 이 예에서는 항목이 네 개입니다. 행을 바꾸면 선택 번호를 `-1`부터 마지막 번호 사이로 조정하고 선택한 행이 보이도록 스크롤합니다.
+
+스크롤할 때 위아래에 일부만 보이는 행까지 고려해 글자 배치를 보관합니다. `setItems()`를 호출하면 저장한 배치를 비웁니다. [ExListView](ExListView.md#clearrowcache)와 마찬가지로 UTF-8로 4,096바이트가 넘는 문구는 매번 전체를 배치합니다. 같은 항목의 문구, 글꼴, 크기와 글꼴 등록 상태가 같으면 저장한 배치를 재사용합니다. 스크롤로 행이 이동하거나 선택 색상만 바뀌면 새 위치와 색상으로 그립니다.
 
 **Returns**
 
@@ -133,7 +135,7 @@ int32 getSelected() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -170,7 +172,7 @@ int32 getItemHeight() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -206,7 +208,7 @@ void ensureVisible(int32 index);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

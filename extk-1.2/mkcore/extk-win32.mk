@@ -7,17 +7,19 @@ include $(TOPDIR)/mkcore/config.mk
 
 # MSYS2 MINGW64 with the POSIX thread model and matching pkg-config packages.
 PKG_CONFIG ?= pkg-config
-PACKAGES := cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n
+CONF_CAIRO ?= y
+PACKAGES := $(if $(filter y,$(CONF_CAIRO)),cairo) freetype2 libjpeg libpng icu-uc icu-i18n
 
 #############################################################################
 # Make options
 
 # make -f win32.mk -j$(nproc)
 # make -f win32.mk release -j$(nproc)
-OBJDIR := $(OUTDIR)/$(TGTDIR)_win32$(MACH)
+CONF := _win32
+OBJDIR := $(OUTDIR)/$(TGTDIR)$(CONF)$(MACH)
 TARGET := $(OBJDIR)_a.exe
-CORE := $(OUTDIR)/libex2_win32$(MACH).a
-TOOLKIT := $(OBJDIR)/libextk.a
+CORE := $(OUTDIR)/libex2$(CONF)$(MACH).a
+TOOLKIT := $(OBJDIR)/libexux.a
 
 DFLAG := -Wall -DWIN32 -finput-charset=UTF-8 -fexec-charset=UTF-8
 ifeq ($(RELEASE_BUILD), y)
@@ -25,6 +27,8 @@ DFLAG += -O2
 else
 DFLAG += -O0 -g -D_DEBUG -DDPRINT
 endif
+
+include $(TOPDIR)/libex2/exgl.mk
 
 # MSYS2 builds the EXGL widget archive alongside the application.
 vpath %.cpp $(TOPDIR)/libex2/exux
@@ -38,7 +42,7 @@ INCS := $(EXUX_INCS) -Isrc $(shell $(PKG_CONFIG) --cflags $(PACKAGES))
 LIBS := $(shell $(PKG_CONFIG) --libs $(PACKAGES)) -lgdi32 -luser32 -lshell32 -limm32 -lws2_32
 # Keep application flags and native painter headers out of the widget archive.
 $(EXUX_OBJS): private DFLAG := $(DFLAG)
-$(EXUX_OBJS): private INCS := $(EXUX_INCS) $(shell $(PKG_CONFIG) --cflags freetype2 icu-uc)
+$(EXUX_OBJS): private INCS := $(EXUX_INCS) $(shell $(PKG_CONFIG) --cflags freetype2 icu-uc icu-i18n)
 CXXFLAGS += $(DFLAG) $(INCS) $(CPPFLAGS) -std=c++17
 
 #############################################################################
@@ -64,8 +68,6 @@ clean:
 	rm -rf $(OBJDIR) $(TARGET)
 
 .PHONY: all release clean test force-libex2
-include $(TOPDIR)/mkcore/cairo.mk
-# pkg-config already supplied the MinGW include directories.
-CAIRO_INCS :=
+include $(TOPDIR)/mkcore/renderer.mk
 GUI_TARGETS := $(TOOLKIT)
 include $(TOPDIR)/mkcore/depend.mk

@@ -6,6 +6,8 @@
 #include "editor.h"
 #include "builder.h"
 #include "workfiles.h"
+#include <explat.h>
+#include <exproject.h>
 #include <exproject_p.h>
 
 #include <algorithm>
@@ -123,6 +125,7 @@ const Defaults kDefaults[] = {
     { "ComboBox", 200, 40, { { "items", "Item 1|Item 2|Item 3" }, { "selected", "0" }, { nullptr, nullptr } } },
     { "TabBar", 300, 36, { { "items", "Tab 1|Tab 2|Tab 3" }, { nullptr, nullptr } } },
     { "TextField", 200, 40, { { "placeholder", "Text" }, { nullptr, nullptr } } },
+    { "TextEditor", 320, 160, { { "text", "Text" }, { nullptr, nullptr } } },
     { "Gauge", 140, 140, { { "value", "50" }, { nullptr, nullptr } } },
     { "ListView", 240, 208, { { "items", "Item 1|Item 2|Item 3|Item 4|Item 5|Item 6|Item 7|Item 8" },
                               { "selected", "0" }, { nullptr, nullptr } } },
@@ -173,7 +176,7 @@ bool UiEditor::load(const std::string& file, std::string& err) {
         return false;
     }
     ExModel m;
-    if (!ExModel::parseString(raw, exDirName(file), m)) {
+    if (!ExModel::parseString(raw, std::string(ExPath::dirName(file)), m)) {
         err = m.report();
         return false;
     }
@@ -215,7 +218,7 @@ std::string UiEditor::toXml() const {
 }
 
 std::string UiEditor::baseDir() const {
-    return exDirName(path);
+    return std::string(ExPath::dirName(path));
 }
 
 // structure

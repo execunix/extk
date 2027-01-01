@@ -6,10 +6,6 @@
 #include "excore.h"
 #include "explat.h"
 #include <exglfont.h>
-#include <exglpack.h>
-#include <ft2build.h>
-#include FT_FREETYPE_H
-#include <cmath>
 
 #include <cerrno>
 #include <climits>
@@ -426,79 +422,35 @@ std::shared_ptr<ExRes> ExRes::makeIsolated() {
     return std::shared_ptr<ExRes>(new ExRes(), [](ExRes* res) { delete res; });
 }
 
+void ExRes::setDefaultFont(const std::string& id) {
+    defaultFont = id;
+    updateFontFallbacks();
+}
 
-namespace {
-// Keep scalable font support in the widget library. The core only blends
-// glyph masks, so packed-font applications need no FreeType dependency.
-struct ScalableFont final : ExglFontFace {
-    FT_Library library = nullptr;
-    FT_Face face = nullptr;
-    std::vector<uint8> bytes;
-    unsigned pixels = 0;
-
-    ~ScalableFont() {
-        if (face) FT_Done_Face(face);
-        if (library) FT_Done_FreeType(library);
-    }
-    bool load(const char* path) {
-        const auto closeFile = [](FILE* stream) { fclose(stream); };
-        std::unique_ptr<FILE, decltype(closeFile)> input(ExglPack::openRead(path), closeFile);
-        if (!input || fseek(input.get(), 0, SEEK_END)) return false;
-        const long count = ftell(input.get());
-        if (count <= 0 || fseek(input.get(), 0, SEEK_SET)) return false;
-        bytes.resize(static_cast<size_t>(count));
-        if (fread(bytes.data(), 1, bytes.size(), input.get()) != bytes.size() ||
-            FT_Init_FreeType(&library) ||
-            FT_New_Memory_Face(library, bytes.data(), count, 0, &face)) return false;
-        metrics = measure;
-        glyph = lookup;
-        return true;
-    }
-    FT_Face select(double size) noexcept {
-        if (!(size > 0. && size <= 4096.)) return nullptr;
-        const unsigned px = std::max(1U, unsigned(size + .5));
-        if (px != pixels && FT_Set_Pixel_Sizes(face, 0, px)) return nullptr;
-        pixels = px;
-        return face;
-    }
-    static void measure(ExglFontFace* font, double size, exgl_font_extents_t* out) noexcept {
-        const auto face = static_cast<ScalableFont*>(font)->select(size);
-        if (!face) return;
-        const auto& m = face->size->metrics;
-        *out = {m.ascender / 64., -m.descender / 64., m.height / 64., m.max_advance / 64., 0.};
-    }
-    static bool lookup(ExglFontFace* font, double size, uint32 cp, bool render, ExglGlyph& g) noexcept {
-        const auto face = static_cast<ScalableFont*>(font)->select(size);
-        if (!face || FT_Load_Char(face, cp, FT_LOAD_NO_BITMAP | (render ? FT_LOAD_RENDER : 0))) return false;
-        const auto slot = face->glyph;
-        const auto& b = slot->bitmap;
-        g = {slot->bitmap_left, -slot->bitmap_top, int(b.width), int(b.rows), slot->advance.x / 64., b.buffer};
-        return !render || !b.width || (b.pixel_mode == FT_PIXEL_MODE_GRAY && b.pitch == int(b.width));
-    }
-};
-} // namespace
+void ExRes::setFallbackFonts(const std::vector<std::string>& ids) {
+    fallbackFonts = ids;
+    updateFontFallbacks();
+}
 
 bool ExRes::loadFont(const std::string& id, const std::string& file, std::string& err) {
     if (file.find('\0') != file.npos || !exValidUtf8(file)) {
         err = "invalid UTF-8 font path";
         return false;
     }
-    const auto dir = exDirName(file);
-    const auto base = exBaseName(file);
-    Exgl::Face face{};
-    if (face.load(dir.c_str(), base.c_str())) {
+    const std::string dir(ExPath::dirName(file));
+    const auto base = ExPath::baseName(file);
+    ExglCtx::Face face{};
+    if (face.load(dir.c_str(), base.data())) {
         fonts.insert_or_assign(id, Font(face.crf, [](ExglFontFace*) {}));
     } else {
-        auto scalable = std::make_shared<ScalableFont>();
-        if (!scalable->load(file.c_str())) {
+        auto scalable = loadScalableFont(file.c_str());
+        if (!scalable) {
             err = "cannot load font '" + file + "'";
             return false;
         }
         fonts.insert_or_assign(id, std::move(scalable));
     }
-    if (defaultFont.empty()) {
-        defaultFont = id;
-    }
+    setDefaultFont(defaultFont.empty() ? id : defaultFont);
     return true;
 }
 
@@ -515,7 +467,7 @@ bool ExRes::ensureDefaultFont(const std::string& baseDir, std::string* fallbackF
     const char* env = std::getenv("EX_FONT");
     if (env && *env) candidates.emplace_back(env);
 #endif
-    candidates.push_back(exJoinPath(baseDir, "font/NanumGothic.ttf"));
+    candidates.push_back(ExPath::join(baseDir, "font/NanumGothic.ttf"));
 #ifdef WIN32
     const wchar_t* windir = _wgetenv(L"WINDIR");
     std::string root;
@@ -546,7 +498,7 @@ bool ExRes::loadImage(const std::string& id, const std::string& file, std::strin
         return false;
     }
     std::unique_ptr<ExImage> img(new ExImage());
-    if (!img->load(file.c_str()) || img->crs == nullptr) {
+    if (!img->load(file.c_str())) {
         err = "cannot load image '" + file + "'";
         return false;
     }
@@ -554,7 +506,7 @@ bool ExRes::loadImage(const std::string& id, const std::string& file, std::strin
     return true;
 }
 
-Exgl::FontFace* ExRes::font(const std::string& id) const {
+ExglCtx::FontFace* ExRes::font(const std::string& id) const {
     auto it = fonts.find(id.empty() ? defaultFont : id);
     if (it == fonts.end()) {
         it = fonts.find(defaultFont);
@@ -571,6 +523,8 @@ void ExRes::clear() {
     fonts.clear();
     images.clear();
     defaultFont.clear();
+    fallbackFonts.clear();
+    updateFontFallbacks();
 }
 
 // ExTheme

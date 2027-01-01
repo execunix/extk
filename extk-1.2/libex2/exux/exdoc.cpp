@@ -59,7 +59,7 @@ std::string ExModel::resolve(const std::string& baseDir, const std::string& file
     if (file.empty()) {
         return file;
     }
-    return exJoinPath(baseDir, file);
+    return ExPath::join(baseDir, file);
 }
 
 namespace {
@@ -300,7 +300,7 @@ bool ExModel::parseString(const std::string& xml, const std::string& baseDir, Ex
 
 bool ExModel::parseFile(const std::string& path, ExModel& out) {
     out.path = path;
-    out.baseDir = exDirName(path);
+    out.baseDir = ExPath::dirName(path);
     out.resources.clear();
     out.root.reset();
     out.diags.clear();

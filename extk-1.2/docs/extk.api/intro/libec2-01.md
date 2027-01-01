@@ -13,7 +13,7 @@
 **핵심 요약**
 
 - `excu2.h` 하나로 코어의 공개 API를 모두 쓸 수 있습니다. X11, Cairo와 글꼴 라이브러리는 필요하지 않습니다.
-- `ExInitProcess()`로 등록한 Main Watch를 `init(n, 0)`으로 준비하면 새 스레드를 만들지 않고 현재 스레드에서 루프를 실행합니다.
+- `ExModule::init()`으로 등록한 Main Watch를 `init(n, 0)`으로 준비하면 새 스레드를 만들지 않고 현재 스레드에서 루프를 실행합니다.
 - `ExMsg`, 위젯, 윈도우와 모달 루프는 콘솔용 `libec2`에 없습니다. 다른 워치에는 `post()`나 `ExEvCnt`로 일을 알립니다.
 
 **목차**
@@ -61,9 +61,9 @@
 static ExWatch gMain("Main");
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     if (!gMain.init(16U, 0U)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 2;
     }
     gMain.enter();
@@ -82,7 +82,7 @@ int main(int argc, char* argv[]) {
     tick.fini();
     gMain.leave();
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
 }
 ```
 
@@ -105,27 +105,27 @@ tick 3
 
 [excu2.h](../../../libex2/excu/excu2.h)를 첫 EXTK 헤더로 포함하면 `EX_CORE_ONLY`가 자동으로 정의됩니다. 콘솔 프로그램이 여러 소스 파일로 나뉘어 있다면 예제처럼 모든 파일을 `-DEX_CORE_ONLY`로 컴파일해주세요. 이 매크로를 정의하면 [ExWatch](../../../libex2/excu/exwatch.h)에서 GUI 모달 루프 상태를 제외하므로 객체의 메모리 배치가 달라집니다.
 
-[소스 SDK](../../../libex2/SDK.md)는 Python 3.8 이상을 설치한 Linux의 `extk-1.2/`에서 `make sdk-core`로 만듭니다. 기본 산출물인 `out/libec2.zip`에는 코어 소스, 빌드 규칙과 시험이 들어 있습니다. SDK에는 `<extk2.h>` 등 GUI 헤더가 없으므로 `<excu2.h>`를 사용해주세요.
+[소스 SDK](../../../libex2/SDK.md)는 Python 3.8 이상을 설치한 Linux의 `extk-1.2/`에서 `make sdk-core`로 만듭니다. 기본 산출물인 `pkg/sdk/libec2.zip`에는 코어 소스, 빌드 규칙과 시험이 들어 있습니다. SDK에는 `<extk2.h>` 등 GUI 헤더가 없으므로 `<excu2.h>`를 사용해주세요.
 
 ## 3. 프로세스의 시작과 종료
 
-코어 프로그램은 `ExApp::init()` 대신 [ExInitProcess()](../../../libex2/excu/exthread.cpp)로 시작합니다.
+코어 프로그램은 `ExApp::init()` 대신 [ExModule::init()](../../../libex2/excu/exmodule.cpp)으로 시작합니다. Linux에서는 로그에 남길 `pathname`으로 `argv[0]`을 넘깁니다. 인자가 없으면 빈 문자열을 넘겨 실행 파일의 전체 경로를 사용합니다.
 
 ```text
-ExInitProcess(&gMain, argv[0])   // 현재 스레드를 Main Watch로 등록
+ExModule::init(&gMain, pathname) // 현재 스레드를 Main Watch로 등록
 gMain.init(16U, 0U)              // 새 스레드 없이 감시 목록과 깨우기 이벤트 준비
 gMain.enter()                    // 루프를 실행하기 전에 잠금
 gMain.process()                  // setHalt()까지 타이머와 I/O 처리
 gMain.leave()
 gMain.fini()                     // 감시 목록과 게시 큐 정리
-ExFiniProcess()                  // 프로세스 등록 해제
+ExModule::fini()                 // 프로세스 등록 해제
 ```
 
 `init(n, 0)`으로 준비한 메인 스레드는 `leave()` 다음에 `fini()`를 호출합니다. 작업 스레드를 만들었다면 Main Watch보다 먼저 `fini()`로 종료해주세요. `fini()`는 스레드가 끝날 때까지 기다립니다.
 
 | 전역 포인터 | 코어에서의 값 |
 | --- | --- |
-| `exWatchMain` | `ExInitProcess()`에 넘긴 Main Watch |
+| `exWatchMain` | `ExModule::init()`에 넘긴 Main Watch |
 | `exWatchLast` | 같은 Main Watch. `ExTimer::init(nullptr, …)`의 기본 대상 |
 | `exWatchDisp` | `nullptr`. GUI 메시지를 처리할 워치가 없음 |
 
@@ -175,7 +175,7 @@ int main() {
 ## 참고
 
 - [통합 설계와 이관 안내](../../devnote/22_Integrated_Design.md)
-- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `excu2.h`, `exthread.cpp`, `exobject.h`)
+- 소스: [github.com/execunix/extk](https://github.com/execunix/extk) (`extk-1.2/libex2/core.mk`, `excu2.h`, `exmodule.cpp`, `exobject.h`)
 - [콘솔 앱에서 libec2 사용하기](../../../libex2/CORE.md)
 - [한국어 API 레퍼런스](../../refdoc/ko/api/README.md)
 - 라이선스: MPL-2.0

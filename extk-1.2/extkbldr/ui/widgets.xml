@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Gallery of all 20 standard widgets.
+  Gallery of all 21 standard widgets.
     extkbldr preview ui/widgets.xml
 -->
 <Screen id="galleryScreen" w="800" h="680" bg="#1E1F24" title="extk widget gallery">
@@ -49,14 +49,16 @@
              items="intro.mp4|holiday.jpg|report.pdf|notes.txt|song.mp3|backup.zip|draft.docx|photo2.png" onChange="fileChanged"/>
   </Panel>
 
-  <!-- Native list, frame output and editable dialog content -->
+  <!-- Native list, frame output, notes and editable dialog content -->
   <ListView id="viewFiles" x="20" y="480" w="240" h="180" bg="#272930" selected="1"
             items="Camera 01|Camera 02|Camera 03|Camera 04|Camera 05|Camera 06|Camera 07|Camera 08|Camera 09" onChange="selectionChanged"/>
-  <Surface id="previewSurface" x="280" y="480" w="240" h="180" bg="#15161A" fg="#A6ADBC"
+  <Surface id="previewSurface" x="280" y="480" w="240" h="76" bg="#15161A" fg="#A6ADBC"
            borderWidth="1" radius="10" placeholder="프레임 대기 중"/>
+  <TextEditor id="txtNotes" x="280" y="566" w="240" h="94" text="Camera 01&#10;Ready"
+              wrap="true" tabWidth="2" onChange="notesChanged"/>
   <Dialog id="sampleDialog" x="540" y="480" w="240" h="180" anchor="right,bottom" bg="#272930"
           radius="12" title="카메라 설정" onChange="dialogFinished">
-    <Label x="16" y="46" w="208" h="44" text="선택한 카메라를 사용할까요?" fontSize="15"/>
+    <Label x="16" y="46" w="208" h="44" text="선택한 카메라를 사용할까요?" fontSize="15" wrap="true"/>
     <Button id="btnApply" x="16" y="116" w="208" h="44" text="적용" onClick="applyClicked"/>
   </Dialog>
 </Screen>

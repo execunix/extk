@@ -49,6 +49,7 @@
     <OutDir>$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
+  <Import Project="..\..\mkcore\msvc\extk-image.props" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
@@ -107,6 +108,9 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClInclude Include="..\..\libex2\extk\excanvas.h" />
     <ClInclude Include="..\..\libex2\extk\excbfunc.h" />
     <ClInclude Include="..\..\libex2\exgl\exglctx.h" />
+    <ClInclude Include="..\..\libex2\exgl\exglmatrix.h" />
+    <ClInclude Include="..\..\libex2\exgl\exglpattern.h" />
+    <ClInclude Include="..\..\libex2\exgl\exglsurface.h" />
     <ClInclude Include="..\..\libex2\excu\excompat.h" />
     <ClInclude Include="..\..\libex2\excu\exconfig.h" />
     <ClInclude Include="..\..\libex2\excu\exdebug.h" />
@@ -114,7 +118,7 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClInclude Include="..\..\libex2\extk\exgdiobj.h" />
     <ClInclude Include="..\..\libex2\extk\exgeomet.h" />
     <ClInclude Include="..\..\libex2\excu\exiconv.h" />
-    <ClInclude Include="..\..\libex2\exgl\exglapi.h" />
+    <ClInclude Include="..\..\libex2\exgl\exgl.h" />
     <ClInclude Include="..\..\libex2\exgl\exgltypes.h" />
     <ClInclude Include="..\..\libex2\exgl\exglbitmap.h" />
     <ClInclude Include="..\..\libex2\exgl\exglblend.h" />
@@ -123,13 +127,16 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClInclude Include="..\..\libex2\exgl\exglpresent.h" />
     <ClInclude Include="..\..\libex2\exgl\exglpixel.h" />
     <ClInclude Include="..\..\libex2\extk\exim-io.h" />
+    <ClInclude Include="..\..\libex2\extk\exim-lzw.h" />
     <ClInclude Include="..\..\libex2\extk\eximage.h" />
     <ClInclude Include="..\..\libex2\excu\exlink.h" />
     <ClInclude Include="..\..\libex2\excu\exmacro.h" />
     <ClInclude Include="..\..\libex2\excu\exmemory.h" />
     <ClInclude Include="..\..\libex2\extk\exmessage.h" />
+    <ClInclude Include="..\..\libex2\excu\exmodule.h" />
     <ClInclude Include="..\..\libex2\excu\exobject.h" />
     <ClInclude Include="..\..\libex2\excu\exoverlap.h" />
+    <ClInclude Include="..\..\libex2\excu\explat.h" />
     <ClInclude Include="..\..\libex2\extk\exregion.h" />
     <ClInclude Include="..\..\libex2\extk\exrender.h" />
     <ClInclude Include="..\..\libex2\extk\exscreen.h" />
@@ -151,12 +158,15 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClCompile Include="..\..\libex2\excu\excallback.cpp" />
     <ClCompile Include="..\..\libex2\extk\excanvas.cpp" />
     <ClCompile Include="..\..\libex2\exgl\exglctx.cpp" />
+    <ClCompile Include="..\..\libex2\exgl\exglmatrix.cpp" />
+    <ClCompile Include="..\..\libex2\exgl\exglpattern.cpp" />
+    <ClCompile Include="..\..\libex2\exgl\exglsurface.cpp" />
     <ClCompile Include="..\..\libex2\excu\exdebug.cpp" />
     <ClCompile Include="..\..\libex2\extk\exfocus.cpp" />
     <ClCompile Include="..\..\libex2\extk\exgdiobj.cpp" />
     <ClCompile Include="..\..\libex2\extk\exgeomet.cpp" />
     <ClCompile Include="..\..\libex2\excu\exiconv.cpp" />
-    <ClCompile Include="..\..\libex2\exgl\exglapi.cpp" />
+    <ClCompile Include="..\..\libex2\exgl\exgl.cpp" />
     <ClCompile Include="..\..\libex2\exgl\exglpath.cpp" />
     <ClCompile Include="..\..\libex2\exgl\exglraster.cpp" />
     <ClCompile Include="..\..\libex2\exgl\exglbitmap.cpp" />
@@ -167,12 +177,17 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClCompile Include="..\..\libex2\extk\exim-io-gif.cpp" />
     <ClCompile Include="..\..\libex2\extk\exim-io-jpg.cpp" />
     <ClCompile Include="..\..\libex2\extk\exim-io-png.cpp" />
+    <ClCompile Include="..\..\libex2\extk\exim-io-tiff.cpp" />
     <ClCompile Include="..\..\libex2\extk\eximage.cpp" />
     <ClCompile Include="..\..\libex2\excu\exlink.cpp" />
     <ClCompile Include="..\..\libex2\excu\exmemory.cpp" />
     <ClCompile Include="..\..\libex2\extk\exmessage.cpp" />
+    <ClCompile Include="..\..\libex2\excu\exmodule.cpp" />
     <ClCompile Include="..\..\libex2\excu\exobject.cpp" />
     <ClCompile Include="..\..\libex2\excu\exoverlap.cpp" />
+    <ClCompile Include="..\..\libex2\excu\explat.cpp" />
+    <ClCompile Include="..\..\libex2\excu\explat_posix.cpp" />
+    <ClCompile Include="..\..\libex2\excu\explat_w32.cpp" />
     <ClCompile Include="..\..\libex2\extk\exregion.cpp" />
     <ClCompile Include="..\..\libex2\extk\exrender.cpp" />
     <ClCompile Include="..\..\libex2\extk\exscreen.cpp" />

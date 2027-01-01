@@ -12,7 +12,7 @@ For example, when [appdemo](../docs/refdoc/en/app/appdemo.md#appcore) connects t
 the title widget in the main window shows transmit and receive counts and the round-trip time.
 Both libraries share the source code and calling conventions for watches, timers, and streams.
 
-In `libec2`, `ExInitProcess()` registers the initial thread with `exWatchMain` and `exWatchLast`.
+In `libec2`, `ExModule::init()` registers the initial thread with `exWatchMain` and `exWatchLast`.
 `exWatchDisp` is `nullptr`, and the library creates no GUI thread.
 On Windows, the standard I/O loop uses `WaitForMultipleObjects()`.
 
@@ -22,7 +22,7 @@ In the [top-level Makefile](../Makefile) under `extk-1.2/`, use the library name
 target.
 Even when [libex2/Makefile](Makefile) builds both libraries, link each app with only one of them.
 `appcore` uses `libec2`, and GUI apps use `libex2`.
-Apps that need common widgets, such as `appdemo2` and `appcai`, also link against `libextk`.
+Apps that need common widgets, such as `appdemo2` and `appcai`, also link against `libexux`.
 
 | Linux command to run from `extk-1.2/` | What it builds |
 | --- | --- |
@@ -31,7 +31,8 @@ Apps that need common widgets, such as `appdemo2` and `appcai`, also link agains
 | `make -C libex2` | Both configurations |
 
 With `make -C libex2`, the `all`, `release`, `install`, and `clean` targets apply to both libraries.
-`libex2` uses EXGL. Only GUI builds use `CONF_X11`.
+`libex2` uses EXGL.
+Only GUI builds use `CONF_X11`.
 
 On Linux, run these commands from `extk-1.2/` to build and test only `libec2` in release mode.
 
@@ -50,8 +51,10 @@ make -j4 CONF_SDK=MSYS64 test-core RELEASE_BUILD=y
 In the same shell, `make -C libex2 CONF_SDK=MSYS64` builds two static libraries,
 `out/dbg/libec2_win32_x64.a` and `out/dbg/libex2_win32_x64.a`.
 
-[core.mk](core.mk) builds the 14 shared sources in [excu](excu/).
-On Windows, it also includes [exwatch_w32.cpp](excu/exwatch_w32.cpp).
+[core.mk](core.mk) builds the 15 shared sources in [excu](excu/).
+On Linux the build adds [explat_posix.cpp](excu/explat_posix.cpp).
+On Windows the build adds [explat_w32.cpp](excu/explat_w32.cpp) and
+[exwatch_w32.cpp](excu/exwatch_w32.cpp).
 The core build excludes renderers, widgets, windows, GUI messages, and modal loops.
 Separate object directories allow both configurations to coexist in the same workspace.
 
@@ -71,7 +74,7 @@ make -j4 libec2 RELEASE_BUILD=y ARCH=x86_64 \
 
 In the Visual Studio 2022 or 2026 solution, select the `libec2` project to build just the core.
 Building [appcore](../appcore/README.en.md) also builds `libec2.lib` via a project reference.
-The [shared project settings](../mkcore/core-project.props) use the same Windows sources as
+The [shared project settings](../mkcore/msvc/core-project.props) use the same Windows sources as
 [core.mk](core.mk) and define `LIBEX2` only when building the library.
 Use the same runtime options for the app and the library.
 Use `/MTd` for debug builds and `/MT` for release builds.
@@ -161,7 +164,7 @@ For a consumer that already polls, `ExWatch::Latest<T>` keeps just the most rece
 
 ## Separating initialization from execution
 
-1. Call `ExInitProcess`, initialize watches, create workers, prepare callbacks and data slots,
+1. Call `ExModule::init()`, initialize watches, create workers, prepare callbacks and data slots,
    resolve names, and configure endpoints.
    The thread that calls `init(n, 0)` calls `enter()` on the watch, configures the streams, and runs
    `process()`.
@@ -174,14 +177,14 @@ For a consumer that already polls, `ExWatch::Latest<T>` keeps just the most rece
    When changing receivers, [linkDirect](../docs/refdoc/en/api/ExIoHandle.md#link) and
    [linkFramerDirect](../docs/refdoc/en/api/ExStream.md#linkframer) connect member functions without
    heap allocation.
-   The owner keeps the receiver alive and calls `unlinkReceiver()` and `unlinkFramer()` after the
-   last invocation.
+   The owner keeps the receiver alive until the last call returns.
+   The owner then disconnects it with `unlinkReceiver()` and `unlinkFramer()`.
 4. Stop accepting external input and posting new work.
    Confirm delivery of all required items before requesting shutdown.
    Clean up streams and timers on the owning watch.
    For a watch on the current thread, call `leave()` and then `fini()`.
    For a worker, verify that `fini()` succeeded before reclaiming storage the worker referenced.
-   Finally, call `ExFiniProcess()`.
+   Finally, call `ExModule::fini()`.
 
 ## Creating streams without heap allocation
 
@@ -215,9 +218,10 @@ struct Channel {
   `ExStream::Buffers b{rx, sizeof rx, tx, sizeof tx}`.
   For an unused direction, set the pointer to `nullptr` and the size to 0.
   Opening a UDP or TCP socket requires buffers for both directions.
-- For custom datagram storage, supply a `size_t` array for `lengths` and an `ExSockAddr` array for
+-  For custom datagram storage, supply a `size_t` array for `lengths` and an `ExSockAddr` array for
   `destinations`.
-  `recordCount` and `destinationCount` count elements. The remaining capacities are in bytes.
+  `recordCount` and `destinationCount` count elements.
+  The remaining capacities are in bytes.
   `scratch` holds datagrams that span the ring buffer boundary during transmission.
 - For overlapped I/O on Windows files, serial devices, and pipes, prepare one `ExStream::Async` per
   handle and set `b.async = &io`.
@@ -305,11 +309,11 @@ python3 appcore/tests/compare.py earlier/appcore_linux_x64_a.bin out/rel/appcore
 - From `extk-1.2/`, run `make test-appcore` to start the [appcore](../appcore/README.en.md)
   self-tests.
   On a Linux host, `make test-appcore-full` also runs interprocess communication and stress tests.
-- On Linux, run `bash appdemo/tests/library_links.sh` from `extk-1.2/`. The
-  [link check](../appdemo/tests/library_links.sh) uses `make -n` to inspect the build commands for
-  both renderers and the libraries each app links against.
-- On Linux, run `bash appdemo/tests/core_build.sh` from `extk-1.2/`. The
-  [build test](../appdemo/tests/core_build.sh) checks release settings, header dependencies, and
+-  On Linux, run `bash appdemo/tests/library_links.sh` from `extk-1.2/`.
+  The [link check](../appdemo/tests/library_links.sh) uses `make -n` to inspect the build commands
+  for both renderers and the libraries each app links against.
+-  On Linux, run `bash appdemo/tests/core_build.sh` from `extk-1.2/`.
+  The [build test](../appdemo/tests/core_build.sh) checks release settings, header dependencies, and
   switching from epoll to ppoll and back to epoll in the same output directory.
 - [core_runtime.cpp](../appdemo/tests/core_runtime.cpp) checks FIFO reconnection, UDP reception, 512
   round trips between watches, and destination changes while a send is pending.
@@ -323,18 +327,19 @@ python3 appcore/tests/compare.py earlier/appcore_linux_x64_a.bin out/rel/appcore
   It also checks whether datagrams that exceed the input limit reset the idle timer.
   On Linux, it verifies that `flushAndClose()` sends all pending output after the peer shuts down
   only its sending side.
-- [stream_storage.cpp](../appdemo/tests/stream_storage.cpp) tests external storage on an initialized
-  watch from before stream construction until destruction. It checks overlap rejection, reuse after
-  failure, ring buffer boundaries, and direct receiver connections.
+-  [stream_storage.cpp](../appdemo/tests/stream_storage.cpp) tests external storage on an
+  initialized watch from before stream construction until destruction.
+  It checks overlap rejection, reuse after failure, ring buffer boundaries, and direct receiver
+  connections.
 - `make test-core` fails if the [allocation tracker](../appdemo/tests/watch_alloc.h) detects any
   allocation or deallocation during a monitored interval.
   Use `CHECK_ALLOC=n` to run only functional tests if the GNU linker's `--wrap` option is
   unavailable or you use a separate checker.
-- On Linux, pass a baseline commit and an available CPU number to
-  [stream_bench.sh](../appdemo/tests/stream_bench.sh). The script compares separate binaries for
-  timing and allocation measurements.
-  By default, it compares two EXGL builds. With `HEADLESS=y`, it compares the modified core against
-  the original EXGL build.
+-  On Linux, pass a baseline commit and an available CPU number to
+  [stream_bench.sh](../appdemo/tests/stream_bench.sh).
+  The script compares separate binaries for timing and allocation measurements.
+  By default, it compares two EXGL builds.
+  With `HEADLESS=y`, it compares the modified core against the original EXGL build.
   With `OWNER_BUFFERS=y`, tests that specify capacities use external storage in the modified build.
   The following command assumes an x86-64 Linux host with CPU 4 available.
   Verify latency bounds on the actual device.

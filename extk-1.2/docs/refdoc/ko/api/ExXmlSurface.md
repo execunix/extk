@@ -25,7 +25,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -59,7 +59,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -94,7 +94,7 @@ const std::string& getPlaceholder() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -128,7 +128,7 @@ ExSurface::Producer producer() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -162,7 +162,7 @@ bool present();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -196,7 +196,7 @@ ExXmlSurface* addPreview(ExWidget& parent) {
 }
 
 bool publishBlue(ExSurface::Producer out) {
-    return out.publish(160, 90, [](Exgl::Surface* image) {
+    return out.publish(160, 90, [](ExglCtx::Surface* image) {
         return image->fill(0xff2050c0U);
     });
 }

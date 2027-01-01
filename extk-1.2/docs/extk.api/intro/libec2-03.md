@@ -84,7 +84,7 @@ proc()
 | API | 설명 |
 | --- | --- |
 | `ExWatch(const char* name)` | 생성자. `name`은 로그에 쓰임 |
-| `bool init(max_iomux = 256, stacksize = 1048576)` | 감시 목록과 깨우기 이벤트를 준비하고 스레드를 시작합니다. `stacksize`가 0이면 새 스레드를 만들지 않고 `ExThread::self()`가 이 워치일 때만 초기화합니다. Main Watch는 먼저 `ExInitProcess()`로 등록합니다. |
+| `bool init(max_iomux = 256, stacksize = 1048576)` | 감시 목록과 깨우기 이벤트를 준비하고 스레드를 시작합니다. `stacksize`가 0이면 새 스레드를 만들지 않고 `ExThread::self()`가 이 워치일 때만 초기화합니다. Main Watch는 먼저 `ExModule::init()`으로 등록합니다. |
 | `bool init(store, stacksize = 1048576)` | 호출자가 준비한 I/O 슬롯과 게시 큐를 사용합니다. `fini()`가 성공할 때까지 `store`를 같은 주소에 유지해주세요. |
 | `bool fini()` | 직접 생성한 join 가능한 스레드만 종료 요청 후 join하고 감시 자원을 정리 |
 | `bool enter()` / `bool leave()` | 워치 뮤텍스 잠금 / 해제 (재귀 가능) |

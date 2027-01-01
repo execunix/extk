@@ -14,6 +14,11 @@
 
 namespace demo2 {
 
+void WgtList::clearRowCache() noexcept
+{
+    captions = {};
+}
+
 /**
  * @brief 목록 바깥선과 빈 목록 안내를 그린다.
  *
@@ -26,16 +31,26 @@ namespace demo2 {
  */
 void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const AppGl::Rect rc(wgtres->calcRect());
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const AppGl::Rect rc(wgtres->calcRect());
 
-    // Use the enclosing popup panel as the list background.
-    drawPane(cr, rc, 6., res.c.transparent, res.c.line);
+        // Use the enclosing popup panel as the list background.
+        drawPane(gl, rc, 6., res.c.transparent, res.c.line);
 
-    if (getCount() == 0) {
-        drawText(cr, res.s.list_empty, rc, 15., res.c.fg_dim,
-                 AppGl::Center | AppGl::VCenter);
+        if (getCount() == 0) {
+            drawText(gl, res.s.list_empty, rc, 15., res.c.fg_dim,
+                     ExglText::Center | ExglText::VCenter);
+        }
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
     }
+    gl.restoreDraw();
 }
 
 /**
@@ -50,10 +65,57 @@ void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
  */
 void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const int32 index = getOffset() + wgtres->id;
+    if (wgtres->getFlags(Ex_Ghost)) return;
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const int32 index = getOffset() + wgtres->id;
 
-    drawListRow(cr, wgtres, getItemText(index), (index == getSelect()));
+        const auto* const text = getItemText(index);
+        auto* const slot = text ? captions.slot(index, std::min(visible_rows, getCount()), text) : nullptr;
+        const bool selected = index == getSelect();
+        const AppGl::Rect rc(wgtres->calcRect());
+
+        if (selected) {
+            pathRoundRect(gl, rc, 3.);
+            setSourceColor(gl, res.c.row_selected);
+            gl.fill();
+        } else if (wgtres->getFlags(Ex_PtrEntered | Ex_ButPressed) != 0U) {
+            pathRoundRect(gl, rc, 3.);
+            setSourceColor(gl, res.c.row_hover);
+            gl.fill();
+        } else {
+            // a plain row, the pane below shows through
+        }
+
+        if (selected) {
+            // The accent bar makes the selection readable on a dim panel.
+            gl.rectangle(rc.x + 1., rc.y + 3., 3., rc.h - 6.);
+            setSourceColor(gl, res.c.accent);
+            gl.fill();
+        }
+
+        // The separator line, drawn under every row but the last visible one.
+        gl.set_line_width(1.);
+        setSourceColor(gl, res.c.row_line);
+        gl.move_to(rc.x + 2., (rc.y + rc.h) - .5);
+        gl.line_to((rc.x + rc.w) - 2., (rc.y + rc.h) - .5);
+        gl.stroke();
+
+        AppGl::Rect tr(rc);
+        tr.x += 14.;
+        tr.w -= 22.;
+        drawText(gl, text, tr, 15.,
+                 (selected ? res.c.fg : res.c.fg_dim),
+                 ExglText::Left | ExglText::VCenter, selected, slot);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 /**
@@ -68,17 +130,42 @@ void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
  */
 void WgtList::onDrawTrack(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const ExRect rc(wgtres->calcRect());
-    const ExRect thumb(thumbRect());
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const AppGl::Rect track(wgtres->calcRect());
+        const AppGl::Rect thumb(thumbRect());
+        drawPane(gl, track, 4., res.c.btn_N[1], res.c.line);
 
-    drawScrollBar(cr, AppGl::Rect(rc), AppGl::Rect(thumb));
+        if ((thumb.w > 0.) && (thumb.h > 0.)) {
+            pathRoundRect(gl, thumb, 4.);
+            setSourceColor(gl, res.c.scroll_thumb);
+            gl.fill();
+        }
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 void WgtList::drawScrollButton(ExCanvas* canvas, const ExWgtRes* button, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    drawButton(cr, button, button == &btn_up ? res.s.scroll_up : res.s.scroll_down, 15.);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        drawButton(gl, button, button == &btn_up ? res.s.scroll_up : res.s.scroll_down, 15.);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 // Observe input before ExListView handles it, without changing its result.

@@ -35,7 +35,7 @@ The diagram shows channel 1 selected in a 2×2 grid. The other videos keep playi
 | `--snapshot FILE.png` | Disable audio, save the entire grid as a PNG without opening a window, and exit. |
 | `--help`, `-h` | Print usage information and exit. |
 
-Before saving a snapshot, the app waits up to five seconds for every configured input to deliver its first frame. If any of those frames is missing, the snapshot fails. With no inputs, the app saves an empty grid.
+Before saving a snapshot, the app waits for the first frame from each visible channel with a nonempty `URL`. All these channels share a single five-second deadline. If any first frame is missing by then, the snapshot fails. If no visible channel has a `URL`, the app saves an empty grid.
 
 ## Controls
 
@@ -50,11 +50,18 @@ Before saving a snapshot, the app waits up to five seconds for every configured 
 
 ## Environment
 
+`CONF_CAIRO=y` (the default) selects Cairo for video compositing, and `CONF_CAIRO=n` selects EXGL. EXGL always draws the borders and channel names. To omit the app’s direct Cairo link, pass `CONF_CAIRO=n` to Make on Linux or MSYS2, or `/p:CONF_CAIRO=n` to MSBuild in Visual Studio. Playback has a separate setting, and external libraries such as FFmpeg may load Cairo.
+
 On Linux, the default `CONF_X11=y` build opens a window on the X server that `DISPLAY` specifies. The `--snapshot` option works without an X server. The `CONF_X11=n` build supports snapshots only. On Windows, use the [shared MSYS2 MINGW64 settings](../../../../mkcore/extk-win32.mk) or the `appcai` project in the Visual Studio solution.
 
-The x64 projects for [Visual Studio 2022](../../../../build-vs2022/appcai/appcai.vcxproj) and [2026](../../../../build-vs2026/appcai/appcai.vcxproj) look for FFmpeg in `external/` next to the repository. Relative to `extk-1.2/`, Debug uses `../../external/ffmpeg-d/` and Release uses `../../external/ffmpeg/`. If `ffmpeg/` is missing, Release uses `ffmpeg-r/`. MSVC builds use WinMM for audio and do not require SDL2.
+The x64 projects for [Visual Studio 2022](../../../../build-vs2022/appcai/appcai.vcxproj) and [2026](../../../../build-vs2026/appcai/appcai.vcxproj) look for FFmpeg in `external/` next to the repository. The [MSBuild settings](../../../../mkcore/msvc/appcai-media.props) enable playback if either directory below exists and use only the package for the selected configuration. MSVC builds use WinMM for audio and do not require SDL2.
 
-Place headers in the package's `include/` directory and import libraries and DLLs in `bin/`. The build copies the required DLLs next to the executable. To select another package, pass `/p:AppcaiMediaDir=C:\sdk\ffmpeg` to MSBuild. An incomplete package stops the build. The build disables playback if no external packages are present or if you specify `/p:AppcaiMedia=false`.
+| Configuration | Automatic package path relative to `extk-1.2/` |
+| --- | --- |
+| Debug | `../../external/ffmpeg-110526/bin/ffmpeg-d/` |
+| Release | `../../external/ffmpeg-110526/bin/ffmpeg/` |
+
+Place headers in the package's `include/` directory and import libraries and DLLs in `bin/`. The build copies the required DLLs next to the executable. To select another package, pass `/p:AppcaiMediaDir=C:\sdk\ffmpeg` to MSBuild. When playback is enabled, a missing package or required file for the selected configuration stops the build. The build disables playback if MSBuild finds no package and you supply no path, or if you specify `/p:AppcaiMedia=false`.
 
 Set `EX_FONT` to the font file path for both the window and snapshots. If unset, [ExRes::ensureDefaultFont()](../../../../libex2/exux/excore.cpp) looks for `appdemo/res/font/NanumGothic.ttf` and then checks system fonts.
 
@@ -65,6 +72,9 @@ Playback in GNU Make builds on Linux and MSYS2 requires FFmpeg 5.1 or later and 
 | `APPCAI_MEDIA=auto` | The default. Enable playback if all required development packages are available. |
 | `APPCAI_MEDIA=y` | Stop the build if a required package is missing. |
 | `APPCAI_MEDIA=n` | Disable playback. |
+
+With playback enabled, FFmpeg can load HarfBuzz via librsvg and Pango even with EXGL.
+Check the [deployment dependencies](../../../TEXT-DEPLOY.en.md) for the target package.
 
 A build with playback disabled can display or capture an empty grid and run tests. A nonempty `URL` for any visible channel causes the app to exit with an error.
 

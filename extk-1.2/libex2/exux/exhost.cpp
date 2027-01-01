@@ -7,9 +7,11 @@
 // exhost_x11.cpp, exhost_w32.cpp or exhost_none.cpp; exactly one of them is compiled.
 
 #include "exhost_p.h"
+#include "exiconv.h"
 #include "explat.h"
 #include "exdialog.h"
 #include "extextfield.h"
+#include "extexteditor.h"
 
 #include <clocale>
 #include <cstdio>
@@ -21,12 +23,25 @@ ExWatch gHostWatch("UiHost");
 
 } // namespace
 
+void ExHost::init(ExWatch* watch, int argc, char* argv[]) {
+#ifdef WIN32
+    (void)argc;
+    (void)argv;
+    // ExApp retains the UTF-8 command line through shutdown.
+    static std::string command;
+    if (!exWideToUtf8(GetCommandLineW(), command)) command.clear();
+    ExApp::init(watch, GetModuleHandleW(nullptr), nullptr, command.data(), SW_SHOWNORMAL);
+#else
+    ExApp::init(watch, argc, argv);
+#endif
+}
+
 ExHost::ExHost(int argc, char* argv[])
     : ownsApp(true), finished(false), flags(0U), backdrop(0xFF101010U), exitCode(0), win(nullptr), plat(nullptr) {
     (void)setlocale(LC_ALL, "");
     exConsoleUtf8();
     dprint_verbose = 0;
-    exAppInit(&gHostWatch, argc, argv);
+    ExHost::init(&gHostWatch, argc, argv);
     if (!gHostWatch.init(16UL, 0UL)) {
         std::fprintf(stderr, "ExHost: cannot initialize the main event loop\n");
         (void)finish(EXIT_FAILURE);
@@ -102,10 +117,21 @@ bool ExHost::renderPng(const std::string& path) {
         !exValidUtf8(path)) return false;
     if (win->render() != 0U) return false;
     // A smaller viewport can reuse the larger backing store and its stride.
-    const auto& gc = win->canvas->gc;
+    const auto& fbo = win->canvas->fbo;
     ExImage viewport;
     return viewport.init(win->area.w, win->area.h, Ex_IMAGE_DIRECT_8888,
-                         {gc.bits, gc.getBitsSize(), gc.bpl}) && viewport.savePng(path.c_str());
+                         {fbo.bits, fbo.getBitsSize(), fbo.bpl}) && viewport.savePng(path.c_str());
+}
+
+bool ExHost::dispatchButton(ExHostButton& event) {
+    if (onButton.linked()) return onButton.invoke(this, &event);
+    if (!win || closing || (event.button != 4 && event.button != 5)) return true;
+    auto* widget = win->getSelectable(ExPoint(event.x, event.y));
+    auto* modal = ExDialog::active(*win);
+    ExWidget& scope = modal ? static_cast<ExWidget&>(*modal) : *win;
+    if (ExFocusScope::available(scope, widget, Ex_Selectable) && ExIsBase<ExTextEditor>(widget))
+        static_cast<ExTextEditor*>(widget)->scroll(event.button == 4 ? -3 : 3);
+    return true;
 }
 
 bool ExHost::dispatchKey(const ExKey& key) {
@@ -144,18 +170,19 @@ bool ExHost::dispatchKeyTo(ExWidget& boundary, const ExKey& key) {
     ExDialog* dialog = ExDialog::active(*win);
     ExWidget& root = dialog ? static_cast<ExWidget&>(*dialog) : boundary;
     ExFocusScope scope(root);
-    if (key.code == ExKeyCode::Char && !key.text.empty() &&
-        dispatchTextInputTo(root, {ExTextInput::Commit, key.text})) return true;
-    if (key.code == ExKeyCode::Char && key.mods == ExModCtrl && key.ch == U'a') {
-#if defined(__cpp_rtti) || defined(_CPPRTTI)
-        auto* field = dynamic_cast<ExTextField*>(ExTextInputTarget::focused(root));
-#else
-        // Without compiler RTTI focused() recognizes only ExTextField.
-        auto* field = static_cast<ExTextField*>(ExTextInputTarget::focused(root));
-#endif
-        if (field) {
-            field->selectAll();
-            return true;
+    auto* widget = win->getFocused();
+    if (ExFocusScope::available(root, widget, Ex_Selectable | Ex_FocusRender)) {
+        if (ExIsBase<ExTextEditor>(widget)) {
+            auto* editor = static_cast<ExTextEditor*>(widget);
+            if (editor->acceptsHostInput() && editor->key(key)) return true;
+        } else if (key.code == ExKeyCode::Char && !key.text.empty()) {
+            if (dispatchTextInputTo(root, {ExTextInput::Commit, key.text})) return true;
+        } else if (key.code == ExKeyCode::Char && key.mods == ExModCtrl && ExIsBase<ExTextField>(widget)) {
+            auto* field = static_cast<ExTextField*>(widget);
+            if (field->acceptsHostInput()) {
+                if (key.ch == U'a') { field->selectAll(); return true; }
+                return field->clipboard(key.ch);
+            }
         }
     }
     if (key.mods & (ExModCtrl | ExModAlt)) return false;

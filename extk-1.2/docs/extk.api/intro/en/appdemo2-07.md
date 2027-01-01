@@ -31,13 +31,13 @@ On the GUI thread, [`WatchGui::runGui()`](../../../../appdemo2/src/appdemo2.cpp)
 records a new baseline for the settings the app can save.
 The app can now distinguish the original device dimensions from a size the user chose later.
 
-| Archive Location | Example | When to Read or Replace |
+| Location | Examples | When the app reads or updates the data |
 | --- | --- | --- |
-| `env.ui` | `theme`, `language` | [Default](../../../../appdemo2/src/env.h) is English. Changes when saving [Read INI](../../../../appdemo2/src/env.cpp) settings. |
-| `env.users` | User profile with name and role | When you press Save in [User list view](../../../../appdemo2/src/view/wndmain.cpp), it will reflect in the file. |
-| `env.flush_count`, `env.gui_tick` | Update count, run time until last update | Update when output and read in [Status Bar](../../../../appdemo2/src/view/wndmain.cpp). I do not write to INI. |
-| `res.c`, `res.s` | Highlight color, menu phrase, status display format | [Replace color tables and string tables](../../../../appdemo2/src/res.cpp) when applying the settings. |
-| `res.f`, `res.i` | - Logo on the Information Screen | [Load at startup](../../../../appdemo2/src/res.cpp) and multiple widgets are reused. |
+| `env.ui` | `theme`, `language` | The [default configuration](../../../../appdemo2/src/env.h) uses the night skin and English. The app [reads the INI file](../../../../appdemo2/src/env.cpp) at startup and updates the values when you save the settings. |
+| `env.users` | User profiles with names and roles | Save in the [user list view](../../../../appdemo2/src/view/wndmain.cpp) to write the profiles to the file. |
+| `env.flush_count`, `env.gui_tick` | Update count and elapsed time at the last update | The app updates these values during display output. The [status bar](../../../../appdemo2/src/view/wndmain.cpp) reads them. The app does not save them to the INI file. |
+| `res.c`, `res.s` | Highlight colors, menu labels, and status text formats | The app [replaces the color and string tables](../../../../appdemo2/src/res.cpp) when it applies the settings. |
+| `res.f`, `res.i` | Regular and bold Nanum Gothic fonts and the logo on the About page | The app [loads these resources at startup](../../../../appdemo2/src/res.cpp) and reuses them across widgets. |
 
 ### Where the app looks for fonts and images
 
@@ -49,33 +49,35 @@ Starting from the [working directory](../../../../appdemo2/src/env.cpp),
 | 1. Packages and Parent Directory | `res` → `../res` → `../../res` |
 | 2. Resources from existing examples | `appdemo/res` → `../appdemo/res` → `../../appdemo/res` → `../../../appdemo/res` |
 
-- **Linux**. If the search fails, the app locates the executable’s directory using `/proc/self/exe` and checks `res` and `../../appdemo/res` relative to that directory.
-- **Windows** also checks `../../../../appdemo/res` and `../../../../../appdemo/res` after the last candidate in the table above. If you don't find it in the working directory, get the executable directory with `ExPath::executablePath()` and `ExPath::dirName()` and search again in the same order.
+- On **Linux**, if the search fails, the app calls `ExModule::getPath()` to find the executable’s directory from `/proc/self/exe` and checks `res` and `../../appdemo/res` relative to that directory.
+- **Windows** also checks `../../../../appdemo/res` and `../../../../../appdemo/res` after the last candidate in the table above. If the search relative to the working directory fails, the app calls `ExModule::getPath()` and repeats the search from the executable’s directory in the same order.
 
 Stores the first discovered directory in `res.path`. Even if the individual files are missing,
 Not going to the next candidate. `initRes()`'s return value tells us if we have found the directory,
 Fonts and images must check the load status of each object.
 [`initRes()`](../../../../appdemo2/src/res.cpp) calls `applyUiSettings(env.ui)` to prepare the color palette and strings even if it cannot find the directory. It returns `false` in that case, but `WatchApp::runApp()` continues.
 
-- **Fonts**. The app calls `AppGl::Face::initFtLib()` and loads `font/NanumGothic.ttf`
-  and `font/NanumGothicBold.ttf`. [`drawText()`](../../../../appdemo2/src/view/drawing.cpp)
-  chooses the regular or bold face. If the font object’s `crf` is empty, Cairo uses its default font.
+- **Fonts**. The app loads `font/NanumGothic.ttf` and `font/NanumGothicBold.ttf`.
+  The Cairo build calls `AppGl::Face::initFtLib()` to initialize FreeType and uses Cairo’s default font if `crf` is empty.
+  The EXGL build manages fonts with `ExRes`. [`drawText()`](../../../../appdemo2/src/view/drawing.cpp) chooses the regular or bold face.
   If Hangul characters appear as boxes, check the resource path on the About page and verify that both files exist.
 - **Image**. The app calls `ExImage::load()` to load `img/S01051.PNG`.
-  The [About page](../../../../appdemo2/src/view/wgtpages.cpp) displays the image widget. If `res.i.logo.crs` is available,
-  the app scales the surface to fit the widget’s layout rectangle.
+  The [About page](../../../../appdemo2/src/view/wgtpages.cpp) scales the image to fit the widget’s layout rectangle
+  when the widget is visible and `res.i.logo.bits` is available.
 
 The app keeps its configuration file `./appdemo2.ini` in the **working directory**.
 
 ### Settings that determine Hangul glyph widths and positions
 
-[`drawText()`](../../../../appdemo2/src/view/drawing.cpp) selects a font and calls the app’s [`AppTextLayout::shape()`](../../../../appdemo2/src/view/drawing.h) to lay out the text. It then calls `align()` to find the starting position and `draw()` to render the text.
+[`drawText()`](../../../../appdemo2/src/view/drawing.cpp) selects a font and passes one line to the internal [`exDrawText<AppTextLayout>()`](../../../../libex2/exux/extextdraw_p.h) function.
+The function lays out the text with [`AppTextLayout::shape()`](../../../../appdemo2/src/view/drawing.h). It reuses a [button’s](../../../../appdemo2/src/view/wgtbutton.cpp) saved layout if the caption, font settings, and registered fonts are unchanged.
+Each time the app draws the line, `align()` computes the baseline origin and `draw()` renders the text.
 The [user name field](../../../../appdemo2/src/view/wgtuseredit.cpp) also uses `AppTextLayout` to lay out text and calls `xAt()` to find the horizontal cursor position.
 
-- The **default Visual Studio configuration** uses the built-in ICU in Windows to find grapheme boundaries, normalizes each grapheme to NFC, and lays out the text with Cairo.
-- On **Linux, i.MX8, and MSYS2 MINGW64**, and in **Visual Studio builds with HarfBuzz enabled**, the app uses HarfBuzz for FreeType fonts and Cairo for other fonts.
+- **Grapheme boundaries** come from ICU. For example, `한` occupies nine bytes in the original string. The app normalizes it to `한` in NFC for display. Moving the caret by one grapheme skips all nine original bytes.
+- **Glyph placement** uses [HanShape](../../../../libex2/exux/exhanshape.cpp) in `libexux`. It lays out modern Hangul, Latin letters, and digits from left to right for supported FreeType fonts. The Cairo build uses Cairo for other fonts. In the EXGL build, `AppTextLayout` is an alias for [ExTextLayout](../../../../libex2/exux/extextlayout.h) in `libexux`.
 
-Even with the same font, the layout method can affect character spacing and the position of combining marks. When comparing screens, check the [build settings](appdemo2-01.md#get-started-on-windows) and the font that the app loaded.
+When comparing screens, check the [build settings](appdemo2-01.md#get-started-on-windows) and the font that the app loaded. The font can affect character spacing and the position of combining marks.
 
 ## 2. Save settings and update the screen
 
@@ -106,7 +108,7 @@ setStatus(res.s.settings_saved);
 
 When `applyUiSettings()` rebuilds [Color palette](../../../../appdemo2/src/res.cpp) and [Text by Language](../../../../appdemo2/src/res.cpp),
 `setTitle()` updates the window title to the language of your choice. [Menu](../../../../appdemo2/src/view/wgtmenu.cpp) reads a new string with `res.s.*e.label` the next time you draw it.
-[`ExButton::setText()`](../../../../libex2/exux/exbutton.cpp) copies the button caption into the `text` member inherited from [ExLabel](../../../../libex2/exux/exbasic.h).
+The button copies its caption with [`setText()`](../../../../libex2/exux/exbasic.cpp), which it inherits from [ExLabel](../../../../libex2/exux/exbasic.h).
 Each page therefore calls `refreshStrings()` to update the captions on existing buttons.
 [Robot Page](../../../../appdemo2/src/view/wgtpages.cpp) checks the playback status and displays either ‘Start’ or ‘Stop’.
 
@@ -128,16 +130,16 @@ We reproduced this sequence with app commands under Xvfb on Linux. Immediately a
 The file contained both `ui.theme=day` and `ui.language=ko`. After a restart, the settings popup showed **주간** (Day) and **한국어** (Korean) selected.
 
 [`saveEnv()`](../../../../appdemo2/src/env.cpp) compares the current value `current` to the baseline `saved_local` when the app starts or last saves by item.
-The only thing changed in App B is the language. After locking the file and re-reading it, leave the skin `day` stored by App A on the `latest` and change the language to `ko` only.
-Two apps that are already open display the screen with `env.ui` in their respective memory.
+Instance B changed only the language. After locking and rereading the file, B keeps the `day` skin that A saved in `latest` and sets the language to `ko`.
+Each running instance still displays the settings in its own copy of `env.ui`.
 
 In `ChangesOnly` mode, if nothing changed, the app returns `Saved` without locking or writing the file.
 If anything has changed, [EnvFileLock](../../../../appdemo2/src/env.cpp) locks `appdemo2.ini.lock` with `flock()` on Linux or `LockFileEx()` on Windows.
-`writeEnv()` creates and closes temporary files with process ID and replaces them with `rename()` and `MoveFileExW()`, respectively.
-If the file lock, read, write, or replace fails, it returns `Error`.
-When you edit the INI yourself, you can only re-record what the app manages when you save, so comments or separate keys can disappear.
+`writeEnv()` writes and closes a temporary file named with the process ID. It replaces the INI file with `rename()` on Linux or `MoveFileExW()` on Windows.
+If locking, reading, writing, or replacing the file fails, the app returns `Error`.
+The app writes only the settings it manages. Saving can remove comments and custom keys that you added by hand.
 
-Skins and languages check for changes, respectively. [When saving in user list view](appdemo2-08.md#6-what-the-two-save-buttons-do) compares the entire user list.
+The app checks the skin and language independently. [Saving in the user list view](appdemo2-08.md#6-what-the-two-save-buttons-do) compares the entire user list.
 
 ## 3. Read the time in the main thread and display it in the GUI thread
 
@@ -285,8 +287,8 @@ Check with [Part 09](appdemo2-09.md).
 [Cursor Filter](../../../../appdemo2/src/view/cursorfeedback.cpp) and the temporary input filter are cleaned up and the robot stops playing.
 [Robot worker thread](../../../../appdemo2/src/view/wgtpages.cpp) also terminates when the page expires.
 [When the GUI thread cleans up and exits the widget, canvas, and output devices](../../../../appdemo2/src/appdemo2.cpp) main thread joins GUI thread.
-Clean up command input in the main thread, then [`finiRes()`](../../../../appdemo2/src/res.cpp) releases the font object and closes the FreeType library. When the lifespan of the global `Res` is over
-[The `ExImage` Destroyer](../../../../libex2/extk/eximage.cpp) frees the image surface and pixel storage.
+Clean up command input in the main thread, then [`finiRes()`](../../../../appdemo2/src/res.cpp) releases the font object and closes the FreeType library. When the global `Res` object reaches the end of its lifetime,
+the [`ExImage` destructor](../../../../libex2/extk/eximage.cpp) frees the pixel buffer owned by the image.
 
 ## Wrapping up
 

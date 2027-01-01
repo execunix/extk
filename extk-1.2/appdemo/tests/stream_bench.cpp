@@ -8,6 +8,7 @@
 // callbacks, but exclude event-loop wakeup delay. The sink cases simulate the
 // write syscall to isolate queue costs, retaining the real epoll changes.
 #include "exsocket.h"
+#include "watch_binding.h"
 #include "watch_alloc.h"
 #include <cassert>
 #include <cerrno>
@@ -357,7 +358,7 @@ void measure(ExWatch& watch, const char* test, bool packets, bool defer, size_t 
 int main(int, char** argv) {
     dprint_verbose = -1;
     ExWatch watch("streams");
-    assert(ExInitProcess(&watch, argv[0]));
+    assert(ExModule::init(&watch, argv[0]));
     assert(watch.init(16U, 0U) && watch.enter());
     lifecycle<false>(watch, "udp_default");
     lifecycle<true>(watch, "udp_tuned");
@@ -374,5 +375,5 @@ int main(int, char** argv) {
     measure<Loopback<Datagram>>(watch, "udp_loopback", true, false, 512U);
     measure<Loopback<Datagram>>(watch, "udp_deferred", true, true, 512U);
     assert(watch.leave() && watch.fini());
-    ExFiniProcess();
+    ExModule::fini();
 }

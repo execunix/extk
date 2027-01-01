@@ -7,8 +7,6 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libz", "libz\libz.vcxproj",
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libpng", "libpng\libpng.vcxproj", "{CE7AA068-FA63-46B1-BE8D-C68196952EB5}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libtiff", "libtiff\libtiff.vcxproj", "{C5E2D20D-3465-485B-A9FE-8AF68CF52956}"
-EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libjpeg", "libjpeg\libjpeg.vcxproj", "{0C51B52E-7B25-4D60-95B4-E60F947AD82C}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libft", "libft\libft.vcxproj", "{10EB310C-0C66-4327-AA1D-9418589FCCCA}"
@@ -19,7 +17,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libpixman", "libpixman\libp
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libex2", "libex2\libex2.vcxproj", "{E432E305-55C1-4D55-82C2-81D9E1424D6B}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libextk", "libextk\libextk.vcxproj", "{38F34A8F-8ABD-45BD-8F99-919AFF2A81E6}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "libexux", "libexux\libexux.vcxproj", "{38F34A8F-8ABD-45BD-8F99-919AFF2A81E6}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "appdemo", "appdemo\appdemo.vcxproj", "{E208A1D5-6817-4F45-9697-AC9334455D28}"
 EndProject
@@ -63,10 +61,6 @@ Global
 		{CE7AA068-FA63-46B1-BE8D-C68196952EB5}.Debug|x64.Build.0 = Debug|x64
 		{CE7AA068-FA63-46B1-BE8D-C68196952EB5}.Release|x64.ActiveCfg = Release|x64
 		{CE7AA068-FA63-46B1-BE8D-C68196952EB5}.Release|x64.Build.0 = Release|x64
-		{C5E2D20D-3465-485B-A9FE-8AF68CF52956}.Debug|x64.ActiveCfg = Debug|x64
-		{C5E2D20D-3465-485B-A9FE-8AF68CF52956}.Debug|x64.Build.0 = Debug|x64
-		{C5E2D20D-3465-485B-A9FE-8AF68CF52956}.Release|x64.ActiveCfg = Release|x64
-		{C5E2D20D-3465-485B-A9FE-8AF68CF52956}.Release|x64.Build.0 = Release|x64
 		{0C51B52E-7B25-4D60-95B4-E60F947AD82C}.Debug|x64.ActiveCfg = Debug|x64
 		{0C51B52E-7B25-4D60-95B4-E60F947AD82C}.Debug|x64.Build.0 = Debug|x64
 		{0C51B52E-7B25-4D60-95B4-E60F947AD82C}.Release|x64.ActiveCfg = Release|x64

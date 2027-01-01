@@ -304,14 +304,14 @@ ExBox toLogical(const ExBox& box) const noexcept;
 
 ## matrix
 
-논리 경계를 물리 경계로 옮기는 Cairo 행렬을 만듭니다.
+논리 경계를 물리 경계로 옮기는 EXGL 행렬을 만듭니다.
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-exgl_matrix_t matrix() const noexcept;
+ExglMatrix matrix() const noexcept;
 ```
 
 **Library**
@@ -324,7 +324,7 @@ exgl_matrix_t matrix() const noexcept;
 
 **Returns**
 
-변환 계수와 이동량을 담은 `exgl_matrix_t` 값입니다.
+변환 계수와 이동량을 담은 [`ExglMatrix`](AppGl.md#exglmatrix) 값입니다.
 
 **Classification**
 
@@ -357,11 +357,11 @@ void checkRotation() {
 
     const auto matrix = screen.matrix();
     float64 x = 0.0, y = 0.0;
-    exgl_matrix_transform_point(&matrix, &x, &y);
+    matrix.transformPoint(x, y);
     assert(x == 800.0 && y == 0.0);
 }
 ```
 
-픽셀 열은 `0`부터 `799`까지입니다. 마지막 열의 오른쪽 경계는 `800`이므로 같은 원점도 픽셀 변환 결과는 `(799, 0)`이고 Cairo 행렬로 변환한 경계는 `(800, 0)`입니다. 터치 좌표에는 `toLogical(ExPoint)`를 사용합니다.
+픽셀 열은 `0`부터 `799`까지입니다. 마지막 열의 오른쪽 경계는 `800`이므로 같은 원점도 픽셀 변환 결과는 `(799, 0)`이고 EXGL 행렬로 변환한 경계는 `(800, 0)`입니다. 터치 좌표에는 `toLogical(ExPoint)`를 사용합니다.
 
 [screen.cpp](../../../../libex2/exux/tests/screen.cpp) · [페이지 처음](#exscreentransform-클래스) · [API 색인](README.md)

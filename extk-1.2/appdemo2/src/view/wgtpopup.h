@@ -8,6 +8,8 @@
 
 #include <extk2.h>
 #include <exdialog.h>
+#include <string>
+#include "drawing.h"
 #include "popupdrag.h"
 #include "wgtbutton.h"
 
@@ -22,8 +24,11 @@ class WgtPopup : public ExDialog {
 private:
     WgtButton   btn_ok;
     WgtButton   btn_cancel;
-    char        title[64]{};
-    char        message[256]{};
+    std::string title;
+    std::string message;
+    AppTextBlock body;
+    double scroll = 0.;
+    double scrollLimit = 0.;
     PopupDrag   drag;
 
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);

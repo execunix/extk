@@ -32,7 +32,7 @@
 `hide()`는 자식의 `Ex_Visible` 비트를 바꾸지 않습니다. 부모만 숨기면 자식의 `isFlagVisible()`은 참이어도
 독립 `ExWindow`까지 조상을 확인하는 [isVisible()](../../libex2/extk/exwidget.cpp)은 거짓입니다.
 반면 앞쪽 형제에 완전히 가려진 일반 위젯은 두 값이 모두 참이고 `extent`도 유효할 수 있습니다.
-이때 그리기 콜백이 생략되는 이유는 `visualRgn`이 비기 때문입니다.
+이때 `visualRgn`이 비어 있어 그리기 콜백을 호출하지 않습니다.
 
 ### 1.1. 복원할 위치와 직접 요청한 갱신
 
@@ -100,9 +100,14 @@
 #include <cassert>
 
 void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
-    cairo_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
-    cairo_paint(cr);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    cairo_set_source_rgb(gl, w->value == 2, w->value == 1, 0.);
+    cairo_paint(gl);
+    gl.restoreDraw();
 }
 
 int main() {
@@ -194,10 +199,10 @@ int main() {
 | 조건 | 재사용하는 값 | 다시 계산하는 값 |
 | --- | --- | --- |
 | `ExWindow`의 `Ex_Rebuild`가 꺼져 있습니다. | 이전 `visualRgn`과 전용 캔버스의 `copyRgn`을 유지합니다. | 가림 계산을 건너뜁니다. 갱신이 있으면 각 그리기 대상의 `update`와 교차해 콜백 범위를 정합니다. |
-| 외부 형제만 바뀌고 전용 캔버스의 `cr`이 유효합니다. | 패널의 `Ex_Exposed`와 `Ex_Rebuild`가 꺼져 있고 조상에서 물려받은 변경도 없으면 `gc->opaque`를 재사용합니다. | `layer()`는 외부 가림을 반영해 `copyRgn`을 갱신합니다. 패널에 합성 콜백이 있을 때만 `gc->opaque`를 부모의 `opaqueAcc`에 더합니다. |
+| 외부 형제만 바뀌고 전용 캔버스의 `gc`가 유효합니다. | 패널의 `Ex_Exposed`와 `Ex_Rebuild`가 꺼져 있고 조상에서 물려받은 변경도 없으면 `layerCanvas->opaque`를 재사용합니다. | `layer()`는 외부 가림을 반영해 `copyRgn`을 갱신합니다. 패널에 합성 콜백이 있을 때만 `layerCanvas->opaque`를 부모의 `opaqueAcc`에 더합니다. |
 | 패널 자체가 이동했습니다. | [이전 그림을 재사용할 조건](02_ExRender_OwnGC_Analysis.md#2-이동하면-어떤-작업을-건너뛰나요)을 만족하면 내부 그리기를 생략합니다. | 원점이 달라져 내부 가림과 자식 위치는 다시 계산합니다. |
 
-특히 `opaqueRgn`은 위젯이 로컬 좌표로 선언한 영역이고 `gc->opaque`는 내부 자식까지 반영해
+특히 `opaqueRgn`은 위젯이 로컬 좌표로 선언한 영역이고 `layerCanvas->opaque`는 내부 자식까지 반영해
 윈도우 좌표로 계산한 결과입니다. 외부 형제만 바뀌는 장면에서 별도 캐시를 추가한다면 먼저
 `layer()` 안의 `local.contents()`가 실제로 몇 번 호출되는지 확인해주세요.
 

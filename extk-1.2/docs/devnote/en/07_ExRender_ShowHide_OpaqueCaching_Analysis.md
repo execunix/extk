@@ -32,7 +32,7 @@ If the widget hidden by [setVisible(false)](../../../libex2/extk/exwidget.cpp) r
 `hide()` leaves the child’s `Ex_Visible` bit unchanged. When only the parent is hidden, the child’s `isFlagVisible()` may still return true,
 but [isVisible()](../../../libex2/extk/exwidget.cpp) checks the ancestors up to the independent `ExWindow` and returns false.
 On the other hand, a regular widget that is completely hidden from the previous sibling can be both true and `extent` is valid.
-The reason for this is because the `visualRgn` is empty.
+The renderer skips the draw callback because `visualRgn` is empty.
 
 ### 1.1. Restoring the old position and requesting updates directly
 
@@ -100,9 +100,14 @@ The build command extracts the examples to the temporary directory. The shell th
 #include <cassert>
 
 void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
-    cairo_set_source_rgb(cr, w->value == 2, w->value == 1, 0.);
-    cairo_paint(cr);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    cairo_set_source_rgb(gl, w->value == 2, w->value == 1, 0.);
+    cairo_paint(gl);
+    gl.restoreDraw();
 }
 
 int main() {
@@ -151,7 +156,7 @@ Run the following command in `extk-1.2/`: You don't need a star screen device.
     make -j4 -C libex2/target-ar CONF_X11=n RELEASE_BUILD=n
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/devnote/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
+        docs/devnote/en/07_ExRender_ShowHide_OpaqueCaching_Analysis.md > "$work/hide-pane.cpp"
     g++ -std=c++17 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
         -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp "$work/hide-pane.cpp" out/dbg/libex2_fb0_x64.a \
         $(pkg-config --cflags --libs cairo libpng freetype2 libjpeg fontconfig pixman-1) \
@@ -194,10 +199,10 @@ Distinguish the values that the [renderer](../../../libex2/extk/exrender.cpp) al
 | Condition | What the renderer reuses | What it recomputes |
 | --- | --- | --- |
 | `Ex_Rebuild` is off on `ExWindow`. | Keeps the previous `visualRgn` and the dedicated canvas's `copyRgn`. | Skips occlusion calculations. For pending updates, intersects the regions with each drawing target's `update` to determine the callback bounds. |
-| Only siblings outside the layer change and `cr` on the dedicated canvas is valid. | Reuses `gc->opaque` if both `Ex_Exposed` and `Ex_Rebuild` are off on the panel and no change comes from an ancestor. | `layer()` updates `copyRgn` for external occlusion. It adds `gc->opaque` to the parent's `opaqueAcc` only if the panel has a compositing callback. |
+| Only siblings outside the layer change and `gc` on the dedicated canvas is valid. | Reuses `layerCanvas->opaque` if both `Ex_Exposed` and `Ex_Rebuild` are off on the panel and no change comes from an ancestor. | `layer()` updates `copyRgn` for external occlusion. It adds `layerCanvas->opaque` to the parent's `opaqueAcc` only if the panel has a compositing callback. |
 | The panel itself moves. | Skips internal drawing when the [conditions for reusing the previous image](02_ExRender_OwnGC_Analysis.md#2-which-operations-can-a-move-skip) hold. | Recalculates internal occlusion and child positions because the origin has changed. |
 
-The widget declares `opaqueRgn` in local coordinates. The renderer computes `gc->opaque` in window coordinates,
+The widget declares `opaqueRgn` in local coordinates. The renderer computes `layerCanvas->opaque` in window coordinates,
 including the effect of the layer's children. Before adding a separate cache for scenes where only external siblings change,
 count the actual calls to `local.contents()` inside `layer()`.
 

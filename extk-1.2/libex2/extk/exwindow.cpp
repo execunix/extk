@@ -188,12 +188,14 @@ bool ExWindow::showFullScreen(ulong type, ...) {
     }
     ExCanvas* allocated = nullptr;
     if (!canvas) {
-        auto buffer = std::make_unique<ExCanvas>();
-        if (!buffer->init(size.w, size.h)) {
+        std::unique_ptr<ExCanvas> buffer(new (std::nothrow) ExCanvas);
+        if (!buffer || !buffer->init(size.w, size.h)) {
             return false;
         }
         allocated = buffer.release();
         canvas = allocated;
+    } else if (!exPrepareFullScreenCanvas(*canvas, size)) {
+        return false;
     }
     const auto alive = lifetime();
     if (!owner) {
@@ -266,6 +268,7 @@ bool ExWindow::showFullScreen(ulong type, ...) {
     XSetWindowBorderWidth(x11.display, handle, 0);
     XMoveResizeWindow(x11.display, handle, 0, 0, size.w, size.h);
 #endif
+    const bool previous = fullScreen;
     fullScreen = true;
     if (area.u.sz != size) {
         // Discard an ordinary window's pending initial size before switching modes.
@@ -273,6 +276,11 @@ bool ExWindow::showFullScreen(ulong type, ...) {
         ExMsg resized(handle, WM_SIZE);
         resized.sz = size;
         (void)DefWndProc(resized);
+        if (alive.expired() || hwnd != handle) return false;
+        if (area.u.sz != size || !canvas || !canvas->covers(ExBox(0, 0, size.w, size.h))) {
+            fullScreen = previous;
+            return false;
+        }
     }
     return !alive.expired() && hwnd == handle && showWindow();
 #endif
@@ -624,11 +632,16 @@ ExWidget* ExWindow::moveFocus(uint32 dir) { // sample
 }
 
 uint32 ExWindow::render() {
+    if (!canvas) return 1U;
     ExRender::render(canvas, this);
     return canvas->frameFailed() ? 1U : 0U;
 }
 
 uint32 ExWindow::render(ExRegion& painted) {
+    if (!canvas) {
+        painted.setEmpty();
+        return 1U;
+    }
     ExRender::render(canvas, this, &painted);
     return canvas->frameFailed() ? 1U : 0U;
 }
@@ -664,14 +677,14 @@ void ExWindow::onExFlush(ExWindow* window, const ExRegion* updateRgn) {
     BITMAPINFO bmi;
     memset(&bmi, 0, sizeof(BITMAPINFO));
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = canvas->gc.bpl / 4; // DIB row pitch, including padding
-    bmi.bmiHeader.biHeight = -canvas->gc.height;
+    bmi.bmiHeader.biWidth = canvas->fbo.bpl / 4; // DIB row pitch, including padding
+    bmi.bmiHeader.biHeight = -canvas->fbo.height;
     bmi.bmiHeader.biPlanes = 1;/*planes=1*/
-    bmi.bmiHeader.biBitCount = canvas->gc.bpp;/*16,24,32*/
+    bmi.bmiHeader.biBitCount = canvas->fbo.bpp;/*16,24,32*/
     bmi.bmiHeader.biCompression = BI_RGB;/*BI_RGB,BI_ALPHABITFIELDS*/
     bmi.bmiHeader.biSizeImage = 0; // This may be set to zero for BI_RGB bitmaps
-    SetDIBitsToDevice(hdc, 0, 0, canvas->gc.width, canvas->gc.height,
-                      0, 0, 0, canvas->gc.height, canvas->gc.bits, &bmi, DIB_RGB_COLORS);
+    SetDIBitsToDevice(hdc, 0, 0, canvas->fbo.width, canvas->fbo.height,
+                      0, 0, 0, canvas->fbo.height, canvas->fbo.bits, &bmi, DIB_RGB_COLORS);
 #ifdef GDICLIP_FLUSH
     SelectClipRgn(hdc, nullptr);
     DeleteObject(hrgn);
@@ -715,14 +728,14 @@ void ExWindow::onWmPaint(ExWindow* window, const ExRegion* updateRgn) {
     BITMAPINFO bmi;
     memset(&bmi, 0, sizeof(BITMAPINFO));
     bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = canvas->gc.bpl / 4; // DIB row pitch, including padding
-    bmi.bmiHeader.biHeight = -canvas->gc.height;
+    bmi.bmiHeader.biWidth = canvas->fbo.bpl / 4; // DIB row pitch, including padding
+    bmi.bmiHeader.biHeight = -canvas->fbo.height;
     bmi.bmiHeader.biPlanes = 1;/*planes=1*/
-    bmi.bmiHeader.biBitCount = canvas->gc.bpp;/*16,24,32*/
+    bmi.bmiHeader.biBitCount = canvas->fbo.bpp;/*16,24,32*/
     bmi.bmiHeader.biCompression = BI_RGB;/*BI_RGB,BI_ALPHABITFIELDS*/
     bmi.bmiHeader.biSizeImage = 0; // This may be set to zero for BI_RGB bitmaps
-    SetDIBitsToDevice(hdc, 0, 0, canvas->gc.width, canvas->gc.height,
-                      0, 0, 0, canvas->gc.height, canvas->gc.bits, &bmi, DIB_RGB_COLORS);
+    SetDIBitsToDevice(hdc, 0, 0, canvas->fbo.width, canvas->fbo.height,
+                      0, 0, 0, canvas->fbo.height, canvas->fbo.bits, &bmi, DIB_RGB_COLORS);
 
 #ifdef GDICLIP_PAINT
     SelectClipRgn(hdc, nullptr);

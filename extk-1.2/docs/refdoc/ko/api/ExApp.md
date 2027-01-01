@@ -38,7 +38,7 @@ static void init(ExWatch* self, int argc, char* argv[]);
 
 **Description**
 
-메인 스레드에서 라이브러리 사용을 시작할 때 한 번 호출해주세요. [`ExInitProcess()`](ExThread.md#exinitprocess)가 `exWatchMain`, `exWatchDisp`, `exWatchLast`를 같은 워치로 설정하고 실행 파일의 경로와 이름을 `exModulePath`와 `exModuleName`에 저장합니다. 이 초기화가 실패하면 `ExApp::init()`은 프로세스를 중단합니다. 실패를 직접 처리하는 독립 프로그램에서는 `ExInitProcess()`의 반환값을 검사해주세요.
+메인 스레드에서 라이브러리 사용을 시작할 때 한 번 호출해주세요. [`ExModule::init()`](ExModule.md#init)이 `exWatchMain`, `exWatchDisp`, `exWatchLast`를 같은 워치로 설정합니다. Windows에서는 실행 파일의 전체 경로가 UTF-8로 [511바이트](ExModule.md#max_path)를 넘으면 등록에 실패합니다. 등록에 실패하면 `ExApp::init()`은 프로세스를 중단합니다. 실패를 직접 처리하는 독립 프로그램에서는 `ExModule::init()`의 반환값을 검사해주세요.
 
 Windows에서는 `smSize`에 기본 화면 크기를 넣고 윈도우 클래스를 등록합니다. Linux에서는 `smSize`를 `(0, 0)`으로 초기화합니다. 필요하면 X11이나 프레임버퍼에서 화면 크기를 구해주세요.
 
@@ -54,7 +54,7 @@ GUI 앱은 메인 스레드에서 `exWatchMain->init(16U, 0U)`으로 Main Watch�
 
 **See also**
 
-[`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::mainWnd`](ExApp.md#mainwnd) · [`ExMainLoop`](Global.md#exmainloop) · [`ExApp::fini`](ExApp.md#fini) · [예제](#examples)
+[`ExHost::init`](ExHost.md#init) · [`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::mainWnd`](ExApp.md#mainwnd) · [`ExMainLoop`](Global.md#exmainloop) · [`ExApp::fini`](ExApp.md#fini) · [예제](#examples)
 
 ## runGui
 
@@ -311,7 +311,7 @@ static void fini(int32 retCode);
 
 메인 루프가 끝난 뒤 작업 스레드를 종료하고 파일과 윈도우를 닫아주세요. 남은 위젯을 회수하고 X11 연결 및 각 워치를 정리한 뒤 초기화했던 메인 스레드에서 마지막으로 호출해주세요. 호출 지점의 자동 변수의 소멸자는 실행되지 않습니다.
 
-Windows에서는 `mainWnd`가 남아 있으면 그 윈도우를 파괴하고 `collect()`를 호출한 뒤 `ExFiniProcess()`와 `ExitProcess()`를 호출합니다. Linux에서는 `ExFiniProcess()`와 `exit()`만 호출하므로 남은 윈도우의 파괴와 회수를 먼저 끝내주세요.
+Windows에서는 `mainWnd`가 남아 있으면 그 윈도우를 파괴하고 `collect()`를 호출한 뒤 `ExModule::fini()`와 `ExitProcess()`를 호출합니다. Linux에서는 `ExModule::fini()`와 `exit()`만 호출하므로 남은 윈도우의 파괴와 회수를 먼저 끝내주세요.
 
 **Returns**
 

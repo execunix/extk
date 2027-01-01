@@ -3,39 +3,167 @@
  * SPDX-License-Identifier:     MPL-2.0
  */
 
+#include <exmodule.h>
+#include <exglfont.h>
+#include <exglmatrix.h>
+#include <exglpattern.h>
 #include <exgltypes.h>
+#include <exglctx.h>
 #include <exux2.h>
-#include <exdoc.h>
-#include <exhost.h>
-#include <explat.h>
+#include <exbuilder.h>
 #include <exwproc.h>
 #include <cassert>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <iterator>
+#include <limits>
 #include <random>
+#include <string_view>
 #include <thread>
 #include <type_traits>
 #include <utility>
 
-static_assert(std::is_same_v<exgl_t, ExglCtx>);
-static_assert(std::is_same_v<Exgl::Context, ExglCtx>);
-static_assert(std::is_same_v<Exgl::Point, ExglPoint>);
-static_assert(std::is_same_v<Exgl::Size, ExglSize>);
-static_assert(std::is_same_v<Exgl::Rect, ExglRect>);
-static_assert(std::is_same_v<Exgl::Box, ExglBox>);
-static_assert(std::is_same_v<Exgl::Color, ExglColor>);
+static_assert(std::string_view(EXLIBNAME) == "libexux");
+static_assert(std::is_same_v<decltype(&ExHost::init), void (*)(ExWatch*, int, char**)>);
+static_assert(std::is_same_v<decltype(&exWriteTextFile),
+    bool (*)(const std::string&, const std::string&, std::string&)>);
+static_assert(std::is_same_v<ExglCtx::Context, ExglCtx>);
+static_assert(std::is_same_v<ExglCtx::Point, ExglPoint>);
+static_assert(std::is_same_v<ExglCtx::Size, ExglSize>);
+static_assert(std::is_same_v<ExglCtx::Rect, ExglRect>);
+static_assert(std::is_same_v<ExglCtx::Box, ExglBox>);
+static_assert(std::is_same_v<ExglCtx::Text, ExglText>);
+static_assert(ExglText::Left == 1U && ExglText::Center == 0U && ExglText::Right == 2U);
+static_assert(ExglText::Top == 4U && ExglText::VCenter == 0U && ExglText::Bottom == 8U);
+static_assert(std::is_same_v<ExglCtx::Color, ExglColor>);
 static_assert(noexcept(FD8V(0)) && noexcept(FD8V(0U)));
 static_assert(std::is_same_v<decltype(&ExglRect::p2), ExglPoint (ExglRect::*)() const noexcept>);
 static_assert(std::is_same_v<decltype(&ExglBox::width), float64 (ExglBox::*)() const noexcept>);
 static_assert(std::is_same_v<decltype(&ExglBox::height), float64 (ExglBox::*)() const noexcept>);
-static_assert(std::is_same_v<exgl_surface_t, ExImage>);
-static_assert(std::is_same_v<decltype(&Exgl::eg), exgl_t* (Exgl::*)() const noexcept>);
-static_assert(std::is_same_v<decltype(&Exgl::cr), ExglCtx* (Exgl::*)() const noexcept>);
-static_assert(std::is_same_v<decltype(&exgl_create), exgl_t* (*)(exgl_surface_t*)>);
-static_assert(std::is_same_v<decltype(&exgl_status), exgl_status_t (*)(const exgl_t*)>);
+static_assert(std::is_same_v<ExglCtx::Surface, ExImage>);
+static_assert(std::is_same_v<ExglCtx::Matrix, ExglMatrix>);
+static_assert(std::is_trivially_copyable_v<ExglMatrix>);
+static_assert(ExglMatrix{}.isIdentity());
+static_assert(ExglMatrix::translation(2., 3.).isTranslation());
+static_assert(!ExglMatrix::scaling(1., 2.).isTranslation());
+static_assert(std::is_same_v<decltype(&ExglMatrix::tryInvert), bool (ExglMatrix::*)() noexcept>);
+static_assert(std::is_same_v<decltype(&ExglMatrix::then),
+    ExglMatrix (ExglMatrix::*)(const ExglMatrix&) const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::getMatrix),
+    const ExglMatrix& (ExglCtx::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::setMatrix), void (ExglCtx::*)(const ExglMatrix&) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::transform), void (ExglCtx::*)(const ExglMatrix&) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::identityMatrix), void (ExglCtx::*)() noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::translate), void (ExglCtx::*)(double, double) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::scale), void (ExglCtx::*)(double, double) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::rotate), void (ExglCtx::*)(double) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::userToDevice),
+    void (ExglCtx::*)(double&, double&) const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::deviceToUser),
+    void (ExglCtx::*)(double&, double&) const noexcept>);
+static_assert(std::is_same_v<ExglCtx::Pattern, ExglPattern>);
+static_assert(std::is_same_v<decltype(ExglState::gradient), ExglPattern>);
+static_assert(std::is_trivially_copyable_v<ExglPattern>);
+static_assert(std::is_nothrow_copy_constructible_v<ExglPattern>);
+static_assert(std::is_nothrow_copy_assignable_v<ExglPattern>);
+static_assert(std::is_same_v<decltype(&ExglPattern::count), int (ExglPattern::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglPattern::stop),
+    const ExglPattern::Stop& (ExglPattern::*)(int) const noexcept>);
+static_assert(std::is_trivially_destructible_v<ExglPattern>);
+static_assert(std::is_nothrow_constructible_v<ExglPattern, double, double, double, double>);
+static_assert(std::is_same_v<decltype(&ExglPattern::addColorStop),
+    void (ExglPattern::*)(double, double, double, double, double) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::setSource), void (ExglCtx::*)(const ExglPattern&) noexcept>);
+static_assert(std::is_same_v<decltype(&ExImage::fill), bool (ExImage::*)(uint32) noexcept>);
+static_assert(std::is_same_v<decltype(exglBitmapFill(std::declval<ExImage&>(), ExBox(0), 0U)), bool>);
+static_assert(std::is_same_v<decltype(exglBitmapFill(std::declval<ExImage&>(), ExBox(0), 0U, 0U)), bool>);
+static_assert(noexcept(exglBitmapFill(std::declval<ExImage&>(), ExBox(0), 0U, ExglFillMode::Rgb)));
+static_assert(noexcept(exglBitmapFill(std::declval<ExImage&>(), ExBox(0), 0U, 0U, ExglFillMode::Alpha)));
+static_assert(std::is_same_v<decltype(&exglBitmapDrawBox), void (*)(ExImage&, const ExBox&, uint32) noexcept>);
+static_assert(std::is_same_v<decltype(&exglBitmapBlit),
+    void (*)(ExImage&, const ExRect&, const ExImage&, const ExPoint&, ExglBlitMode) noexcept>);
+static_assert(std::is_same_v<decltype(&ExImage::markReadOnly), void (ExImage::*)() noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::drawImage),
+    void (ExglCtx::*)(const ExImage&, double, double, double, double) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::drawText),
+    void (ExglCtx::*)(const char*, double, double)>);
+static_assert(std::is_same_v<decltype(&ExglCtx::blitGlyph),
+    void (ExglCtx::*)(const ExglGlyph&, double, double)>);
+static_assert(!std::is_constructible_v<ExglSurface>);
+static_assert(std::is_enum_v<ExglOperator> && !std::is_convertible_v<ExglOperator, int>);
+static_assert(std::is_enum_v<ExglFillRule> && !std::is_convertible_v<ExglFillRule, int>);
+static_assert(std::is_enum_v<ExglLineCap> && !std::is_convertible_v<ExglLineCap, int>);
+static_assert(std::is_enum_v<ExglLineJoin> && !std::is_convertible_v<ExglLineJoin, int>);
+static_assert(std::is_enum_v<ExglAntialias> && !std::is_convertible_v<ExglAntialias, int>);
+static_assert(std::is_enum_v<ExglFormat> && !std::is_convertible_v<ExglFormat, int>);
+static_assert(std::is_same_v<decltype(&ExglSurface::create), ExImage* (*)(ExglFormat, int, int)>);
+static_assert(std::is_same_v<decltype(&ExglSurface::createForData),
+    ExImage* (*)(uint8*, ExglFormat, int, int, int)>);
+static_assert(std::is_same_v<decltype(&ExglSurface::strideForWidth), int (*)(ExglFormat, int) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglSurface::status), ExglStatus (*)(const ExImage*) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglSurface::retain), ExImage* (*)(ExImage*) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglSurface::release), void (*)(ExImage*) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglSurface::markDirty), void (*)(ExImage*) noexcept>);
+static_assert(std::is_same_v<decltype(&ExImage::applyOpacity), bool (ExImage::*)(uint8) noexcept>);
+static_assert(std::is_same_v<decltype(&ExImage::savePng), bool (ExImage::*)(const char*) const>);
+static_assert(std::is_same_v<decltype(std::declval<ExglCtx&>().gc()), ExglCtx*>);
+static_assert(std::is_same_v<decltype(&ExglCtx::textMetrics), ExglTextMetrics (ExglCtx::*)(const char*) const noexcept>);
+static_assert(std::is_aggregate_v<ExglFontExtents> && std::is_aggregate_v<ExglTextExtents>);
+static_assert(std::is_same_v<decltype(&ExglCtx::fontExtents), ExglFontExtents (ExglCtx::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::textExtents), ExglTextExtents (ExglCtx::*)(const char*) const noexcept>);
+static_assert(std::is_same_v<decltype(ExglFontFace::metrics),
+    void (*)(ExglFontFace*, double, ExglFontExtents*) noexcept>);
+static_assert(std::is_same_v<decltype(&exglFontExtents),
+    void (*)(ExglFontFace*, double, ExglFontExtents*) noexcept>);
+static_assert(std::is_same_v<decltype(&exglTextExtents),
+    void (*)(ExglFontFace*, double, const char*, ExglTextExtents*) noexcept>);
+static_assert(noexcept(ExglTextMetrics::from(ExglFontExtents{}, ExglTextExtents{})));
+static_assert(noexcept(ExglText::align(ExglTextMetrics{}, std::declval<const ExglRect&>())));
+static_assert(std::is_same_v<decltype(ExglText::align(ExglTextMetrics{}, std::declval<const ExglRect&>())), ExglPoint>);
+static_assert(noexcept(ExglText::align(std::declval<const ExglCtx&>().textMetrics(""), ExglRect{})));
+static_assert(std::is_same_v<decltype(&ExTextLayout::shape),
+    bool (ExTextLayout::*)(ExglCtx*, std::string_view, float64, float64)>);
+static_assert(std::is_same_v<decltype(&ExTextLayout::width), float64 (ExTextLayout::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExTextLayout::xAt), float64 (ExTextLayout::*)(size_t) const noexcept>);
+static_assert(std::is_same_v<decltype(&ExTextLayout::byteAt), size_t (ExTextLayout::*)(float64) const noexcept>);
+static_assert(std::is_same_v<decltype(&ExTextLayout::align),
+    ExglPoint (ExTextLayout::*)(ExglCtx*, const ExglRect&, uint32) const>);
+static_assert(std::is_same_v<decltype(&ExTextLayout::draw), void (ExTextLayout::*)(ExglCtx*, float64, float64) const>);
+static_assert(noexcept(std::declval<const ExTextLayout&>().xAfter(0)));
+static_assert(std::is_same_v<decltype(&ExglText::align),
+    ExglPoint (*)(const ExglTextMetrics&, const ExglRect&, uint32) noexcept>);
+static_assert(std::is_same_v<decltype(exDrawText(std::declval<ExglCtx&>(), "", ExglColor{}, ExglPoint{})), void>);
+static_assert(std::is_same_v<decltype(exDrawText(std::declval<ExglCtx&>(), "", ExglColor{}, ExglRect{})), void>);
+struct TextPainterProbe : ExBasic { using ExBasic::drawText; };
+static_assert(std::is_same_v<decltype(&TextPainterProbe::drawText), void (ExBasic::*)(
+    ExglCtx&, std::string_view, const ExglCtx::Rect&, ExHAlign, ExVAlign, uint32, float64) const>);
+static_assert(std::is_same_v<decltype(&ExTextLayout::Block::draw), void (ExTextLayout::Block::*)(
+    ExglCtx*, double, double, const std::vector<ExTextLayout::Block::Style>&) const>);
+static_assert(noexcept(std::declval<const ExTextLayout::Block&>().hitTest(0., 0.)));
+static_assert(noexcept(std::declval<const ExTextLayout::Block&>().caretRect({})));
+static_assert(std::is_same_v<decltype(std::declval<const ExTextLayout::Block&>().line(0)),
+    const ExTextLayout::Block::Line&>);
+static_assert(noexcept(std::declval<const ExLabel&>().getWrap()));
+static_assert(noexcept(std::declval<const ExTextField&>().isMultiline()));
+static_assert(std::is_same_v<decltype(&ExglCtx::create), ExglCtx* (*)(ExImage*) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::destroy), void (*)(ExglCtx*) noexcept>);
+static_assert(std::is_same_v<decltype(std::declval<ExglCtx&>().getTarget()), ExImage*>);
+static_assert(std::is_same_v<decltype(std::declval<const ExglCtx&>().getTarget()), const ExImage*>);
+static_assert(std::is_same_v<decltype(&ExglCtx::save), void (ExglCtx::*)() noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::restore), void (ExglCtx::*)() noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::hasCurrentPoint), bool (ExglCtx::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::getCurrentPoint),
+    void (ExglCtx::*)(double&, double&) const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::arcNegative),
+    void (ExglCtx::*)(double, double, double, double, double) noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::clipExtents),
+    void (ExglCtx::*)(double&, double&, double&, double&) const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::status), ExglStatus (ExglCtx::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExglCtx::statusOf), ExglStatus (*)(const ExglCtx*) noexcept>);
+static_assert(std::is_same_v<decltype(&exglStatusToString), const char* (*)(ExglStatus) noexcept>);
 static_assert(!std::is_copy_constructible_v<ExModalCtrl> && !std::is_move_constructible_v<ExModalCtrl>);
 static_assert(std::is_trivially_copyable_v<ExModalHandle>);
 static_assert(std::is_same_v<decltype(&ExWatch::isOwner), bool (ExWatch::*)() const noexcept>);
@@ -81,6 +209,8 @@ void testInput();
 void testUtf8();
 void testHangulInput();
 void testTextLayout();
+void testTextDocument();
+void testTextEditor();
 void testScreen();
 void testStream();
 void testOverlap();
@@ -92,11 +222,16 @@ void testXmlListView();
 namespace {
 static_assert(noexcept(std::declval<const ExSize&>() + ExSize(1, 2)));
 static_assert(noexcept(std::declval<const ExRegion&>().contain(ExBox(0))));
-static_assert(noexcept(std::declval<const ExScreenTransform&>().matrix()));
+static_assert(std::is_same_v<decltype(&ExScreenTransform::matrix), ExglMatrix (ExScreenTransform::*)() const noexcept>);
 static_assert(noexcept(std::declval<const ExSurface&>().producer()));
 static_assert(!noexcept(std::declval<ExSurface&>().present()));
 static_assert(std::is_same_v<decltype(&ExListView::init), uint32 (ExListView::*)(ExWidget*, const char*, int32)>);
 static_assert(std::is_same_v<decltype(&ExDialog::initDialog), uint32 (ExDialog::*)(ExWidget*, const char*)>);
+static_assert(std::is_same_v<decltype(ExCanvas::fbo), ExImage>);
+static_assert(std::is_same_v<decltype(std::declval<ExCanvas&>().gc()), ExglCtx&>);
+static_assert(noexcept(std::declval<ExCanvas&>().gc()));
+static_assert(std::is_same_v<decltype(&ExCanvas::isReady), bool (ExCanvas::*)() const noexcept>);
+static_assert(std::is_same_v<decltype(&ExCanvas::covers), bool (ExCanvas::*)(const ExBox&) const noexcept>);
 static_assert(noexcept(std::declval<const ExCanvas&>().frameFailed()));
 static_assert(!std::is_nothrow_default_constructible_v<ExComboBox>);
 static_assert(!std::is_nothrow_constructible_v<ExComboPopup, ExComboBox*>);
@@ -117,7 +252,7 @@ void testExglColor()
 void testExglGeometry()
 {
     const ExRect area(-3, 4, 11, 8);
-    Exgl::Rect rect = area;
+    ExglCtx::Rect rect = area;
     const ExglPoint end = rect.p2();
     assert(end.x == 8. && end.y == 12.);
     rect.set(1.25, -2.5, 4.5, 3.25);
@@ -135,21 +270,45 @@ void testExglGeometry()
 
 void testPaths()
 {
+    static_assert(std::is_final_v<ExPath> && !std::is_default_constructible_v<ExPath>);
+    static_assert(std::is_final_v<ExModule> && !std::is_default_constructible_v<ExModule>);
+    static_assert(!std::is_aggregate_v<ExPath> && !std::is_aggregate_v<ExModule>);
+    static_assert(std::is_same_v<decltype(&ExPath::currentDirectory), bool (*)(std::string&)>);
+    static_assert(std::is_same_v<decltype(&ExPath::absolute), std::string (*)(const std::string&)>);
+    static_assert(std::is_same_v<decltype(ExModule::max_path), const size_t>);
+    static_assert(ExModule::max_path == 512);
+    static_assert(std::is_same_v<decltype(&ExModule::init), bool (*)(ExWatch*, std::string_view)>);
+    static_assert(std::is_same_v<decltype(&ExModule::fini), void (*)()>);
+    static_assert(std::is_same_v<decltype(&ExModule::getFullPath), std::string_view (*)()>);
+    static_assert(std::is_same_v<decltype(&ExModule::getPath), std::string_view (*)()>);
+    static_assert(std::is_same_v<decltype(&ExModule::getName), std::string_view (*)()>);
+    static_assert(std::is_same_v<decltype(ExPath::separator), const char>);
+    static_assert(ExPath::isSeparator(ExPath::separator));
+    static_assert(std::is_same_v<decltype(ExPath::join({}, {})), std::string>);
+    static_assert(std::is_same_v<decltype(ExPath::join(nullptr, 0, {}, {})), bool>);
+    static_assert(noexcept(ExPath::join(nullptr, 0, {}, {})));
     static_assert(std::is_same_v<decltype(ExPath::baseName({})), std::string_view>);
     static_assert(noexcept(ExPath::fileStem({})) && noexcept(ExPath::isAbsolute({})));
-    std::string exe;
-    assert(ExPath::executablePath(exe));
-    assert(exExeDir() == ExPath::dirName(exe));
-    assert(exJoinPath(exExeDir(), exBaseName(exe)) == exe);
-    assert(exIsAbsolutePath(exCurrentDir()));
-    assert(exDirName("demo.xml") == "." && exBaseName("dir/").empty());
-    assert(exLastSeparator("dir/file") == 3);
+    const auto exe = ExModule::getFullPath();
+    assert(!exe.empty() && exe.size() < ExModule::max_path);
+    const auto directory = ExModule::getPath();
+    const auto name = ExModule::getName();
+    assert(directory == ExPath::dirName(exe));
+    assert(name == ExPath::baseName(exe));
+    assert(ExPath::join(directory, name) == exe);
+    std::string cwd;
+    assert(ExPath::currentDirectory(cwd) && ExPath::isAbsolute(cwd));
+    assert(ExPath::dirName("demo.xml") == "." && ExPath::baseName("dir/").empty());
+    assert(ExPath::lastSeparator("dir/file") == 3);
 #ifdef WIN32
-    assert(exDirName("C:\\demo.xml") == "C:\\" && !exIsAbsolutePath("C:demo.xml"));
-    assert(exJoinPath("C:/", "ui/demo.xml") == "C:\\ui\\demo.xml");
+    static_assert(ExPath::separator == '\\');
+    static_assert(std::is_same_v<decltype(&ExPath::toWin32), bool (*)(std::string_view, std::wstring&)>);
+    assert(ExPath::dirName("C:\\demo.xml") == "C:\\" && !ExPath::isAbsolute("C:demo.xml"));
+    assert(ExPath::join("C:/", "ui/demo.xml") == "C:\\ui\\demo.xml");
 #else
-    assert(exDirName("/demo.xml") == "/" && exBaseName("/a\\b") == "a\\b");
-    assert(exJoinPath("/", "ui/demo.xml") == "/ui/demo.xml");
+    static_assert(ExPath::separator == '/');
+    assert(ExPath::dirName("/demo.xml") == "/" && ExPath::baseName("/a\\b") == "a\\b");
+    assert(ExPath::join("/", "ui/demo.xml") == "/ui/demo.xml");
 #endif
 }
 
@@ -339,10 +498,10 @@ void testImageWidgets(const std::filesystem::path& dir)
         R"(<Resources><Image id="pair" file="sample.png"/></Resources>)"
         R"(<Image id="picture" w="96" h="32" src="pair" fit="stretch"/>)"
         R"(<Label id="caption" y="32" w="96" h="32" bg="#000000" fg="#ffffff" )"
-        R"(text="A" align="center" src="pair" fit="stretch"/>)"
+        R"(text="A" align="center" src="pair" fit="stretch" wrap="true"/>)"
         R"(<Button id="action" y="96" w="96" h="32" text="XML"/>)"
         R"(</Screen>)", dir.u8string(), model));
-    const auto font = exJoinPath(exDirName(__FILE__), "../../../appdemo/res/font/NanumGothic.ttf");
+    const auto font = ExPath::join(ExPath::dirName(__FILE__), "../../../appdemo/res/font/NanumGothic.ttf");
     model.resources.push_back({ExResDecl::Font, "test", std::filesystem::absolute(font).u8string(), true, 0});
 
     ExWindow window;
@@ -357,20 +516,22 @@ void testImageWidgets(const std::filesystem::path& dir)
     assert(caption && caption->uiClass() == ExRegistry::find("Label"));
     assert(doc.get<ExBasic>("picture") == picture && doc.get<ExBasic>("caption") == caption);
     assert(!picture->uiClass()->findProp("text") && caption->uiClass()->findProp("text"));
+    assert(caption->getWrap() && !picture->getWrap() && !picture->uiClass()->findProp("wrap"));
+    assert(ExTextField::klass.findProp("multiline"));
     assert(picture->getSrc() == "pair" && picture->getFit() == ExFitStretch);
     assert(caption->getSrc() == "pair" && caption->getFit() == ExFitStretch);
     assert(doc.get<ExXmlButton>("action") && !doc.get<ExButton>("action"));
 
     ExButton button;
     assert(button.init(doc.screen(), "native", "A", 37) == 0U);
-    assert(button.id == 37 && button.getId() == "native" && std::strcmp(button.getText(), "A") == 0);
+    assert(button.id == 37 && button.getId() == "native" && button.getText() == "A");
     button.setGeometry(0, 64, 96, 32);
     button.setSrc("pair");
     button.setFit(ExFitStretch);
 
     const auto pixel = [&](int x, int y) {
         uint32 color = 0;
-        assert(window.canvas->gc.getPixel(x, y, color));
+        assert(window.canvas->fbo.getPixel(x, y, color));
         return color;
     };
     const auto hasText = [&](int top) {
@@ -404,27 +565,298 @@ void testImageWidgets(const std::filesystem::path& dir)
     ExApp::collect();
 }
 
+static void testExglMatrix()
+{
+    const auto move = ExglMatrix::translation(10., -4.);
+    const auto zoom = ExglMatrix::scaling(2., 4.);
+    auto m = move.then(zoom);
+    double x = 1., y = 3.;
+    m.transformPoint(x, y);
+    assert(x == 22. && y == -4.);
+    assert(m.tryInvert());
+    m.transformPoint(x, y);
+    assert(x == 1. && y == 3.);
+    move.transformDistance(x, y);
+    assert(x == 1. && y == 3.);
+
+    m = {};
+    m.translate(10., -4.);
+    m.scale(2., 4.);
+    m.transformPoint(x, y);
+    assert(x == 12. && y == 8.);
+    m = ExglMatrix::scaling(0., 1.);
+    assert(!m.tryInvert() && m.xx() == 0. && m.yy() == 1.);
+    auto invalid = ExglMatrix::translation(std::numeric_limits<double>::infinity(), 0.);
+    assert(!invalid.tryInvert());
+
+    ExglCtx gc;
+    gc.ox = 2;
+    gc.oy = 5;
+    gc.setMatrix(move);
+    gc.transform(zoom);
+    x = 1.;
+    y = 3.;
+    gc.userToDevice(x, y);
+    assert(x == 10. && y == 3.);
+    gc.deviceToUser(x, y);
+    assert(x == 1. && y == 3.);
+    gc.save();
+    gc.identityMatrix();
+    assert(gc.getMatrix().isIdentity());
+    gc.restore();
+    assert(gc.getMatrix().xx() == 2. && gc.getMatrix().x0() == 10.);
+
+    auto* const image = ExglSurface::create(ExglFormat::Argb32, 2, 2);
+    assert(image);
+    gc.setSourceSurface(image, 0., 0.);
+    assert(gc.sourceMatrix.x0() == -5.);
+    gc.setMatrix(m);
+    assert(gc.error == ExglStatus::InvalidMatrix && gc.getMatrix().xx() == 2.);
+    gc.setSource(ExglPattern(0., 0., 1., 0.));
+    assert(gc.image == image && !gc.linear && gc.sourceMatrix.x0() == -5.);
+
+    ExglCtx other;
+    other.translate(7., 0.);
+    other.setSource(ExglPattern(0., 0., 1., 0.));
+    other.scale(0., 1.);
+    other.setSourceSurface(image, 0., 0.);
+    assert(other.error == ExglStatus::InvalidMatrix);
+    assert(!other.image && other.linear && other.sourceMatrix.x0() == -7.);
+    ExglSurface::release(image);
+}
+
+static void testExglPattern()
+{
+    ExglPattern stops;
+    stops.addColorStop(std::numeric_limits<double>::quiet_NaN(), 1., 0., 0.);
+    assert(stops.count() == 0);
+    stops.addColorStop(2., 1., 0., 0., .25);
+    stops.addColorStop(-1., 0., 1., 0.);
+    stops.addColorStop(1., 0., 0., 1.);
+    assert(stops.stop(0).offset == 0. && stops.stop(0).a == 1.);
+    assert(stops.stop(1).offset == 1. && stops.stop(1).a == .25);
+    assert(stops.stop(2).offset == 1. && stops.stop(2).b == 1.);
+    auto copy = stops;
+    for (int i = 0; i < ExglPattern::StopCapacity; ++i)
+        copy.addColorStop(.5, 0., 0., 1.);
+    assert(stops.count() == 3 && copy.count() == ExglPattern::StopCapacity);
+    assert(copy.stop(copy.count() - 1).offset == 1.);
+
+    ExCanvas canvas;
+    assert(canvas.init(2, 1));
+    ExglCtx gl(&canvas, nullptr);
+    auto* const gc = gl.gc();
+    gl.set_source_rgb(0., 0., 0.);
+    gl.paint();
+    gc->setOperator(ExglOperator::Source);
+    gl.set_source(ExglPattern{});
+    gl.paint();
+    uint32 pixel = 0;
+    assert(canvas.fbo.getPixel(0, 0, pixel) && pixel == 0U);
+
+    ExglPattern green(0., 0., 2., 0.);
+    green.addColorStop(0., 0., 1., 0.);
+    {
+        ExglPattern pattern(.5, 0., 1.5, 0.);
+        pattern.addColorStop(1., 0., 0., 1.);
+        pattern.addColorStop(0., 1., 0., 0., 1.);
+        gl.set_source(pattern);
+        pattern = green;
+    }
+    gc->save();
+    gl.set_source(green);
+    green = {};
+    gl.paint();
+    assert(canvas.fbo.getPixel(0, 0, pixel) && pixel == 0xff00ff00U);
+
+    gc->restore();
+    gl.paint();
+    assert(canvas.fbo.getPixel(0, 0, pixel) && pixel == 0xffff0000U);
+    assert(canvas.fbo.getPixel(1, 0, pixel) && pixel == 0xff0000ffU);
+    assert(gc->status() == ExglStatus::Ok);
+}
+
+static void testExglStatus()
+{
+    assert(ExglCtx::statusOf(nullptr) == ExglStatus::NullPointer);
+    ExImage image;
+    assert(image.init(2, 2, Ex_IMAGE_DIRECT_8888));
+    ExglCtx gc;
+    assert(gc.status() == ExglStatus::NullPointer);
+    gc.target = &image;
+    assert(ExglCtx::statusOf(&gc) == ExglStatus::Ok);
+
+    gc.moveTo(0., 0.);
+    for (int i = 0; i < ExglCtx::PathCapacity; ++i) gc.lineTo(i, 1.);
+    assert(gc.status() == ExglStatus::InvalidPathData);
+    assert(gc.error == ExglStatus::Ok);
+    gc.restore();
+    assert(gc.error == ExglStatus::InvalidRestore);
+    assert(ExglCtx::statusOf(&gc) == ExglStatus::InvalidPathData);
+    gc.target = nullptr;
+    assert(gc.status() == ExglStatus::NullPointer);
+    gc.target = &image;
+    gc.newPath();
+    assert(gc.status() == ExglStatus::InvalidRestore);
+    assert(std::strcmp(exglStatusToString(gc.status()), "restore without save") == 0);
+    assert(std::strcmp(exglStatusToString(static_cast<ExglStatus>(99)), "unknown status") == 0);
+
+    ExglCtx stack;
+    stack.target = &image;
+    for (int i = 0; i < ExglCtx::SaveCapacity; ++i) stack.save();
+    assert(stack.status() == ExglStatus::Ok);
+    stack.save();
+    assert(stack.status() == ExglStatus::StackOverflow);
+}
+
+static void testExglPath()
+{
+    ExImage image;
+    assert(image.init(32, 32, Ex_IMAGE_DIRECT_8888));
+    ExglCtx gc;
+    gc.target = &image;
+    double x, y;
+    gc.moveTo(1., 2.);
+    gc.relLineTo(5., 0.);
+    gc.closePath();
+    gc.getCurrentPoint(x, y);
+    assert(x == 1. && y == 2.);
+    gc.newSubPath();
+    assert(!gc.hasCurrentPoint() && gc.count == 2);
+    gc.getCurrentPoint(x, y);
+    assert(x == 0. && y == 0.);
+    gc.relMoveTo(4., 5.);
+    gc.getCurrentPoint(x, y);
+    assert(x == 4. && y == 5. && gc.count == 3);
+
+    gc.newPath();
+    gc.arcNegative(12., 12., 4., 0., -1.5707963267948966);
+    gc.getCurrentPoint(x, y);
+    assert(std::abs(x - 12.) < 1.e-9 && std::abs(y - 8.) < 1.e-9);
+    const int count = gc.count;
+    gc.paintWithAlpha(0.5);
+    gc.strokePreserve();
+    gc.fillPreserve();
+    assert(gc.hasCurrentPoint() && gc.count == count);
+    gc.fill();
+    assert(!gc.hasCurrentPoint() && gc.count == 0);
+    assert(gc.status() == ExglStatus::Ok);
+}
+
+static void testExglClip()
+{
+    ExImage image;
+    assert(image.init(8, 8, Ex_IMAGE_DIRECT_8888));
+    static_assert(!std::is_copy_constructible_v<ExglClip>);
+    static_assert(!std::is_copy_assignable_v<ExglClip>);
+    static_assert(std::is_nothrow_constructible_v<ExglClip, ExglCtx*, const ExglRect&>);
+    static_assert(noexcept(std::declval<ExglClip&>().restore()));
+    ExglCtx gc;
+    gc.target = &image;
+    gc.ox = 10;
+    gc.oy = 20;
+    {
+        ExglClip outer(&gc, {11, 21, 6, 6});
+        const auto* const previous = gc.clipObj;
+        assert(previous && previous->equal(1, 1, 7, 7));
+        {
+            ExglClip inner(&gc, {9, 24, 5, 6});
+            assert(gc.clipObj->equal(1, 4, 4, 7));
+            inner.restore();
+        }
+        assert(gc.clipObj == previous);
+        ExglClip outside(&gc, {18, 28, 1, 1});
+        assert(gc.clipObj->empty());
+        outside.restore();
+        assert(gc.clipObj == previous);
+        outer.restore();
+    }
+    assert(!gc.clipObj);
+    gc.ox = gc.oy = 0;
+    ExglClip widget(&gc, {1, 1, 6, 6});
+    gc.rectangle(2., 2., 3., 3.);
+    gc.clipPreserve();
+    assert(gc.count && gc.clipped);
+    double x0, y0, x1, y1;
+    gc.clipExtents(x0, y0, x1, y1);
+    assert(x0 == 2. && y0 == 2. && x1 == 5. && y1 == 5.);
+    gc.clip();
+    assert(!gc.count && gc.clipped);
+    gc.resetClip();
+    gc.clipExtents(x0, y0, x1, y1);
+    assert(x0 == 1. && y0 == 1. && x1 == 7. && y1 == 7.);
+    widget.restore();
+}
+
+static void testExglSurface()
+{
+    assert(!ExglCtx::create(nullptr));
+    ExglCtx::destroy(nullptr);
+    constexpr auto format = ExglFormat::Argb32;
+    assert(ExglSurface::strideForWidth(format, 2) == 8);
+    assert(ExglSurface::strideForWidth(format, INT32_MAX) == -1);
+    assert(ExglSurface::status(nullptr) == ExglStatus::NullPointer);
+    assert(!ExglSurface::retain(nullptr));
+    ExglSurface::markDirty(nullptr);
+    ExglSurface::release(nullptr);
+
+    ExImage image;
+    assert(image.init(2, 1, Ex_IMAGE_DIRECT_8888));
+    assert(ExglSurface::retain(&image) == &image);
+    ExglSurface::release(&image);
+    assert(ExglSurface::status(&image) == ExglStatus::Ok);
+
+    uint32 pixels[] = {0, 0, 1, 0, 0, 2};
+    auto* const data = reinterpret_cast<uint8*>(pixels);
+    assert(!ExglSurface::createForData(data, format, 2, 2, 0));
+    assert(!ExglSurface::createForData(data + 1, format, 2, 2, 8));
+    assert(!ExglSurface::createForData(data, format, 2, 2, 9));
+    assert(!ExglSurface::createForData(data, format, 2, INT32_MAX, 12));
+    auto* const target = ExglSurface::createForData(data, format, 2, 2, 12);
+    assert(target && target->bits == data);
+    auto* const gc = ExglCtx::create(target);
+    ExglSurface::release(target);
+    assert(gc && gc->getTarget() == target);
+
+    constexpr uint32 color = 0xff123456U;
+    auto* const source = ExglSurface::create(format, 2, 2);
+    assert(source && source->fill(color));
+    gc->setSourceSurface(source, 0, 0);
+    ExglSurface::release(source);
+    // Rebind the only live reference, then keep it solely in the saved state.
+    gc->setSourceSurface(source, 0, 0);
+    gc->save();
+    gc->setSourceRgb(1, 0, 0);
+    gc->restore();
+    gc->paint();
+    assert(gc->status() == ExglStatus::Ok);
+    gc->save();
+    ExglCtx::destroy(gc);
+    assert(pixels[0] == color && pixels[1] == color && pixels[2] == 1);
+    assert(pixels[3] == color && pixels[4] == color && pixels[5] == 2);
+}
+
 void testImageQuery()
 {
     namespace fs = std::filesystem;
-    const auto dir = fs::temp_directory_path() / ("libextk-" + std::to_string(std::random_device{}()));
+    const auto dir = fs::temp_directory_path() / (EXLIBNAME "-" + std::to_string(std::random_device{}()));
     assert(fs::create_directory(dir));
     const auto path = (dir / "sample.png").string();
 
     // Use an opaque two-pixel PNG so the decoded colors are independent of PNG background blending.
     uint32 pixels[] = {0xffff0000U, 0xff00ff00U};
-    auto* surface = exgl_image_surface_create_for_data(
-        reinterpret_cast<uint8*>(pixels), EXGL_FORMAT_ARGB32, 2, 1, sizeof(pixels));
-    assert(exgl_surface_write_to_png(surface, path.c_str()) == EXGL_STATUS_SUCCESS);
-    exgl_surface_destroy(surface);
+    auto* surface = ExglSurface::createForData(
+        reinterpret_cast<uint8*>(pixels), ExglFormat::Argb32, 2, 1, sizeof(pixels));
+    assert(surface && surface->savePng(path.c_str()));
+    ExglSurface::release(surface);
 
     ExImage image;
     assert(image.load(path.c_str(), true));
     assert(image.width == 2 && image.height == 1 && image.format == Ex_IMM_PNG);
-    assert(image.bpp == 32 && !image.bits && !image.crs);
+    assert(image.bpp == 32 && !image.bits && (image.flags & Ex_ImageQuery));
     assert(image.load(path.c_str()));
-    assert(image.width == 2 && image.height == 1 && image.bits && image.crs);
-    assert(exgl_image_surface_get_data(image.crs) == image.bits);
+    assert(image.width == 2 && image.height == 1 && image.bits && !(image.flags & Ex_ImageQuery));
+    assert(ExglSurface::status(&image) == ExglStatus::Ok);
     assert(std::memcmp(image.bits, pixels, sizeof(pixels)) == 0);
     testImageWidgets(dir);
     assert(fs::remove(path) && fs::remove(dir));
@@ -629,7 +1061,7 @@ void testWindowSize()
         assert(exMsgList.getMessage(size) && size.message == WM_SIZE);
         DefWndProc(size);
         assert(window.area.u.sz == ExSize(480, 800));
-        assert(window.area.w == window.canvas->gc.width && window.area.h == window.canvas->gc.height);
+        assert(window.area.w == window.canvas->fbo.width && window.area.h == window.canvas->fbo.height);
         window.destroy();
         ExApp::collect();
     }
@@ -693,7 +1125,7 @@ void testFullScreen()
         assert(window.showFullScreen() && window.getHwnd() == handle);
         assert(events.creates == 1 && events.sizes == 1 && exMsgList.empty());
         assert(window.area.u.sz == expected && window.canvas);
-        assert(expected.equal(window.canvas->gc.width, window.canvas->gc.height));
+        assert(expected.equal(window.canvas->fbo.width, window.canvas->fbo.height));
         window.destroy();
         assert(!window.isFullScreen() && !exWndProcMap.search(handle));
         ExApp::collect();
@@ -701,6 +1133,41 @@ void testFullScreen()
     check(ExSize(0), false);
     check(ExSize(320, 200), false);
     check(ExSize(320, 200), true);
+    // A rejected request must preserve the old window and allow another try.
+    struct RootCanvas : ExCanvas {
+        bool fail = false;
+        bool createMemGC(int32 w, int32 h) override {
+            return !fail && ExCanvas::createMemGC(w, h);
+        }
+    };
+    ExApp::smSize.set(8, 8);
+    for (bool convert : {false, true}) {
+        for (bool borrowed : {false, true}) {
+            uint32 pixels[16]{};
+            ExWindow window;
+            window.init("small", 4, 4);
+            auto* const canvas = new RootCanvas;
+            window.canvas = canvas;
+            if (borrowed) assert(canvas->init(4, 4, {pixels, sizeof(pixels)}));
+            else assert(canvas->init(4, 4));
+            if (convert) assert(window.showWindow(0UL));
+            const auto handle = window.getHwnd();
+            const auto* const bits = canvas->fbo.bits;
+            canvas->fail = true;
+            assert(!window.showFullScreen() && !window.isFullScreen());
+            assert(window.getHwnd() == handle && window.area.u.sz.equal(4, 4));
+            assert(canvas->isReady() && canvas->fbo.bits == bits && canvas->fbo.width == 4);
+            canvas->fail = false;
+            if (borrowed) canvas->deleteMemGC();
+            assert(window.showFullScreen() && window.isFullScreen());
+            ExMsg message;
+            while (exMsgList.getMessage(message)) DefWndProc(message);
+            assert(window.area.u.sz.equal(8, 8) && canvas->covers(ExBox(0, 0, 8, 8)));
+            assert(!window.render());
+            window.destroy();
+            ExApp::collect();
+        }
+    }
     ExApp::smSize = previous;
 
     ExWindow cancelled;
@@ -880,8 +1347,13 @@ void testWidgets()
     static_assert(!std::is_base_of_v<ExLabel, ExXmlButton>);
     static_assert(std::is_same_v<decltype(&ExLabel::getSrc), const std::string& (ExLabel::*)() const noexcept>);
     static_assert(std::is_same_v<decltype(&ExLabel::getFit), int32 (ExLabel::*)() const noexcept>);
-    static_assert(std::is_same_v<decltype(std::declval<const ExButton&>().getText()), const char*>);
+    static_assert(std::is_same_v<decltype(std::declval<const ExButton&>().getText()), const std::string&>);
     static_assert(noexcept(std::declval<const ExButton&>().getText()));
+    using SetView = void (ExLabel::*)(std::string_view);
+    using SetCString = void (ExLabel::*)(const char*);
+    static_assert(std::is_same_v<decltype(static_cast<SetView>(&ExButton::setText)), SetView>);
+    static_assert(std::is_same_v<decltype(static_cast<SetCString>(&ExButton::setText)), SetCString>);
+    static_assert(std::is_same_v<decltype(&ExTextField::setText), void (ExTextField::*)(const std::string&)>);
     assert(std::strcmp(ExBasic::klass.tag, "Widget") == 0);
     assert(std::strcmp(ExBasic::klass.cppType, "ExBasic") == 0);
     assert(ExBasic::klass.base == nullptr);
@@ -954,10 +1426,14 @@ void testControls()
     assert(std::strcmp(first.getTypeName(), "ExButton") == 0 && ExIsBase<ExWidget>(&first));
     assert(ExIsBase<ExBasic>(&first) && ExIsBase<ExLabel>(&first));
     assert(!ExIsBase<ExXmlButton>(&first));
+    std::string caption = "a sliced caption";
+    first.setText(std::string_view(caption).substr(2, 6));
+    caption[2] = 'S';
+    assert(first.getText() == "sliced");
     first.setText(nullptr);
-    assert(!*first.getText());
+    assert(first.getText().empty());
     first.setText(std::string("Left"));
-    assert(std::strcmp(first.getText(), "Left") == 0);
+    assert(first.getText() == "Left");
     first.setEnabled(false);
     assert(!first.isEnabled() && !first.getEnabled());
     first.setEnabled(true);
@@ -1035,7 +1511,7 @@ static void testInitFailure()
     assert(list.init(&window) != 0U && !list.getChildHead());
     assert(dialog.initDialog(&window, "dialog") != 0U && !dialog.getFlags(Ex_Selectable));
     assert(surface.init(&window) != 0U);
-    assert(!surface.producer().publish(1, 1, [](Exgl::Surface*) { return true; }));
+    assert(!surface.producer().publish(1, 1, [](ExglCtx::Surface*) { return true; }));
     assert(!surface.present() && !window.getChildHead());
     ShortTrack rejected;
     assert(rejected.track.bindNameBuffer(trackName, sizeof trackName));
@@ -1050,7 +1526,7 @@ static void testInitFailure()
     assert(list.getChildHead()->area.h > 0);
     assert(!dialog.initDialog(&window, "d") && !dialog.isFlagVisible());
     assert(!surface.init(&window, "s"));
-    assert(surface.producer().publish(1, 1, [](Exgl::Surface* frame) {
+    assert(surface.producer().publish(1, 1, [](ExglCtx::Surface* frame) {
         frame->fill(0xff00ff00U);
         return true;
     }));
@@ -1062,12 +1538,37 @@ static void testInitFailure()
     next.destroy();
 }
 
+static void testGraphemeThreads()
+{
+    const auto check = [] {
+        for (int i = 0; i < 32; ++i) {
+            const std::string text = u8"\u1112\u1161\u11abe\u0301\r\n";
+            assert(exGraphemeBoundaries(text) == std::vector<size_t>({0, 9, 12, 14}));
+            assert(exNextGrapheme(text, 0) == 9 && exPrevGrapheme(text, 12) == 9);
+            assert(exGraphemeBoundaries("\xff").empty());
+            const std::string emoji = u8"\U0001f469\u200d\U0001f4bb";
+            assert(exGraphemeBoundaries(emoji) == std::vector<size_t>({0, 11}));
+            assert(exNextGrapheme(emoji, 0) == 11 && exPrevGrapheme(emoji, 11) == 0);
+        }
+    };
+    std::thread a(check), b(check);
+    check();
+    a.join();
+    b.join();
+}
+
 int main()
 {
     testExglColor();
     testExglGeometry();
     testResourceInheritance();
     testComboPopup();
+    testExglMatrix();
+    testExglPattern();
+    testExglStatus();
+    testExglPath();
+    testExglClip();
+    testExglSurface();
     testImageQuery();
     testMessageWakeups();
     testMessages();
@@ -1079,7 +1580,10 @@ int main()
     testInput();
     testUtf8();
     testHangulInput();
+    testGraphemeThreads();
     testTextLayout();
+    testTextDocument();
+    testTextEditor();
     testLayouts();
     testControls();
     testInitFailure();
@@ -1093,5 +1597,5 @@ int main()
     testRender();
     testSurface();
     testXmlListView();
-    std::puts("libex2 + libextk tests passed");
+    std::puts("libex2 + " EXLIBNAME " tests passed");
 }

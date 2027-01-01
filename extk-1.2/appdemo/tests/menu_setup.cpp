@@ -14,23 +14,22 @@
 
 namespace {
 void clear(WndMain*, ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
-    cr.fill_rect_rgba(AppGl::Rect(widget->calcRect()), AppGl::Color(.2, .3, .4));
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    gl.fill_rect_rgba(AppGl::Rect(widget->calcRect()), AppGl::Color(.2, .3, .4));
+    gl.restoreDraw();
 }
 
 // A partial repaint of these translucent widgets must match a full repaint.
 void checkPixels(WndMain& win) {
-    auto& gc = win.canvas->gc;
-#if CONF_CAIRO
-    gc.flushSurface();
-#endif
-    const std::vector<uint8> pixels(gc.bits, gc.bits + gc.bpl * gc.height);
+    auto& fbo = win.canvas->fbo;
+    const std::vector<uint8> pixels(fbo.bits, fbo.bits + fbo.bpl * fbo.height);
     win.damage(win.calcBox());
     assert(!win.render());
-#if CONF_CAIRO
-    gc.flushSurface();
-#endif
-    assert(!std::memcmp(pixels.data(), gc.bits, pixels.size()));
+    assert(!std::memcmp(pixels.data(), fbo.bits, pixels.size()));
 }
 
 void test() {

@@ -69,51 +69,51 @@ void ExRender::Culling4ST::contents(ExWidget* w, bool changed, ExCanvas* target)
 }
 
 void ExRender::Culling4ST::layer(ExWidget* w, bool changed, ExBox oldExtent) {
-    auto* const gc = w->canvas;
+    auto* const layerCanvas = w->canvas;
     // The parent copies the complete layer, including its opaque children.
     // Inside the layer, those children can obscure the owner's own background.
-    gc->copyRgn.setRect(w->extent);
-    gc->copyRgn.subtract(opaqueAcc);
-    if (gc->copyRgn.overflowed()) {
+    layerCanvas->copyRgn.setRect(w->extent);
+    layerCanvas->copyRgn.subtract(opaqueAcc);
+    if (layerCanvas->copyRgn.overflowed()) {
         // Enlarging this exact clip would overwrite an occluding sibling.
         failed = true;
         return;
     }
-    if (changed || w->getFlags(Ex_Rebuild) || !gc->cr) {
-        oldExtent.move(w->origin - gc->origin);
-        gc->origin = w->origin;
-        if (!gc->cr || gc->gc.width != w->area.w || gc->gc.height != w->area.h) {
-            if (!gc->ensureSize(w->area.w, w->area.h)) {
+    if (changed || w->getFlags(Ex_Rebuild) || !layerCanvas->isReady()) {
+        oldExtent.move(w->origin - layerCanvas->origin);
+        layerCanvas->origin = w->origin;
+        if (!layerCanvas->isReady() || layerCanvas->fbo.width != w->area.w || layerCanvas->fbo.height != w->area.h) {
+            if (!layerCanvas->ensureSize(w->area.w, w->area.h)) {
                 failed = true;
                 return;
             }
             if (!changed) {
-                exposeAcc.combine(gc->copyRgn);
+                exposeAcc.combine(layerCanvas->copyRgn);
                 changed = true;
             }
         }
         Culling4ST local;
-        local.contents(w, changed, gc);
+        local.contents(w, changed, layerCanvas);
         if (local.failed) {
             failed = true;
             return;
         }
-        gc->opaque.copy(local.opaqueAcc);
+        layerCanvas->opaque.copy(local.opaqueAcc);
         if (changed) {
             // Reuse cached pixels on a pure translation. Pending damage is in
             // old window coordinates, so rebuild it at the new origin.
-            if (!oldExtent.contain(w->extent) || w->getFlags(Ex_Rebuild) || !gc->update.empty()) {
-                gc->update.setRect(w->extent);
+            if (!oldExtent.contain(w->extent) || w->getFlags(Ex_Rebuild) || !layerCanvas->update.empty()) {
+                layerCanvas->update.setRect(w->extent);
             }
         } else {
-            gc->update.combine(local.exposeAcc);
-            gc->update.intersect(w->extent);
-            local.exposeAcc.intersect(gc->copyRgn);
+            layerCanvas->update.combine(local.exposeAcc);
+            layerCanvas->update.intersect(w->extent);
+            local.exposeAcc.intersect(layerCanvas->copyRgn);
             exposeAcc.combine(local.exposeAcc);
         }
     }
     if (w->drawFunc) {
-        opaqueAcc.combine(gc->opaque);
+        opaqueAcc.combine(layerCanvas->opaque);
     }
 }
 
@@ -143,6 +143,16 @@ void ExRender::Drawing4ST::drawWidget(ExWidget* w, const ExRegion& visible) {
     w->flags &= ~(Ex_Rebuild | Ex_Exposed | Ex_Damaged);
 }
 
+static void clearLayer(ExCanvas* canvas) {
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(&canvas->update);
+    gl.setOperator(ExglOperator::Clear);
+    gl.paint();
+    gl.restoreDraw();
+}
+
 void ExRender::Drawing4ST::drawRecurs(ExWidget* w) {
     exassert(w->isFlagVisible());
     drawWidget(w, w->visualRgn);
@@ -150,27 +160,25 @@ void ExRender::Drawing4ST::drawRecurs(ExWidget* w) {
         if (!c->isFlagVisible() || c->extent.empty()) {
             continue;
         }
-        auto* const gc = c->canvas;
-        if (gc && c->getFlags(Ex_HasOwnGC)) {
-            if (!gc->cr) {
+        auto* const layerCanvas = c->canvas;
+        if (layerCanvas && c->getFlags(Ex_HasOwnGC)) {
+            if (!layerCanvas->isReady()) {
                 continue;
             }
-            if (gc->update.lostSharedStorage()) {
+            if (layerCanvas->update.lostSharedStorage()) {
                 ++ExRegion::capacityFailures;
                 return;
             }
-            if (gc->update.overflowed()) gc->update.setRect(c->extent);
-            if (!gc->update.empty()) {
+            if (layerCanvas->update.overflowed()) layerCanvas->update.setRect(c->extent);
+            if (!layerCanvas->update.empty()) {
                 // Recreate translucent pixels without blending over the old frame.
-                {
-                    Exgl cr(gc, &gc->update);
-                    exgl_set_operator(cr, EXGL_OPERATOR_CLEAR);
-                    exgl_paint(cr);
-                }
-                Drawing4ST draw(gc);
+                layerCanvas->drawFailed = false;
+                clearLayer(layerCanvas);
+                Drawing4ST draw(layerCanvas);
                 draw.startDraw(c);
+                if (layerCanvas->drawFailed) canvas->drawFailed = true;
             }
-            drawWidget(c, gc->copyRgn);
+            drawWidget(c, layerCanvas->copyRgn);
         } else {
             drawRecurs(c);
         }
@@ -213,6 +221,10 @@ void ExRender::render(ExCanvas* canvas, ExWidget* w, ExRegion* painted) {
             return discard(canvas, w, painted);
         }
     }
+    // Detached canvases also support damage-only passes without pixels.
+    if (w->canvas == canvas &&
+        !(w->extent.valid() ? canvas->covers(w->extent) : canvas->isReady()))
+        return discard(canvas, w, painted);
     // Explicit damage can extend beyond the window on frames without culling.
     if (!canvas->update.empty() && !w->extent.contain(canvas->update.extent)) {
         canvas->update.intersect(w->extent);
@@ -229,8 +241,10 @@ void ExRender::render(ExCanvas* canvas, ExWidget* w, ExRegion* painted) {
         if (painted->overflowed()) painted->setRect(w->extent);
     }
     if (!canvas->update.empty()) {
+        canvas->drawFailed = false;
         Drawing4ST draw(canvas);
         draw.startDraw(w);
+        if (canvas->drawFailed) return discard(canvas, w, painted);
     }
     if (before != ExRegion::capacityFailures || ExRegion::invalidPool())
         return discard(canvas, w, painted);
@@ -239,15 +253,19 @@ void ExRender::render(ExCanvas* canvas, ExWidget* w, ExRegion* painted) {
 
 #if defined(EXAPITEST) // sample pseudo code
 void onDrawOwnGC(void* data, ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    Exgl cr(canvas, damage);
-    Exgl::Rect rc(wgtres->calcRect());
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    ExglCtx::Rect rc(wgtres->calcRect());
     if ((wgtres->canvas == nullptr) || (wgtres->canvas == canvas)) {
         // draw self & child to my canvas
         // exgl_...
     } else { // copy the widget's contents to the canvas.
-        exgl_set_source_surface(cr, &wgtres->canvas->gc, rc.x, rc.y);
-        exgl_paint(cr);
+        gl.set_source_surface(&wgtres->canvas->fbo, rc.x, rc.y);
+        gl.paint();
     }
+    gl.restoreDraw();
 }
 #endif
 

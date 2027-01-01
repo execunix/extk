@@ -4,9 +4,9 @@
 
 [Development notes](README.md) · [ExCallback API](../../refdoc/en/api/ExCallback.md) · [ExLink API](../../refdoc/en/api/ExLink.md) · [Measurement Code](../callback/probe.cpp) · [Measurement log](../callback/results.txt)
 
-2026-12-24 · Measured on an x86-64 Linux host at `534132c` on `dev-test`. This note and its benchmarks use the historical `connect()` and `ExConnection` interfaces. The current equivalents are [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) and [ExLink](../../refdoc/en/api/ExLink.md). Source links point to their current implementations. See [intrusive lists and fixed pools](10_ExListenerList_Intrusive_List_Review.md) for changes in implementation and cost.
+2026-12-24 · Measured on an x86-64 Linux host at `534132c` on `dev-test`. This note and its benchmarks use the historical `connect()` and `ExConnection` interfaces. Source links point to their current equivalents, [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) and [ExLink](../../refdoc/en/api/ExLink.md). See [intrusive lists and fixed pools](10_ExListenerList_Intrusive_List_Review.md) for changes in implementation and cost.
 
-> **Current API** · The `connect()` and `ExConnection` measurements predate the intrusive list. Today, use [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) and [ExLink](../../refdoc/en/api/ExLink.md). [Fixed-pool measurements](10_ExListenerList_Intrusive_List_Review.md#6-registration-and-invocation-costs) compare direct registration with pool copies. The example in section 3.3 uses the current API.
+> **Current API** · The measurements predate the intrusive list. The runnable example in section 3.3 uses [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) and [ExLink](../../refdoc/en/api/ExLink.md) to connect and disconnect a listener. The [fixed-pool measurements](10_ExListenerList_Intrusive_List_Review.md#6-registration-and-invocation-costs) compare direct registration with pool copies.
 
 One click on **Save** in the `appdemo2` settings popup calls `WgtSettings::onActivate()` several times. The same function handles press and release. Only a confirmed click accepts the settings. This button illustrates how a callback is registered, invoked, and disconnected when either the sender or the receiver disappears first.
 
@@ -55,7 +55,7 @@ If you open the setup popup in `appdemo2` and operate it in the following order,
 
 | Controls | Expected result | Code to verify |
 | --- | --- | --- |
-| Keep the Save button pressed. | Pressed status is displayed. It does not approve repeat notifications. | [Button drawing](../../../appdemo2/src/view/drawing.cpp#L363-L407) · [Repeat Notifications](../../../libex2/extk/exwindow.cpp#L735-L747) |
+| Keep the Save button pressed. | Pressed status is displayed. It does not approve repeat notifications. | [Button drawing](../../../appdemo2/src/view/drawing.cpp#L350-L394) · [Repeat Notifications](../../../libex2/extk/exwindow.cpp#L735-L747) |
 | Press and hold to move to an empty place outside the button. | When pressed, the setting popup remains open. | [Undo Coordinates and Undo Checks](../../../libex2/extk/exwproc.cpp#L291-L318) |
 | Press and hold the same button. | The active popup calls `accept()`. | [WgtSettings::onActivate()](../../../appdemo2/src/view/wgtsettings.cpp#L89-L101) |
 | Open popup again, focus on the Save button, then press Space. | The same approval code is executed without pressing and releasing pointers. | [Key Handling](../../../appdemo2/src/view/wgtsettings.cpp#L111-L126) · [Focused widget activation](../../../libex2/extk/exfocus.cpp#L100-L110) |
@@ -68,7 +68,7 @@ The table summarizes the behavior in the app’s source code. The [benchmarks in
 
 | Required Actions | API to choose | Disabling and Usage Range |
 | --- | --- | --- |
-| Buttons and receivers may disappear at different points. | [ExWidget::connect()](../../refdoc/en/api/ExWidget.md#link) | Connect to receiver lifetime. Keep the returned `ExConnection` if you want to stop only the middle registration. |
+| The button and receiver may be destroyed at different times. | [ExWidget::connect()](../../refdoc/en/api/ExWidget.md#link) | Bind the connection to the receiver’s lifetime. Keep the returned `ExConnection` to disconnect that registration individually. |
 | The member function's receiver is a regular object, not a widget. | `connect(life.weak(), receiver, method, type)` | The receiver owns the [ExLifetime](../../refdoc/en/api/ExLife.md). Any tokens that are explicitly passed must be alive only as long as the receiver is valid. |
 | You can manage enrollments and lifetimes directly, or you can pass regular functions and data together. | [ExWidget::addListener()](../../refdoc/en/api/ExWidget.md#addlistener) | If the receiver or data can disappear first, remove the registration directly while it is valid. |
 | Collect callbacks by type without a regular widget. | [ExListenerList](../../refdoc/en/api/ExCallback.md#exlistenerlist) | Use `add()` and `remove()` in the independent list. Distinguishes from widget's life tracking capabilities. |
@@ -106,7 +106,7 @@ Tracing [ExWidget::connect()](../../../libex2/extk/exwidget.h#L330-L353) and [Ex
 4. Add one weak handle to receiver `State::connections`. Keep the iterator of that item in `Link::position`, and put a weak reference to `receiver` in `State`.
 5. Insert `Listener` into the sender's list and return `ExConnection` to the caller pointing to the same `Link`. Strong references to maintain registration remain in `Listener::binding`.
 
-If you drop the handle, the registration is retained. If you copy the handle, you can share one registration and uncopy it from any copy. Calling `connect()` again with the same function creates a separate registration. If no previous connection is required, the handle will be cut to `disconnect()` before overwriting.
+Discarding the handle leaves the registration in place. Copies share one registration, and any copy can disconnect it. Calling `connect()` again with the same function creates a separate registration. If you no longer need the old connection, call `disconnect()` before overwriting its handle.
 
 ### 2.3. Explicit and automatic disconnection
 
@@ -121,7 +121,7 @@ If you drop the handle, the registration is retained. If you copy the handle, yo
 
 **The order is important when one widget is a sender and receiver.** [ExWidget::destroy()](../../../libex2/extk/exwidget.cpp#L380-L437) sets `Ex_Destroyed` to the widgets of the subtree to destroy and invalidates its lifespan. Then, complete the `onWidgetDestroyed()` and `Ex_CbDestroyed` notices on each widget and aggregate the remaining administrative connections with `listenerList.disconnect(nullptr)`.
 
-Thus, registrations with which the widget has linked itself to the receiver are already broken before the destruction notice. Observers living outside the subtree may be notified. `disconnect(nullptr)` skips a regular listener without `binding`. Even when a C++ object dies without explicit `destroy()`, [The widget destroyer](../../../libex2/extk/exwidget.cpp#L147-L149) invalidates its lifetime and cleans up its registration as the member list disappears. Resetting the widget at the same address will not restore the connection to the previous token.
+A widget’s own listener has therefore disconnected before the destruction notification. Observers outside the subtree can still receive it. `disconnect(nullptr)` skips ordinary listeners without a `binding`. Even when the C++ object is destroyed without an explicit `destroy()`, the [widget destructor](../../../libex2/extk/exwidget.cpp#L147-L149) invalidates its lifetime and the member lists clean up registrations on destruction. Reinitializing a widget at the same address restores neither the old tokens nor the old connections.
 
 ---
 ## 3. How Ex_CbActivate runs
@@ -250,7 +250,7 @@ Compare the two APIs referenced in [ExCallback Design Documentation](../../extk.
 | Arguments | Callbacks receive the widget, `void*` user data, and `PtCallbackInfo_t*`. [PtBasic](https://www.qnx.com/developers/docs/6.5.0SP1.update/com.qnx.doc.photon_widget_ref/ptbasic.html) maintains separate callback lists for pressing (`Pt_CB_ARM`), releasing outside the button (`Pt_CB_DISARM`), releasing over the button (`Pt_CB_ACTIVATE`), and repeating while held (`Pt_CB_REPEAT`). | Each signal defines its arguments. A [button](https://doc.qt.io/qt-6/qabstractbutton.html#signals) distinguishes `pressed()`, `released()`, and `clicked(bool)`. | Callbacks receive the sending widget and `ExCbInfo`. A single registration type can cover multiple input phases. |
 | Type Inspection | The C function signature is fixed, and the type of data pointed to by `void*` is correct by the author. | When connected to [Function pointer syntax](https://doc.qt.io/qt-6/signalsandslots.html), it checks when compiling signal and slot argument compatibility. | Templates and `static_assert` examine the inheritance relationship between member functions and arguments. The type of object that is actually passed is not checked. |
 | Call order | There are no numeric priority arguments in the General Registration API. | [Slots connected directly to the same signal](https://doc.qt.io/qt-6/signalsandslots.html#signals) calls in connection order. | Start small, then call the same value from the items you registered later. |
-| Control subsequent calls | [PtInvokeCallbackType()](https://www.qnx.com/developers/docs/6.5.0SP1.update/com.qnx.doc.photon_wid_build/libs/ptinvokecallbacktype.html) returns `Pt_CONTINUE`, `Pt_HALT`, and `Pt_END` as a result of the list's processing, and `Pt_END` consumes the event on the page that was called. [The widget callback](https://www.qnx.com/developers/docs/6.5.0SP1.update/com.qnx.doc.photon_widget_ref/ptcallback_t.html) returns `Pt_CONTINUE` if it is not specified in the resource description. | There is no rule to stop the next slot run with the return value of a regular slot. | Apply `Ex_Break` and `Ex_Remove` respectively or together. |
+| Control of subsequent calls | [PtInvokeCallbackType()](https://www.qnx.com/developers/docs/6.5.0SP1.update/com.qnx.doc.photon_wid_build/libs/ptinvokecallbacktype.html) returns `Pt_CONTINUE`, `Pt_HALT`, or `Pt_END` after processing the list. With `Pt_END`, the caller consumes the event. A [widget callback](https://www.qnx.com/developers/docs/6.5.0SP1.update/com.qnx.doc.photon_widget_ref/ptcallback_t.html) returns `Pt_CONTINUE` unless the resource specifies otherwise. | An ordinary slot’s return value does not stop the next slot. | Apply `Ex_Break` and `Ex_Remove` separately or together. |
 | Individual release and lifetime | [PtRemoveCallback()](https://www.qnx.com/developers/docs/6.5.0SP1.update/com.qnx.doc.photon_lib_ref/pt/ptremovecallback.html) clears the first item where the function and the data match. You need to manage the lifetime of user data. | Release to `QMetaObject::Connection`. [QObject is missing](https://doc.qt.io/qt-6/qobject.html#dtor.QObject) Clean up the city-related connections. | `ExConnection` identifies the registration. `connect()` corresponds to the receiver token expiration and the destruction of the sender. |
 | Call Target and Build | Use a C function signature and a data pointer. | Supports member functions, function objects, and capturing lambda. The meta object code of the `Q_OBJECT` class is created with [moc](https://doc.qt.io/qt-6/moc.html). | Connect member functions without creating separate code. Lambda without normal functions or capture can be passed along with data to `addListener()`. |
 
@@ -318,7 +318,7 @@ Compare [Measurement log](../callback/results.txt#L19-L53)'s execution-specific 
 
 The differences (`connect` − `addListener`) were +0.03 ns for one listener and −0.08 ns for eight. With one listener, the faster method varied between runs. With eight listeners, `connect()` was 0.06–0.17 ns faster in all five initial runs. In the [repeat measurements](../callback/results.txt#L55-L125), `connect()` was slower in three of five runs. Both methods varied together over roughly 37–56 ns. The results establish neither a consistent speed advantage nor equivalence under all conditions.
 
-The practical conclusion from this experiment is that **There's a weak reason to give up life tracking to reduce the cost of recurring calls** is the point. If you frequently replace connections during a call or search for long lists of multiple types, a separate measurement is required.
+**These measurements give little reason to drop lifetime tracking to reduce repeated invocation costs.** Frequent changes to connections during dispatch and searches through long lists of mixed event types require separate measurements.
 
 ### 6.3. Object size and dynamic allocation
 
@@ -343,7 +343,7 @@ The allocator internal management space, free space for sorting, stack, and the 
 
 ### 6.4. List length and time complexity
 
-`N` is **The total number of listeners in the widget**. Include the type and other items to call this time. Below are the worst list processing costs analyzed by the source, except for the user callback body and allocator internal costs.
+`N` is the **total number of listeners on the sender widget**, including listeners for other event types. The worst-case list processing costs below come from source analysis and exclude the user callback body and allocator internals.
 
 | Operation | Cost | Basis |
 | --- | --- | --- |
@@ -367,21 +367,21 @@ You need a `ExConnection` and a `534132c` reference source that provides a widge
 bash docs/devnote/callback/run.sh 14
 ```
 
-14 is the logical CPU number used by the measurement host. Other hosts can use the allowed CPU number. If you omit arguments like `bash docs/devnote/callback/run.sh`, the CPU will not be fixed. The script builds the core static library once in the temporary `OUTDIR`, and then compiles the life test and measurement programs respectively. Sends measurement results to standard output and cleans up temporary directories. [Measurement log](../callback/results.txt) is not overwritten.
+The benchmark host used logical CPU 14. Choose an available CPU on your host, or run `bash docs/devnote/callback/run.sh` without an argument to leave CPU affinity unchanged. The script builds the core static library once in a temporary `OUTDIR`, then compiles the lifetime test and the benchmark. It writes results to standard output and removes the temporary directories, leaving the [measurement log](../callback/results.txt) intact.
 
 At output, `n` is the number of listeners, `managed=0` is `addListener()`, and `managed=1` is `connect()`. `min`, `median`, and `max` are the minimum, median, and maximum values for 21 intervals measured in a process. Compare the last four lines of `median of medians` to the last row of [Section 6.2](#62-call-time-and-distribution).
 
-The first measurement results were maintained in the body. In [Retest under the same conditions](../callback/results.txt#L55-L125), it was 10.44 ns and 10.44 ns, and 50.33 ns and 50.51 ns, respectively, when one listener was in the `addListener()` and `connect()` order. However, the median for each execution was 8.14 to 17.64 ns, which was more variable than the initial measurement. The object size, allocation count, and request size matched the original measurement. The processing time will vary depending on the host's execution status, so this number is not used as a fixed passline for regression checks.
+This note retains the original measurements. In a [repeat run under the same conditions](../callback/results.txt#L55-L125), `addListener()` and `connect()` both took 10.44 ns with one listener. With eight listeners, they took 50.33 ns and 50.51 ns, respectively. For one listener, the median per run varied from 8.14 to 17.64 ns, a wider range than in the original measurements. Object sizes, allocation counts, and requested sizes matched the original results. Timing depends on host load, so we use these values for comparison only and set no fixed regression threshold.
 
 ### 7.2. Lifespan and reentry test
 
-The same script ran [Life Test](../callback/lifetime.cpp) in a separate process. In all three cases, they passed the affirmation.
+The same script ran the [lifetime test](../callback/lifetime.cpp) in a separate process. All three cases passed their assertions.
 
-| Tests | Observation Results | Judgment |
+| Test | Observation | Result |
 | --- | --- | --- |
-| [Connect your self and external receiver to `Ex_CbDestroyed`](../callback/lifetime.cpp#L63-L80) | Self-receiving 0 times, external receiver 1 times. After the `destroy()` came back, both handles were lost. | Confirmed self-life invalidation, destruction notice, and unlinked order of management remaining. |
-| [Return `Ex_Remove` after one nested call from the initial entry](../callback/lifetime.cpp#L48-L60) | It was executed two times, combining the outer and the inner calls. 0 in subsequent calls. | There is no return value for the outer call yet at the beginning of the inner call. |
-| [Run `disconnect()` just before nesting calls](../callback/lifetime.cpp#L82-L101) | Only one external call was executed. This is 0 for nested calls and subsequent calls. | The current function runs to the end and does not return to the same register. |
+| [Connect the widget itself and an external receiver to `Ex_CbDestroyed`](../callback/lifetime.cpp#L63-L80) | The widget’s own listener ran zero times and the external receiver ran once. Both handles were disconnected when `destroy()` returned. | The widget invalidated its own lifetime, sent the destruction notification, and then released the remaining managed connections. |
+| [Make one nested call on first entry, then return `Ex_Remove`](../callback/lifetime.cpp#L48-L60) | The outer and inner calls ran once each. Later calls ran zero times. | The outer call has yet to return a result when the inner call begins. |
+| [Call `disconnect()` just before the nested call](../callback/lifetime.cpp#L82-L101) | Only the outer call ran once. The nested and subsequent calls ran zero times. | The current function runs to completion without reentering the same registration. |
 
 ### 7.3. Existing regression checks and validation ranges
 
@@ -396,7 +396,7 @@ In `extk-1.2/` on the same Linux host, we ran a regression check of the fb0 rele
 )
 ```
 
-The result was `libex2 + libextk tests passed`. The tests directly related to this review are as follows.
+The result was `libex2 + libexux tests passed`. The tests directly related to this review are as follows.
 
 - [Registration and life](../../../libex2/exux/tests/connection.cpp#L117-L165) checks to copy handles, duplicate registrations, release the next item, cancel the sendreceiver, restart at the same address.
 - The [registration during nested calls test](../../../libex2/exux/tests/connection.cpp#L167-L180) checks that both the current and nested calls defer new entries. The [exception test](../../../libex2/exux/tests/connection.cpp#L598-L622) checks cleanup by the shared guard in a standalone `ExCallbackList`.

@@ -171,7 +171,7 @@ int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 
 **Description**
 
-Call it in the receiver when `Readable` arrives. It takes the whole packet, or its rest if `read()` already took the front part, and discards what does not fit in `buffer`. Outside a packet event nothing is buffered. The function never waits.
+Call `receiveFrom()` in the receiver when `Readable` arrives. The function reads the entire packet or, if `read()` has already consumed part of it, the remaining bytes. Any bytes that do not fit in `buffer` are discarded. No input remains buffered outside the packet event. The function never waits.
 
 **Returns**
 
@@ -247,9 +247,9 @@ struct Listener {
 
 int main() {
     ExWatch loop("datagram");
-    ExInitProcess(&loop, "./datagram");
+    if (!ExModule::init(&loop, "./datagram")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -273,7 +273,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```
@@ -330,9 +330,9 @@ void send(ExStream& stream, const char* text) {
 
 int main() {
     ExWatch loop("datagram");
-    ExInitProcess(&loop, "./datagram");
+    if (!ExModule::init(&loop, "./datagram")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -351,7 +351,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

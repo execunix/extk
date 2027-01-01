@@ -67,7 +67,7 @@ Run on Linux x86-64 host `extk-1.2/`. [Environments such as performance measurem
     make -C libex2/target-ar -j4 CONF_X11=y RELEASE_BUILD=y all
     work=$(mktemp -d)
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
-        docs/devnote/06_ExRender_Performance_Code_Recommendations.md > "$work/damage.cpp"
+        docs/devnote/en/06_ExRender_Performance_Code_Recommendations.md > "$work/damage.cpp"
     g++ -std=c++17 -O2 -Wall -DCONF_X11 -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk \
         -DCONF_CAIRO=1 -Iappcommon $(pkg-config --cflags cairo freetype2) appcommon/appgl.cpp \
         "$work/damage.cpp" out/rel/libex2_x11_x64.a \
@@ -105,12 +105,12 @@ The third request in [Two indicator examples](#1-inspecting-the-update-region) a
 
 ### 3.1. Distinguishing content changes from layout changes
 
-If you want to change the color or text, use [`damage()`](../../refdoc/en/api/ExWidget.md#damage). If you know the range of changes, specify `damage(clip)` for the previous image. You can see how to set the actual range in the following two apps.
+Use [`damage()`](../../refdoc/en/api/ExWidget.md#damage) when only the color or text changes. If you know the affected area, pass a clip to `damage(clip)` that also covers the previous image. The following two apps show how to choose the bounds.
 
-- [`WndMain::onClock()` of `appdemo2`](../../../appdemo2/src/view/wndmain.cpp) requests the update of 200 pixels to the right of the title bar and 280 pixels to the left of the status bar. The text between the two areas is not included in this request.
-- [`GameView::handleKey()` of `apptetris`](../../../apptetris/src/gameview.cpp) will update both the previous and new columns of the block and the land mark if it succeeds in moving or rotating left and right. `invalidate()` lowers the left and bottom scales and raises the right and bottom. [`checkRedraw()`](../../../apptetris/tests/view_test.cpp) compares the pixel after partial update with the result of redrawing the whole.
+- [`WndMain::onClock()` in `appdemo2`](../../../appdemo2/src/view/wndmain.cpp) requests updates to the rightmost 200 pixels of the title bar and the rightmost 280 pixels of the status bar. The request excludes the content between the bars.
+- After a successful horizontal move or rotation, [`GameView::handleKey()` in `apptetris`](../../../apptetris/src/gameview.cpp) updates both the old and new cells of the piece and its landing indicator. After scaling, `invalidate()` rounds the left and top edges down and the right and bottom edges up. [`checkRedraw()`](../../../apptetris/tests/view_test.cpp) compares the pixels after a partial update with those from a full redraw.
 
-When changing the layout, use the API to represent those changes: `setPos()`, `setArea()`, `layout()`, etc. Simply turning on the `Ex_Rebuild` every time will not cause the masking calculation to run again and which position has changed.
+For layout changes, use the API that describes the change, such as `setPos()`, `setArea()`, or `layout()`. Setting `Ex_Rebuild` every time forces another occlusion pass without identifying which position changed.
 
 ### 3.2. Batching changes in one frame
 
@@ -145,7 +145,7 @@ To choose how much to group, run [`render(painted)`](../../refdoc/en/api/ExWindo
 
 ### 3.3. Preserving draw order and transparency
 
-[The `AppGl` constructor](../../../appcommon/appgl.cpp) applies a clip based on the canvas origin and update region. Within one callback, group only nonoverlapping shapes that share a color and compositing operator. Sorting all shapes in a widget by color changes the stacking order. Where translucent shapes overlap, compositing the same color twice produces a different result from filling the area once.
+[`AppGl::clip(damage)`](../../../appcommon/appgl.cpp) applies a clip based on the canvas origin and update region. Within one callback, group only nonoverlapping shapes that share a color and compositing operator. Sorting all shapes in a widget by color changes the stacking order. Where translucent shapes overlap, compositing the same color twice produces a different result from filling the area once.
 
 ### 3.4. Separating image generation from GUI compositing
 

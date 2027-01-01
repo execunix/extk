@@ -30,7 +30,7 @@ bool build(const ExProject& project, ExWidget* parent, std::string& err,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -68,7 +68,7 @@ void resize(int32 w, int32 h);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -107,7 +107,7 @@ const std::string& dialogId() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -144,7 +144,7 @@ ExBasic* find(const std::string& module, const std::string& widget) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -182,7 +182,7 @@ std::function<void(const std::string&)> onError;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -215,7 +215,7 @@ ExWeakLife lifetime() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

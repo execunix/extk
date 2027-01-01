@@ -15,7 +15,7 @@
     <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
   </defs>
   <rect width="920" height="496" rx="14" fill="#F6F9FC"/>
-  <text x="30" y="44" class="head">크기 조절 중에는 누가 대기하고 누가 실행할까?</text>
+  <text x="30" y="44" class="head">크기 조절 중에는 누가 대기하고 누가 실행할까요?</text>
   <rect x="28" y="70" width="338" height="350" rx="11" fill="#FFF" stroke="#B9CEE6"/>
   <rect x="554" y="70" width="338" height="350" rx="11" fill="#FFF" stroke="#A7D5CE"/>
   <rect x="28" y="70" width="338" height="50" rx="11" fill="#E1EDFC"/>

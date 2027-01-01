@@ -4,13 +4,13 @@
 
 ## Overview
 
-What does `capture` save if you send it as soon as the app starts? Capture the Widgets page, then request another capture on the About page with the same filename. Compare when the app reads each command with when it finishes drawing.
+What does `capture` save if you send it as soon as the app starts? Capture the Widgets page. On the About page, request a capture with the same filename and then another with a new name. Compare the two PNG files with the log to check the result of each request.
 
 **Key points**
 
 - The app delivers each `capture` request as a window message. `LcdOut::capturePng()` calls `flush()` to apply pending changes and saves the canvas as a PNG only if rendering succeeds.
 - `WndMain::start()` builds the canvas and widget tree and runs the initial layout in a `WM_CREATE` filter. Commands sent in advance from the shell are processed afterward in `ExMainLoop()`.
-- A repeated request for an existing file name fails instead of overwriting, so automation should check the `capture: saved` path together with the exit code.
+- If the file already exists, the request fails and leaves the file unchanged. Automated tests should check both the `capture: saved` path and the exit code.
 
 ## Check two images and one failed request
 

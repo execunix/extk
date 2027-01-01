@@ -86,7 +86,7 @@ If MSYS2 is installed elsewhere, adjust the path on the first line. The [build c
 
 ### 2.3. Visual Studio 2022 and 2026
 
-From `extk-1.2/`, open the [VS2022 solution](../../../../build-vs2022/extk-1.2-x64.sln) or [VS2026 solution](../../../../build-vs2026/extk-1.2-vs2026.sln). Set `appcore` as the startup project, select `Release | x64`, and press Ctrl+F5. Visual Studio builds `libec2.lib` and `appcore.exe` and opens the console.
+From `extk-1.2/`, open the [VS2022 solution](../../../../build-vs2022/extk-1.2-vs2022.sln) or [VS2026 solution](../../../../build-vs2026/extk-1.2-vs2026.sln). Set `appcore` as the startup project, select `Release | x64`, and press Ctrl+F5. Visual Studio builds `libec2.lib` and `appcore.exe` and opens the console.
 
 At the `appcore>` prompt, enter `selftest tcp` to run the TCP test. Enter `stats` to review the result and `halt` to exit. After building with VS2026, run the full self-test suite from `extk-1.2/` in PowerShell.
 

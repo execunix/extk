@@ -4,7 +4,7 @@
 
 ## 전체 안내
 
-- [libec2 · libex2 · libextk API Reference](api/README.md)
+- [libec2 · libex2 · libexux API Reference](api/README.md)
 - [클래스 계층도](api/ClassHierarchy.md)
 
 ## libec2 / libex2
@@ -19,9 +19,10 @@
 - [ExIoOverlap 클래스](api/ExIoOverlap.md)
 - [ExLife 클래스](api/ExLife.md)
 - [ExLink 클래스](api/ExLink.md)
+- [ExModule 클래스](api/ExModule.md)
 - [ExMutex 클래스](api/ExMutex.md)
 - [ExObject 클래스](api/ExObject.md)
-- [ExPath 네임스페이스](api/ExPath.md)
+- [ExPath 클래스](api/ExPath.md)
 - [ExSerial 클래스](api/ExSerial.md)
 - [ExServer 클래스](api/ExServer.md)
 - [ExSockAddr 클래스](api/ExSockAddr.md)
@@ -31,6 +32,7 @@
 - [ExTimer 클래스](api/ExTimer.md)
 - [ExWatch 클래스](api/ExWatch.md)
 - [ExWeakLife 클래스](api/ExWeakLife.md)
+- [플랫폼 함수](api/Platform.md)
 
 ## libex2 · UX
 
@@ -48,13 +50,16 @@
 - [ExScreenTransform 클래스](api/ExScreenTransform.md)
 - [ExWidget 클래스](api/ExWidget.md)
 - [ExWindow 클래스](api/ExWindow.md)
+- [ExglSurface 클래스](api/ExglSurface.md)
+- [ExglText 구조체](api/ExglText.md)
 
-## libextk
+## libexux
 
 - [ExBasic 클래스](api/ExBasic.md)
 - [ExButton 클래스](api/ExButton.md)
 - [ExButtonGroup 클래스](api/ExButtonGroup.md)
 - [ExCheckBox 클래스](api/ExCheckBox.md)
+- [ExClipboard 클래스](api/ExClipboard.md)
 - [ExCodegen 클래스](api/ExCodegen.md)
 - [ExComboBox 클래스](api/ExComboBox.md)
 - [ExContainer 클래스](api/ExContainer.md)
@@ -86,6 +91,8 @@
 - [ExSurface 클래스](api/ExSurface.md)
 - [ExSwitch 클래스](api/ExSwitch.md)
 - [ExTabBar 클래스](api/ExTabBar.md)
+- [ExTextDocument 클래스](api/ExTextDocument.md)
+- [ExTextEditor 클래스](api/ExTextEditor.md)
 - [ExTextField 클래스](api/ExTextField.md)
 - [ExTextInput 구조체](api/ExTextInput.md)
 - [ExTextLayout 클래스](api/ExTextLayout.md)
@@ -95,7 +102,6 @@
 - [ExXmlDialog 클래스](api/ExXmlDialog.md)
 - [ExXmlListView 클래스](api/ExXmlListView.md)
 - [ExXmlSurface 클래스](api/ExXmlSurface.md)
-- [플랫폼 함수](api/Platform.md)
 
 ## 위젯 상속 계층도
 

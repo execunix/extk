@@ -20,7 +20,7 @@ public:
     bool present();
 
 protected:
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
 
 private:
     std::string placeholder;

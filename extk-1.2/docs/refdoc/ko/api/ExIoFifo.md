@@ -151,7 +151,7 @@ const std::string& getPath() const noexcept;
 
 **Returns**
 
-경로입니다. 이름이 null이거나 비어 있으면 빈 문자열을 반환합니다.
+`path()`는 FIFO 경로를 반환합니다. `name`이 `nullptr`이거나 빈 문자열이면 빈 문자열을 반환합니다.
 
 **Classification**
 
@@ -233,9 +233,9 @@ struct Logger {
 
 int main() {
     ExWatch loop("fifo");
-    ExInitProcess(&loop, "./fifo");
+    if (!ExModule::init(&loop, "./fifo")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -264,7 +264,7 @@ int main() {
     } // server가 닫히면 FIFO 파일이 삭제됩니다
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

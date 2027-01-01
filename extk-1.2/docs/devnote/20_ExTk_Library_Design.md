@@ -10,11 +10,11 @@
 
 이번 개편의 목표는 앱 개발자가 필요한 헤더와 링크 대상을 쉽게 고르도록 하는 것입니다. 유지보수자는 기능별 소스를 쉽게 찾고, 배포 담당자는 장치에 필요한 코드와 외부 라이브러리를 확인할 수 있어야 합니다.
 
-현재 [appcore](../../appcore/Makefile)는 `libec2`를, [appdemo](../../appdemo/Makefile)는 `libex2`를 링크합니다. [appdemo2](../../appdemo2/Makefile)는 공용 위젯을 사용하므로 `libextk`와 `libex2`를 함께 링크합니다. 같은 UX 앱이라도 위젯을 추가하면 링크할 라이브러리와 순서까지 확인해야 합니다.
+현재 [appcore](../../appcore/Makefile)는 `libec2`를, [appdemo](../../appdemo/Makefile)는 `libex2`를 링크합니다. [appdemo2](../../appdemo2/Makefile)는 공용 위젯을 사용하므로 `libexux`와 `libex2`를 함께 링크합니다. 같은 UX 앱이라도 위젯을 추가하면 링크할 라이브러리와 순서까지 확인해야 합니다.
 
 **검토1안의 설계** — 프로젝트 이름은 **ExTk**로 표기합니다. 콘솔 앱은 `libexcu2`를, UX 앱은 툴킷과 빌더 런타임을 포함한 `libexux2`를 링크합니다. 검토 당시 이름 충돌을 피하려고 `ExTkWidget`, `ExTkEvent`, `ExImageView`를 제안했습니다. 기본 위젯과 이벤트 카운터, 이미지 데이터 타입은 당시 이름과 역할을 유지하는 안이었습니다.
 
-이 글은 검토 당시의 설계와 시험 결과를 기록합니다. [15장](#15-최종-설계-요약)에 최종 판정을 남겼습니다. [4.1. Qt 디렉터리 구조와 비교](#41-qt-디렉터리-구조와-비교)와 [4.2. 코드 생성기를 호스트에서만 링크한 시험](#42-코드-생성기를-호스트에서만-링크한-시험)에서는 검토1안에서 더 단순화할 수 있는 부분을 검토합니다. 소스 링크는 같은 역할을 맡는 현재 파일을 가리킵니다. 13장의 통신 API는 작업 트리에 반영했습니다. 라이브러리 통합은 임시 복사본에서 시험했습니다. 현재는 공용 위젯과 빌더 런타임의 타입에 `Ex`, 파일과 독립 함수에 `ex`를 씁니다. 라이브러리 이름은 유지했습니다.
+이 글은 검토 당시의 설계와 시험 결과를 기록합니다. [15장](#15-최종-설계-요약)에 최종 판정을 남겼습니다. [4.1. Qt 디렉터리 구조와 비교](#41-qt-디렉터리-구조와-비교)와 [4.2. 코드 생성기를 호스트에서만 링크한 시험](#42-코드-생성기를-호스트에서만-링크한-시험)에서는 검토1안에서 더 단순화할 수 있는 부분을 검토합니다. 소스 링크는 같은 역할을 맡는 현재 파일을 가리킵니다. 13장의 통신 API는 작업 트리에 반영했습니다. 라이브러리 통합은 임시 복사본에서 시험했습니다. 현재는 공용 위젯과 빌더 런타임의 타입에 `Ex`, 파일과 독립 함수에 `ex`를 씁니다.
 
 - [1. 프로젝트 명칭과 기본 명명 규칙](#1-프로젝트-명칭과-기본-명명-규칙)
 - [2. 라이브러리 통합](#2-라이브러리-통합)
@@ -53,7 +53,7 @@
 ---
 ## 2. 라이브러리 통합
 
-검토1안에서는 `libec2`를 `libexcu2`로 바꾸고, `libex2`의 GUI 기능과 `libextk`의 공용 위젯 및 빌더 런타임을 `libexux2`에 통합하려고 했습니다. `libex2`는 소스 디렉터리와 전체 빌드 대상의 이름으로만 남기는 안이었습니다. 현재는 [세 라이브러리를 분리한 구성](21_ExTk_Library_Layout.md#23-현재-라이브러리의-의존-관계)을 사용합니다.
+검토1안에서는 `libec2`를 `libexcu2`로 바꾸고, `libex2`의 GUI 기능과 `libexux`의 공용 위젯 및 빌더 런타임을 `libexux2`에 통합하려고 했습니다. `libex2`는 소스 디렉터리와 전체 빌드 대상의 이름으로만 남기는 안이었습니다. 현재는 [세 라이브러리를 분리한 구성](21_ExTk_Library_Layout.md#23-현재-라이브러리의-의존-관계)을 사용합니다.
 
 ### 2.1. 소스 공유와 링크 방식
 
@@ -69,7 +69,7 @@
 
 [ExWatch](../../libex2/excu/exwatch.h)는 `EX_CORE_ONLY`에 따라 GUI 이벤트 루프와 모달 처리 API의 선언이 달라집니다. GUI 빌드에만 모달 상태를 두고 [GUI 루프](../../libex2/extk/exmodal.cpp)를 컴파일합니다. 따라서 UX 빌드에서도 공통 소스를 UX 설정으로 다시 컴파일합니다. `libexcu2.a`를 UX 라이브러리에 넣으면 이 구분을 잃습니다.
 
-CU는 AR만 제공합니다. 코어 코드를 실행 파일 하나에 담아 배포할 수 있고, 정적 라이브러리의 호출도 [할당 계측](../../appdemo/tests/watch_alloc.h)에 포함할 수 있습니다. UX는 여러 앱이 함께 쓸 수 있는 SO도 제공합니다. Cairo 공유 라이브러리에 툴킷을 통합하면 기존 `libex2`만 사용하던 앱도 배포할 때 ICU와 HarfBuzz 의존성을 확인해야 합니다.
+CU는 AR만 제공합니다. 코어 코드를 실행 파일 하나에 담아 배포할 수 있고, 정적 라이브러리의 호출도 [할당 계측](../../appdemo/tests/watch_alloc.h)에 포함할 수 있습니다. UX는 여러 앱이 함께 쓸 수 있는 SO도 제공합니다. Cairo 공유 라이브러리에 툴킷을 통합하면 기존 `libex2`만 사용하던 앱도 배포할 때 ICU 의존성을 확인해야 합니다.
 
 ### 2.2. 정적 링크와 공유 링크의 측정 결과
 
@@ -114,7 +114,7 @@ INCS += -I../libex2/excu -I../libex2/exux
 | 경로 | 구성 |
 | --- | --- |
 | `extk-1.2/libex2/excu/` | 콜백, 연결, 메모리, 스레드, 워치, 타이머, 스트림, 직렬 포트와 소켓을 둡니다. |
-| `extk-1.2/libex2/exux/` | 윈도우, 위젯, 포커스, 렌더링과 기존 `libextk`의 공용 위젯 및 빌더 런타임을 둡니다. |
+| `extk-1.2/libex2/exux/` | 윈도우, 위젯, 포커스, 렌더링과 기존 `libexux`의 공용 위젯 및 빌더 런타임을 둡니다. |
 | `extk-1.2/libex2/tests/excu/`, `extk-1.2/libex2/tests/exux/` | 라이브러리 시험을 구성별로 나눕니다. |
 | `extk-1.2/extkbldr/src/` | 편집기 전용 코드를 유지합니다. |
 
@@ -138,8 +138,12 @@ extk-1.2/
 │   │   ├── exiconv.*
 │   │   ├── exlink.*
 │   │   ├── exmemory.*
+│   │   ├── exmodule.*
 │   │   ├── exobject.*
 │   │   ├── exoverlap.*
+│   │   ├── explat.*
+│   │   ├── explat_posix.cpp
+│   │   ├── explat_w32.cpp
 │   │   ├── exserial.*
 │   │   ├── exsocket.*
 │   │   ├── exstream.*
@@ -161,7 +165,7 @@ extk-1.2/
 │   │   ├── exrender.*
 │   │   ├── excairo.*
 │   │   ├── exglctx.*
-│   │   ├── exglapi.*
+│   │   ├── exgl.*
 │   │   ├── exglbitmap.*
 │   │   ├── exglfont.*
 │   │   ├── exgltypes.h
@@ -190,8 +194,7 @@ extk-1.2/
 │   │   ├── exdoc.*
 │   │   ├── exproject.*
 │   │   ├── exprojectview.*
-│   │   ├── excodegen.*
-│   │   └── explat.*
+│   │   └── excodegen.*
 │   └── tests/
 │       ├── excu/
 │       └── exux/
@@ -214,7 +217,7 @@ Qt 6.8.0의 [qtbase/src](https://github.com/qt/qtbase/blob/v6.8.0/src/CMakeLists
 | 위젯 소스 | [Widgets](https://github.com/qt/qtbase/blob/v6.8.0/src/widgets/CMakeLists.txt)는 `kernel/`의 레이아웃, `widgets/`의 버튼, `itemviews/`의 리스트뷰를 같은 모듈에 넣습니다. | 공개 헤더는 `exux/`에 두고, 내부 소스는 그리기(`render/`), 공용 위젯(`widgets/`), XML 문서와 프로젝트(`xml/`)처럼 함께 수정하는 기능별로 한 단계만 나누는 방안을 검토합니다. |
 | 개발 도구와 실행 코드 | `qtbase/src/tools/`의 [uic](https://github.com/qt/qtbase/blob/v6.8.0/src/tools/uic/CMakeLists.txt)는 코드를 생성합니다. `qttools/src/`는 편집기 `designer/`와 실행 중 UI를 읽는 [UiTools](https://github.com/qt/qttools/blob/v6.8.0/src/uitools/CMakeLists.txt)를 구분합니다. | 장치에서 XML을 읽고 화면을 전환하는 [ExDoc](../../libex2/exux/exdoc.h)와 [ExProjectView](../../libex2/exux/exprojectview.h)는 UX에 유지합니다. C++ 소스를 만드는 [excodegen.cpp](../../libex2/exux/excodegen.cpp)를 장치에도 배포할 필요가 있는지는 별도로 판단합니다. |
 
-검토 당시 `extk-1.2/` 아래에 따로 있던 `libex2`와 `libextk` 소스 디렉터리의 최상위 `.cpp`와 `.h` 파일은 각각 87개와 55개였습니다. 하위 디렉터리와 시험 코드는 제외했습니다. 당시 CU 파일 36개를 빼면 UX 쪽에 106개가 남았습니다. 이벤트 카운터와 잠금 코드를 `exthread.*`로 통합한 뒤 현재 [SDK 파일 목록](../../libex2/core_sdk.py)에 남은 CU 소스와 헤더는 34개입니다. 당시 기본 위젯과 공용 위젯의 헤더를 합쳐도 약 100개가 한 디렉터리에 모입니다. 공개 라이브러리 두 개로 통합하는 안은 적절합니다. 내부 소스는 한 기능을 고칠 때 함께 살펴보는 파일끼리 묶어 두는 편이 좋습니다.
+검토 당시 `extk-1.2/` 아래에 따로 있던 `libex2`와 `libexux` 소스 디렉터리의 최상위 `.cpp`와 `.h` 파일은 각각 87개와 55개였습니다. 하위 디렉터리와 시험 코드는 제외했습니다. 당시 CU 파일 36개를 빼면 UX 쪽에 106개가 남았습니다. 이벤트 카운터와 잠금 코드를 `exthread.*`로 통합한 뒤 현재 [SDK 파일 목록](../../libex2/core_sdk.py)에 남은 CU 소스와 헤더는 34개입니다. 당시 기본 위젯과 공용 위젯의 헤더를 합쳐도 약 100개가 한 디렉터리에 모입니다. 공개 라이브러리 두 개로 통합하는 안은 적절합니다. 내부 소스는 한 기능을 고칠 때 함께 살펴보는 파일끼리 묶어 두는 편이 좋습니다.
 
 ### 4.2. 코드 생성기를 호스트에서만 링크한 시험
 
@@ -223,20 +226,20 @@ Linux x86-64 호스트에서 GCC 13.3.0으로 X11·Cairo 릴리스 구성(`-O2`,
 | 구성 | 장치에 배포할 ExTk 공유 라이브러리 크기 |
 | --- | ---: |
 | 기존 `libex2`만 사용하는 앱 | 431,808바이트 |
-| 기존 `libex2`와 `libextk`를 함께 사용하는 앱 | 1,202,384바이트 |
+| 기존 `libex2`와 `libexux`를 함께 사용하는 앱 | 1,202,384바이트 |
 | 두 라이브러리의 오브젝트를 모두 통합한 SO | 1,161,792바이트 |
 | 통합 SO에서 `etcodegen.o`를 빼고 `extkbldr`에만 링크한 경우 | 1,100,096바이트 |
 
 두 라이브러리를 모두 쓰던 앱은 통합으로 40,592바이트를 줄일 수 있었습니다. 반면 `libex2`만 쓰던 앱에 같은 통합 SO를 배포하면 729,984바이트가 늘어납니다. 링크할 파일 수만으로 장치에 필요한 용량을 판단하기 어려운 이유입니다.
 
-`etcodegen.o`를 호스트에만 링크하면 통합 SO에서 61,696바이트가 더 줄었습니다. 이 구성의 `extkbldr`로 [demo.xml](../../extkbldr/ui/demo.xml)과 [settings-demo.xml](../../extkbldr/ui/settings-project/settings-demo.xml)에서 코드를 생성했습니다. 생성한 코드와 생성기 오브젝트를 뺀 SO를 함께 링크했습니다. [화면 시험](../../extkbldr/test/gen_main.cpp)과 [프로젝트 시험](../../extkbldr/test/project_main.cpp)은 모두 헤드리스 환경에서 통과했습니다. ICU와 HarfBuzz 의존성은 그대로였습니다.
+`etcodegen.o`를 호스트에만 링크하면 통합 SO에서 61,696바이트가 더 줄었습니다. 이 구성의 `extkbldr`로 [demo.xml](../../extkbldr/ui/demo.xml)과 [settings-demo.xml](../../extkbldr/ui/settings-project/settings-demo.xml)에서 코드를 생성했습니다. 생성한 코드와 생성기 오브젝트를 뺀 SO를 함께 링크했습니다. [화면 시험](../../extkbldr/test/gen_main.cpp)과 [프로젝트 시험](../../extkbldr/test/project_main.cpp)은 모두 헤드리스 환경에서 통과했습니다. ICU 의존성은 그대로였습니다.
 
-검토1안에서는 장치에서 C++ 코드를 생성하지 않을 때 `extkbldr`에만 생성기를 링크하는 방안을 검토했습니다. 현재 [excodegen.cpp](../../libex2/exux/excodegen.cpp)는 `libextk`에 포함되며 빌더 API는 [exbuilder.h](../../libex2/exux/exbuilder.h)에서 제공합니다. 이 시험은 생성기 오브젝트 한 개를 분리한 결과이며 실제 보드의 배포 용량은 앱별로 다시 확인해야 합니다.
+검토1안에서는 장치에서 C++ 코드를 생성하지 않을 때 `extkbldr`에만 생성기를 링크하는 방안을 검토했습니다. 현재 [excodegen.cpp](../../libex2/exux/excodegen.cpp)는 `libexux`에 포함되며 빌더 API는 [exbuilder.h](../../libex2/exux/exbuilder.h)에서 제공합니다. 이 시험은 생성기 오브젝트 한 개를 분리한 결과이며 실제 보드의 배포 용량은 앱별로 다시 확인해야 합니다.
 
 ---
 ## 5. Makefile 구성 변경
 
-검토1안에서는 [라이브러리 Makefile](../../libex2/Makefile)이 두 구성을 선택하고 [core.mk](../../libex2/core.mk)는 `excu.mk`로 바꾸도록 제안했습니다. [target-ar](../../libex2/target-ar/Makefile), [target-so](../../libex2/target-so/Makefile), [libextk](../../libex2/exux/Makefile)의 빌드 규칙을 `exux.mk`에 통합하고 세 빌드 디렉터리를 제거하는 안이었습니다. [exgl.mk](../../libex2/exgl.mk)와 [profile.mk](../../libex2/profile.mk)는 유지하는 조건이었습니다. 현재는 `target-ar/`와 `target-so/`를 유지하고 `libextk`의 빌드 규칙과 시험 코드를 `extk-1.2/libex2/exux/`에 둡니다.
+검토1안에서는 [라이브러리 Makefile](../../libex2/Makefile)이 두 구성을 선택하고 [core.mk](../../libex2/core.mk)는 `excu.mk`로 바꾸도록 제안했습니다. [target-ar](../../libex2/target-ar/Makefile), [target-so](../../libex2/target-so/Makefile), [libexux](../../libex2/exux/Makefile)의 빌드 규칙을 `exux.mk`에 통합하고 세 빌드 디렉터리를 제거하는 안이었습니다. [exgl.mk](../../libex2/exgl.mk)와 [profile.mk](../../libex2/profile.mk)는 유지하는 조건이었습니다. 현재는 `target-ar/`와 `target-so/`를 유지하고 `libexux`의 빌드 규칙과 시험 코드를 `extk-1.2/libex2/exux/`에 둡니다.
 
 아래 표는 검토1안에서 Linux 호스트의 `extk-1.2/`에 제안했던 GNU Make 대상입니다. 앱의 기본 링크 방식은 정적 링크였습니다. 현재 빌드 방법은 [appdemo 빌드 안내](../../appdemo/EXGL.md)에서 확인하면 됩니다.
 
@@ -329,10 +332,10 @@ C++에서 직접 만드는 버튼은 `ExButton`, XML `<Button>`에서 생성하�
 | `EtRegistry` | `ExRegistry` |
 | `EtXmlButton` | `ExXmlButton` |
 | `etFileExists()` | `exFileExists()` |
-| `etJoinPath()` | `exJoinPath()` |
-| `etAppInit()` | `exAppInit()` |
+| `etJoinPath()` | `ExPath::join()` |
+| `etAppInit()` | `ExHost::init()` |
 
-플랫폼별 독립 함수를 제공하는 `etplat.*`, `etplat_posix.cpp`, `etplat_w32.cpp`는 각각 `explat.*`, `explat_posix.cpp`, `explat_w32.cpp`로 바꿨습니다.
+콘솔과 GUI 앱은 [explat.h](../../libex2/excu/explat.h)에 선언한 경로와 파일 함수를 공유합니다. `excu/`의 `explat.cpp`가 공통 동작을 구현하며 운영체제에 따라 `explat_posix.cpp` 또는 `explat_w32.cpp`를 함께 빌드합니다. [ExHost::init()](../../libex2/exux/exhost.h)은 운영체제별 인자로 앱을 초기화하고 [exWriteTextFile()](../../libex2/exux/exproject.h)은 파일 하나를 저장합니다.
 
 ---
 ## 8. 툴킷 기반 기능의 extk 그룹화
@@ -384,7 +387,7 @@ C++에서 직접 만드는 버튼은 `ExButton`, XML `<Button>`에서 생성하�
 | [ExEvent](../../libex2/exux/excore.h#L59-L65) | [ExEvCnt](../../libex2/excu/exthread.h#L21-L51) | **`ExTkEvent`** | `Click`, `Change`, `Press`, `Release`를 구분하는 열거형입니다. `ExEvCnt`는 스레드 간 알림 횟수를 누적합니다. |
 | [ExLabel](../../libex2/exux/exbasic.h#L212-L242) | [ExImage](../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage`는 이미지 데이터를 관리합니다. `ExLabel`은 이미지와 문구를 그리며 `ExButton`은 이 두 기능을 상속합니다. |
 
-검토1안에서는 XML 태그 `<Image>`를 유지하고 생성 코드에 `ExImageView`와 `ExTkEvent::Click`을 쓰도록 제안했습니다. 현재 위젯 등록표는 `<Image>`에 [ExLabel::createImage()](../../libex2/exux/exbasic.cpp#L566-L578)를, `<Label>`에 [ExLabel::create()](../../libex2/exux/exbasic.cpp#L628-L634)를 연결합니다. XML 속성 `onClick`은 그대로 사용하고 [코드 생성기](../../libex2/exux/excodegen.cpp#L121-L124)는 [exEventCpp()](../../libex2/exux/excore.cpp#L34-L45)가 반환한 `ExEvent::Click`을 출력합니다.
+검토1안에서는 XML 태그 `<Image>`를 유지하고 생성 코드에 `ExImageView`와 `ExTkEvent::Click`을 쓰도록 제안했습니다. 현재 위젯 등록표는 `<Image>`에 [ExLabel::createImage()](../../libex2/exux/exbasic.cpp#L566-L578)를, `<Label>`에 [ExLabel::create()](../../libex2/exux/exbasic.cpp#L628-L634)를 연결합니다. XML 속성 `onClick`은 그대로 사용하고 [코드 생성기](../../libex2/exux/excodegen.cpp#L121-L124)는 [exEventCpp()](../../libex2/exux/excore.cpp#L36-L47)가 반환한 `ExEvent::Click`을 출력합니다.
 
 검토1안의 상속 관계는 `ExWidget` → `ExTkWidget` → `ExImageView`였습니다. [현재 구현](../../libex2/exux/exbasic.h)에서 C++ 버튼의 상속 관계는 `ExWidget` → `ExBasic` → `ExLabel` → [ExButton](../../libex2/exux/exbutton.h)입니다. XML `<Button>`이 만드는 `ExXmlButton`은 `ExBasic`을 직접 상속합니다.
 
@@ -395,11 +398,11 @@ C++에서 직접 만드는 버튼은 `ExButton`, XML `<Button>`에서 생성하�
 | --- | --- | --- |
 | [appcore](../../appcore/Makefile) | `libec2` | `libexcu2` |
 | [appdemo](../../appdemo/Makefile) | `libex2` | `libexux2` |
-| [appdemo2](../../appdemo2/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [apptetris](../../apptetris/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [appkodi](../../appkodi/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [appcai](../../appcai/Makefile) | `libextk` + `libex2` | `libexux2` |
-| [extkbldr](../../extkbldr/Makefile) | `libextk` + `libex2` | `libexux2` |
+| [appdemo2](../../appdemo2/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [apptetris](../../apptetris/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [appkodi](../../appkodi/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [appcai](../../appcai/Makefile) | `libexux` + `libex2` | `libexux2` |
+| [extkbldr](../../extkbldr/Makefile) | `libexux` + `libex2` | `libexux2` |
 
 ---
 ## 12. 기존 호환성 정책
@@ -472,4 +475,4 @@ C++에서 직접 만드는 버튼은 `ExButton`, XML `<Button>`에서 생성하�
 | 링크 방식 | AR | AR / SO | AR / SO |
 | 기존 호환성 | 없음 | 없음 | 없음 |
 
-**최종 판정** — 경량화 툴킷이라는 목표에 맞지 않아 검토1안의 라이브러리 통합은 채택하지 않았습니다. 현재 `appdemo`는 `libex2`만 링크하며 공용 위젯을 쓰는 앱은 `libextk`와 `libex2`를 함께 링크합니다.
+**최종 판정** — 경량화 툴킷이라는 목표에 맞지 않아 검토1안의 라이브러리 통합은 채택하지 않았습니다. 현재 `appdemo`는 `libex2`만 링크하며 공용 위젯을 쓰는 앱은 `libexux`와 `libex2`를 함께 링크합니다.

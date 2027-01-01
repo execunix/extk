@@ -6,8 +6,8 @@ Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 EXGL을 기�
 Linux의 `extk-1.2/`에서 `make appdemo CONF_CAIRO=n`은 EXGL 구성을,
 `make appdemo CONF_CAIRO=y`는 Cairo 구성을 빌드합니다.
 `make -C appdemo both`는 두 구성을 차례로 빌드합니다.
-두 구성을 모두 설치하려면 `make -C appdemo both install`을 실행합니다.
-두 구성의 빌드 산출물을 정리하려면 `make -C appdemo both clean`을 실행합니다.
+두 구성을 함께 설치하려면 `make -C appdemo both install`을,
+두 구성의 산출물을 정리하려면 `make -C appdemo both clean`을 실행해주세요.
 Visual Studio 2022·2026의 MSBuild에서도 `CONF_CAIRO`를 사용합니다.
 `/p:CONF_CAIRO=n`(기본값)은 EXGL을, `/p:CONF_CAIRO=y`는 Cairo를 선택합니다.
 EXGL은 CPU로 ARGB32 픽셀을 직접 그리며 OpenGL 컨텍스트가 필요하지 않습니다.
@@ -26,14 +26,15 @@ Cairo를 사용하려면 `-DCONF_CAIRO=1`을 지정합니다.
 out="$PWD/out/rel"
 for mode in n y; do
     make -j6 -C appdemo both RELEASE_BUILD=y CONF_X11="$mode" OUTDIR="$out" \
-        CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+        CONF_IMM_PNG=y CONF_IMM_JPEG=y CONF_IMM_GIF=y CONF_IMM_TIFF=y
 done
 # X11, x86-64
 (cd appdemo && "$out/appdemo_x11_x64_exgl_a.bin")
 ```
 
-위 명령은 디코더 비교를 위해 두 렌더러와 PNG·JPEG를 모두 켭니다.
-`CONF_X11=n`은 프레임버퍼용 빌드입니다. 화면을 표시하려면 실제 fb0 장치가 필요합니다.
+위 명령은 디코더 비교를 위해 두 렌더러와 PNG·JPEG·GIF·TIFF 디코더를 모두 켭니다.
+`CONF_X11=n`은 프레임버퍼용 빌드입니다.
+화면을 표시하려면 실제 fb0 장치가 필요합니다.
 공유 링크는 `LINK_LIBEX2_AR=n`을 지정하고 장치의 라이브러리 검색 경로를 설정합니다.
 
 ## 기본 구성과 배포
@@ -48,18 +49,29 @@ Visual Studio에서는 `exgl_bake` 프로젝트가 저장소의 라이브러리�
 | 옵션 | EXGL 기본값 | 동작 |
 | --- | --- | --- |
 | `CONF_RTTI`, `CONF_EXCEPTIONS` | `y` | 앱과 라이브러리의 설정을 맞춥니다. |
-| `CONF_IMAGE_PACK` | `y` | 빌드 호스트에서 BMP와 PNG를 하나의 픽셀 팩으로 변환합니다. |
-| `CONF_IMAGE_BMP` | `y` | BMP 읽기입니다. 팩이 있으면 끌 수 있습니다. |
-| `CONF_IMAGE_PNG` | `y` | PNG 읽기와 쓰기입니다. |
-| `CONF_IMAGE_JPEG` | `y` | JPEG 읽기입니다. |
+| `CONF_IMM_PACK` | `y` | 빌드 호스트에서 BMP와 PNG를 하나의 픽셀 팩으로 변환합니다. |
+| `CONF_IMM_BMP` | `y` | BMP 읽기입니다. 팩이 있으면 끌 수 있습니다. |
+| `CONF_IMM_PNG` | `y` | PNG 읽기와 쓰기입니다. |
+| `CONF_IMM_JPEG` | `y` | JPEG 읽기입니다. |
+| `CONF_IMM_GIF` | `y` | GIF87a·GIF89a의 첫 프레임만 읽습니다. |
+| `CONF_IMM_TIFF` | `y` | Classic TIFF(`.tif`, `.tiff`)의 첫 페이지만 읽습니다. |
+
+EXGL과 Cairo에서 [GIF](../libex2/extk/exim-io-gif.cpp)와
+[TIFF](../libex2/extk/exim-io-tiff.cpp) 디코더를 각각 선택할 수 있습니다.
+실행 대상에서 제외하려면 GNU Make에 `CONF_IMM_GIF=n` 또는 `CONF_IMM_TIFF=n`을,
+MSBuild에 `/p:CONF_IMM_GIF=n` 또는 `/p:CONF_IMM_TIFF=n`을 지정합니다.
+호스트의 `exgl_bake`는 설정과 관계없이 GIF 첫 프레임과 TIFF 첫 페이지를 `XGI1` 팩에 넣습니다.
+기본 팩은 BMP와 PNG 배경 두 장을 사용합니다.
 
 `CONF_CAIRO=y`에서는 앱이 원본 BMP·PNG 파일을 직접 읽으므로 두 디코더가 필요합니다.
-EXGL에서 이미지 팩을 끈 경우에도 원본 두 장과 두 디코더가 필요합니다.
-`CONF_IMAGE_PACK=n`으로 빌드하면 `make -C appdemo install`이 원본 이미지를 복사하지 않습니다.
-앱을 실행할 디렉터리의 `res/img/`에 `S01090.bmp`와 `S01051.PNG`를 함께 배포해주세요.
-글꼴 팩은 이 구성에서도 필요합니다.
+Linux의 `extk-1.2/`에서 `make -C appdemo install CONF_CAIRO=y`를 실행하면 설치 디렉터리의
+`res/font/`에 글꼴 4개를, `res/img/`에 `S01090.bmp`와 `S01051.PNG`를 복사합니다.
 
-Visual Studio에서 EXGL 옵션을 전달할 때는 `/p:CONF_IMAGE_PNG=y` 형식을 사용합니다.
+EXGL에서 이미지 팩을 끈 경우에도 원본 두 장과 두 디코더가 필요합니다.
+`make -C appdemo install CONF_CAIRO=n CONF_IMM_PACK=n`은 실행 파일과 글꼴 팩만 설치합니다.
+앱을 실행할 디렉터리의 `res/img/`에 `S01090.bmp`와 `S01051.PNG`를 함께 배포해주세요.
+
+Visual Studio에서 EXGL 옵션을 전달할 때는 `/p:CONF_IMM_PNG=y` 형식을 사용합니다.
 
 기본 EXGL 구성에서는 실행 파일 옆에 `.fonts`와 `.images`를 함께 배포합니다.
 Linux에서는 실행 파일명에서 `_a.bin` 또는 `.bin`을 뺀 이름에 각 확장자를 붙입니다.
@@ -136,19 +148,19 @@ Linux에서 앱을 시작할 때 `APPDEMO_BG_ALPHA=173`을 지정하면 기본 �
 
 - `initRes()`가 팩을 검사하고 이미지를 불러옵니다.
   팩을 검사하거나 이미지를 불러오지 못하면 앱은 메인 루프에 들어가기 전에 종료합니다.
-  `exglMarkReadOnly()`로 등록한 이미지는 `clear()` 전까지 수정하지 않습니다.
+  `ExImage::markReadOnly()`로 등록한 이미지는 `clear()` 전까지 수정하지 않습니다.
   그리기 스레드를 종료하고 `finiRes()`에서 자원을 해제합니다.
 - `ExCanvas::init(maxWidth, maxHeight)`로 저장 공간을 준비합니다.
   이후 `resize()`는 피치를 유지하면서 논리 크기만 바꿉니다.
   예약 범위를 벗어나면 `false`를 반환합니다.
   주 화면, 하단 패널 자체 캔버스, 360×240 백버퍼와 출력 버퍼를 먼저 준비합니다.
   Linux의 `WndTest` 타이머 예제는 윈도우를 띄우지 않으며 EXGL에서는 별도의 캔버스도 만들지 않습니다.
-- 기본 구성의 `AppGl`은 `Exgl`을 가리킵니다.
-  `exgl_*` API는 경로당 정점 64개, 여러 윤곽선, 감기 수와 홀짝 채우기를 지원합니다.
+- 기본 구성의 `AppGl`은 `ExglCtx`를 가리킵니다.
+  `ExglCtx` API는 경로당 정점 64개, 여러 윤곽선, 감기 수와 홀짝 채우기를 지원합니다.
   선형 그라데이션의 색상 지점은 최대 8개이며 그리기 상태도 8단계까지 저장합니다.
   클립은 좌표축에 평행한 사각형으로 지정합니다.
   선 모서리와 글자 위치의 소수점 처리는 Cairo와 차이가 있습니다.
-  한 번의 `exgl_stroke()`에서 선분이 겹치면 픽셀마다 가장 큰 덮임 값을 한 번만 합성합니다.
+  한 번의 `ExglCtx::stroke()`에서 선분이 겹치면 픽셀마다 가장 큰 덮임 값을 한 번만 합성합니다.
   이미지를 평행 이동할 때 `OVER`와 `SOURCE` 모두 가로로 보간하고 세로로는 픽셀 단위로 반올림합니다.
   경로, 색상표와 선을 그릴 때 쓰는 256픽셀 단위의 임시 버퍼는 호출 스택을 사용합니다.
 - 별도 저장소를 연결하지 않은 `ExRegion`은 단일 사각형을 객체에 직접 저장합니다.
@@ -180,7 +192,7 @@ appdemo는 기본적으로 [initRes()](src/res.cpp)에서 파일 경로를 넘�
 행 끝의 여유 공간은 추가로 그릴 수 있는 너비에 포함하지 않습니다.
 앱은 `deleteMemGC()`를 호출하거나 캔버스를 파괴할 때까지 픽셀 주소와 행 간격을 유지합니다.
 [ExCanvas::dc](../libex2/extk/excanvas.h)에 그리기 객체를 연결하면 앱이 수명을 관리하고
-그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다.
+그릴 때마다 `fbo.bits`와 `fbo.bpl`을 다시 읽습니다.
 
 [ExRegion::bindStorage()](../docs/refdoc/ko/api/ExRegion.md#exregion)로 빈 영역에
 `ExRegion::Storage<N>`을 연결합니다.
@@ -204,6 +216,9 @@ Linux x86-64에서 위의 fb0 및 X11 릴리스 빌드를 준비한 뒤 `extk-1.
 두 번째 명령은 EXGL에서도 같은 이미지 디코더를 검사합니다.
 두 구성에서 [비트맵 검사](tests/image_bitmap.cpp)로 행 간격, 클리핑, 알파와 할당을 확인합니다.
 두 검사 모두 PNG의 색상과 투명도, BMP의 행 방향, JPEG 동시 로딩을 확인합니다.
+[GIF 검사](tests/image_decode.cpp)는 첫 프레임의 위치와 투명도, 인터레이스, 잘린 입력과
+파일 위치 복원을 확인합니다.
+TIFF는 두 바이트 순서와 첫 페이지 선택, 스트립별 압축 해제, 방향과 알파 처리를 검사합니다.
 끝부분을 잘라 낸 PNG를 읽을 때는 libpng가 읽기 오류를 출력합니다.
 EXGL은 [글꼴 시험](tests/render_font.cpp)으로 외부 팩, 글리프와 고정 버퍼 UTF-8 변환을,
 [GUI 저장소 시험](tests/gui_storage.cpp)으로 영역 용량 초과 후 전체 갱신, 타입별 콜백 충돌과
@@ -256,7 +271,8 @@ AArch64 또는 ARMv7 Linux에서 직접 실행할 때는 환경 변수 `MACH=a64
   `varying`은 프레임마다 가중치를 변경합니다.
 - `mixed`와 `mixed173`은 픽셀마다 알파가 다른 사전 생성 이미지에 각각 75%와 173/255를 적용합니다.
   `scroll`은 불투명한 이미지를 가로 반 픽셀 이동하며 75%로 합성합니다.
-- `direct`는 `ExImage::blitAlphaOver()`, `surface`는 `exgl_paint()`로 같은 이미지를 합성합니다.
+- `direct`는 `exglBitmapBlit()`의 `ExglBlitMode::Over` 모드로 이미지를 합성합니다.
+  `surface`는 같은 이미지를 `ExglCtx::paint()`로 합성합니다.
   `gray`는 전체 배경을 회색조로 바꾸고 `zoom`은 400×240 영역을 800×480으로 확대합니다.
 - 단독 합성 시험은 매회 같은 배경을 복원한 뒤 시간을 잽니다.
   화면 전송 시간은 제외합니다.

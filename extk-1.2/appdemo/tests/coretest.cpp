@@ -3,6 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
+#include <exmodule.h>
 #include "watchnet.h"
 #include "corereport.h"
 #include "coretest.h"
@@ -199,7 +200,7 @@ static void requestWindow() {
 static void channels(const char* name) {
     static_assert(WatchNet::Count == 4);
     ExWatch mainWatch("Main");
-    assert(ExInitProcess(&mainWatch, name));
+    assert(ExModule::init(&mainWatch, name));
     assert(mainWatch.init(16, 0));
     static WatchNet::Storage storage;
     WatchNet net(storage);
@@ -310,7 +311,7 @@ static void channels(const char* name) {
 #endif
     interrupted(mainWatch, net);
     assert(mainWatch.leave() && mainWatch.fini());
-    ExFiniProcess();
+    ExModule::fini();
 }
 
 static bool command(std::string_view expected) {

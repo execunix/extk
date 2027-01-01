@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include <algorithm>
 #include "../watch.h"
@@ -45,10 +45,20 @@ static constexpr int32 gap = 4;
  */
 void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const AppGl::Rect rc(wgtres->calcRect());
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const AppGl::Rect rc(wgtres->calcRect());
 
-    drawPane(cr, rc, 8., res.c.pane, res.c.line);
+        drawPane(gl, rc, 8., res.c.pane, res.c.line);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 /**
@@ -63,13 +73,81 @@ void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
  */
 void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const Entry& e = entries[wgtres->id];
-    const int32 caret = ((e.act != NavGroup) ? CaretNone :
-                         (expanded ? CaretExpanded : CaretCollapsed));
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const Entry& e = entries[wgtres->id];
+        const int32 caret = ((e.act != NavGroup) ? CaretNone :
+                             (expanded ? CaretExpanded : CaretCollapsed));
 
-    drawMenuItem(cr, wgtres, res.s.*e.label, ((e.depth > 0) ? 14. : 15.),
-                 ((e.depth > 0) ? child_indent : 0), caret);
+        const auto* const text = res.s.*e.label;
+        const double font_size = e.depth > 0 ? 14. : 15.;
+        const int32 indent = e.depth > 0 ? child_indent : 0;
+        const AppGl::Rect rc(wgtres->calcRect());
+        const int32 state = wgtStateOf(wgtres);
+
+        const AppGl::Color* face = &res.c.btn_N[0];
+        switch (state) {
+            case WgtHighlight: face = &res.c.btn_H[0]; break;
+            case WgtPressed:   face = &res.c.btn_P[0]; break;
+            case WgtGhost:     face = &res.c.btn_G[0]; break;
+            default:           face = &res.c.btn_N[0]; break;
+        }
+
+        // A child item is drawn flatter than a top level one, so that the depth
+        // is visible even without reading the indent.
+        const float64 radius = ((indent > 0) ? 3. : 6.);
+        pathRoundRect(gl, rc, radius);
+
+        fillGradient(gl, rc, face);
+
+        if (wgtres->getFlags(Ex_Set) != 0U) {
+            setSourceColor(gl, res.c.accent_tint);
+            gl.fill_preserve();
+        }
+
+        const bool focused = (wgtres->getFlags(Ex_Focused) != 0U);
+        const AppGl::Color& line = (focused ? res.c.accent : res.c.line);
+        gl.set_line_width((focused ? 2.4 : 1.));
+        gl::roundJoin(gl);
+        gl::antialias(gl);
+        setSourceColor(gl, line);
+        gl.stroke();
+
+        AppGl::Rect tr(rc);
+        tr.x += (10. + static_cast<float64>(indent));
+        tr.w -= (10. + static_cast<float64>(indent) + 24.);
+        drawText(gl, text, tr, font_size, res.c.fg,
+                 ExglText::Left | ExglText::VCenter, (indent == 0));
+
+        if (caret != CaretNone) {
+            // A small triangle at the right edge: pointing right while the group
+            // is collapsed, pointing down once it is open.
+            const float64 cx = (rc.x + rc.w) - 15.;
+            const float64 cy = rc.y + (rc.h / 2.);
+            const float64 r = 4.5;
+            gl.new_path();
+            if (caret == CaretExpanded) {
+                gl.move_to(cx - r, cy - (r * .7));
+                gl.line_to(cx + r, cy - (r * .7));
+                gl.line_to(cx, cy + (r * .9));
+            } else {
+                gl.move_to(cx - (r * .7), cy - r);
+                gl.line_to(cx + (r * .9), cy);
+                gl.line_to(cx - (r * .7), cy + r);
+            }
+            gl.close_path();
+            setSourceColor(gl, res.c.accent);
+            gl.fill();
+        }
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 /**

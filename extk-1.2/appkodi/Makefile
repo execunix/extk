@@ -7,6 +7,7 @@
 # Tool Chain
 TOPDIR := ..
 include $(TOPDIR)/mkcore/config.mk
+include $(TOPDIR)/libex2/exgl.mk
 
 # Should be setup first the toolchain.
 # . /opt/fsl-imx-xwayland/5.15-kirkstone/environment-setup-cortexa9t2hf-neon-poky-linux-gnueabi
@@ -19,7 +20,7 @@ include $(TOPDIR)/mkcore/config.mk
 # make CONF_X11=y -j$(nproc)      # X11 window (without it only --snapshot works)
 
 TARGET := $(OBJDIR)_a.bin
-TK_FILE := $(OUTDIR)/libextk$(CONF)$(MACH).a
+TK_FILE := $(OUTDIR)/libexux$(CONF)$(MACH).a
 TESTBIN := $(OBJDIR)/test/selftest
 
 DFLAG += -Wall
@@ -41,16 +42,14 @@ INCS += $(EXUX_INCS) -Isrc
 ifeq ($(CONF_X11), y)
 INCS += -I$(SDKTARGETSYSROOT)/usr/include/X11
 endif
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/cairo
-INCS += -I$(SDKTARGETSYSROOT)/usr/include/pixman-1
 
 ifeq ($(CONF_X11), y)
 LIBS += -lX11
 endif
-LIBS += -lcairo -lpthread -lm
-LIBS += -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
-LIBS += -lharfbuzz -licui18n -licuuc -licudata
-include $(TOPDIR)/mkcore/cairo.mk
+LIBS += -lpthread -lm
+LIBS += -lz -lpng16 -ljpeg
+CONF_CAIRO ?= y
+include $(TOPDIR)/mkcore/renderer.mk
 ALIBS += $(CAIRO_OBJ) $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
 
 STRIP ?= $(CCPREFIX)strip
@@ -69,14 +68,14 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d Makefile $(TOPDIR)/mkcore/config.mk
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-# libextk refreshes the matching core archive before the final link.
-$(TK_FILE): force-libextk
+# libexux refreshes the matching core archive before the final link.
+$(TK_FILE): force-libexux
 	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
 
 $(TARGET): $(CXXOBJS) $(CAIRO_OBJ) $(TK_FILE)
 	$(CXX) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
-.PHONY: all strip clean release install force-libextk snapshot test
+.PHONY: all strip clean release install force-libexux snapshot test
 
 # Render every window with generated sample media (no display needed).
 snapshot: $(TARGET)

@@ -52,11 +52,11 @@ Previous implementations used `visualRgn` both when drawing inside the panel and
 `8eb306e` to [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) first store the outer cover minus the area to `copyRgn`,
 The screen inside the panel has been changed to calculate separately. Compare the two window coordinates.
 
-- **`(4, 4)`** is in the blue child. When you paint the panel background, you must include it in the `ExWindow` to see the blue color.
-- **`(12, 7)`** is under the red cover. If you draw the green on a dedicated canvas, you can get that pixel right when you send the panel forward with `pane.toFront()`.
+- **`(4, 4)`** lies inside the blue child. Exclude this pixel when painting the panel background and include it when compositing onto `ExWindow` so the child stays blue.
+- **`(12, 7)`** lies under the red cover. With the green pixel already drawn on the dedicated canvas, the renderer can reuse it as soon as `pane.toFront()` brings the panel forward.
 
-[`Drawing4ST::drawWidget()`](../../../libex2/extk/exrender.cpp) and **Current `update` of destination canvas** each time
-Crossing. The table above shows the clip area of the first frame. If the next frame does not have a pixel to update, the drawing callback is not called.
+[`Drawing4ST::drawWidget()`](../../../libex2/extk/exrender.cpp) always intersects that clip with the **destination canvas’s current `update` region**.
+The table shows the clip area for the first frame. If the next frame has no pixels to update, the renderer skips the draw callback.
 To inspect the clip in [Panel::draw()](../../../libex2/exux/tests/render.cpp), check whether `target == canvas` holds and
 examine `damage->boxes`. The widget tracks its visible region in `visualRgn`.
 
@@ -126,7 +126,7 @@ If the update region exceeds caller-supplied storage, [ExRender](../../../libex2
 
 The diagnostic program below includes [render.cpp](../../../libex2/exux/tests/render.cpp) once so it can use `Scene` outside the test file that defines it.
 
-The test includes `<exux2.h>` from [drawing.h](../../../libex2/exux/tests/exgl/drawing.h) and uses `ExButton` and `ExHost`, so link `libextk` before `libex2`. For an application, use `<extk2.h>` as in the [standalone example](02_ExRender_OwnGC_Analysis.md#3-standalone-example).
+The test includes `<exux2.h>` from [drawing.h](../../../libex2/exux/tests/exgl/drawing.h) and uses `ExButton` and `ExHost`, so link `libexux` before `libex2`. For an application, use `<extk2.h>` as in the [standalone example](02_ExRender_OwnGC_Analysis.md#3-standalone-example).
 
 ```cpp
 /*
@@ -195,7 +195,7 @@ The diagnostic program runs on memory canvas using the static library for fb0.
     awk '/^```cpp$/ {code=1; next} code && /^```$/ {exit} code {print}' \
         docs/devnote/en/04_ExRender_Visual_Analysis.md > "$work/frame.cpp"
     g++ -std=c++17 -I. -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
-        "$work/frame.cpp" out/dbg/libextk_fb0_x64.a out/dbg/libex2_fb0_x64.a \
+        "$work/frame.cpp" out/dbg/libexux_fb0_x64.a out/dbg/libex2_fb0_x64.a \
         $(pkg-config --libs libpng libjpeg freetype2 icu-uc) -lpthread -lm -lz -o "$work/frame"
     "$work/frame"
     rm "$work/frame.cpp" "$work/frame"
@@ -211,7 +211,7 @@ own=1 pixels=219 changed=186 paints=0
 ```
 
 `pixels` is the area of the update range, and `changed` is the number of pixels on the mock screen before and after the move.
-`paints` is **Panel background drawing count difference** right before and after the movement. Parental unity does not count.
+`paints` is the **change in the panel background draw count** from just before the move to just after it. It excludes compositing onto the parent.
 `own=1` also restores the window background 157 pixels from the previous position and composites the panel 62 pixels from the new position.
 `Scene::check()` calculates the expected color separately based on the widget geometry and order,
 Checks whether the window canvas matches the mock screen that only copied the pixel in `painted`.
@@ -225,7 +225,7 @@ Before detachment, [`vanish()`](../../../libex2/extk/exwidget.cpp) reports the o
 ## 5. Buffer size and measurement scope
 
 [ExCanvas::createMemGC()](../../../libex2/extk/excanvas.cpp#L70-L94) attaches an EXGL drawing context to an `Ex_IMAGE_DIRECT_8888` image.
-The pixel buffer occupies `gc.bpl × gc.height` bytes. In the test scene below, each row occupies four bytes per pixel.
+The pixel buffer occupies `fbo.bpl × fbo.height` bytes. In the test scene below, each row occupies four bytes per pixel.
 The calculation excludes EXGL contexts, region lists, allocator metadata, and the device's output buffer.
 
 | Configuration | Pixel buffers | Total |

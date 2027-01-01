@@ -6,6 +6,8 @@
 
 #include "builder.h"
 #include <excodegen_p.h>
+#include <exmodule.h>
+#include <explat.h>
 #include <exproject_p.h>
 #include <extemplatenotice_p.h>
 
@@ -13,18 +15,21 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <string_view>
 
 std::string exBuilderSourceDir() {
     // Prefer the tree containing this binary when a whole checkout was moved or copied.
     const auto hasToolkit = [](const std::string& dir) {
-        return exFileExists(exJoinPath(dir, "libex2/exux/exbuilder.h")) &&
-               exFileExists(exJoinPath(dir, "libex2/extk/extk2.h"));
+        return exFileExists(ExPath::join(dir, "libex2/exux/exbuilder.h")) &&
+               exFileExists(ExPath::join(dir, "libex2/extk/extk2.h"));
     };
-    for (std::string dir = exExeDir(); !dir.empty();) {
+    std::string dir(ExModule::getPath());
+    if (dir.empty()) dir = ".";
+    for (;;) {
         if (hasToolkit(dir)) return dir;
-        const std::string parent = exDirName(dir);
+        const auto parent = ExPath::dirName(dir);
         if (parent == dir || parent == ".") break;
-        dir = parent;
+        dir.resize(parent.size());
     }
 #ifdef EX_SOURCE_ROOT
     // External OUTDIR builds do not have a source tree above the executable.
@@ -99,20 +104,20 @@ bool checkInputPaths(const std::vector<ExCodegenFile>& files, const std::string&
         if (!check(file.path)) return false;
         if (ExPath::extension(file.path) != "mk") continue;
         const std::string base(ExPath::fileStem(file.path));
-        const std::string dir = exDirName(file.path);
-        if (!check(exJoinPath(dir, base)) || !checkBuildPaths(file.path, base, err)) return false;
-        const std::string state = exJoinPath(dir, "." + base + ".build");
+        const auto dir = ExPath::dirName(file.path);
+        if (!check(ExPath::join(dir, base)) || !checkBuildPaths(file.path, base, err)) return false;
+        const std::string state = ExPath::join(dir, "." + base + ".build");
         for (const char* name : {"owner", "program.cksum", "program.tmp", "compile", "compile.tmp", "link", "link.tmp"}) {
-            if (!check(exJoinPath(state, name))) return false;
+            if (!check(ExPath::join(state, name))) return false;
         }
         // Check legacy paths too, since an existing user makefile is preserved.
         for (const char* suffix : {".compile", ".link"}) {
-            const std::string stamp = exJoinPath(dir, "." + base + suffix);
+            const std::string stamp = ExPath::join(dir, "." + base + suffix);
             if (!check(stamp) || !check(stamp + ".tmp")) return false;
         }
         for (const auto& source : files) {
             if (ExPath::extension(source.path) != "cpp") continue;
-            const std::string object = exJoinPath(state, exBaseName(source.path) + ".o");
+            const std::string object = ExPath::join(state, std::string(ExPath::baseName(source.path)) + ".o");
             if (!check(object) || !check(object + ".d") ||
                 !check(source.path + ".o") || !check(source.path + ".o.d")) return false;
         }
@@ -156,7 +161,7 @@ std::string projectOrigin(const std::string& path, const std::string& outDir) {
     namespace fs = std::filesystem;
     std::error_code ec;
     const auto source = fs::absolute(fs::u8path(path), ec);
-    if (ec) return exCppString(exAbsolutePath(path));
+    if (ec) return exCppString(ExPath::absolute(path));
     const auto base = fs::absolute(fs::u8path(outDir), ec);
     const auto relative = ec ? fs::path() : fs::relative(source, base, ec);
     return exCppString((ec || relative.empty() ? source : relative).generic_u8string());
@@ -224,7 +229,7 @@ void emitXml(std::ostream& out, const std::string& xml, const char* variable, co
 }
 
 #ifndef WIN32
-std::string makeValue(const std::string& value, bool escapeSpaces = false) {
+std::string makeValue(std::string_view value, bool escapeSpaces = false) {
     std::string out;
     for (char c : value) {
         if (c == '$') out += '$';
@@ -240,7 +245,7 @@ void appendMakefile(const std::string& base, const ExCodegenOptions& opt, std::v
     const std::string target = makeValue(base, true);
     std::string sources, headers;
     for (const auto& file : files) {
-        const std::string name = exBaseName(file.path);
+        const auto name = ExPath::baseName(file.path);
         (ExPath::extension(name) == "cpp" ? sources : headers) += " " + makeValue(name, true);
     }
 
@@ -257,7 +262,7 @@ void appendMakefile(const std::string& base, const ExCodegenOptions& opt, std::v
 #if defined(EX_BUILD_OUT) && defined(EX_SOURCE_ROOT)
     // Preserve custom build paths only for the original toolkit. Standard paths
     // follow RELEASE_BUILD even when the generated makefile switches variants.
-    if (root == EX_SOURCE_ROOT && exJoinPath(root, release ? "out/rel" : "out/dbg") != EX_BUILD_OUT) {
+    if (root == EX_SOURCE_ROOT && ExPath::join(root, release ? "out/rel" : "out/dbg") != EX_BUILD_OUT) {
         out << "ifndef EXTK\nOUTDIR ?= " << makeValue(EX_BUILD_OUT) << "\nendif\n";
     }
 #endif
@@ -281,7 +286,7 @@ quote = '$(subst ','"'"',$(1))'
 empty :=
 space := $(empty) $(empty)
 prereq = $(subst ;,\;,$(subst |,\|,$(subst :,\:,$(subst $(space),\$(space),$(1)))))
-EXTK_LIB = $(OUTDIR)/libextk$(SUFFIX).a
+EXTK_LIB = $(OUTDIR)/libexux$(SUFFIX).a
 EX2_LIB = $(OUTDIR)/libex2$(SUFFIX).a
 EX_INCS += -I$(call quote,$(EXTK)/libex2/excu) -I$(call quote,$(EXTK)/libex2/exgl)
 EX_INCS += -I$(call quote,$(EXTK)/libex2/extk) -I$(call quote,$(EXTK)/libex2/exux)
@@ -290,7 +295,7 @@ EX_INCS += $(if $(filter _arm _a64,$(MACH)),-DSTDCPP_EABI)
 EX_CXXFLAGS = -std=c++17 -Wall $(if $(filter y,$(RELEASE_BUILD)),-O2 -D_FORTIFY_SOURCE=2,-O0 -g)
 LIBS = $(call quote,$(EXTK_LIB)) $(call quote,$(EX2_LIB)) \
        $(if $(filter _x11,$(CONF)),-lX11) -lpthread -lm -lz -lpng16 -ljpeg \
-       -lfreetype -licuuc
+       -lfreetype -Wl,--push-state,--as-needed -licui18n -Wl,--pop-state -licuuc -licudata
 )mk"
         << "APP := " << makeValue(base) << "\n"
         << "SRCS =" << sources << "\n"
@@ -329,7 +334,7 @@ APP_ABI = $(SUFFIX) $(if $(filter y,$(RELEASE_BUILD)),release,debug) \
           $(if $(filter -fno-rtti,$(RTTI) $(EX_FLAGS)),no-rtti,rtti)
 check_abi = $(if $(findstring |$(1)|,|$(ABI)|),,$(error $(2) settings '$(1)' disagree with libex2 '$(ABI)'))
 check_flags = $(if $(filter -DEX_CORE_ONLY -DEX_CORE_ONLY=%,$(USER_FLAGS)),$(error EX_CORE_ONLY is for console builds)) \
-              $(call check_abi,$(file <$(EXTK_LIB).abi),libextk) \
+              $(call check_abi,$(file <$(EXTK_LIB).abi),libexux) \
               $(if $(ABI),$(call check_abi,$(APP_ABI),Application))
 endif
 
@@ -372,7 +377,7 @@ $(call prereq,$(STATE))/%.cpp.o: %.cpp
             << " $(call quote,$(CHECKSUM)) $(call quote,$(PROGRAM))\n"
             << "\t@if test -d $(call quote,$(STATE)); then $(RM) $(call quote,$(OWNER)) && rmdir $(call quote,$(STATE)); fi\n";
     }
-    files.push_back({exJoinPath(opt.outDir, base + ".mk"), out.str(), true, ExCodegenFile::Main, {}, {}});
+    files.push_back({ExPath::join(opt.outDir, base + ".mk"), out.str(), true, ExCodegenFile::Main, {}, {}});
 }
 #endif
 
@@ -429,10 +434,10 @@ bool generateProject(const ExProject& project, const ExCodegenOptions& opt, ExCo
     }
     const std::string generated = base + "_project";
     const std::string guard = ExCodegen::includeGuard(generated);
-    const std::string assetBase = opt.resDir.empty() ? exAbsolutePath(exDirName(project.path)) : opt.resDir;
+    const std::string assetBase = opt.resDir.empty() ? ExPath::absolute(std::string(ExPath::dirName(project.path))) : opt.resDir;
     const std::string owner = projectOrigin(project.path, opt.outDir);
     const std::string resourceDir = "const char* " + qualified + "::resourceDir() { return " + exCppString(assetBase) + "; }";
-    const std::string manifestPath = "::exJoinPath(resourceDir, " + exCppString(exBaseName(project.path)) + ")";
+    const std::string manifestPath = "::ExPath::join(resourceDir, " + exCppString(std::string(ExPath::baseName(project.path))) + ")";
     std::ostringstream header, source;
     exWriteTemplateNotice(header);
     header << "// Generated by extkbldr. Do not edit.\n"
@@ -445,7 +450,7 @@ bool generateProject(const ExProject& project, const ExCodegenOptions& opt, ExCo
            << "};\n\n} // namespace extkbldr_generated\n\n#endif//" << guard << "\n";
     exWriteTemplateNotice(source);
     source << "// Generated by extkbldr. Do not edit.\n// extkbldr project: " << owner << "\n#include \"" << generated << ".h\"\n"
-           << "\n"
+           << "#include <explat.h>\n\n"
            << resourceDir << "\n\n"
            << "bool " << qualified << "::load(::ExProject& out, const ::std::string& resourceDir, ::std::string& err) {\n"
            << "    ::std::string manifest;\n";
@@ -460,8 +465,8 @@ bool generateProject(const ExProject& project, const ExCodegenOptions& opt, ExCo
            << "    return ::ExProject::parse(manifest, " << manifestPath << ", out, err, read);\n}\n";
 
     std::vector<ExCodegenFile> files{
-        {exJoinPath(opt.outDir, generated + ".h"), header.str(), false},
-        {exJoinPath(opt.outDir, generated + ".cpp"), source.str(), false},
+        {ExPath::join(opt.outDir, generated + ".h"), header.str(), false},
+        {ExPath::join(opt.outDir, generated + ".cpp"), source.str(), false},
     };
     if (opt.mainFile) {
         std::ostringstream main;
@@ -495,7 +500,7 @@ bool generateProject(const ExProject& project, const ExCodegenOptions& opt, ExCo
              << "int main(int argc, char* argv[]) {\n"
              << "    ExHost app(argc, argv);\n"
              << "    return app.finish(ExHost::runGui([&] { return runWindow(argc, argv); }));\n}\n";
-        files.push_back({exJoinPath(opt.outDir, base + "_main.cpp"), main.str(), true, ExCodegenFile::Main, {}, {}});
+        files.push_back({ExPath::join(opt.outDir, base + "_main.cpp"), main.str(), true, ExCodegenFile::Main, {}, {}});
 #ifndef WIN32
         appendMakefile(base, opt, files, owner);
 #endif

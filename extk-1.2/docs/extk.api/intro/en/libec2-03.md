@@ -84,7 +84,7 @@ When `evWake` signals, [`onWake()`](../../../../libex2/excu/exwatch.cpp) clears 
 | API | Description |
 | --- | --- |
 | `ExWatch(const char* name)` | Constructs a watch and uses `name` in log messages. |
-| `bool init(max_iomux = 256, stacksize = 1048576)` | Sets up the I/O registrations and wake event and starts a thread. If `stacksize` is 0, initialization uses the current thread and succeeds only when `ExThread::self()` is this watch. Register the Main Watch with `ExInitProcess()` first. |
+| `bool init(max_iomux = 256, stacksize = 1048576)` | Sets up the I/O registrations and wake event and starts a thread. If `stacksize` is 0, initialization uses the current thread and succeeds only when `ExThread::self()` is this watch. Register the Main Watch with `ExModule::init()` first. |
 | `bool init(store, stacksize = 1048576)` | Uses the caller’s I/O slots and post queue. Keep `store` at a stable address until `fini()` succeeds. |
 | `bool fini()` | Requests termination and joins the thread only if the watch created it and it is joinable. Releases monitoring resources. |
 | `bool enter()` / `bool leave()` | Lock or unlock the recursive watch mutex. |

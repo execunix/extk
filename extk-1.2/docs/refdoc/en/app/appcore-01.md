@@ -25,7 +25,7 @@ A successful run prints a line starting with `PASS tcp tx=1 rx=1 tx_bytes=280 rx
 
 ## Trace the connection and reply
 
-The [entry point](../../../../appcore/src/appcore.cpp) registers the Main Watch with `ExInitProcess()`. The [runner](../../../../appcore/src/runner.cpp) initializes the watch on the current thread and calls [runNetwork()](../../../../appcore/src/test/network.cpp).
+The [entry point](../../../../appcore/src/appcore.cpp) registers the Main Watch with `ExModule::init()`. The [runner](../../../../appcore/src/runner.cpp) initializes the watch on the current thread and calls [runNetwork()](../../../../appcore/src/test/network.cpp).
 
 | Stage | Action |
 | --- | --- |

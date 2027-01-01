@@ -65,6 +65,16 @@ static int64 procPtrLeaveEnter(ExWindow* const window, ExWidget* const widget, E
     return lResult;
 }
 
+bool exPrepareFullScreenCanvas(ExCanvas& canvas, const ExSize& size)
+{
+    if (size.empty() || !canvas.origin.equal(0, 0)) return false;
+    if (size.equal(canvas.fbo.width, canvas.fbo.height) && canvas.isReady()) return true;
+    if (canvas.resize(size.w, size.h)) return canvas.isReady();
+    if (canvas.fbo.flags & Ex_ShmemBits) return false;
+    // Keep the old root usable until its replacement has been allocated.
+    return canvas.createMemGC(size.w, size.h) && canvas.covers(ExBox(0, 0, size.w, size.h));
+}
+
 static uint32 procWndEvent(ExWindow* const window, ExCbInfo* const cbinfo, WPARAM wParam)
 {
     uint32 cbret_code;
@@ -163,13 +173,8 @@ static uint32 procWndEvent(ExWindow* const window, ExCbInfo* const cbinfo, WPARA
 #endif
                 // Custom display filters may already have consumed this resize.
                 ExCanvas* const canvas = window->canvas;
-                if (window->isFullScreen() && canvas && !sz.empty() &&
-                    !sz.equal(canvas->gc.width, canvas->gc.height)) {
-                    if (sz.w > INT32_MAX / 4 / sz.h || !canvas->ensureSize(sz.w, sz.h)) {
-                        return Ex_Break;
-                    }
-                    canvas->update.setRect(ExBox(0, 0, sz.w, sz.h));
-                    window->setFlags(Ex_Rebuild | Ex_Exposed);
+                if (window->isFullScreen() && !sz.empty()) {
+                    if (!canvas || !exPrepareFullScreenCanvas(*canvas, sz)) return Ex_Break;
                 }
                 // fb0 uses the logical pixel grid shared by its canvas and touch input.
                 if (!sz.empty() && window->area.u.sz != sz) {

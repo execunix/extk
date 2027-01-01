@@ -2,13 +2,13 @@
 
 [한국어](../22_Integrated_Design.md)
 
-[Development notes](README.md) · [Design rationale](../../../../DESIGN.en.md) · [API index](../../refdoc/en/api/README.md) · [Previous note 21](21_ExTk_Library_Layout.md)
+[Development notes](README.md) · [Design rationale](../../../../DESIGN.en.md) · [API index](../../refdoc/en/api/README.md) · [Previous note 21](21_ExTk_Library_Layout.md) · [Next note 23 · exDrawText call paths and layout reuse](23_DrawText_Call_Paths.md)
 
 2026-12-29 · Nine commits from the branch point `2048839d` through `cbb32ed3` and subsequent working tree changes · [Design decisions by commit and verification results](../../../../DESIGN.en.md#14-branch-history-and-implementation)
 
-Moving a panel in [appdemo](../../../appdemo/) requires only `libex2`. Scrolling a list view or entering Korean text in [appdemo2](../../../appdemo2/) also uses `libextk`. Both apps use the same graphics core.
+Moving a panel in [appdemo](../../../appdemo/) requires only `libex2`. Scrolling a list view or entering Korean text in [appdemo2](../../../appdemo2/) also uses `libexux`. Both apps use the same graphics core.
 
-**Design decision** — Console and GUI builds compile the common sources with their own settings. Each GUI app chooses which libraries to link based on the widgets it uses and selects its drawing backend. The implementation adopts the four source directories and public headers discussed in [note 20](20_ExTk_Library_Design.md) and [note 21](21_ExTk_Library_Layout.md) while retaining the existing library names.
+**Design decision** — Console and GUI builds compile the common sources with their own settings. Each GUI app chooses which libraries to link based on the widgets it uses and selects its drawing backend. The implementation adopts the four source directories and public headers discussed in [note 20](20_ExTk_Library_Design.md) and [note 21](21_ExTk_Library_Layout.md). `libexux` provides common widgets and the builder runtime and depends on the GUI core `libex2`.
 
 ---
 ## 1. Headers and link order by application
@@ -17,12 +17,12 @@ Moving a panel in [appdemo](../../../appdemo/) requires only `libex2`. Scrolling
 | --- | --- | --- | --- |
 | Console and communication | [`<excu2.h>`](../../../libex2/excu/excu2.h) | `libec2` | [appcore](../../../appcore/) |
 | Widget tree and custom drawing | [`<extk2.h>`](../../../libex2/extk/extk2.h) | `libex2` | [appdemo](../../../appdemo/) |
-| Common widgets and layouts | [`<exux2.h>`](../../../libex2/exux/exux2.h) | `libextk` → `libex2` | [appdemo2](../../../appdemo2/), [apptetris](../../../apptetris/), [appcai](../../../appcai/) |
-| XML screens, projects, and code generation | [`<exbuilder.h>`](../../../libex2/exux/exbuilder.h) | `libextk` → `libex2` | [appkodi](../../../appkodi/), [extkbldr](../../../extkbldr/) |
+| Common widgets and layouts | [`<exux2.h>`](../../../libex2/exux/exux2.h) | `libexux` → `libex2` | [appdemo2](../../../appdemo2/), [apptetris](../../../apptetris/), [appcai](../../../appcai/) |
+| XML screens, projects, and code generation | [`<exbuilder.h>`](../../../libex2/exux/exbuilder.h) | `libexux` → `libex2` | [appkodi](../../../appkodi/), [extkbldr](../../../extkbldr/) |
 
 Place system libraries after the libraries in the table. Because `libex2` also compiles [excu](../../../libex2/excu/) directly, link each executable with only one of `libec2` and `libex2`. Define `EX_CORE_ONLY` for every translation unit in a console build. GUI builds include graphics operations from [exgl](../../../libex2/exgl/) and windows, messages, and modal loops from [extk](../../../libex2/extk/).
 
-[exux](../../../libex2/exux/) contains the `libextk` [build rules](../../../libex2/exux/Makefile), [tests](../../../libex2/exux/tests/), [guide](../../../libex2/exux/README.en.md), and builder runtime. Build the [editor](../../../extkbldr/src/) separately on the host.
+[exux](../../../libex2/exux/) contains the `libexux` [build rules](../../../libex2/exux/Makefile), [tests](../../../libex2/exux/tests/), [guide](../../../libex2/exux/README.en.md), and builder runtime. Build the [editor](../../../extkbldr/src/) separately on the host.
 
 [Library dependencies](21_ExTk_Library_Layout.md#23-current-library-dependencies) map source directories to build targets. The [appcore design](../../../appcore/SDD.en.md) explains how response validation determines whether to keep sending requests. The [appdemo design](../../../appdemo/SDD.en.md) describes how the screen reflects channel results.
 
@@ -31,7 +31,7 @@ Place system libraries after the libraries in the table. Because `libex2` also c
 
 ![Five direct subclasses of ExWidget and the standard widgets under ExBasic](img/22-01-widget-hierarchy.svg)
 
-[View the original widget diagram](img/22-01-widget-hierarchy.svg) · [API hierarchy and C++ example](../../refdoc/en/api/ClassHierarchy.md#libextk)
+[View the original widget diagram](img/22-01-widget-hierarchy.svg) · [API hierarchy and C++ example](../../refdoc/en/api/ClassHierarchy.md#libexux)
 
 Arrows show C++ inheritance. The parent passed at creation determines which widget contains another on screen. For example, an `ExButton` created as a child of an `ExPanel` derives from `ExLabel`.
 
@@ -88,7 +88,7 @@ The wakeup callback for `evWake` handles [work posted to a watch](../../../libex
 
 Change widget state in an input handler or timer and request a redraw with `damage()`. After [ExRender](../../../libex2/extk/exrender.cpp) computes the visible region, [ExDrawFunc](../../../libex2/extk/excbfunc.h) and `paint()` read widget state and draw only inside the supplied region. **Draw callbacks must leave every widget unchanged, including the one being drawn.** Create, destroy, move, show, hide, and focus widgets and call `damage()` outside drawing.
 
-The `gc` member of [ExCanvas](../../../libex2/extk/excanvas.h) is an [ExImage](../../../libex2/extk/eximage.h). The `dc` member points to an application-owned drawing object. Read `gc.bits` and `gc.bpl` on every draw because the canvas can resize. Apps that use Cairo use [AppGl](../../../appcommon/appgl.h) and [appgl.cpp](../../../appcommon/appgl.cpp). Both `libex2` and `libextk` use EXGL.
+The `fbo` member of [ExCanvas](../../../libex2/extk/excanvas.h) is an [ExImage](../../../libex2/extk/eximage.h). The `dc` member points to an application-owned drawing object. Read `fbo.bits` and `fbo.bpl` on every draw because the canvas can resize. Apps that use Cairo use [AppGl](../../../appcommon/appgl.h) and [appgl.cpp](../../../appcommon/appgl.cpp). Both `libex2` and `libexux` use EXGL.
 
 Callers can supply storage with `ExWatch::Storage`, `ExStream::Buffers`, and `ExImage::Buffer`. Keep borrowed buffers at a stable address while in use. [destroy()](../../../libex2/extk/exwidget.cpp) detaches widgets from the tree. [Collection](../../../libex2/extk/exapp.cpp) handles deferred cleanup for widgets with `Ex_FreeMemory` or a reclaim function.
 
@@ -105,7 +105,7 @@ Callers can supply storage with `ExWatch::Storage`, `ExStream::Buffers`, and `Ex
 
 1. Match the headers and link order to the table above. Classes start with `Ex`. Filenames and standalone toolkit functions start with `ex`. Check `EX_FONT` in launch scripts that specify a default font path.
 2. Use `ExBasic*` for common widgets and `ExLabel*` for image properties. Regenerate screen code with the [builder](../../../extkbldr/README.en.md) and update callback declarations and definitions in preserved user files.
-3. `appdemo` defaults to `CONF_CAIRO=n`. Select `CONF_CAIRO=y` to add Cairo to the app. Run `make -C appdemo both` to build both executables. `CONF_X11` selects the display backend.
+3. `CONF_CAIRO` controls Cairo use in each app. The default is `n` for `appdemo` and `apptetris` and `y` for `appdemo2`, `appcai`, `appkodi`, and `extkbldr`. Run `make -C appdemo both` to build both `appdemo` executables. `CONF_X11` selects the display backend.
 4. Public type layouts have changed. Rebuild libraries and apps with matching headers and settings. The [widget tests](../../../libex2/exux/tests/test.cpp) check empty images and text. The [generated code tests](../../../extkbldr/test/gen_main.cpp) check the type and events for each tag.
 
 Run these commands in `extk-1.2/` on a Linux x86-64 host. `CONF_X11=n` tests the fb0 configuration on a memory canvas. `CONF_X11=y` tests the X11 configuration.

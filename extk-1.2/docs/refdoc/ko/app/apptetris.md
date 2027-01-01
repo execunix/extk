@@ -37,7 +37,7 @@ X11이나 Windows에서 떨어지는 블록을 움직여 가로줄을 채우는 
 
 ## Description
 
-실행하면 `libextk Tetris` 윈도우에서 바로 게임을 시작합니다. 초기 크기는 720 × 720픽셀입니다. 윈도우 크기를 바꿔도 블록이 정사각형으로 표시되며 점수와 일시 정지 상태가 유지됩니다. 화면 왼쪽에 가로 10칸, 세로 20칸의 보드를 표시합니다. 블록 아래의 반투명 윤곽선은 현재 위치에서 바로 떨어뜨렸을 때 블록이 놓일 자리입니다. 오른쪽에는 점수(`SCORE`), 지운 줄 수(`LINES`), 레벨(`LEVEL`), 다음 블록(`NEXT`)을 표시합니다.
+실행하면 `libexux Tetris` 윈도우에서 바로 게임을 시작합니다. 초기 크기는 720 × 720픽셀입니다. 윈도우 크기를 바꿔도 블록이 정사각형으로 표시되며 점수와 일시 정지 상태가 유지됩니다. 화면 왼쪽에 가로 10칸, 세로 20칸의 보드를 표시합니다. 블록 아래의 반투명 윤곽선은 현재 위치에서 바로 떨어뜨렸을 때 블록이 놓일 자리입니다. 오른쪽에는 점수(`SCORE`), 지운 줄 수(`LINES`), 레벨(`LEVEL`), 다음 블록(`NEXT`)을 표시합니다.
 
 ![시드 7의 첫 화면에서 가로로 놓인 하늘색 I 블록, 맨 아래 착지 윤곽선, NEXT의 노란색 정사각형](img/apptetris-seed7.png)
 
@@ -67,7 +67,7 @@ X11이나 Windows에서 떨어지는 블록을 움직여 가로줄을 채우는 
 
 ## Environment
 
-게임 화면은 EXGL로 그립니다. Linux에서는 C++17 컴파일러와 FreeType, ICU, zlib, libpng, libjpeg 개발 파일이 필요합니다. X11 구성에는 X11 개발 파일도 필요합니다. [앱 Makefile](../../../../apptetris/Makefile)의 `LIBS`와 `ALIBS`에서 링크할 라이브러리를 확인하면 됩니다. [Windows 기본 구성](#windows에서-빌드하고-실행하기)은 Windows 10 버전 1903 이상에서 내장 ICU를 사용합니다.
+기본값 `CONF_CAIRO=n`에서는 EXGL로 그립니다. `CONF_CAIRO=y`에서는 보드 배경과 격자에 Cairo를 사용하므로 Cairo 개발 파일도 필요합니다. 블록과 점수판, 텍스트는 두 구성 모두 EXGL로 그립니다. Linux에서는 C++17 컴파일러와 FreeType, ICU, zlib, libpng, libjpeg 개발 파일이 필요합니다. X11 구성에는 X11 개발 파일도 필요합니다. [앱 Makefile](../../../../apptetris/Makefile)의 `LIBS`와 `ALIBS`에서 링크할 라이브러리를 확인하면 됩니다. [Windows 기본 구성](#windows에서-빌드하고-실행하기)은 Windows 10 버전 1903 이상에서 내장 ICU를 사용합니다.
 
 | 항목 | 설명 |
 | --- | --- |
@@ -86,7 +86,7 @@ X11이나 Windows에서 떨어지는 블록을 움직여 가로줄을 채우는 
 | [`apptetris/src/tetris.h`](../../../../apptetris/src/tetris.h) · [`tetris.cpp`](../../../../apptetris/src/tetris.cpp) | 게임 상태와 블록 이동, 충돌, 줄 삭제, 점수 계산을 구현합니다. |
 | [`apptetris/tests/tetris_test.cpp`](../../../../apptetris/tests/tetris_test.cpp) | 초기 상태, 이동과 회전, 즉시 낙하, 일시 정지, 재시작을 검사합니다. |
 | [`apptetris/tests/view_test.cpp`](../../../../apptetris/tests/view_test.cpp) | 키와 마우스 입력, 윈도우 크기 변경, 갱신 영역, 전체 렌더링과의 픽셀 일치, 화면 파괴 후 콜백을 검사합니다. |
-| `out/dbg/libextk_x11_x64.a`, `out/dbg/libex2_x11_x64.a` | x86-64 X11 빌드에서 순서대로 정적 링크합니다. |
+| `out/dbg/libexux_x11_x64.a`, `out/dbg/libex2_x11_x64.a` | x86-64 X11 빌드에서 순서대로 정적 링크합니다. |
 
 ## Exit status
 
@@ -101,7 +101,7 @@ X11이나 Windows에서 떨어지는 블록을 움직여 가로줄을 채우는 
 
 ### Windows에서 빌드하고 실행하기
 
-[Visual Studio 2022](../../../../build-vs2022/extk-1.2-x64.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션에서 `apptetris`를 시작 프로젝트로 지정해주세요. `Debug | x64` 또는 `Release | x64`를 선택하고 `F5`를 누르면 게임 윈도우가 열립니다. 디버거의 작업 디렉터리는 `extk-1.2/`입니다.
+[Visual Studio 2022](../../../../build-vs2022/extk-1.2-vs2022.sln) 또는 [Visual Studio 2026](../../../../build-vs2026/extk-1.2-vs2026.sln) 솔루션에서 `apptetris`를 시작 프로젝트로 지정해주세요. `Debug | x64` 또는 `Release | x64`를 선택하고 `F5`를 누르면 게임 윈도우가 열립니다. 디버거의 작업 디렉터리는 `extk-1.2/`입니다.
 
 Visual Studio 2026의 개발자 PowerShell에서 다음 명령으로 빌드하고 초기 화면을 저장해주세요.
 
@@ -110,9 +110,9 @@ msbuild .\build-vs2026\extk-1.2-vs2026.sln /t:apptetris /p:Configuration=Debug /
 .\build-vs2026\apptetris\x64\Debug\apptetris.exe --seed 7 --snapshot .\build-vs2026\apptetris\x64\Debug\initial.png
 ```
 
-실행 파일과 같은 폴더에 `initial.png`가 생깁니다. Visual Studio 2022에서는 `build-vs2022\extk-1.2-x64.sln`을 빌드하고 `build-vs2022` 아래의 실행 파일을 사용합니다. 릴리스 구성에서는 명령의 `Debug`를 `Release`로 바꿔주세요.
+실행 파일과 같은 폴더에 `initial.png`가 생깁니다. Visual Studio 2022에서는 `build-vs2022\extk-1.2-vs2022.sln`을 빌드하고 `build-vs2022` 아래의 실행 파일을 사용합니다. 릴리스 구성에서는 명령의 `Debug`를 `Release`로 바꿔주세요.
 
-[공통 설정](../../../../mkcore/extk-text.props)에서 `ExtkUseHarfBuzz=true`를 선택하면 링크할 라이브러리가 바뀝니다. 게임은 두 설정 모두에서 EXGL로 그리며 PNG 저장에도 Cairo와 HarfBuzz가 필요하지 않습니다.
+[공통 설정](../../../../mkcore/msvc/extk-text.props)에서 `ExtkUseExternalIcu=true`를 선택하면 외부 ICU를 링크합니다. MSBuild에 `/p:CONF_CAIRO=y`를 전달하면 ICU 설정과 관계없이 보드에 Cairo를 사용합니다. PNG 저장은 EXGL을 사용합니다.
 
 ### X11에서 실행하기
 
@@ -159,7 +159,7 @@ make -C apptetris CONF_X11=n test-ui
 
 ## Classification
 
-Linux와 Windows용 C++17 게임 예제입니다. `libextk`와 `libex2`를 사용합니다.
+Linux와 Windows용 C++17 게임 예제입니다. `libexux`와 `libex2`를 사용합니다.
 
 ## See also
 

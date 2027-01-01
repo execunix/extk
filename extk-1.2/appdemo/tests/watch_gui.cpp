@@ -3,6 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
+#include <exmodule.h>
 #include "exwatch.h"
 #include "exapp.h"
 #include "excanvas.h"
@@ -290,7 +291,7 @@ struct Session {
 int main(int, char** argv) {
     Session test;
     standalone(test.main);
-    assert(ExInitProcess(&test.main, argv[0]) && test.input.init());
+    assert(ExModule::init(&test.main, argv[0]) && test.input.init());
     singleDisplay(test.main);
 #if defined(__linux__) && !defined(CONF_X11)
     saturatedClose(test.main);
@@ -304,6 +305,6 @@ int main(int, char** argv) {
 #endif
     test.run(Mode::Normal);
     idleRetry(test.main);
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("watch_gui PASS");
 }

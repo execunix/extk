@@ -39,7 +39,7 @@ std::string ExCodegen::pascalCase(const std::string& s) {
 }
 
 static std::string absoluteDir(const std::string& dir) {
-    return exAbsolutePath(dir.empty() ? std::string(".") : dir);
+    return ExPath::absolute(dir.empty() ? std::string(".") : dir);
 }
 
 std::string ExCodegen::includeGuard(const std::string& stem) {
@@ -257,8 +257,8 @@ bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
     g.emitNode(*model.root, nullptr);
     s << g.body.str() << "    return ok;\n}\n";
 
-    files.push_back({ exJoinPath(opt.outDir, uiBase + ".h"), h.str(), false });
-    files.push_back({ exJoinPath(opt.outDir, uiBase + ".cpp"), s.str(), false });
+    files.push_back({ ExPath::join(opt.outDir, uiBase + ".h"), h.str(), false });
+    files.push_back({ ExPath::join(opt.outDir, uiBase + ".cpp"), s.str(), false });
 
     if (opt.stub) {
         std::ostringstream sh_;
@@ -286,9 +286,9 @@ bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
             ss << "\nvoid " << appClass << "::" << hn << "(ExBasic& sender, int32 value) {\n"
                << "    dprint(\"" << hn << ": %s value=%d\\n\", sender.getId().c_str(), value);\n}\n";
         }
-        ExCodegenFile fh{ exJoinPath(opt.outDir, base + ".h"), sh_.str(), true, ExCodegenFile::StubHeader,
+        ExCodegenFile fh{ ExPath::join(opt.outDir, base + ".h"), sh_.str(), true, ExCodegenFile::StubHeader,
                             appClass, g.handlers };
-        ExCodegenFile fs{ exJoinPath(opt.outDir, base + ".cpp"), ss.str(), true, ExCodegenFile::StubSource,
+        ExCodegenFile fs{ ExPath::join(opt.outDir, base + ".cpp"), ss.str(), true, ExCodegenFile::StubSource,
                             appClass, g.handlers };
         files.push_back(fh);
         files.push_back(fs);
@@ -326,7 +326,7 @@ bool ExCodegen::generate(const ExModel& model, const ExCodegenOptions& opt,
           << "int main(int argc, char* argv[]) {\n"
           << "    ExHost app(argc, argv);\n"
           << "    return app.finish(ExHost::runGui([&] { return runWindow(argc, argv); }));\n}\n";
-        files.push_back({ exJoinPath(opt.outDir, base + "_main.cpp"), m.str(), true, ExCodegenFile::Main, cls, {} });
+        files.push_back({ ExPath::join(opt.outDir, base + "_main.cpp"), m.str(), true, ExCodegenFile::Main, cls, {} });
     }
     return true;
 }
@@ -504,7 +504,7 @@ bool matchesOutput(const ExCodegenFile& file, const std::string& existing) {
         if (code.defines(file.className)) return true;
         const std::string header = std::string(ExPath::fileStem(file.path)) + ".h";
         std::string text;
-        if (!code.includes(header) || !exReadTextFile(exJoinPath(exDirName(file.path), header), text)) return false;
+        if (!code.includes(header) || !exReadTextFile(ExPath::join(ExPath::dirName(file.path), header), text)) return false;
         const StubTokens declarations(text);
         return declarations.classBody(file.className) < declarations.tokens.size();
     }

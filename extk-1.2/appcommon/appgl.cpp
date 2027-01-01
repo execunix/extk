@@ -4,13 +4,59 @@
  */
 
 #include "appgl.h"
-#include "extools.h"
-#include "exiconv.h"
+#include <exgltypes.h>
+#include "explat.h"
 #include <ft2build.h>
 #include <cairo-ft.h>
 #include FT_FREETYPE_H
 #include <cstddef>
 #include <cerrno>
+#include <new>
+
+struct AppGlStorage {
+    static void fail(ExCanvas* cv) noexcept {
+        if (cv) cv->drawFailed = true;
+    }
+    static void setDepth(ExCanvas* cv, unsigned depth) noexcept {
+        if (cv) cv->adapterDepth = depth;
+    }
+};
+
+template<> bool ExCanvas::prepare<AppGl>() noexcept {
+    if (!isReady()) return false;
+    if (releaseAdapter) {
+        if (cairo_status(gc<AppGl>()) == CAIRO_STATUS_SUCCESS) return true;
+        drawFailed = true;
+        if (adapterDepth) return false;
+        detachAdapter();
+    }
+    static_assert(sizeof(AppGl) <= sizeof(adapter) && alignof(AppGl) <= alignof(void*));
+    auto* const gl = ::new (static_cast<void*>(adapter)) AppGl(&fbo, 0, 0, nullptr);
+    if (cairo_status(gl->gc()) != CAIRO_STATUS_SUCCESS) {
+        gl->~AppGl();
+        drawFailed = true;
+        return false;
+    }
+    gl->canvas = this;
+    releaseAdapter = [](void* p) noexcept { std::launder(static_cast<AppGl*>(p))->~AppGl(); };
+    return true;
+}
+
+template<> AppGl& ExCanvas::gc<AppGl>() noexcept {
+    if (!releaseAdapter) std::terminate();
+    return *std::launder(reinterpret_cast<AppGl*>(adapter));
+}
+
+void AppGl::set_source(const Pattern& pattern)
+{
+    auto* const source = cairo_pattern_create_linear(pattern.x0(), pattern.y0(), pattern.x1(), pattern.y1());
+    for (int i = 0; i < pattern.count(); ++i) {
+        const auto& stop = pattern.stop(i);
+        cairo_pattern_add_color_stop_rgba(source, stop.offset, stop.r, stop.g, stop.b, stop.a);
+    }
+    cairo_set_source(gc(), source);
+    cairo_pattern_destroy(source);
+}
 
 AppGl::ImageSurface AppGl::surface(const ExImage& image) noexcept
 {
@@ -22,7 +68,7 @@ cairo_status_t AppGl::writePng(cairo_surface_t* surface, const char* filename)
 {
 #ifdef WIN32
     std::wstring path;
-    if (!filename || !exWin32Path(filename, path))
+    if (!filename || !ExPath::toWin32(filename, path))
         return CAIRO_STATUS_INVALID_STRING;
     FILE* file = _wfopen(path.c_str(), L"wb");
     if (!file)
@@ -44,7 +90,7 @@ cairo_surface_t* AppGl::readPng(const char* filename)
 {
 #ifdef WIN32
     std::wstring path;
-    if (!filename || !exWin32Path(filename, path))
+    if (!filename || !ExPath::toWin32(filename, path))
         return cairo_image_surface_create_from_png_stream([](void*, uint8*, uint32) { return CAIRO_STATUS_READ_ERROR; }, nullptr);
     FILE* const file = _wfopen(path.c_str(), L"rb");
     if (!file) {
@@ -97,7 +143,7 @@ void AppGl::Face::initFtLib()
 static bool openFont(const std::string& name, FT_Face* face)
 {
     std::wstring path;
-    if (!exWin32Path(name, path))
+    if (!ExPath::toWin32(name, path))
         return false;
     FILE* file = _wfopen(path.c_str(), L"rb");
     if (!file)
@@ -177,20 +223,81 @@ void AppGl::Face::destroy()
 AppGl::~AppGl() noexcept
 {
     cairo_surface_flush(cairo_get_target(context));
+    for (auto* path : paths) if (path) cairo_path_destroy(path);
     cairo_destroy(context);
-    exgl_surface_mark_dirty(canvas->gc.crs);
+    ExglSurface::markDirty(target);
 }
 
-AppGl::AppGl(const ExCanvas* const canvas, const ExRegion* const damage) noexcept
-    : canvas(canvas), context(cairo_create(surface(canvas->gc).get())), damage(damage)
+AppGl::AppGl(ExImage* image, int ox, int oy, const ExRegion* const damage) noexcept
+    : target(image), context(cairo_create(surface(*image).get()))
 {
     cairo_surface_mark_dirty(cairo_get_target(context));
-    cairo_translate(context, -double(canvas->origin.x), -double(canvas->origin.y));
+    cairo_translate(context, -double(ox), -double(oy));
     cairo_new_path(context);
     if (damage) {
         set_region(damage);
         cairo_clip(context);
     }
+}
+
+bool AppGl::saveDraw() noexcept
+{
+    if (depth == ExglCtx::SaveCapacity || cairo_status(context) != CAIRO_STATUS_SUCCESS) {
+        AppGlStorage::fail(canvas);
+        return false;
+    }
+    // Cairo's graphics state excludes the current path.
+    const bool hasPoint = cairo_has_current_point(context) != 0;
+    auto* const path = (depth || hasPoint) ? cairo_copy_path(context) : nullptr;
+    if (path && path->status != CAIRO_STATUS_SUCCESS) {
+        cairo_path_destroy(path);
+        AppGlStorage::fail(canvas);
+        return false;
+    }
+    cairo_surface_mark_dirty(cairo_get_target(context));
+    cairo_save(context);
+    if (cairo_status(context) != CAIRO_STATUS_SUCCESS) {
+        if (path) cairo_path_destroy(path);
+        AppGlStorage::fail(canvas);
+        return false;
+    }
+    if (hasPoint) currentPoints |= uint16(1U << depth);
+    paths[depth++] = path;
+    AppGlStorage::setDepth(canvas, depth);
+    cairo_new_path(context);
+    return true;
+}
+
+void AppGl::clip(const ExRegion* region) noexcept
+{
+    if (depth > 1) cairo_reset_clip(context);
+    if (canvas) cairo_translate(context, -double(canvas->origin.x), -double(canvas->origin.y));
+    if (region) {
+        set_region(region);
+        cairo_clip(context);
+    }
+}
+
+void AppGl::restoreDraw() noexcept
+{
+    if (!depth) {
+        AppGlStorage::fail(canvas);
+        return;
+    }
+    cairo_new_path(context);
+    cairo_restore(context);
+    auto*& path = paths[--depth];
+    if (path) {
+        cairo_append_path(context, path);
+        if (!(currentPoints & (1U << depth))) cairo_new_sub_path(context);
+        currentPoints &= uint16(~(1U << depth));
+        cairo_path_destroy(path);
+        path = nullptr;
+    }
+    cairo_surface_flush(cairo_get_target(context));
+    ExglSurface::markDirty(target);
+    AppGlStorage::setDepth(canvas, depth);
+    if (cairo_status(context) != CAIRO_STATUS_SUCCESS) AppGlStorage::fail(canvas);
 }
 
 void AppGl::set_region(const ExRegion* srcrgn)
@@ -200,8 +307,8 @@ void AppGl::set_region(const ExRegion* srcrgn)
         cairo_rectangle(cr,
                         (float64)srcrgn->boxes[i].u.ul.x,
                         (float64)srcrgn->boxes[i].u.ul.y,
-                        (float64)srcrgn->boxes[i].width(),
-                        (float64)srcrgn->boxes[i].height());
+                        double(srcrgn->boxes[i].r) - srcrgn->boxes[i].l,
+                        double(srcrgn->boxes[i].b) - srcrgn->boxes[i].t);
     }
 }
 
@@ -221,68 +328,25 @@ void AppGl::fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Col
     cairo_fill(cr);
 }
 
-void // static
-AppGl::text_extent(cairo_t* cr, cairo_font_face_t* crf, float64 size,
-                     const char* utf8, cairo_text_extents_t* te)
+ExglTextMetrics AppGl::textMetrics(const char* text) const
 {
-    cairo_set_font_face(cr, crf);
-    cairo_set_font_size(cr, size);
-    cairo_text_extents(cr, utf8, te);
+    cairo_text_extents_t te{};
+    cairo_text_extents(context, text, &te);
+    cairo_font_extents_t fe{};
+    cairo_font_extents(context, &fe);
+    return ExglTextMetrics::from(fe, te);
 }
 
-AppGl::Point // static
-AppGl::text_align(const cairo_font_extents_t& fe, const cairo_text_extents_t& te, const Rect& r, uint32 align)
+void exDrawText(AppGl& gl, const char* text, const ExglColor& color, const ExglRect& box, uint32 flags)
 {
-    Point p;
-    switch (align & 0x3) {
-        case Center: p.x = r.x + (r.w - te.width) / 2.; break;
-        case Right: p.x = r.x + r.w - te.width; break;
-        default: p.x = r.x;
-    }
-    switch (align & (0x3 << 2)) {
-        case VCenter: p.y = r.y + (r.h + fe.height) / 2.; break;
-        case Bottom: p.y = r.y + r.h; break;
-        default: p.y = r.y + fe.height;
-    }
-    p.x -= te.x_bearing;
-    p.y -= fe.descent;
-    return p;
+    exDrawText(gl, text, color, ExglText::align(gl.textMetrics(text), box, flags));
 }
 
-AppGl::Point
-AppGl::text_align(const char* utf8, const Rect& r, uint32 align)
+void exDrawText(AppGl& gl, const char* text, const ExglColor& color, const ExglPoint& point)
 {
-    cairo_t* cr = context;
-    cairo_text_extents_t te;
-    cairo_text_extents(cr, utf8, reinterpret_cast<cairo_text_extents_t*>(&te));
-    cairo_font_extents_t fe;
-    cairo_font_extents(cr, &fe);
-    return text_align(fe, te, r, align);
-}
-
-void AppGl::show_text(const char* utf8, const Color& c, const Rect& r, uint32 align)
-{
-    cairo_t* cr = context;
-    AppGl::Point p(text_align(utf8, r, align));
-    cairo_set_source_rgb(cr, c.r, c.g, c.b);
-    cairo_move_to(cr, p.x, p.y);
-    cairo_show_text(cr, utf8);
-}
-
-void AppGl::show_text(const char* utf8, const Color& c, const Point& p)
-{
-    cairo_t* cr = context;
-    cairo_set_source_rgb(cr, c.r, c.g, c.b);
-    cairo_move_to(cr, p.x, p.y);
-    cairo_show_text(cr, utf8);
-}
-
-void AppGl::show_text(const char* utf8, float64 r, float64 g, float64 b, float64 x, float64 y)
-{
-    cairo_t* cr = context;
-    cairo_set_source_rgb(cr, r, g, b);
-    cairo_move_to(cr, x, y);
-    cairo_show_text(cr, utf8);
+    gl.set_source_rgb(color.r, color.g, color.b);
+    gl.move_to(point.x, point.y);
+    cairo_show_text(gl.gc(), text);
 }
 
 void AppGl::set_font(cairo_font_face_t* font, float64 size)
@@ -290,7 +354,4 @@ void AppGl::set_font(cairo_font_face_t* font, float64 size)
     cairo_t* cr = context;
     cairo_set_font_face(cr, font);
     cairo_set_font_size(cr, size);
-    cairo_font_extents_t fe;
-    cairo_font_extents(cr, &fe);
-    canvas->fe = {fe.ascent, fe.descent, fe.height, fe.max_x_advance, fe.max_y_advance};
 }

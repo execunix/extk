@@ -39,7 +39,7 @@ libex2는 각 위젯에 포인터를 두고 형제들을 **침입형(intrusive) 
 
 [그림 05-01 원본 보기](img/libex2-05-01-widget-hierarchy.svg)
 
-그림 위쪽의 화살표는 기반 클래스에서 직접 파생 클래스로 향합니다. `libex2`의 [ExWidget](../../../libex2/extk/exwidget.h)은 `ExWgtRes`에서 영역과 그리기 정보를 물려받고, 트리 연결과 입력 리스너를 관리합니다. [ExWindow](../../../libex2/extk/exwindow.h)는 이 기능에 포커스와 윈도우 입력 처리를 더합니다. 나머지 네 갈래인 `ExDialog`, `ExListView`, `ExSurface`, [ExBasic](../../../libex2/exux/exbasic.h)은 `libextk`에서 제공합니다.
+그림 위쪽의 화살표는 기반 클래스에서 직접 파생 클래스로 향합니다. `libex2`의 [ExWidget](../../../libex2/extk/exwidget.h)은 `ExWgtRes`에서 영역과 그리기 정보를 물려받고, 트리 연결과 입력 리스너를 관리합니다. [ExWindow](../../../libex2/extk/exwindow.h)는 이 기능에 포커스와 윈도우 입력 처리를 더합니다. 나머지 네 갈래인 `ExDialog`, `ExListView`, `ExSurface`, [ExBasic](../../../libex2/exux/exbasic.h)은 `libexux`에서 제공합니다.
 
 `ExBasic`은 자신과 자손을 ID로 검색하는 `findById()`와 `ExEvent`별 핸들러를 등록하는 `on()`을 제공합니다. 위젯마다 어떤 클래스를 상속하느냐에 따라 추가로 쓸 수 있는 기능이 달라집니다.
 
@@ -47,7 +47,7 @@ libex2는 각 위젯에 포인터를 두고 형제들을 **침입형(intrusive) 
 | --- | --- | --- |
 | C++ [ExButton](../../../libex2/exux/exbutton.h) | `ExBasic → ExLabel → ExButton` | `ExLabel`의 `setSrc()`와 `setFit()`으로 이미지를 지정하고 배치합니다. 버튼은 그 위에 텍스트를 그리고 눌림과 선택 상태를 처리합니다. |
 | XML `<Label>`, `<Image>` | `ExBasic → ExLabel` | `<Label>`은 텍스트와 이미지를 함께 표시할 수 있습니다. `<Image>`는 `ExLabel::createImage()`로 이미지 전용 레이블을 만듭니다. |
-| XML `<Button>` | `ExBasic → ExXmlButton` | [XML 속성과 이벤트](../../refdoc/ko/api/ClassHierarchy.md#libextk)를 쓰는 버튼입니다. XML에서 읽은 버튼의 타입을 확인할 때는 `ExXmlButton`을 씁니다. |
+| XML `<Button>` | `ExBasic → ExXmlButton` | [XML 속성과 이벤트](../../refdoc/ko/api/ClassHierarchy.md#libexux)를 쓰는 버튼입니다. XML에서 읽은 버튼의 타입을 확인할 때는 `ExXmlButton`을 씁니다. |
 | 패널 | `ExBasic → ExContainer → ExPanel` | `ExContainer`가 크기 변경에 맞춰 자식을 배치하고 `ExPanel`이 배경과 테두리를 그립니다. |
 
 그림 아래쪽의 `panel`과 `button`을 코드로 연결해봅니다. `button.detachParent()`를 호출하면 패널의 자식 목록은 비고 `button.getParent()`는 `nullptr`을 반환합니다. 분리한 뒤에도 `ExIsBase<ExLabel>(&button)`은 참입니다.
@@ -86,11 +86,11 @@ int main() {
 x86-64 Linux에서 예제를 `extk-1.2/hierarchy.cpp`로 저장하고 `extk-1.2/`에서 실행해주세요. X11용 라이브러리를 사용하지만 윈도우를 열지 않습니다. 연결과 타입 검사를 통과하면 [6절](#6-측정-방법)의 비교 기준인 `sizeof(ExWidget)`을 바이트 단위로 출력합니다.
 
 ```sh
-make -j4 CONF_X11=y libextk
+make -j4 CONF_X11=y libexux
 c++ -std=c++17 -O0 -g -D_DEBUG -DDPRINT -DCONF_X11 \
     -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux \
     $(pkg-config --cflags freetype2) hierarchy.cpp -Lout/dbg \
-    -lextk_x11_x64 -lex2_x11_x64 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' -o hierarchy
+    -lexux_x11_x64 -lex2_x11_x64 -pthread -Wl,-rpath,'$ORIGIN/out/dbg' -o hierarchy
 ./hierarchy
 ```
 
@@ -269,7 +269,7 @@ int countByCallback(ExWidget& root) {
 | `std::set<W*, ZOrder>` | 레드-블랙 트리, Z 순서 값을 키로 | iterator로 지우면 분할 상환 O(1) | O(log n) (지우고 새 키로 다시 넣기) | 부모당 48B + 자식당 RB 노드(힙) |
 | `std::map<z, W*>` | 레드-블랙 트리 | iterator로 지우면 분할 상환 O(1) | O(log n) | 부모당 48B + 자식당 RB 노드(힙) |
 
-set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞으로 보낼 때마다 새 키(`++counter`)를 주면 언젠가 넘치고, 맨 뒤로 보내려면 반대 방향 키가 필요하므로 키를 다시 매기는 처리가 따로 있어야 합니다.
+set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 위젯을 맨 앞으로 보낼 때마다 키를 늘리면(`++counter`) 언젠가 최댓값에 도달합니다. 맨 뒤로 보낼 때는 더 작은 키가 필요합니다. 따라서 키의 범위를 벗어나기 전에 키를 다시 매겨야 합니다.
 
 ## 6. 측정 방법
 
@@ -347,7 +347,7 @@ set/map은 형제 순서를 정렬 키(Z 값)로 표현해야 합니다. 맨 앞
 ### 단점
 
 1. **큰 트리 순회는 vector보다 느립니다.** 큰 위젯 객체를 하나씩 건너뛰며 읽으므로 캐시 효율이 낮습니다.
-2. **자식 수나 n번째 자식을 바로 얻을 수 없습니다.** 목록이나 그리드처럼 인덱스로 접근하는 위젯에서는 불리합니다.
+2. **자식 수나 n번째 자식을 바로 얻을 수 없습니다.** 리스트뷰나 그리드처럼 인덱스로 접근하는 위젯에서는 불리합니다.
 3. **연결 상태를 직접 관리합니다.** 원형 리스트의 끝을 부모의 head와 비교해 판정하므로 실수하기 쉽습니다.
 4. **표준 반복자를 따로 준비해야 합니다.** `next()`만으로는 `std::find_if`에 전달할 반복자 범위를 만들 수 없습니다.
 5. **잎 위젯도 링크를 가집니다.** 64비트에서 32바이트이며 당시 측정한 객체 크기의 약 6%입니다.

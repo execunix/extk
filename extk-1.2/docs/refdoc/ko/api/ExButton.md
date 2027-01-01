@@ -6,7 +6,7 @@
 
 [libex2/exux/exbutton.h](../../../../libex2/exux/exbutton.h) · [libex2/exux/exbutton.cpp](../../../../libex2/exux/exbutton.cpp)
 
-[상속 경로](ClassHierarchy.md#libextk)는 [ExWidget](ExWidget.md) → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → `ExButton`입니다. `ExButton`은 `ExLabel`의 이미지와 텍스트 표시 기능을 상속합니다. `src`를 지정하면 이미지 위에 텍스트를 그리고, 생략하면 기존 텍스트만 표시합니다.
+[상속 경로](ClassHierarchy.md#libexux)는 [ExWidget](ExWidget.md) → [ExBasic](ExBasic.md) → [ExLabel](ExLabel.md) → `ExButton`입니다. `ExButton`은 `ExLabel`의 이미지와 텍스트 표시 기능을 상속합니다. `src`를 지정하면 이미지 위에 텍스트를 그리고, 생략하면 기존 텍스트만 표시합니다.
 
 C++에서 `ExButton`을 초기화하고 [Ex_CbActivate](ExCallback.md#ex_cbactivate)에 리스너를 연결합니다. [XML의 `<Button>`](ClassHierarchy.md#palette-and-xml-tags)은 `ExBasic`을 직접 상속하는 [`ExXmlButton`](#exxmlbutton)이며 `onClick`으로 클릭을 처리합니다.
 
@@ -35,7 +35,7 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -55,7 +55,7 @@ uint32 init(ExWidget* parent, const char* name, const char* text, int32 id = 0);
 
 **See also**
 
-[`ExButton::create`](#create) · [`ExButton::setText`](ExButton.md#settext) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExButtonGroup::addButton`](ExButtonGroup.md#addbutton) · [예제](#examples)
+[`ExButton::create`](#create) · [`setText`](#settext) · [`ExButton::setEnabled`](ExButton.md#setenabled) · [`ExButtonGroup::addButton`](ExButtonGroup.md#addbutton) · [예제](#examples)
 
 ## create
 
@@ -75,7 +75,7 @@ static ExButton* create(ExWidget* parent);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -93,7 +93,7 @@ static ExButton* create(ExWidget* parent);
 
 **See also**
 
-[`ExButton::init`](#init) · [위젯 계층도](ClassHierarchy.md#libextk) · [예제](#examples)
+[`ExButton::init`](#init) · [위젯 계층도](ClassHierarchy.md#libexux) · [예제](#examples)
 
 ## getText
 
@@ -104,20 +104,20 @@ static ExButton* create(ExWidget* parent);
 ```cpp
 #include <exux2.h>
 
-const char* getText() const noexcept;
+const std::string& getText() const noexcept;
 ```
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-반환된 포인터는 버튼이 소유한 `std::string`의 내부 버퍼를 가리킵니다. 이 포인터를 직접 해제하지 말아주세요. 문구를 바꾸거나 버튼을 다시 초기화한 뒤에도 문자열이 필요하면 미리 복사해주세요.
+[ExLabel](ExLabel.md#settext)에서 상속한 함수입니다. C 문자열이 필요한 함수에는 `button.getText().c_str()`을 전달합니다. 문구를 바꾸거나 버튼을 파괴한 뒤에도 원래 문구가 필요하면 미리 복사합니다.
 
 **Returns**
 
-널 문자로 끝나는 읽기 전용 문자열을 반환합니다. 문구가 없으면 빈 문자열을 반환합니다. `ExButton::getText()`의 반환형은 `const char*`이고, `ExLabel::getText()`의 반환형은 `const std::string&`입니다.
+버튼이 보관한 문자열의 상수 참조를 반환합니다. 문구가 없으면 `button.getText().empty()`가 `true`입니다.
 
 **Classification**
 
@@ -125,7 +125,7 @@ const char* getText() const noexcept;
 
 **See also**
 
-[`ExButton::setText`](ExButton.md#settext) · [`ExButton::init`](ExButton.md#init) · [예제](#examples)
+[`setText`](#settext) · [`ExButton::init`](ExButton.md#init) · [예제](#examples)
 
 ## setText
 
@@ -136,22 +136,22 @@ const char* getText() const noexcept;
 ```cpp
 #include <exux2.h>
 
+void setText(std::string_view v);
 void setText(const char* text);
-void setText(const std::string& v);
 ```
 
 **Arguments**
 
-- `text` — 복사할 문자열입니다. `nullptr`은 빈 문자열로 처리합니다.
-- `v` — `ExLabel`에서 상속한 오버로드에 전달할 문자열입니다.
+- `v` — 복사할 UTF-8 문자열의 범위입니다.
+- `text` — 널 문자로 끝나는 UTF-8 문자열입니다. `nullptr`을 전달하면 문구를 지웁니다.
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-`const char*` 버전은 문구가 달라질 때만 텍스트를 교체하고 다시 그리기를 요청합니다. 두 오버로드는 같은 텍스트를 변경하며 버튼 크기와 이미지 설정을 유지합니다.
+버튼은 [ExLabel](ExLabel.md#settext)에서 두 오버로드를 상속합니다. 문구가 달라질 때만 내용을 복사하고 다시 그리기를 요청합니다. 버튼 크기와 이미지 설정은 유지합니다.
 
 **Returns**
 
@@ -163,7 +163,7 @@ void setText(const std::string& v);
 
 **See also**
 
-[`ExButton::getText`](ExButton.md#gettext) · [`ExButton::init`](ExButton.md#init) · [예제](#examples)
+[`getText`](#gettext) · [`ExButton::init`](ExButton.md#init) · [예제](#examples)
 
 ## getSrc
 
@@ -179,7 +179,7 @@ const std::string& getSrc() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -215,7 +215,7 @@ void setSrc(const std::string& v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -247,7 +247,7 @@ int32 getFit() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -283,7 +283,7 @@ void setFit(int32 v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -326,7 +326,7 @@ void setEnabled(bool enable);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -360,7 +360,7 @@ bool isEnabled() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -400,7 +400,7 @@ ExLink linkGroup(const ExWeakLife& life, A* receiver,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -439,7 +439,7 @@ const std::string& getText() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

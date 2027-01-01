@@ -45,7 +45,7 @@
     <ClInclude Include="..\..\libex2\extk\exgeomet.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\libex2\exgl\exglapi.h">
+    <ClInclude Include="..\..\libex2\exgl\exgl.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\libex2\exgl\exgltypes.h">
@@ -72,6 +72,9 @@
     <ClInclude Include="..\..\libex2\extk\exim-io.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\libex2\extk\exim-lzw.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\libex2\extk\eximage.h">
       <Filter>Source Files</Filter>
     </ClInclude>
@@ -87,10 +90,16 @@
     <ClInclude Include="..\..\libex2\extk\exmessage.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\libex2\excu\exmodule.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\libex2\excu\exobject.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\libex2\excu\exoverlap.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\excu\explat.h">
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\libex2\extk\exregion.h">
@@ -132,6 +141,15 @@
     <ClInclude Include="..\..\libex2\exgl\exglctx.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\libex2\exgl\exglmatrix.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\exgl\exglpattern.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\libex2\exgl\exglsurface.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\libex2\extk\exrender.h">
       <Filter>Source Files</Filter>
     </ClInclude>
@@ -170,7 +188,7 @@
     <ClCompile Include="..\..\libex2\extk\exgeomet.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exgl\exglapi.cpp">
+    <ClCompile Include="..\..\libex2\exgl\exgl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\libex2\exgl\exglpath.cpp">
@@ -203,6 +221,9 @@
     <ClCompile Include="..\..\libex2\extk\exim-io-png.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\libex2\extk\exim-io-tiff.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\libex2\extk\eximage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -215,10 +236,22 @@
     <ClCompile Include="..\..\libex2\extk\exmessage.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\exmodule.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\libex2\excu\exobject.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\libex2\excu\exoverlap.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\explat.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\explat_posix.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\excu\explat_w32.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\libex2\extk\exregion.cpp">
@@ -252,6 +285,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\libex2\exgl\exglctx.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\exgl\exglmatrix.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\exgl\exglpattern.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\libex2\exgl\exglsurface.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\libex2\extk\exrender.cpp">

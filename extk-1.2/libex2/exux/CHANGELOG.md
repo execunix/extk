@@ -1,9 +1,9 @@
-# libextk 변경 내역
+# libexux 변경 내역
 
 [English](CHANGELOG.en.md)
 
-[프로젝트 변경 이력](../../docs/refdoc/libextk.md) · [작업 메모](workmemo.md) ·
-[API 색인](../../docs/refdoc/ko/api/README.md) · [App 색인](../../docs/refdoc/ko/app/README.md)
+[프로젝트 변경 이력](../../docs/refdoc/libexux.md) · [작업 메모](workmemo.md) ·
+[API 색인](../../docs/refdoc/ko/api/README.md) · [앱 색인](../../docs/refdoc/ko/app/README.md)
 
 ## 2026-12-31 · 빌드 산출물 보호와 연속 입력
 
@@ -183,14 +183,14 @@
 - [tmemfifo 테스트](tests/memfifo.cpp)는 원형 버퍼의 경계를 넘는 넣기와 꺼내기, 넘친 데이터의 버림,
   `tail()`의 임시 칸, `peek_at()`, `tail_span()`과 `commit()`을 확인합니다.
 
-## 2026-12-20 · Visual Studio의 HarfBuzz 선택
+## 2026-12-20 · Visual Studio의 ICU 설정
 
-- [기본 구성과 HarfBuzz 구성](README.md#빌드와-검증)에서 [글자 배치 테스트](tests/layout.cpp)로
+- [내장 ICU와 외부 ICU 구성](README.md#빌드와-검증)에서 [글자 배치 테스트](tests/layout.cpp)로
   완성형·분해형 한글의 폭과 커서 위치, 반각 한글 자모와 탭, 이모지의 칸 수를 확인합니다.
 - NFC 정규화로 길이가 늘어나는 결합 문자와 문자열 중간의 NUL 뒤에 오는 한글을 검사합니다.
   [검색 테스트](../../extkbldr/test/workfiles_test.cpp)로 NFC 비교 후 원문 위치를 확인합니다.
-- [빌드 점검 절차](workmemo.md#한글-입력과-표시)에 따라 두 앱의 기본 구성에서 HarfBuzz 의존성이
-  없는지 확인합니다.
+- [빌드 점검 절차](workmemo.md#한글-입력과-표시)에 따라 `appdemo2`와 `extkbldr`의 기본 구성에서
+  Windows 내장 ICU를 사용하는지 확인합니다.
 
 ## 2026-12-20 · 이벤트 전달과 파일 저장
 
@@ -243,7 +243,7 @@
 - [편집기](../../extkbldr/README.md)에 다크 스타일과 파일, 검색, 위젯, 설정, 미리보기 뷰를
   추가했습니다.
   Linux에서는 빌더 안의 [파일 대화상자](../../extkbldr/src/filedlg_posix.cpp)를 사용합니다.
-- [exWriteTextFile()](explat.h)은 [프로젝트 저장](exproject.cpp)과 같은 방식으로 대상 폴더에 임시
+- [exWriteTextFile()](exproject.h)은 [프로젝트 저장](exproject.cpp)과 같은 방식으로 대상 폴더에 임시
   파일을 쓴 뒤 이름을 바꿉니다.
   단일 화면과 UTF-8 텍스트를 저장할 때 사용합니다.
 - [편집기 회귀 테스트](../../extkbldr/test/editor_main.cpp)에서 검색 결과를 더블클릭해도 편집 내용이
@@ -272,7 +272,7 @@
 - [기본 헤더](../extk/extk2.h)에서 다섯 타입 `ExConnection`, `ExLifetime`, `ExWeakLifetime`,
   `ExFocusScope`, `ExScreenTransform`을 제공합니다.
   API 이름이 바뀌었으므로 사용하는 앱과 라이브러리를 함께 다시 빌드해주세요.
-- [ExButton](exbutton.h)의 빌드 대상을 `libextk`로 옮겼습니다.
+- [ExButton](exbutton.h)의 빌드 대상을 `libexux`로 옮겼습니다.
   [ExButtonGroup](exbuttongroup.h)은 당시 `ExButton::connectGroup()`으로 선택 이벤트를 연결했습니다.
   현재 함수명은 `ExButton::linkGroup()`입니다.
   XML의 `<Button>`은 계속 [ExXmlButton](exbasic.h)으로 생성됩니다.
@@ -284,10 +284,14 @@
 - [ExSurface](exsurface.h)는 작업자의 이미지와 GUI가 표시하는 이미지를 분리합니다.
   [appdemo2](../../appdemo2/README.md)는 공용 위젯의 메시지와 콜백 추적을 지원합니다.
 
-## 2026-12-19 · 개발 시작
+## 2026-12-19 · 최초 설계
 
-- 초기 구성에서는 기본 버튼, 연결과 수명 관리, 포커스 탐색, 화면 좌표 변환을 `libex2`에서 함께
-  빌드했습니다.
+- [libexux](Makefile)는 공용 위젯과 빌더 런타임을 제공합니다.
+  [HanShape](exhanshape.cpp)는 공용 위젯과 `appdemo2`의 FreeType 글리프를 배치합니다.
+  정적 링크 순서는 `libexux`, `libex2`, 시스템 라이브러리 순입니다.
+- 최초 설계에서 버튼은 공용 위젯입니다.
+  초기 빌드에서는 `ExButton`을 연결과 수명 관리, 포커스 탐색, 화면 좌표 변환과 함께
+  `libex2`에 포함했습니다.
 - [exux2.h](exux2.h)는 공용 위젯과 레이아웃을 공개합니다.
   [exbuilder.h](exbuilder.h)는 XML 문서와 프로젝트, 코드 생성, 윈도우 관리 API를 함께 제공합니다.
 - [extkbldr](../../extkbldr/README.md)는 `make extkbldr`로 별도 빌드합니다.
@@ -296,6 +300,8 @@
 
 | 영역 | 보장하는 동작 | 테스트 |
 | --- | --- | --- |
+| 라이브러리 선택 | `EXLIBNAME`과 정적 링크 순서를 확인합니다. 공유 링크한 `appdemo2`를 설치할 때 두 공유 라이브러리도 함께 복사하는지 검사합니다. | [위젯](tests/test.cpp) · [링크](../../appdemo/tests/library_links.sh) |
+| 빌드 설정 | `strip` 뒤에 설정이 같으면 `.a.abi`를 그대로 두고, 파일이 없거나 내용이 다르면 복구하는지 확인합니다. 생성한 프로젝트의 아카이브 경로와 설정 불일치 진단도 검사합니다. | [빌드](../../mkcore/test-build.sh) · [빌더](../../extkbldr/test/run.sh) |
 | 파일 탐색과 편집 | 검색 위치와 UTF-8 편집, 외부 변경 감지, 덮어쓰기 확인, 화면과 텍스트 탭 전환을 검사합니다. | [파일과 검색](../../extkbldr/test/workfiles_test.cpp) · [텍스트](../../extkbldr/test/texteditor_test.cpp) · [파일 대화상자](../../extkbldr/test/filedlg_test.cpp) · [통합](../../extkbldr/test/editor_main.cpp) |
 | 팔레트와 XML | 모든 배치 버튼과 작은 윈도우에서의 페이지 이동, 새 문서 보호, 저장과 재로드를 확인합니다. 리스트뷰 입력, 영상 픽셀, 모달 응답과 포커스 복원을 검사하고 XML과 생성한 C++의 렌더링 결과를 비교합니다. | [편집기](../../extkbldr/test/editor_main.cpp) · [리스트뷰](tests/xmllistview.cpp) · [갤러리](../../extkbldr/test/widgets_main.cpp) |
 | 전체 화면 | fb0의 논리 해상도와 생성 실패 시 복구를 확인합니다. X11에서는 윈도우 크기, 테두리, 전체 화면 상태, 숨김 후 재표시와 핸들 재사용을 검사합니다. | [fb0](tests/test.cpp) · [X11](tests/x11/fullscreen.cpp) |

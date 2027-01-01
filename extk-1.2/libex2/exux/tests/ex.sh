@@ -7,6 +7,8 @@
 # Run under an X server, for example xvfb-run -a make test CONF_X11=y.
 set -eu
 binary=$(realpath "$1")
+# The release binary omits dprint traces. Keep the input and capture checks in both builds.
+debug_traces=${2:-y}
 resources=$(realpath "$(dirname "$0")/../../../appdemo/res")
 work=$(mktemp -d)
 trap 'rm -r -- "$work"' EXIT
@@ -112,7 +114,9 @@ status=0
 timeout 15s ./demo.bin --record missing/events </dev/null > demo.log 2>&1 || status=$?
 test "$status" -eq 1
 grep -Fq 'missing/events' demo.log
-grep -Fq 'onDestroyed(appdemo2)' demo.log
+if [[ $debug_traces == y ]]; then
+    grep -Fq 'onDestroyed(appdemo2)' demo.log
+fi
 # Wait for a real frame before measuring. Move the marker again before it
 # fades, pause the robot, then let the clock and marker run independently.
 printf 'user.name=John\n' > appdemo2.ini
@@ -138,7 +142,9 @@ test -s ready.png
 grep -Fq '[*] cursor_feedback 284,184-32x32' demo.log
 grep -Fq '[*] cursor_feedback 314,184-32x32' demo.log
 grep -Fq '[ ] cursor_feedback 314,184-32x32' demo.log
-grep -Eq 'onFlush: clip [0-9]+,0-200x44' demo.log
+if [[ $debug_traces == y ]]; then
+    grep -Eq 'onFlush: clip [0-9]+,0-200x44' demo.log
+fi
 awk '/^enum:.* robot / { if (++n == 2) paused = $0; if (n == 3 && $0 == paused) same = 1 }
      END { exit !same }' demo.log
 echo 'appdemo2 widget tests passed'

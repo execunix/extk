@@ -4,7 +4,7 @@
  */
 
 #include <extk2.h>
-#include <extools.h>
+#include <explat.h>
 #ifdef NDEBUG
 #error Thread tests require assertions
 #endif
@@ -72,10 +72,22 @@ void paths(ExWatch& main) {
     char buffer[16] = "old";
     assert(!ExPath::join(buffer, sizeof(buffer), "a", {"b\0c", 3}) && !buffer[0]);
     assert(!ExPath::join(nullptr, 0, "a", "b"));
-    std::string executable, cwd;
+    std::string cwd;
     assert(ExPath::currentDirectory(cwd) && ExPath::isAbsolute(cwd));
-    assert(ExPath::executablePath(executable) && ExPath::isAbsolute(executable));
-    assert(ExPath::join(ExPath::dirName(executable), ExPath::baseName(executable)) == executable);
+    const auto executable = ExModule::getFullPath();
+    assert(ExPath::isAbsolute(executable));
+    const auto directory = ExModule::getPath();
+    const auto name = ExModule::getName();
+    assert(executable.size() < ExModule::max_path);
+    assert(directory.data() == ExPath::dirName(executable).data());
+    assert(name.data() == ExPath::baseName(executable).data());
+    const auto checkModule = [&] {
+        assert(ExModule::getFullPath().data() == executable.data());
+        assert(ExModule::getPath().data() == directory.data() && directory == ExPath::dirName(executable));
+        assert(ExModule::getName().data() == name.data() && name == ExPath::baseName(executable));
+    };
+    checkModule();
+    assert(ExPath::join(directory, name) == executable);
     std::string mixed = "a/b\\c";
     std::wstring wideMixed = L"a/b\\c";
     ExPath::normalizeSeparators(mixed);
@@ -97,8 +109,6 @@ void paths(ExWatch& main) {
     checkJoin("C:/dir", "/file", "\\file");
     checkJoin("//server/share", "file", R"(\\server\share\file)");
     assert(mixed == "a\\b\\c" && wideMixed == L"a\\b\\c");
-    assert(!std::strcmp(ExPath::joinSeparator("C:\\"), ""));
-    assert(!std::strcmp(ExPath::joinSeparator("C:\\app"), "\\"));
 #else
     assert(ExPath::baseName("/a/b\\c") == "b\\c");
     checkJoin("/dir", "/file", "/file");
@@ -106,36 +116,53 @@ void paths(ExWatch& main) {
     checkJoin("/dir/", "sub/file", "/dir/sub/file");
     checkJoin("/dir\\", "file", "/dir\\/file");
     assert(mixed == "a/b\\c" && wideMixed == L"a/b\\c");
-    assert(!std::strcmp(ExPath::joinSeparator("/"), ""));
-    assert(!std::strcmp(ExPath::joinSeparator("/a\\"), "/"));
 #endif
     const auto previous = ex_dprint_handler;
     ex_dprint_handler = capture;
 #ifdef WIN32
-    assert(ExInitProcess(&main));
+    assert(ExModule::init(&main));
+    checkModule();
     std::wstring wide(32768, L'\0');
     const DWORD n = GetModuleFileNameW(nullptr, wide.data(), static_cast<DWORD>(wide.size()));
     std::string path;
     assert(n && n < wide.size() && exWideToUtf8({wide.data(), n}, path));
     for (auto& c : path) if (c == '/') c = '\\';
+    assert(ExPath::join(directory, name) == path);
     assert(lastLog.find("(" + path + ")") != std::string::npos);
-    ExFiniProcess();
+    ExModule::fini();
     assert(lastLog.find("(" + path + ")") != std::string::npos);
 #else
-    assert(!ExInitProcess(&main, "/tmp/"));
-    assert(!exModulePath && !exModuleName && !ExThread::self());
+    assert(!ExModule::init(&main, "dir/"));
+    assert(!ExModule::init(&main, {"a\0b", 3}));
+    std::string alias = "demo-suffix";
+    assert(ExModule::init(&main, std::string_view(alias).substr(0, 4)));
+    assert(lastLog.find("(./demo)") != std::string::npos);
+    alias.assign(128, 'x');
+    ExModule::fini();
+    assert(lastLog.find("(./demo)") != std::string::npos);
+    checkModule();
+    assert(!ExThread::self() && main.getState() == State::Idle && !main.id());
     for (const char* path : {"/loader", "/opt/a\\b/demo", "./loader", "demo"}) {
-        assert(ExInitProcess(&main, path));
+        assert(ExModule::init(&main, path));
         const std::string expected = std::string("(") + (std::strchr(path, '/') ? "" : "./") + path + ")";
         assert(lastLog.find(expected) != std::string::npos);
-        if (!std::strcmp(path, "/loader")) assert(!std::strcmp(exModulePath, "/"));
-        ExFiniProcess();
+        checkModule();
+        ExModule::fini();
         assert(lastLog.find(expected) != std::string::npos);
     }
 #endif
     ex_dprint_handler = previous;
-    assert(ExInitProcess(nullptr) && ExThread::self() == exWatchMain);
-    ExFiniProcess();
+    assert(ExModule::init(nullptr) && ExThread::self() == exWatchMain);
+    std::thread other([&] {
+        assert(!ExThread::self() && !ExModule::init(&main));
+        ExModule::fini();
+        checkModule();
+    });
+    other.join();
+    assert(ExThread::self() == exWatchMain && exWatchMain->getState() == State::Borrowed);
+    ExModule::fini();
+    checkModule();
+    assert(ExPath::join(directory, name) == executable);
 }
 
 void waitUntil(const std::atomic<bool>& ready) {
@@ -297,8 +324,8 @@ int main() {
     ExWatch mainWatch("main");
     paths(mainWatch);
     dprint_verbose = -1;
-    assert(ExInitProcess(&mainWatch, "./thread_runtime"));
-    assert(!ExInitProcess(&mainWatch) && mainWatch.getState() == State::Borrowed);
+    assert(ExModule::init(&mainWatch, "./thread_runtime"));
+    assert(!ExModule::init(&mainWatch) && mainWatch.getState() == State::Borrowed);
     assert(!mainWatch.join() && !mainWatch.init(8));
     mutexes();
     threads();
@@ -311,8 +338,8 @@ int main() {
     assert(tv.tv_sec > 0 && tv.tv_usec >= 0 && tv.tv_usec < 1000000);
     const auto sec = static_cast<int64>(ExThreadGetTime() / 1000000000ULL);
     assert(sec >= tv.tv_sec && sec - tv.tv_sec <= 1);
-    ExFiniProcess();
-    assert(!ExThread::self() && !exModulePath && !exModuleName && !mainWatch.id());
+    ExModule::fini();
+    assert(!ExThread::self() && !mainWatch.id());
     assert(mainWatch.getState() == State::Idle && exWatchMain != &mainWatch);
     std::puts("ExThread lifecycle, mutex, FIFO, callbacks, clock and paths PASS");
 }

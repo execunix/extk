@@ -12,7 +12,7 @@ When drawing each row with EXGL, the list view gets the label from [`getItemText
 
 A list view without document-specific resources looks up the default font with [`ExRes::get().font("")`](ExRes.md#font). If the requested font is missing, the list view tries the default font and then the EXGL font. Without a usable font, only the row background appears. Set the default font before drawing, as in the [PNG example](README.md#examples). When using a [bitmap pack](../app/appdemo.md#exgl), load it with `exglLoadFonts()` and check coverage with `exglHasGlyphs()` before starting any drawing threads.
 
-[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown) · [`ExXmlListView`](#exxmllistview)
+[`CbSelect`](#cbselect) · [`init`](#init) · [`setModel`](#setmodel) · [`setItems`](#setitems) · [`refresh`](#refresh) · [`clearRowCache`](#clearrowcache) · [`getCount`](#getcount) · [`getItemText`](#getitemtext) · [`maxOffset`](#maxoffset) · [`getOffset`](#getoffset) · [`setOffset`](#setoffset) · [`scrollBy`](#scrollby) · [`getSelect`](#getselect) · [`setSelect`](#setselect) · [`moveSelect`](#moveselect) · [`onKeyDown`](#onkeydown) · [`ExXmlListView`](#exxmllistview)
 
 ## CbSelect
 
@@ -28,7 +28,7 @@ static constexpr uint32 CbSelect = Ex_CbUser + 0x21U;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -66,7 +66,7 @@ uint32 init(ExWidget* parent, const char* name = "ExListView", int32 visibleRows
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -107,7 +107,7 @@ void setModel(const ExListModel* model);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -144,7 +144,7 @@ void setItems(const char* const* items, int32 count);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -176,7 +176,7 @@ void refresh();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -194,6 +194,39 @@ Widgets and display. Use on the GUI thread.
 
 [`ExListView::setModel`](ExListView.md#setmodel) · [`ExListView::setItems`](ExListView.md#setitems) · [`ExListView::CbSelect`](ExListView.md#cbselect) · [Examples](#examples)
 
+## clearRowCache
+
+**Synopsis**
+
+```cpp
+#include <exux2.h>
+
+// protected
+virtual void clearRowCache() noexcept;
+```
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+`init()`, [`setItems()`](#setitems), and [`refresh()`](#refresh) clear the saved row text layouts. [`setModel()`](#setmodel) calls `refresh()`. A derived class that draws rows and stores its own layouts can override this function to clear its cache.
+
+The default implementation stores at most one layout per visible row or per item, whichever count is smaller. When scrolling, it uses the data index to find the cache slot. It reuses the layout if the text, font face, size, and registered fonts match. It lays out strings longer than 4,096 UTF-8 bytes in full on each draw. The size limit applies only to the cache.
+
+**Returns**
+
+No return value.
+
+**Classification**
+
+Protected virtual function. Use on the GUI thread.
+
+**See also**
+
+[`refresh`](#refresh) · [Row drawing in `appdemo2`](../../../../appdemo2/src/view/wgtlist.cpp) · [Examples](#examples)
+
 ## getCount
 
 Get the total item count cached by the list view.
@@ -208,7 +241,7 @@ int32 getCount() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -244,7 +277,7 @@ const char* getItemText(int32 index) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -276,7 +309,7 @@ int32 maxOffset() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -308,7 +341,7 @@ int32 getOffset() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -344,7 +377,7 @@ void setOffset(int32 off);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -380,7 +413,7 @@ void scrollBy(int32 delta);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -412,7 +445,7 @@ int32 getSelect() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -448,7 +481,7 @@ void setSelect(int32 index);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -484,7 +517,7 @@ void moveSelect(int32 delta);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -520,7 +553,7 @@ uint32 onKeyDown(uint32 key);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -561,7 +594,7 @@ void setGeometry(int32 x, int32 y, int32 w, int32 h) override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -577,7 +610,7 @@ The [adapter](../../../../libex2/exux/exxmllistview.cpp) suppresses [ExEvent::Ch
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

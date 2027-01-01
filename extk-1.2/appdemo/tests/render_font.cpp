@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
     FILE* const stream = std::fopen(argv[1], "rb");
     assert(stream && !std::fseek(stream, 0, SEEK_END));
     const long size = std::ftell(stream);
-    assert(size > 0 && size_t(size) <= ExglFontData::maxBytes);
+    assert(size > 0 && size_t(size) <= ExglFontMaxBytes);
     const size_t bytes = size_t(size);
     std::unique_ptr<uint8[]> data(new uint8[bytes]);
     std::rewind(stream);
@@ -60,13 +60,13 @@ int main(int argc, char** argv) {
 
     constexpr char label[] = u8"0123\ud55c\uae00";
     Masks masks{data.get(), bytes};
-    Exgl::Face face{};
+    ExglCtx::Face face{};
 #ifdef COUNT_ALLOC
     watch_alloc::start();
 #endif
     assert(!exglLoadFonts(nullptr, bytes));
     assert(!exglLoadFonts(data.get(), bytes - 1));
-    assert(!exglLoadFonts(data.get(), ExglFontData::maxBytes + 1));
+    assert(!exglLoadFonts(data.get(), ExglFontMaxBytes + 1));
     assert(!exglFontBytes() && !exglHasGlyphs(label));
     assert(exglLoadFonts(data.get(), bytes) && exglFontBytes() == bytes);
     assert(!exglLoadFonts(data.get(), bytes));
@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
     assert(!exglHasGlyphs("\xf0\x9f") && !exglHasGlyphs(nullptr));
     assert(face.load("", "NanumGothic.ttf"));
     for (int i = 0; i < 1000; ++i) {
-        exgl_text_extents_t extents{};
+        ExglTextExtents extents{};
         exglTextExtents(face.crf, 12, label, &extents);
         assert(extents.width > 0 && extents.x_advance > 0);
         exglDrawText(face.crf, 12, label, 0, 0, &masks, &Masks::draw);

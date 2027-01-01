@@ -3,15 +3,17 @@
 [한국어](README.md)
 
 `appcai` is a multichannel video monitor built with [libex2](../libex2/extk/extk2.h) and
-[libextk](../libex2/exux/exux2.h).
-It displays up to 25 video streams in a grid and plays audio from the selected channel.
+[libexux](../libex2/exux/exux2.h).
+The monitor shows up to 25 video streams in a grid and plays audio only from the selected channel.
 You can save the entire grid as a PNG without opening a window.
 
 Each channel has a [CameraTile](src/view/wndmain.cpp) that derives from `ExXmlButton`.
 The `ExEvent::Click` handler selects the channel.
 When the frame or state changes, `update()` calls `damage()`.
-`paint()` reads that state, draws the border and channel name with EXGL, and composites the video
-with `AppGl`.
+`paint()` draws the border and channel name with EXGL.
+The default build (`CONF_CAIRO=y`) composites video with Cairo.
+With `CONF_CAIRO=n`, EXGL composites the video.
+Both builds preserve the aspect ratio and center the frame in the tile.
 
 [Manual (Korean)](../docs/refdoc/ko/app/appcai.md) ·
 [Manual (English)](../docs/refdoc/en/app/appcai.md) ·
@@ -44,6 +46,12 @@ Channel 0 is selected by default.
 Click another cell or switch channels with the arrow keys, Tab, Shift+Tab, Home, or End.
 Press Esc or close the window to exit.
 
+On Linux, run `make CONF_CAIRO=n appcai` to select EXGL.
+In MSYS2, run `make -C appcai -f win32.mk CONF_CAIRO=n`.
+In Visual Studio, pass `/p:CONF_CAIRO=n` to MSBuild.
+Video compositing and playback have independent settings.
+The EXGL build may still load Cairo indirectly via external libraries such as FFmpeg.
+
 ## Media playback
 
 ### Build with GNU Make on Linux and MSYS2
@@ -64,7 +72,7 @@ On Windows, install the graphics and playback packages in the MSYS2 MINGW64 shel
 In this configuration, `sdl2-compat` provides the SDL2 API.
 
 ```sh
-pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,harfbuzz,icu} \
+pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,icu} \
     mingw-w64-x86_64-{ffmpeg,sdl2-compat}
 ```
 
@@ -74,12 +82,15 @@ pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,harfbuz
 | `APPCAI_MEDIA=y` | Stop the build if any required playback package is missing. |
 | `APPCAI_MEDIA=n` | Disable playback. |
 
+With playback enabled, FFmpeg can load HarfBuzz via librsvg and Pango even with EXGL.
+Check the [deployment dependencies](../docs/TEXT-DEPLOY.en.md) for the target package.
+
 With playback disabled, the app can still display an empty grid and save it as a PNG.
 In that configuration, the app exits with an error if a visible channel has a nonempty `URL`.
 
 ### Build in Visual Studio
 
-In the [Visual Studio 2022 solution](../build-vs2022/extk-1.2-x64.sln) or
+In the [Visual Studio 2022 solution](../build-vs2022/extk-1.2-vs2022.sln) or
 [Visual Studio 2026 solution](../build-vs2026/extk-1.2-vs2026.sln), set `appcai` as the startup
 project and build for x64.
 Visual Studio builds the required libraries with the app.
@@ -87,15 +98,20 @@ The MSVC build uses FFmpeg to decode video and WinMM to play audio on Windows.
 SDL2 is not required.
 
 Place `external/` alongside the repository in the same parent directory.
-The relative path from `extk-1.2/` is `../../external/`.
-See `../../external/envconf.txt` for the package build instructions.
+[MSBuild](../mkcore/msvc/appcai-media.props) enables playback if either directory below exists.
+The build uses only the package for the selected configuration.
+The paths below are relative to `extk-1.2/`.
 
 | Configuration | Automatically detected x64 MSVC package |
 | --- | --- |
-| Debug | `../../external/ffmpeg-d/` |
-| Release | Use `../../external/ffmpeg/` if present, otherwise `../../external/ffmpeg-r/`. |
+| Debug | `../../external/ffmpeg-110526/bin/ffmpeg-d/` |
+| Release | `../../external/ffmpeg-110526/bin/ffmpeg/` |
 
 Each package contains FFmpeg headers in `include/` and import libraries (`.lib`) and DLLs in `bin/`.
+For example, a Debug build uses `ffmpeg-d/include/libavformat/avformat.h` and
+`ffmpeg-d/bin/avformat.lib`.
+Provide exactly one versioned DLL each for `avformat`, `avcodec`, `avutil`, `swscale`, and
+`swresample`.
 The build copies the required DLLs to the directory containing `appcai.exe`.
 
 In the Visual Studio 2026 Developer Command Prompt, run these commands from `extk-1.2/` to build the
@@ -106,14 +122,17 @@ msbuild build-vs2026\extk-1.2-vs2026.sln /t:appcai /p:Configuration=Debug /p:Pla
 build-vs2026\appcai\x64\Debug\appcai.exe --snapshot grid.png
 ```
 
-In VS2022, build `build-vs2022\extk-1.2-x64.sln` and run `build-vs2022\appcai\x64\Debug\appcai.exe`.
+In VS2022, build `build-vs2022\extk-1.2-vs2022.sln` and run
+`build-vs2022\appcai\x64\Debug\appcai.exe`.
 For a release build, replace `Debug` with `Release` in both the build command and the executable
 path.
 
 To select another package, specify the directory containing `include/` and `bin/` on the build
 command line, for example `/p:AppcaiMediaDir=C:\sdk\ffmpeg`.
-If no external package is available, the build supports only the empty grid and PNG capture.
-An incomplete package stops the build.
+If MSBuild finds no package and you supply no path, the app supports only the empty grid and
+PNG capture.
+When playback is enabled, a missing package or required file for the selected configuration
+stops the build.
 Add `/p:AppcaiMedia=false` to explicitly turn off playback.
 
 ## Set up two channels

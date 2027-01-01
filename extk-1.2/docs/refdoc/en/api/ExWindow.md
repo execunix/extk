@@ -248,6 +248,8 @@ Prepare the GUI environment and initialize the window with `init()`. This call c
 | X11 | Uses the root window size and requests `_NET_WM_STATE_FULLSCREEN` with EWMH. The window manager may process the resize asynchronously. The window is borderless even without a window manager. |
 | fb0 | If both dimensions of `ExApp::smSize` are positive, they specify the logical size. Otherwise, the window keeps its current logical resolution. The initial size is the one passed to `init()`. Do not swap the dimensions again to account for rotation. |
 
+Before requesting full screen, the library prepares a canvas with origin (0, 0) at the requested size. If borrowed storage is too small or the default canvas cannot allocate the new buffer, the function returns `false` and keeps the existing buffer and layout. Retry after providing enough storage.
+
 When creating the window on Linux, the library processes `WM_CREATE` before queuing the initial `WM_SIZE`. Register message filters and handlers before making the call.
 
 **Returns**
@@ -497,7 +499,7 @@ A change to position, size, visibility, or opacity triggers a new calculation of
 
 **Returns**
 
-Both overloads return `0` on success or `1` if a shared region storage error, a clip region overflow, or a private canvas resize failure discards the frame. Check `painted.empty()` only after success.
+Both overloads return `0` on success. They return `1` if the canvas is missing, the root buffer is unavailable or too small for the visible root, or the renderer discards the frame because of a shared region storage error, a clip region overflow, or a private canvas resize failure. Check `painted.empty()` only after success.
 On failure the renderer clears `painted` and schedules a full rebuild for the next render. Skip copying and saving the pixels of the failed canvas.
 
 **Classification**
@@ -1126,7 +1128,7 @@ struct ScreenOutput {
         ExRegion painted;
         if (window->render(painted) != 0U) return;
         if (painted.empty()) return;
-        const auto image = AppGl::surface(window->canvas->gc);
+        const auto image = AppGl::surface(window->canvas->fbo);
         if (cairo_surface_status(image.get()) != CAIRO_STATUS_SUCCESS) return;
         cairo_save(out);
         cairo_set_source_surface(out, image.get(), 0., 0.);

@@ -6,6 +6,7 @@
 #include "workfiles.h"
 #include <extextlayout.h>
 #include <exiconv.h>
+#include <explat.h>
 
 #include <algorithm>
 #include <filesystem>
@@ -169,7 +170,7 @@ bool readDesignFile(const std::string& path, std::string& text) {
     if (path.empty() || path.find('\0') != path.npos || !exValidUtf8(path)) return false;
 #ifdef WIN32
     std::wstring native;
-    if (!exWin32Path(path, native)) return false;
+    if (!ExPath::toWin32(path, native)) return false;
     const fs::path file(native);
 #else
     const auto file = fs::u8path(path);

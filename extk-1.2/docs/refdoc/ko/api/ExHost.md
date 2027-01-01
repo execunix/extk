@@ -6,7 +6,44 @@
 
 [libex2/exux/exhost.h](../../../../libex2/exux/exhost.h) · [libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp)
 
-[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`입력 게이트`](#입력-게이트) · [`onX11Event`](#onx11event) · [`runGui`](#rungui) · [`run`](#run)
+[`init`](#init) · [`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`입력 게이트`](#입력-게이트) · [`onX11Event`](#onx11event) · [`runGui`](#rungui) · [`run`](#run)
+
+## init
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+static void init(ExWatch* watch, int argc, char* argv[]);
+```
+
+**Arguments**
+
+- `watch` — 메인 스레드에 등록할 Main Watch입니다. `nullptr`이면 기본 워치를 사용합니다.
+- `argc`, `argv` — `main()`의 인자 수와 인자 배열입니다. Linux에서는 종료할 때까지 배열과 문자열을 유지해주세요.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+운영체제에 맞는 인자로 [`ExApp::init()`](ExApp.md#init)을 호출합니다. Linux에서는 `argc`와 `argv`를 전달합니다. Windows에서는 두 인자를 무시하고 `GetCommandLineW()`로 얻은 명령줄을 UTF-8로 변환해 모듈 핸들과 함께 전달합니다.
+
+[`ExHost(argc, argv)`](#open)가 이 함수를 호출한 뒤 Main Watch를 초기화합니다. 이 생성자를 사용하면 `ExHost::init()`을 따로 호출하지 않습니다. 앱에서 직접 호출할 때는 등록한 워치의 [`init()`](ExWatch.md#init)도 호출해주세요.
+
+**Returns**
+
+반환값이 없습니다. 프로세스 초기화에 실패하면 `ExApp::init()`이 프로세스를 중단합니다.
+
+**Classification**
+
+`ExHost`의 정적 멤버 함수입니다. 메인 스레드에서 한 번 호출합니다.
+
+**See also**
+
+[`ExApp::init`](ExApp.md#init) · [`ExHost::open`](#open) · [`ExWatch::init`](ExWatch.md#init) · [예제](#examples)
 
 ## open
 
@@ -34,11 +71,11 @@ uint32 getBackdrop() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-`ExHost(argc, argv)`는 `ExApp`과 Main Watch를 초기화합니다. 이미 초기화한 앱이나 [`runGui()`](#rungui)의 콜백에서는 기본 생성자를 사용해주세요. X11과 Windows에서는 `Resizable`로 윈도우 크기 변경을 허용합니다. fb0 구성에서는 `Headless`가 필요합니다. 화면이 있는 윈도우의 제목은 [ExWindow::setTitle()](ExWindow.md#settitle)로 전달합니다.
+`ExHost(argc, argv)`는 [`ExHost::init()`](#init)을 호출한 뒤 Main Watch를 초기화합니다. 이미 초기화한 앱이나 [`runGui()`](#rungui)의 콜백에서는 기본 생성자를 사용해주세요. X11과 Windows에서는 `Resizable`로 윈도우 크기 변경을 허용합니다. fb0 구성에서는 `Headless`가 필요합니다. 화면이 있는 윈도우의 제목은 [ExWindow::setTitle()](ExWindow.md#settitle)로 전달합니다.
 
 열기 전에 `setBackdrop()`으로 배경색을 지정할 수 있습니다. 열린 뒤에 배경색을 바꾸면 전체 영역을 다시 그리도록 요청합니다. 같은 색을 지정하면 다시 그리지 않습니다.
 
@@ -74,11 +111,11 @@ ExGateOf<ExHost, ExHostSize> onResize;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-EXGL 단독 구성에서 PNG를 읽거나 저장하려면 `CONF_IMAGE_PNG=y`로 빌드합니다.
+EXGL 단독 구성에서 PNG를 읽거나 저장하려면 `CONF_IMM_PNG=y`로 빌드합니다.
 
 `Headless`로 열고 위젯을 배치한 뒤 `renderPng()`를 호출해주세요. 실제 크기가 바뀌면 [`onResize`](#입력-게이트)에 연결한 수신자를 새 크기와 함께 호출합니다. PNG는 현재 표시 영역의 크기로 저장합니다.
 
@@ -116,7 +153,7 @@ ExGateOf<ExHost, ExHostKey> onKey;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -124,7 +161,9 @@ ExGateOf<ExHost, ExHostKey> onKey;
 
 X11에서는 포인터 입력으로 포커스를 옮긴 뒤에 이어지는 키 입력을 전달합니다. 메시지 큐가 가득 차면 호스트가 포인터 메시지를 보관했다가 빈자리가 생기면 다시 넣습니다.
 
-활성 [대화상자](ExDialog.md#active)가 있으면 `dispatchKeyTo()`는 `boundary` 대신 그 대화상자 안에서 포커스를 찾습니다. `Ctrl+A`는 포커스가 있는 [ExTextField](ExTextField.md)의 전체 내용을 선택합니다. 대화상자가 없을 때 Tab과 Shift+Tab은 포커스를 옮기고 Enter와 Space는 포커스가 있는 위젯을 활성화합니다. 위젯이 먼저 처리한 키는 다시 실행하지 않습니다.
+활성 [대화상자](ExDialog.md#active)가 있으면 `dispatchKeyTo()`는 `boundary` 대신 그 대화상자 안에서 포커스를 찾습니다. `Ctrl+A`는 포커스가 있는 [ExTextField](ExTextField.md) 또는 [ExTextEditor](ExTextEditor.md)의 전체 내용을 선택합니다. 대화상자가 없을 때 Tab과 Shift+Tab은 포커스를 옮기고 Enter와 Space는 포커스가 있는 위젯을 활성화합니다. 위젯이 먼저 처리한 키는 다시 실행하지 않습니다.
+
+[ExTextEditor](ExTextEditor.md)에 포커스가 있으면 편집기가 방향키, 들여쓰기, 실행 취소와 클립보드 명령을 처리합니다. `onButton`이 연결되지 않았을 때는 포인터 아래 편집기가 휠을 받아 세 줄씩 이동합니다. [ExTextField](ExTextField.md#movecaret)도 `Ctrl+C`, `Ctrl+X`와 `Ctrl+V`를 처리합니다.
 
 **Returns**
 
@@ -156,7 +195,7 @@ std::function<ExTextInputTarget*()> textTarget;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -201,7 +240,7 @@ ExWeakLife lifetime() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -250,7 +289,7 @@ virtual bool onX11Event(const void* event);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -286,7 +325,7 @@ static int runGui(std::function<int()> entry);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -326,7 +365,7 @@ int finish(int rc);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

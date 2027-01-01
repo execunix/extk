@@ -171,7 +171,7 @@ int64 receiveFrom(void* buffer, size_t size, ExSockAddr* from = nullptr);
 
 **Description**
 
-`Readable`을 받은 수신자 안에서 호출합니다. 패킷 전체를, `read()`가 앞부분을 이미 가져갔다면 나머지를 꺼내며, `buffer`에 들어가지 않는 부분은 버립니다. 패킷 이벤트 밖에서는 버퍼에 남은 입력이 없습니다. 이 함수는 기다리지 않습니다.
+수신자가 `Readable`을 받으면 `receiveFrom()`을 호출합니다. 패킷 전체를 읽되, `read()`로 앞부분을 이미 읽었다면 남은 바이트만 꺼냅니다. `buffer`에 들어가지 않는 바이트는 버립니다. 패킷 이벤트 밖에서는 버퍼에 남은 입력이 없습니다. 이 함수는 기다리지 않습니다.
 
 **Returns**
 
@@ -247,9 +247,9 @@ struct Listener {
 
 int main() {
     ExWatch loop("datagram");
-    ExInitProcess(&loop, "./datagram");
+    if (!ExModule::init(&loop, "./datagram")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -273,7 +273,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```
@@ -330,9 +330,9 @@ void send(ExStream& stream, const char* text) {
 
 int main() {
     ExWatch loop("datagram");
-    ExInitProcess(&loop, "./datagram");
+    if (!ExModule::init(&loop, "./datagram")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -351,7 +351,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

@@ -2,9 +2,9 @@
 
 [한국어](README.md)
 
-Read the [API reference](../refdoc/en/api/README.md) and the [30 articles introducing the embedded GUI toolkit](intro/en/README.md) in Markdown. Articles [29, API reference](intro/en/ref-api.md), and [30, Application examples](intro/en/ref-app.md), link to the English and Korean versions of each manual.
+Read the [API reference](../refdoc/en/api/README.md) and the [30 articles introducing the embedded GUI toolkit](intro/en/README.md) in Markdown. Articles [29 (API reference)](intro/en/ref-api.md) and [30 (Application examples)](intro/en/ref-app.md) link to both language versions of each manual.
 
-For **console** communication with a device, start with [libec2](intro/en/libec2-01.md) and [appcore](intro/en/appcore-01.md) to see how to exchange data and check the results. For **user experience (UX)**, follow a button press from input to screen update in [libex2](intro/en/libex2-01.md) and [appdemo](intro/en/appdemo-01.md). [appdemo2](intro/en/appdemo2-01.md) also uses buttons, list views, and layouts from [libextk](../../libex2/exux/exux2.h).
+For **console** communication with a device, start with [libec2](intro/en/libec2-01.md) and [appcore](intro/en/appcore-01.md) to see how to exchange data and check the results. For **user experience (UX)**, follow a button press from input to screen update in [libex2](intro/en/libex2-01.md) and [appdemo](intro/en/appdemo-01.md). [appdemo2](intro/en/appdemo2-01.md) also uses buttons, list views, and layouts from [libexux](../../libex2/exux/exux2.h).
 
 | Topic | English | Korean |
 |---|---|---|
@@ -16,7 +16,7 @@ For **console** communication with a device, start with [libec2](intro/en/libec2
 | Multichannel video monitor | [appcai](../refdoc/en/app/appcai.md) | [appcai](../refdoc/ko/app/appcai.md) |
 | XML screen editor | [extkbldr](../refdoc/en/app/extkbldr.md) | [extkbldr](../refdoc/ko/app/extkbldr.md) |
 
-[Building and using libextk](../../libex2/exux/README.en.md) · [Change log](../refdoc/libextk.en.md) · [Builder widgets](../../extkbldr/WIDGETS.md)
+[Building and using libexux](../../libex2/exux/README.en.md) · [Change log](../refdoc/libexux.en.md) · [Builder widgets](../../extkbldr/WIDGETS.md)
 
 ## Read the code alongside the examples
 
@@ -28,16 +28,16 @@ For **console** communication with a device, start with [libec2](intro/en/libec2
 | Replaying input and checking screen updates | [Commands and input automation](intro/en/appdemo2-09.md) · [Testing behavior](intro/en/appdemo2-11.md) | [appdemo2 commands](../refdoc/en/app/appdemo2.md#controls) · [Rendering](../refdoc/en/api/ExWindow.md#render) |
 
 See [Text layout by build environment](../refdoc/en/app/README.md#text-layout-by-build-environment)
-for the ICU and HarfBuzz settings.
-Linux, i.MX8, and MSYS2 use HarfBuzz with FreeType fonts by default.
-By default, the Visual Studio 2022 and 2026 projects for `appdemo2` use Cairo and the ICU library
-included with Windows.
-See [Build and run on Windows](../refdoc/en/app/appdemo2.md#build-and-run-on-windows) to enable
-HarfBuzz.
+for ICU and FreeType settings.
+Common widgets and `appdemo2` use HanShape in `libexux` to position glyphs for supported FreeType
+fonts.
+Visual Studio 2022 and 2026 use the ICU library built into Windows by default.
+See [Build and run on Windows](../refdoc/en/app/appdemo2.md#build-and-run-on-windows) to select
+an external ICU installation.
 
 ## Build and run on Linux
 
-On x86-64 Linux, install a C++17 compiler, GNU Make, `pkg-config`, and the development packages for X11, GTK 3, Cairo, FreeType, libpng, libjpeg, HarfBuzz, and ICU. Run these commands from `extk-1.2/` in an X11 session.
+On x86-64 Linux, install a C++17 compiler, GNU Make, `pkg-config`, and the development packages for X11, Cairo, FreeType, libpng, libjpeg, and ICU. Run these commands from `extk-1.2/` in an X11 session.
 
 ```sh
 make CONF_X11=y -j"$(nproc)" appdemo appdemo2 apptetris
@@ -46,6 +46,8 @@ make CONF_X11=y -j"$(nproc)" extkbldr
 ```
 
 `appdemo` uses EXGL by default. Run `make CONF_X11=y CONF_CAIRO=y appdemo` for Cairo or `make -C appdemo CONF_X11=y both` for both versions. Builds write to `out/dbg/` by default. Set `RELEASE_BUILD=y` to write the same filenames to `out/rel/`. Statically linked executables end in `_a.bin`. Dynamically linked executables end in `.bin` without the `_a` suffix. See the [appdemo design](../../appdemo/SDD.en.md) and the [appdemo2 build guide](../../appdemo2/README.en.md#build) for platform-specific options.
+
+`appdemo2` and `extkbldr` default to `CONF_CAIRO=y`, and `apptetris` defaults to `n`. For example, `make CONF_CAIRO=n CONF_X11=y appdemo2` builds the EXGL version. Each of these three apps uses the same executable name for both settings.
 
 ## Publications
 
@@ -89,14 +91,14 @@ python3 -B docs/extk.api/intro/tools/build.py --lang en --zip
 python3 -B docs/extk.api/intro/tools/build.py --lang both --zip
 ```
 
-The first command builds the Korean edition, the default for `--lang ko`. The second builds the English edition under `out/extk.api/en/`. The third builds both editions with links between corresponding preview pages.
+The first command builds the Korean edition by default. Specifying `--lang ko` gives the same result. The second builds the English edition under `out/extk.api/en/`. The third builds both editions with links between corresponding preview pages.
 
 | Path under `out/extk.api/` | Purpose |
 |---|---|
 | `preview/index.html` | Index of all 30 articles in reading order and links to the local previews |
 | `intro/libex2-01-제목.txt`, `intro/libex2-01.html` | Korean board title and article body |
 | `intro/libex2-01/` | Full-size PNGs of the diagrams and original screenshots |
-| `app/libex2-api.html` | Blogger HTML for all 30 introductory articles |
+| `app/libex2-api.html` and other files in `app/` | One Blogger HTML file per introductory article, 30 in total |
 | `en/preview/index.html`, `en/intro/libex2-01-title.txt` | English previews and board titles. The English HTML and images use the same directory structure under `en/`. |
 | `libex2-appdemo.zip` | Korean package by default. Running `--lang both --zip` writes the bilingual package to this same path. |
 | `en/libex2-appdemo.zip` | English package from `--lang en --zip` |
@@ -118,9 +120,9 @@ The package follows the board order for the [30 introductory articles (Korean)](
 three posts and notes 10, 11, 12, and 14 into two posts each. For example, the section 9.4 link in
 post 31 opens that section in post 32.
 
-The [introductory articles, 01–30 (Korean)](intro/README.md) and
-[development notes, 31–54 (Korean)](../devnote/en/README.md#board-and-blog-posts)
-list the board and blog links. Posts 01–20 reuse the original permalinks in publication order.
+The [index for introductory posts 01–30 (Korean)](intro/README.md) and
+[development note index for posts 31–54](../devnote/en/README.md#board-and-blog-posts)
+list the Korean board and blog links. Posts 01–20 reuse the original permalinks in publication order.
 Follow the index numbers even if an older URL names a different topic.
 Links to posts without a confirmed URL open the corresponding board post and section.
 The introductory articles and development notes link to the Korean and English manuals under

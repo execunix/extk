@@ -82,6 +82,10 @@ class PublicationTest(unittest.TestCase):
             links = Page(files[f"{folder}/libex2-01.html"]).links
             self.assertIn(f"https://api.execunix.net/board/refdoc/{lang}/api/ExWatch.html#beginmodal", links)
             self.assertIn(f"{build.GITHUB}/blob/main/extk-1.2/libex2/extk/extk2.h", links)
+            widgets = files[f"{folder}/libex2-05.html"]
+            self.assertIn(f"https://api.execunix.net/board/refdoc/{lang}/api/ClassHierarchy.html#libexux",
+                          Page(widgets).links)
+            self.assertIn(b"-lexux_x11_x64 -lex2_x11_x64", widgets)
         for source in [*build.article_links(), "README.md"]:
             page = "index.html" if source == "README.md" else Path(source).with_suffix(".html").name
             ko = files["preview/" + page].decode("utf-8")
@@ -118,8 +122,8 @@ class PublicationTest(unittest.TestCase):
                              "https://api.execunix.net/board/refdoc/ko/app/index.html#글자-배치와-빌드-환경")
         with self.assertRaisesRegex(ValueError, "missing section"):
             build.resolve("../../refdoc/en/api/ExWatch.md#missing", "board", edition, source)
-        self.assertEqual(build.resolve("../../refdoc/libextk.md", "blog", edition, source),
-                         f"{build.GITHUB}/blob/main/extk-1.2/docs/refdoc/libextk.md")
+        self.assertEqual(build.resolve("../../refdoc/libexux.md", "blog", edition, source),
+                         f"{build.GITHUB}/blob/main/extk-1.2/docs/refdoc/libexux.md")
 
     def test_standalone_english(self):
         base = "https://example.org/intro/en"

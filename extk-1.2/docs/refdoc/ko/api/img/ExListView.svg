@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="268" viewBox="0 0 760 268" role="img" aria-labelledby="title desc">
   <title id="title">같은 세 행에 다른 항목 표시</title>
-  <desc id="desc">End 키로 Jeju를 선택하면 오프셋은 2가 된다. 위로 스크롤해도 선택 인덱스 4는 유지된다.</desc>
+  <desc id="desc">End 키로 Jeju를 선택하면 오프셋은 2가 됩니다. 위로 스크롤해도 선택 인덱스 4는 유지됩니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="266" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">같은 세 행에 다른 항목 표시</text>

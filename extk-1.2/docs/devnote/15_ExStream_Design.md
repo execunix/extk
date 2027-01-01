@@ -46,7 +46,7 @@ libex2에 통신 계층 `ExStream`, `ExSocket`, `ExSerial`, `ExIoOverlap`을 추
 - **이름:** 소켓 API의 `bind(2)`와 충돌하므로 `ExBind`를 피하고 `ExStream`, `ExSocket`으로 정했습니다. 수명 관리 클래스 `ExLink`의 파일 이름도 같은 이유로 `exlink.h`를 유지했습니다.
 - **이미 있는 기반:** 입출력 준비 알림(`ExWatch::ioAdd()`), 전용 스레드로 쓸 수 있는 `ExWatch`, 수명 토큰을 붙여 GUI 스레드로 보내는 `ExPostMessage()`, 시간 제한용 `ExTimer`, 구독과 해제용 `ExLink`가 있었습니다.
 - **쟁점:** 스레드 경계, Linux의 준비(readiness) 방식과 Windows의 완료(overlapped) 방식 차이, `WaitForMultipleObjects`의 64개 제한, 쓰기 버퍼의 상한과 역압, 블로킹 함수인 `getaddrinfo`입니다.
-- **계층안:** fd를 소유하고 워치 등록을 수명에 묶는 `ExIoHandle`, 바이트 스트림 공통 인터페이스 `ExStream`, 메시지 경계를 나누는 상위 계층으로 나누었습니다. i.MX 같은 장치를 생각하면 TCP보다 시리얼과 IPC가 먼저 필요하다고 보았습니다.
+- **계층안:** fd를 소유하고 워치 등록을 수명에 묶는 `ExIoHandle`, 바이트 스트림 공통 인터페이스 `ExStream`, 메시지 경계를 나누는 상위 계층으로 나누었습니다. i.MX 같은 장치를 생각하면 TCP보다 직렬 통신과 IPC가 먼저 필요하다고 보았습니다.
 - **외부 라이브러리:** asio나 libuv는 자체 이벤트 루프를 가져 `ExWatch`와 합치는 비용이 크므로 쓰지 않았습니다.
 
 ### 1.2. 임베디드 성능 기준
@@ -106,13 +106,13 @@ libex2에 통신 계층 `ExStream`, `ExSocket`, `ExSerial`, `ExIoOverlap`을 추
 - **데이터그램:** 데이터그램 하나를 받으면 즉시 패킷으로 나눠 전달하고 남은 부분은 버리므로 이벤트 사이에 버퍼에 남는 데이터가 없습니다. framer가 없으면 입력을 버리고 `exassert`를 출력합니다.
 - **단일 수신자 구조:** 수신자와 framer가 수명 검사와 `Ex_Remove` 처리를 공유하도록 `ExIoHandle::Slot`으로 정리했습니다. 이것이 [ExSlot과 ExGate](16_ExGate_Design.md#21-exiohandle의-slot에서-exslot으로)의 출발점입니다.
 
-같은 시점의 설계 검토에서 가장 큰 위험은 Windows 백엔드 모델이었습니다. `readSome()`과 `writeSome()`은 준비되면 읽는 방식인데, Windows의 시리얼 포트와 파이프는 요청하고 완료를 받는 방식이 기본입니다. framer가 입력마다 버퍼를 처음부터 다시 훑는 비용과 닫지 않는 오류를 알리지 않는 점도 함께 지적했습니다.
+당시 검토에서 가장 큰 위험은 Windows의 입출력 방식이었습니다. `readSome()`과 `writeSome()`은 읽기나 쓰기가 가능한 시점에 동작하지만 Windows의 직렬 포트와 파이프는 보통 요청을 제출한 뒤 완료 통지를 받습니다. 입력이 올 때마다 프레이머가 버퍼 전체를 다시 훑는 비용과 스트림을 닫지 않는 오류를 수신자에게 알리지 않는 문제도 확인했습니다.
 
 ### 2.5. Windows 구현과 교체 가능한 프로시저
 
 Linux의 동작을 유지하면서 Windows도 지원하도록 Windows 전용 코드를 `#ifdef WIN32`로 구분했습니다.
 
-- **파일·파이프·시리얼 포트:** overlapped I/O를 씁니다. 읽기와 쓰기를 하나씩 진행하고 각각 16 KiB 스테이징 버퍼를 둡니다. `ExSerial`은 DCB와 COMMTIMEOUTS를 설정합니다.
+- **파일·파이프·직렬 포트:** overlapped I/O를 씁니다. 읽기와 쓰기를 하나씩 진행하고 각각 16 KiB 스테이징 버퍼를 둡니다. `ExSerial`은 DCB와 COMMTIMEOUTS를 설정합니다.
 - **소켓:** `WSAEventSelect`의 네트워크 이벤트를 EPOLL 비트로 바꿔 Linux와 같은 경로로 처리합니다. Winsock 오류는 errno 값으로 바꿉니다.
 - **교체 가능한 프로시저:** 가상 함수 `onIo()` 재정의 대신, 파생 클래스가 [setIoProc()](../../libex2/excu/exstream.h#L148)으로 입출력 프로시저를, [setWaitProc()](../../libex2/excu/exstream.h#L153)으로 대기 프로시저를 언제든 교체합니다. `ExStream`의 기본 프로시저는 `onReady()`(준비 방식)와 `onOverlapped()`(완료 방식)로 나뉘며, 파생 클래스는 자기 프로시저에서 이 함수들을 불러 버퍼링을 그대로 쓸 수 있습니다.
 - **대기 타이머:** [setWaitTimeout()](../../libex2/excu/exstream.h#L123)으로 지정한 시간 동안 이벤트가 없으면 대기 프로시저가 `ExIoEvent::Timeout`을 보냅니다.
@@ -120,7 +120,7 @@ Linux의 동작을 유지하면서 Windows도 지원하도록 Windows 전용 코
 
 ### 2.6. 데이터 유실 알림과 framer 재진입 방어
 
-Windows 구현 뒤의 검토에서 세 가지 위험이 나왔습니다. 버려진 입력을 수신자가 알 수 없는 조용한 유실, `exstream.cpp` 1,171줄의 절반가량을 차지하는 Windows 코드, 실행해 보지 못한 Windows 경로입니다. 먼저 유실과 재진입을 고쳤습니다.
+Windows 구현을 검토하면서 세 가지 위험을 확인했습니다. 수신자는 입력이 유실돼도 알 수 없었습니다. Windows 코드가 `exstream.cpp` 1,171줄 중 절반가량을 차지했지만 이 경로는 아직 실행해보지 못했습니다. 먼저 입력 유실과 재진입 문제를 고쳤습니다.
 
 | 변경 | 내용 |
 | --- | --- |

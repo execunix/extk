@@ -4,7 +4,9 @@
  */
 
 #include "coretest.h"
-#include <extools.h>
+#include <exiconv.h>
+#include <exmodule.h>
+#include <explat.h>
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
@@ -30,7 +32,7 @@ constexpr size_t maxOutput = 64U * 1024U;
 #ifdef WIN32
 bool executable(const std::string& path) {
     std::wstring file;
-    if (!exWin32Path(path, file)) return false;
+    if (!ExPath::toWin32(path, file)) return false;
     const DWORD attr = GetFileAttributesW(file.c_str());
     return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
 }
@@ -55,9 +57,8 @@ std::string findAppcore() {
     const char* const path = std::getenv("APPDEMO_APPCORE");
     if (path && *path) return path;
 #endif
-    std::string module;
-    if (!ExPath::executablePath(module)) return {};
-    const auto dir = ExPath::dirName(module);
+    const auto dir = ExModule::getPath();
+    if (dir.empty()) return {};
 #ifdef WIN32
     for (const char* name : {"appcore.exe", "appcore_win32_x64_a.exe"}) {
         const auto file = ExPath::join(dir, name);
@@ -112,7 +113,7 @@ bool CoreTest::launch(bool asServer) {
     text.reserve(maxOutput);
 #ifdef WIN32
     std::wstring file;
-    if (!exWin32Path(path, file)) return fail("Invalid appcore path.");
+    if (!ExPath::toWin32(path, file)) return fail("Invalid appcore path.");
     std::wstring args = L"\"" + file + L"\"";
     STARTUPINFOEXW startup{};
     SIZE_T size = 0;

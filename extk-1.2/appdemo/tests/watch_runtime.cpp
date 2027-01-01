@@ -532,17 +532,24 @@ void pilot(Watch& loop, bool batch) {
 int main(int, char** argv) {
     dprint_verbose = -1;
     Watch loop;
-    ExInitProcess(&loop, argv[0]);
+    assert(ExModule::init(&loop, argv[0]));
 #ifdef COUNT_ALLOC
-    char file[128];
     watch_alloc::start();
+    const auto full = ExModule::getFullPath();
+    const auto directory = ExModule::getPath();
+    const auto name = ExModule::getName();
+    assert(!full.empty() && !directory.empty() && !name.empty());
+    char file[128];
     for (int i = 0; i < 1000; ++i) {
+        assert(ExModule::getFullPath().data() == full.data());
+        assert(ExModule::getPath().data() == directory.data());
+        assert(ExModule::getName().data() == name.data());
         assert(ExPath::join(file, sizeof(file), "/appdemo/res/", "font/NanumGothic.ttf"));
         assert(ExPath::dirName(file) == "/appdemo/res/font");
         assert(ExPath::fileStem(file) == "NanumGothic" && ExPath::extension(file) == "ttf");
     }
     watch_alloc::stop();
-    std::printf("path joins and views x1000 allocations=%zu releases=%zu\n",
+    std::printf("module cache, path joins and views x1000 allocations=%zu releases=%zu\n",
                 watch_alloc::requests.load(), watch_alloc::releases.load());
     assert(!watch_alloc::requests && !watch_alloc::releases);
 #endif
@@ -559,6 +566,6 @@ int main(int, char** argv) {
     balance();
     pilot(loop, false);
     pilot(loop, true);
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("watch_runtime OK");
 }

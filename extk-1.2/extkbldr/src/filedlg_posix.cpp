@@ -9,6 +9,7 @@
 
 #include "workfiles.h"
 #include "worklist.h"
+#include <explat.h>
 
 #include <algorithm>
 #include <chrono>
@@ -80,7 +81,7 @@ void FileDialog::Impl::build(ExWindow* window) {
     up = control<ExXmlButton>(panel, "fileUp");
     up->setBg(cButton);
     up->setText("상위 폴더");
-    up->on(ExEvent::Click, [this](ExBasic&, int32) { browse(exDirName(directory)); });
+    up->on(ExEvent::Click, [this](ExBasic&, int32) { browse(std::string(ExPath::dirName(directory))); });
     location = control<ExTextField>(panel, "fileLocation");
     location->setBg(cField);
     files = control<WorkList>(panel, "fileList");
@@ -143,7 +144,7 @@ void FileDialog::Impl::notify(const std::string& text, bool error) {
 }
 
 void FileDialog::Impl::browse(const std::string& path) {
-    const std::string target = exAbsolutePath(path);
+    const std::string target = ExPath::absolute(path);
     std::vector<WorkEntry> next;
     std::string error;
     if (!listWorkFiles(target, next, error)) {
@@ -154,10 +155,10 @@ void FileDialog::Impl::browse(const std::string& path) {
     entries = std::move(next);
     lastClick = {};
     files->populateFiles(entries);
-    location->setValue(directory);
+    location->setText(directory);
     location->setPlaceholder(directory);
     up->setEnabled(directory != "/");
-    if (!saving) name->setValue("");
+    if (!saving) name->setText("");
     if (!error.empty()) notify(error, true);
     else notify(entries.empty() ? "빈 폴더입니다." : "Ctrl+L  경로 입력     Alt+↑  상위 폴더");
 }
@@ -166,8 +167,8 @@ void FileDialog::Impl::select(int32 index) {
     if (index < 0 || static_cast<size_t>(index) >= entries.size()) return;
     const auto& entry = entries[static_cast<size_t>(index)];
     lastClick = {};
-    if (!entry.directory) name->setValue(entry.name);
-    else if (!saving) name->setValue("");
+    if (!entry.directory) name->setText(entry.name);
+    else if (!saving) name->setText("");
     notify(entry.directory ? "Enter 키로 폴더를 엽니다." : "");
 }
 
@@ -186,13 +187,13 @@ void FileDialog::Impl::choose(std::string path) {
         notify("파일 이름을 입력하거나 항목을 선택하세요.", true);
         return;
     }
-    path = exJoinPath(directory, path);
+    path = ExPath::join(directory, path);
     std::error_code ec;
     if (fs::is_directory(path, ec)) {
         browse(path);
         return;
     }
-    if (saving && !extension.empty() && exBaseName(path).find('.') == std::string::npos) {
+    if (saving && !extension.empty() && ExPath::baseName(path).find('.') == std::string_view::npos) {
         path += "." + extension;
     }
     const auto type = fs::status(path, ec);
@@ -202,7 +203,7 @@ void FileDialog::Impl::choose(std::string path) {
             notify("파일을 찾을 수 없습니다.", true);
             return;
         }
-        if (!fs::is_directory(exDirName(path), ec) || fs::is_symlink(fs::symlink_status(path, ec))) {
+        if (!fs::is_directory(ExPath::dirName(path), ec) || fs::is_symlink(fs::symlink_status(path, ec))) {
             notify("저장 경로를 확인하세요.", true);
             return;
         }
@@ -267,10 +268,12 @@ bool FileDialog::start(bool save, const std::string& initial, Done done, const s
     const bool dir = fs::is_directory(initial, ec);
     // Keep the requested parent even if it cannot be listed. A failed lookup
     // must never redirect a save to a file in the working directory.
-    impl->directory = exJoinPath(exCurrentDir(), dir ? initial : exDirName(initial));
-    impl->location->setValue(impl->directory);
+    std::string cwd(".");
+    (void)ExPath::currentDirectory(cwd);
+    impl->directory = ExPath::join(cwd, dir ? std::string_view(initial) : ExPath::dirName(initial));
+    impl->location->setText(impl->directory);
     impl->browse(impl->directory);
-    impl->name->setValue(dir ? "" : exBaseName(initial));
+    impl->name->setText(dir ? std::string() : std::string(ExPath::baseName(initial)));
     impl->done = std::move(done);
     if (impl->layer->openInline(impl->name, [this](bool accepted) { impl->complete(accepted); })) return true;
     impl->done = {};
@@ -289,13 +292,13 @@ bool FileDialog::key(const ExKey& k) {
     if (k.code == ExKeyCode::Escape) {
         impl->layer->reject();
     } else if (k.code == ExKeyCode::Up && (k.mods & ExModAlt)) {
-        impl->browse(exDirName(impl->directory));
+        impl->browse(std::string(ExPath::dirName(impl->directory)));
     } else if (k.code == ExKeyCode::Char && (k.mods & ExModCtrl) && k.ch == U'l') {
-        impl->location->setValue("");
+        impl->location->setText("");
         win->giveFocus(impl->location);
     } else if (k.code == ExKeyCode::Char && (k.mods & ExModCtrl) && k.ch == U'u' &&
                (focus == impl->location || focus == impl->name)) {
-        static_cast<ExTextField*>(focus)->setValue("");
+        static_cast<ExTextField*>(focus)->setText("");
     } else if (k.code == ExKeyCode::Return) {
         if (focus == impl->location) impl->choose(impl->location->getText());
         else if (focus == impl->name) impl->submitName();

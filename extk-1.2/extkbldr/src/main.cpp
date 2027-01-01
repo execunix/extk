@@ -17,6 +17,7 @@
 #include "builder.h"
 #include "editwin.h"
 #include "projectbuild.h"
+#include <explat.h>
 
 #include <algorithm>
 #include <chrono>

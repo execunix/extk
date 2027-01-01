@@ -47,6 +47,15 @@
     <ClCompile Include="../../extkbldr/src/texteditor.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="../../extkbldr/src/textprint.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/textsession.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../extkbldr/src/texttools.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="../../extkbldr/src/workbench.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -74,6 +83,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="../../extkbldr/src/texteditor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/textprint.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../extkbldr/src/textsession.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="../../extkbldr/src/workfiles.h">

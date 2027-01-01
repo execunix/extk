@@ -8,7 +8,7 @@
 
 > **Update on 2026-12-26** · [ExWatch](../../refdoc/en/api/ExWatch.md#beginmodal) uses `beginModal()` to link an `ExModalCtrl` on the caller’s stack. `endModal()` and `cancelModal()` record the first response for a handle. Each `runModal()` call detaches its own control object as the loops unwind from the inside out. The default limit is eight levels, including the main loop. The 32-level test below used the previous configuration.
 >
-> Removed modal global functions and compatible methods that responded with control object pointers. Respondents call `endModal(handle, value)` or `cancelModal(handle)` of the registered watch. Callback does not keep the address of the control object. The exit reason and response value are read from `ExModalResult`.
+> The update removed the global modal functions and compatibility methods that accepted control object pointers. Responders call `endModal(handle, value)` or `cancelModal(handle)` on the watch that registered the wait. Callbacks keep no pointer to the control object. Read the exit reason and response value from `ExModalResult`.
 >
 > [ExDialog::exec(watch, initialFocus)](../../refdoc/en/api/ExDialog.md#exec) checks `exWatchDisp` and keeps the synchronous session, watch reference, and response handle on the stack. In appdemo2, a typical call is `exec(gWatchGui, &btn_ok)`. Passing another watch returns `false` before the dialog appears. Each thread has eight fixed slots for asynchronous sessions. Use `openInline()` for small completion handlers. The comparisons and examples below describe the implementation at the time of the review. The [GUI Thread](11_Window_Message_Thread_Design.md#4-implemented-architecture) now runs the GUI and modal loops formerly handled by the Main Watch. Source links point to the current code for each role.
 
@@ -39,7 +39,7 @@ At the time of this review, a synchronous dialog in EXTK reentered the loop used
 
 ### 2.1. Preliminary review and comparison criteria
 
-`libex2` maintains documented behavior with existing APIs, and `libextk`, still pre-deployment, reviewed the premise that the dialog API and the caller could be changed together. The comparison criteria are the caller's return point and the order of delivery of results, nested input and object life, and the scope of modifications for existing apps. The experimental patch was applied only to the experimental copy.
+`libex2` maintains documented behavior with existing APIs, and `libexux`, still pre-deployment, reviewed the premise that the dialog API and the caller could be changed together. The comparison criteria are the caller's return point and the order of delivery of results, nested input and object life, and the scope of modifications for existing apps. The experimental patch was applied only to the experimental copy.
 
 ### 2.2. Synchronous and asynchronous modal pros and cons
 
@@ -50,36 +50,36 @@ At the time of this review, a synchronous dialog in EXTK reentered the loop used
 | Control flow | The caller waits for a response. A [nested loop](../../../libex2/exux/exdialog.cpp#L302-L320) [processes messages, timers, screen updates and I/O](../../../libex2/extk/exmodal.cpp#L157-L201) until [`ExModalCtrl`](../../../libex2/extk/exmodal.h#L35-L52) or Main Watch signals termination. | [Register the session](../../../libex2/exux/exdialog.cpp#L230-L300) and return to the caller. A completion callback or message handler processes the response. |
 | Return value | [The current `true`](../../refdoc/en/api/ExDialog.md#exec) means the dialog is alive after approval. `false` is difficult to distinguish between rejection, cancellation, and startup failures. | [The current `true`](../../refdoc/en/api/ExDialog.md#open) stands for open success. Approval is accepted as a registered completion function. The completion function is not called when opening fails. |
 | Readability and condition management | You can write the recovery to a function and put the edit in local variable if it fails. | You can complete the caller's task without waiting. Once the steps have been taken, the code is easy to disperse, and you should keep your edits and requests until they are answered. |
-| Reentry And Lifespan | While waiting, another callback can change the same data or destroy the widget. Deeper nesting increases the burden of call stacks and unprocessed I/O management. | You can avoid overspending. If you respond during the first focus process, [Complete Functions](../../../libex2/exux/exdialog.cpp#L138-L166) may run before `open()` returns. If the completion function calls the next action directly, a recursion can occur. |
-| Cancel and end | Release from the innermost wait. If you cancel the middle dialog, the function returns only after all of the inner queues have been completed. | You can only split the middle session. You must preserve the input from the remaining dialog, and ensure that no previous responses are passed to the reopened session. |
+| Reentrancy and lifetime | While the caller waits, another callback can change the same data or destroy the widget. Deeper nesting increases stack use and complicates pending I/O. | This approach avoids a nested wait. A response during initial focus handling can run the [completion handler](../../../libex2/exux/exdialog.cpp#L138-L166) before `open()` returns. Calling the next action directly from the handler can cause recursion. |
+| Cancellation and shutdown | Unwind from the innermost wait. Even if a middle dialog is canceled, its call returns only after all inner waits finish. | A middle session can detach independently. Preserve input state in the remaining dialogs and prevent stale responses from reaching a reopened session. |
 
-When we look at [End Confirmation Example](#271-examples-of-each-design) and [32-step call depth test](#26-call-depth-of-exmodalblock-and-exmodalunblock) in both ways, we can distinguish between the caller's return point and the completion function. In a single thread configuration at the time of review, Main Watch may be delayed due to long callbacks or default movement/size adjustment in Windows ([Article 11](11_Window_Message_Thread_Design.md#1-cause)).
+Compare the [exit confirmation examples](#271-examples-of-each-design) with the [32-level nesting test](#26-call-depth-of-exmodalblock-and-exmodalunblock) to see when the caller returns and when completion callbacks nest. In the single-threaded configuration under review, a long callback or the default Windows move and resize handling could delay the Main Watch in either approach ([note 11](11_Window_Message_Thread_Design.md#1-cause)).
 
 ### 2.3. Modal Loop Implementation Method
 
 | Method | Event processing and delivery of results | Example |
 | --- | --- | --- |
-| nested loop | The open function processes the event and waits to return the result. | EXTK `exec()`, Win32 `DialogBox()`·`MessageBox()`·`IFileDialog::Show()` |
-| Session and Repeat | Every time the caller starts a session and processes a pending event, it inserts a different action. | Cocoa `beginModalSessionForWindow:`·`runModalSession:` |
-| Notice of Completion | The caller does not wait and receives the result as callback, message, signal. | EXTK `open()`, Qt `open()`, GTK 4, `GtkAlertDialog`, Cocoa Sheet, Web `<dialog>`, Android `Dialog` |
-| Status Based | Check the modal state and user input each time in the main loop. | Dear ImGui `BeginPopupModal()` |
+| Nested loop | The call that opens the dialog processes events while it waits and returns the result. | EXTK `exec()`, Win32 `DialogBox()`, `MessageBox()`, and `IFileDialog::Show()` |
+| Session with repeated calls | The caller starts a session and can do other work between calls that process pending events. | Cocoa `beginModalSessionForWindow:` and `runModalSession:` |
+| Completion notification | The caller continues working and receives the result through a callback, message, or signal. | EXTK `open()`, Qt `open()`, GTK 4 `GtkAlertDialog`, Cocoa sheets, web `<dialog>`, and Android `Dialog` |
+| State-based processing | The main loop checks the modal state and user input on each iteration. | Dear ImGui `BeginPopupModal()` |
 
-A vimodal dialog created from Win32 to `CreateDialog()` can also send results to the owner with a user message. [Qt][qtdialog] and [GTK 4][gtk4Migration] guide the asynchronous response method to reduce reentry problems that may occur in nested loops.
+On Win32, a modeless dialog created with `CreateDialog()` can also send its owner the result in an application-defined message. [Qt][qtdialog] and [GTK 4][gtk4Migration] recommend asynchronous responses to reduce the risk of reentrancy in nested loops.
 
 ### 2.4. Use Cases by Modal Method
 
-| Use Cases | Current implementation | Attention when choosing and switching |
+| Use case | Implementation at the time of the review | Reasons for the choice and caveats when switching |
 | --- | --- | --- |
-| App information and modal demonstrations | [The two popup](../../../appdemo2/src/view/wndmain.cpp#L601-L606) All use [`askModal() → exec()`](../../../appdemo2/src/view/wgtpopup.cpp#L161-L180). | App information can be opened with `open()` without the completion function because it doesn't write results. Synchronization demonstration keeps `exec()` because it shows the behavior the caller is waiting for. |
-| Confirm termination | [Ends immediately after approval](../../../appdemo2/src/view/wndmain.cpp#L607-L611) is synchronous. | The current flow ending with one conditional is easy to read. If the caller needs to return first, there is a way to send [Existing `CMD_QUIT` commands](../../../appdemo2/src/view/wndmain.cpp#L566-L571) only when approved. |
-| Save list selection and settings | Return [Selection Index](../../../appdemo2/src/view/wgtlistpopup.cpp#L233-L251) or [Save the configuration edit and restore it if it fails](../../../appdemo2/src/view/wndmain.cpp#L709-L735). | The synchronous is simple as it uses the result in the next line and processes it in one function up to recovery. |
-| User List → Edit User | The values stored in [Editor](../../../appdemo2/src/view/wgtuseredit.cpp#L696-L733) are reflected in [Edit List](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214), and must be [Approve List](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L391-L401) to [Save to File](../../../appdemo2/src/view/wndmain.cpp#L681-L701). | In the user list test, you can paste `a` into `John` to save the editor, then cancel the list, leaving `John` in the file, and `Johna` when you save the list. If you change the inner edit to asynchronous, you must withhold the delete/save until the edit results are reflected. |
-| XML dialog and project views | They both use `open()`. [XML Dialog](../../../libex2/exux/exxmldialog.cpp#L40-L45) will send 1 and 0 to the change event upon approval. [Project View](../../../libex2/exux/exprojectview.cpp#L254-L266) cleans up the displayed dialog. | Asynchronous is a good place to pass results to event or life management code. Make sure that the receiver is alive at the completion and that the same dialog is still being displayed. |
-| Open/save the builder's file | [Same as `FileDialog::start()`](../../../extkbldr/src/filedlg.h#L26-L35) and [POSIX](../../../extkbldr/src/filedlg_posix.cpp#L251-L276) write `open()`, and [Windows](../../../extkbldr/src/filedlg_w32.cpp#L83-L90) calls the completion function before `start()` returns after the system dialog is closed. | It is not possible to assume that callingback is performed asynchronous. [Pager](../../../extkbldr/src/editwin.cpp#L2604-L2633) prepares the required status before calling it to complete. If you close from POSIX directly to `FileDialog::cancel()`, it does not call an external completion function. |
+| App information and modal demo | [Both popups](../../../appdemo2/src/view/wndmain.cpp#L601-L606) used [`askModal() → exec()`](../../../appdemo2/src/view/wgtpopup.cpp#L161-L180). | The information popup needs no result, so it can use `open()` without a completion handler. The demo keeps `exec()` to show the caller waiting for a response. |
+| Exit confirmation | A synchronous call [exited immediately on approval](../../../appdemo2/src/view/wndmain.cpp#L607-L611). | A single conditional keeps this flow easy to follow. If the caller must return first, send the [existing `CMD_QUIT` command](../../../appdemo2/src/view/wndmain.cpp#L566-L571) only on approval. |
+| List selection and settings | The dialogs returned a [selection index](../../../appdemo2/src/view/wgtlistpopup.cpp#L233-L251) or [saved the settings draft and rolled back on failure](../../../appdemo2/src/view/wndmain.cpp#L709-L735). | Synchronous calls let the next statement use the response and keep recovery in the same function. |
+| User list → User editor | Saving in the [editor](../../../appdemo2/src/view/wgtuseredit.cpp#L711-L748) updated the [list draft](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214). Only [accepting the list](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L391-L401) [saved the changes to disk](../../../appdemo2/src/view/wndmain.cpp#L681-L701). | In the test, we appended `a` to `John` and saved the edit. Canceling the list left `John` in the file. Saving the list wrote `Johna`. If the inner edit becomes asynchronous, defer deletion and saving until the list reflects the edit. |
+| XML dialogs and project views | Both used `open()`. The [XML dialog](../../../libex2/exux/exxmldialog.cpp#L40-L45) sent a change event with 1 on acceptance and 0 otherwise. The [project view](../../../libex2/exux/exprojectview.cpp#L254-L266) cleaned up the dialog it had shown. | Asynchronous completion works well when event handlers or lifetime management code handle the result. At completion, check that the receiver is alive and the same dialog is still visible. |
+| Opening and saving files in the builder | [`FileDialog::start()`](../../../extkbldr/src/filedlg.h#L26-L35) used `open()` on [POSIX](../../../extkbldr/src/filedlg_posix.cpp#L251-L276). On [Windows](../../../extkbldr/src/filedlg_w32.cpp#L83-L105), it called the completion handler after the system dialog closed and before `start()` returned. | A callback can run synchronously. The [caller](../../../extkbldr/src/editwin.cpp#L2990-L2995) prepares the completion state before making the call. Closing the dialog directly with `FileDialog::cancel()` on POSIX skips the external completion handler. |
 
 ### 2.5. Compare event loop implementations with EXTK
 
-Assume that you open Editor (B) within User List (A) and request the termination of A when B is running. Before **The same thread's synchronous call returns from B.**, it depends on whether you accept A's response, whether the result changes with a duplicate response, and when you subtract A from the waiting list.
+Suppose the user list (A) opens the editor (B) and A receives a close request while B is active. **For synchronous calls on one thread, B returns first.** Implementations differ in whether they record A’s response before B returns, whether a duplicate response changes the result, and when they remove A from the wait list.
 
 Qt, WPF, OpenJFX, GTK and GLib checked the source of the version linked to the table. QNX Photon, Win32, Java AWT and AppKit compared based on public documents and examples.
 
@@ -98,11 +98,11 @@ Qt, WPF, OpenJFX, GTK and GLib checked the source of the version linked to the t
 
 **Reentry** — WPF [rejects nested loop entry while `Dispatcher.DisableProcessing()` is in effect][wpfPush]. [GLib can restrict reentry by event source][glibSource]. For [nested I/O in EXTK](#210-compare-nested-io-and-timer-optimizations), test both reentry into the same callback and preservation of events the outer loop has yet to read.
 
-**Object Life** — [`QDialog::exec()`][qtDialogImpl] uses local `QEventLoop` on the normal widget path, and the native path delegates to the platform. If the dialog is deleted, verify with `QPointer` and return a rejection. `ExDialog` verifies that the object is alive with [Weak lifetime token saved in session](../../../libex2/exux/exdialog.cpp#L53-L87). When calling `ExModalBlock()` directly, the caller must ensure the lifetime of the control object.
+**Object lifetime** — [`QDialog::exec()`][qtDialogImpl] uses a local `QEventLoop` for ordinary widgets and delegates native dialogs to the platform. It checks `QPointer` for deletion and returns a rejection if the dialog is gone. `ExDialog` checks whether the object is alive using the [weak lifetime token stored in the session](../../../libex2/exux/exdialog.cpp#L53-L87). A direct caller of `ExModalBlock()` must keep the control object alive.
 
 #### 2.5.1. The difference between ExModalUnblock's behavior and API description
 
-At the time of the review, the public reference guided us to release the innermost control object only once. The header explained that “only the first call before the return is valid”, [PhotonUnblock’s rule]. At the time, the implementation was as follows:
+At the time of the review, the public reference instructed callers to unblock only the innermost control object and to do so only once. The header described [Photon’s rule][photonUnblock] that only the first call before the wait returns takes effect. The implementation at the time was as follows.
 
 ```cpp
 exassert(ctrl == mclist.front());
@@ -111,7 +111,7 @@ ctrl->result = result;
 mclist.pop_front();
 ```
 
-[`exassert`](../../../libex2/excu/exdebug.h#L51-L58) prints messages only and continues to execute. Thus, the exit mark and the result are written to the specified `ctrl`, but in the list, the first item is unqualified. Releasing the same `ctrl` twice or ending the outer wait first results in [Other entries may be missing](#253-exdialog-and-exmodalblock-combined). The header comment still lists return values `0` and `-1` and the name `PtModalUnblock()`, which disagree with the `void` signature.
+At the time, [`exassert`](../../../libex2/excu/exdebug.h#L51-L58) logged a failed check and let execution continue. The code set the exit flag and result on the specified `ctrl`, then unconditionally removed the first entry from the list. Unblocking the same `ctrl` twice or ending the outer wait first could [remove a different entry](#253-exdialog-and-exmodalblock-combined). The header comment still mentioned `PtModalUnblock()` and listed return values of `0` and `-1` despite the `void` signature.
 
 #### 2.5.2. Testing acceptance of the outer dialog and duplicate responses to the inner dialog
 
@@ -130,7 +130,7 @@ GTK 3 [assigns an ID to each response][gtkResponse] and disconnects the signal a
 
 #### 2.5.3. ExDialog and ExModalBlock combined
 
-[`appdemo2`](../../../appdemo2/src/appdemo2.cpp#L539) runs on the same [`ExMainLoop()`](../../../libex2/extk/exapp.cpp#L160-L164) as [`modalBlock()`](../../../libex2/extk/exmodal.cpp#L11-L16), so when two dialogs are waiting, the list is `[B, A, 메인]` from the inside. The diagnostic program does not open the main loop separately, so only two dialogs are on the waiting list.
+In the version of [`appdemo2`](../../../appdemo2/src/appdemo2.cpp#L539) under review, [`ExMainLoop()`](../../../libex2/extk/exapp.cpp#L160-L164) and the dialogs called the same [`modalBlock()`](../../../libex2/extk/exmodal.cpp#L11-L16) function. With two dialogs waiting, the list read `[B, A, main]` from the innermost wait out. The diagnostic program started no separate main loop, so its list contained only the two dialogs.
 
 In the mixed test, we opened inner loop R with `ExModalBlock(&raw)` in place of B. Inside R we called `A.accept()`, read the list length, first entry, and exit flag for R, then released R. This test deliberately violated the core requirement to release the innermost loop first.
 
@@ -142,7 +142,7 @@ In the mixed test, we opened inner loop R with `ExModalBlock(&raw)` in place of 
 
 The intrusive list patch leaves only Rs waiting for a response (`R.front=1`, `R.halt=0`). There were no affirmative messages, and the response rules for the previous test nested with `ExDialog`.
 
-**The lifetime of the control object** — At the time of the test, `appdemo`’s configuration widget passed `ctrl` inside the widget and requested destruction when it was closed. Currently, [`WgtSetup::showModal()`](../../../appdemo/src/view/wgtsetup.cpp#L453-L473) makes `ctrl` local variable and widgets keep the response handle. The local object in the intrusive patch reads `ctrl->prev` even when it disappears after calling `collect()`. If the widget is [Collection Target](../../../libex2/extk/exwidget.cpp#L432-L434), you must either finish the cleanup before it is recovered or keep the control object from returning from the caller. This route was verified by the source. Mixed tests created a control object with the caller's local variable.
+**The lifetime of the control object** — At the time of the test, `appdemo`’s configuration widget passed `ctrl` inside the widget and requested destruction when it was closed. Currently, [`WgtSetup::showModal()`](../../../appdemo/src/view/wgtsetup.cpp#L483-L503) makes `ctrl` local variable and widgets keep the response handle. The local object in the intrusive patch reads `ctrl->prev` even when it disappears after calling `collect()`. If the widget is [Collection Target](../../../libex2/extk/exwidget.cpp#L432-L434), you must either finish the cleanup before it is recovered or keep the control object from returning from the caller. This route was verified by the source. Mixed tests created a control object with the caller's local variable.
 
 #### 2.5.4. Nested Loop Comparison Test Reproduction Method
 
@@ -152,11 +152,11 @@ Reproduction scripts were run with the following command in `extk-1.2/` on a Lin
 bash wip/main-watch/nested_loops.sh .
 ```
 
-Test record is GCC 14.2.0, C++17, `-O0` standard. Both the reference code and the intrusive list patch passed the basic tests of `libextk` and `appdemo2` in fb0·X11. EXTK diagnostics use the `ExWindow` in memory, and the GTK 3 and X11 apps run on Xvfb. The diagnosis and [User list storage/cancellation test](#24-use-cases-by-modal-method) were performed three times per configuration to ensure that the results were the same and recorded only once. In this comparison, we haven’t tested Windows performance and the screen and touch of the actual board.
+Test record is GCC 14.2.0, C++17, `-O0` standard. Both the reference code and the intrusive list patch passed the basic tests of `libexux` and `appdemo2` in fb0·X11. EXTK diagnostics use the `ExWindow` in memory, and the GTK 3 and X11 apps run on Xvfb. The diagnosis and [User list storage/cancellation test](#24-use-cases-by-modal-method) were performed three times per configuration to ensure that the results were the same and recorded only once. In this comparison, we haven’t tested Windows performance and the screen and touch of the actual board.
 
 ### 2.6. Call depth of ExModalBlock and ExModalUnblock
 
-This section reviews **Make sure that the C++ call frame waiting for a response doesn't stack at every step** even if you open multiple dialogs. Just the input range for each open dialog, focus to restore, the results should be kept.
+Can we open multiple dialogs **without stacking another waiting C++ call frame at each level**? Each open dialog still needs its input scope, the focus target to restore, and its result.
 
 In the synchronous API under review, the statement after `void* r = ExModalBlock(&ctrl)` runs once a response arrives or the Main Watch stops. [`ExModalUnblock()`](../../../libex2/extk/exmodal.cpp#L132-L155) records the result and termination flag and removes one list entry. The caller can use `r` only after the current callback finishes and `ExModalBlock()` returns. **With ordinary C++17 function calls, this synchronous contract requires the caller’s local variables and return address to remain available.**
 
@@ -164,7 +164,7 @@ In the synchronous API under review, the statement after `void* r = ExModalBlock
 
 **Why this approach fits** — Separating the request from completion lets the caller return without leaving a stack frame waiting for a response. Queuing follow-up work also keeps completion handlers from nesting. A synchronous return value requires the caller’s frame to stay on the stack. Where a synchronous result is necessary, use the revised nested loop described in [options for avoiding nested call frames](#27-handling-a-request-without-a-nested-call-frame).
 
-The call depth test was closed in reverse order after opening the `ExMainLoop()` 1·8·32 steps at a time in fb0·X11 builds on Linux x86-64. Each step started with the I/O callback in `ExEvCnt`. The following table shows the **The maximum number of calls that are not returned at the same time** drawn from the 32-step record and the maximum length of the queue. The results were the same for both components.
+In the fb0 and X11 builds on x86-64 Linux, each `ExMainLoop()` run opened 1, 8, or 32 nested levels and closed them in reverse order. Each level began in an `ExEvCnt` I/O callback. The table shows the **maximum number of simultaneous outstanding calls** for each function and the maximum wait list length in the 32-level run. Both builds gave the same results.
 
 | Path | `mclist` | I/O Callback | Completed callback |
 | --- | ---: | ---: | ---: |
@@ -185,7 +185,7 @@ To keep the synchronous return value, the caller's local variable and return poi
 
 A Main Watch iteration is suspended when an I/O callback opens a dialog while traversing `evrepo` and another iteration starts before that traversal finishes. A completion callback handles the result after the I/O callback returns, avoiding [I/O data overwritten by a nested call](#210-compare-nested-io-and-timer-optimizations).
 
-**The reason for the decision** — Where synchronous results are needed, the caller is left with the current nested loop reinforced, and where there is no need to wait, the call frame is left as a completion process. Both methods are currently implemented in C++17 build and [i.MX8 Cross build](../../../mkcore/config.mk) toolchains without new dependencies or platform-specific stack transitions.
+**Rationale** — Strengthening the nested loop preserves call sites that need synchronous results. A completion handler lets callers that can proceed immediately release their call frames. Both approaches fit the existing C++17 and [i.MX8 cross-compilation](../../../mkcore/config.mk) toolchains without extra dependencies or platform-specific stack switching.
 
 The diagram compares the call stacks for the two approaches after the I/O callback `onReady()` opens the dialog and before the user responds. Read the frames from bottom to top in call order.
 
@@ -197,7 +197,7 @@ The diagram compares the call stacks for the two approaches after the I/O callba
 
 Both approaches give the same result for the [`appdemo2` exit confirmation](../../../appdemo2/src/view/wndmain.cpp#L607-L611). The nested loop shows the implementation at the time of the review. The callback example assumes the addition of `ask()`.
 
-**The Nested Loop** — The pager is a sentence. [`exec()`](../../../libex2/exux/exdialog.cpp#L302-L320) re-runs the same iteration with [`ExModalBlock()`](../../../libex2/extk/exmodal.cpp#L157-L201), and returns when [`exUnblock()`](../../../libex2/exux/exdialog.cpp#L106-L115) on the confirmation button calls `ExModalUnblock()`.
+**Nested loop at the time of the review** — The caller needs just one statement. [`exec()`](../../../libex2/exux/exdialog.cpp#L302-L320) reenters the same loop through [`ExModalBlock()`](../../../libex2/extk/exmodal.cpp#L157-L201). It returns after the confirmation button’s [`exUnblock()`](../../../libex2/exux/exdialog.cpp#L106-L115) handler calls `ExModalUnblock()`.
 
 ```cpp
 if (popup.askModal(res.s.quit, res.s.popup_quit_message, true)) {
@@ -217,12 +217,12 @@ popup.ask(res.s.quit, res.s.popup_quit_message, true, [](bool accepted) {
 
 ### 2.8. Should the modal list allow removal from the middle?
 
-In the same window, open the sibling dialog in order of A → B → C, and cancel only B with C active. The list below shows only dialogs, the innermost of which is the front. `libex2`'s [Queuing List](../../../libex2/extk/exmodal.cpp#L80-L155) only contains synchronous calls, and `libextk`'s [Session List](../../../libex2/exux/exdialog.cpp#L53-L87) contains `open()` and `exec()` together.
+In the same window, open the sibling dialog in order of A → B → C, and cancel only B with C active. The list below shows only dialogs, the innermost of which is the front. `libex2`'s [Queuing List](../../../libex2/extk/exmodal.cpp#L80-L155) only contains synchronous calls, and `libexux`'s [Session List](../../../libex2/exux/exdialog.cpp#L53-L87) contains `open()` and `exec()` together.
 
 | Compare | B is cancelled. | Cost and Impact |
 | --- | --- | --- |
 | Immediately remove B alone from the synchronous wait list | Save B’s result separately and leave `[C, A]`. Mark B so that it is not removed again on return. | The [intrusive list](#35-intrusive-exmodalctrl-review) supports O(1) removal without a search or a stored iterator. The stack still unwinds in the order C → B → A. |
-| Instantly delete only B from asynchronous sessions | There is no `ExModalCtrl`, so you can separate B and callback once. When C is closed, it passes the restoration target of B to restore the original focus of A. | The search for the session is O(deep) and O(1) if you delete it with the found iterator. Do not initialize the capture and pressing state of C. |
+| Remove only B immediately from the asynchronous sessions | With no separate `ExModalCtrl`, detach B and call its completion handler once. Pass B’s focus restoration target to C so closing C restores A’s original focus. | Finding the session takes O(depth). Erasing it with the resulting iterator takes O(1). Preserve C’s capture and pressed state. |
 
 When tracking [pending responses](#253-exdialog-and-exmodalblock-combined), remove only B immediately. When tracking calls that have yet to return, remove each entry on return, [as Qt does][qtloop]. If only `Ex_Halt` is set on B, [the old `modalBlock()`](../../../libex2/extk/exmodal.cpp#L157-L201) skips automatic release on return. After C is released, B can head the list while C’s callback is still running. List length and call depth therefore differ. `ExDialog` separately decides whether to retain or ignore an outer response.
 
@@ -252,7 +252,7 @@ On Linux x86-64 with the default `epoll` backend, we ran 10 tests each for fb0 a
 
 **Why the approach passed** — Keeping only the events the outer call has yet to dispatch avoids dispatching the same level-triggered input twice. It preserves the order of timers with equal deadlines and requires just one array allocation. Adjusting the wait timeout reduces the delay that frame presentation adds to the next timer.
 
-### 2.11. libextk's ExDialog API improvements
+### 2.11. libexux's ExDialog API improvements
 
 [The current `exec()`](../../../libex2/exux/exdialog.h#L62-L68) returns `false` for failure to open, user rejection, and cancellation. Keeping `bool` minimizes changes at call sites but makes these outcomes hard to distinguish. Asynchronous calls reduce nested waits. Removing `exec()` entirely would also change the synchronous demonstration and the order of editing and saving. See [dialog results and cancellation](#33-dialog-results-and-cancellation) for the proposed API.
 
@@ -261,7 +261,7 @@ On Linux x86-64 with the default `epoll` backend, we ran 10 tests each for fb0 a
 
 ### 3.1. Recommended Design
 
-In **The dialog keeps the synchronous `exec()` as the base and reinforces the nested loop. Use asynchronous completion only where the caller should not wait for a response.** asynchronous completion, only prompting omits the completion function, and if only one action is required after approval, the command or member function is connected once. After several steps, follow-up actions are performed in succession on the next iteration of Main Watch.
+**Keep synchronous `exec()` as the default and strengthen the nested loop. Use asynchronous completion when the caller must continue before a response arrives.** An informational dialog needs no completion handler. For a single action on approval, connect a command or member function once. For a sequence of actions, run the follow-up work in order on the next iteration of the Main Watch.
 
 The thread configuration that handles timer and I/O is covered in [the architecture implemented in note 11](11_Window_Message_Thread_Design.md#4-implemented-architecture), even while moving and scaling Windows. The reinforcement below applies to threads that run GUI loops.
 
@@ -274,17 +274,17 @@ The thread configuration that handles timer and I/O is covered in [the architect
 
 ### 3.2. Modalize without nesting
 
-**Use this path only when a dialog’s caller must return without waiting for a response.** Synchronous calls still use `ExModalBlock()` and `ExModalUnblock()`. On the new path, `ExDialog` in `libextk` separates opening and completion without calling either function. The active session and window filter enforce modal input restrictions. This removes the nested wait but leaves the Windows move/resize loop intact, so the change is independent of the [thread design in note 11](11_Window_Message_Thread_Design.md#4-implemented-architecture).
+**Use this path only when a dialog’s caller must return without waiting for a response.** Synchronous calls still use `ExModalBlock()` and `ExModalUnblock()`. On the new path, `ExDialog` in `libexux` separates opening and completion without calling either function. The active session and window filter enforce modal input restrictions. This removes the nested wait but leaves the Windows move/resize loop intact, so the change is independent of the [thread design in note 11](11_Window_Message_Thread_Design.md#4-implemented-architecture).
 
 1. **Startup** — The caller saves the value to be used after the response and the weak lifetime reference of the receiver in the session, calls `open()`, and then returns. An initial focus event can trigger a response. Register the session number and continuation before opening the dialog, and unregister them if the call fails.
 2. **Response** — `accept()`·`reject()`·`cancel()` confirms the first result, separates the session and cleans up the input state and focus. The completion function only returns the result and request number in the subsequent work queue and does not open or close the dialog directly.
-3. **Resume** — When the old callback returns, Main Watch pulls the task out of the queue. The result is only reflected once when the receiver is alive and the request number is correct. If you reentry during processing, only the new task is left in the queue, followed by an external handler. Results are owned by queues, and [`ExPostMessage()`](../../../libex2/extk/exmessage.h#L332-L335) and `ExEvCnt` are used only for notifications. At [Publishing failed](../../../libex2/extk/exmessage.cpp#L120-L172), you preserve the task and then re-send the notification to the next processing opportunity. When exiting, clean up the remaining tasks and receiver references.
+3. **Resume** — After the previous callback returns, the Main Watch dequeues the task. It applies the result once, provided the receiver is alive and the request number still matches. On reentry, leave new tasks in the queue for the outer handler to process in order. The queue owns the results. [`ExPostMessage()`](../../../libex2/extk/exmessage.h#L332-L335) and `ExEvCnt` only signal that work is ready. If [posting fails](../../../libex2/extk/exmessage.cpp#L120-L172), keep the task and retry the notification at the next opportunity. Release remaining tasks and receiver references at shutdown.
 
-The same principle can be applied to [Apps that only link to `libex2`](../../../appdemo/Makefile#L96-L107). The caller who opens the widget registers the input filter and the response processing target and returns immediately. In the close process, instead of calling `ExModalUnblock()`, the request number and result are copied to the queue, and the address of the widget or local variable is not passed. This transition requires page correction, so it is dealt with separately from the existing synchronous path.
+The same principle applies to [apps that link only `libex2`](../../../appdemo/Makefile#L96-L107). The caller opens the settings widget, registers the input filter and response handler, and returns immediately. On close, the code replaces the `ExModalUnblock()` call with a copy of the request number and result in the queue. It passes no widget or local variable addresses. This approach requires changes at the call site, so we discuss it separately from the existing synchronous path.
 
 ### 3.3. Dialog results and cancellation
 
-The **The middle cancellation allows both methods and removes B immediately.** synchronous call resolves the result except for B in [Intrusive list](#35-intrusive-exmodalctrl-review), and the call stack returns in C → B → A order. The asynchronous call passes the focus restore target of B to C to keep the input state of C.
+**Both approaches allow cancellation in the middle and remove B immediately.** Synchronous calls remove only B from the [intrusive list](#35-intrusive-exmodalctrl-review) and finalize its result. The stack still unwinds in the order C → B → A. Asynchronous calls pass B’s focus restoration target to C and preserve C’s input state.
 
 | Suggestions API | Recommended Actions |
 | --- | --- |
@@ -316,22 +316,22 @@ void WndMain::showUserList()
 }
 ```
 
-- **The flow reverses.** `ask()` The next line is executed before the response, and the code is inside the lambda after the response. If it is chained like [User list → Edit](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214), indentation is deep.
-- The **The code increases.** local edit is moved to the heap and the code for the receiver's lifetime is repeated on each call.
-- `DialogBox()` and `MessageBox()` in **It's different than Windows code.** Win32 are synchronous returns, so the `if (popup.askModal(...))` form is more natural for developers with Windows experience.
+- **Control flow changes.** The statement after `ask()` runs before the response arrives. A lambda holds the code that runs afterward. Chains such as [user list → editor](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214) increase indentation.
+- **Each call site needs more code.** Callers move the local draft to the heap and repeat the receiver lifetime check.
+- **The Windows convention differs.** Win32 `DialogBox()` and `MessageBox()` return synchronously. Developers familiar with Windows may therefore find `if (popup.askModal(...))` easier to follow.
 - If the completion function, like [Call Depth Test](#26-call-depth-of-exmodalblock-and-exmodalunblock), closes the following dialog directly, the completion call is overlapping again. To avoid this, leaving a subsequent work queue makes the structure more complex.
 
 #### 3.4.2. Compare Improvements
 
-| Approach | The shape of the caller | Readability | Relationship with Windows | Loop Nesting | Cost and Limitations |
+| Approach | Call site | Readability | Windows equivalent | Nested loop | Costs and limitations |
 | --- | --- | --- | --- | --- | --- |
-| **A. Synchronous `exec()` retention and nested loop reinforcement** | `if (popup.askModal(...)) { ExQuitMainLoop(); }` | The Best | Same as `DialogBox()` | Yes | Apply the reinforcement items below to the core and `libextk`. |
-| **B. Message method completed** | Processes results in message processing in windows after `open(..., POPUP_QUIT_ASK)` | Normal | Same as the nonmodal dialog custom that sends the user message to the owner | None | The resulting payload is small, so the compilation is owned by dialog. |
-| C. Member function completion and lifetime connection | `open(this, &WndMain::onQuitAnswer)` | Normal | None | None | It is the same as [`ExTimer::init()`](../../../libex2/excu/extimer.h#L110-L143)'s receiver, messenger, and lifetime connection convention. Lambda capture is gone. |
-| D. Dialog owns the compilation | Track results with `settings.draft()` | Auxiliary | None | Not applicable | You don't need a copy of `shared_ptr` to use with B·C. |
-| **E. Completion Notice (`openNotify()`)** | Connect the listener once during screen initialization and process the result in `onPopupDone()` `switch` after `openNotify(id, request)` | Normal | The owner window is the same as the nonmodal dialog convention that receives notification of completion | None | Add a function to `libextk`. The notification is executed during the popup close, so the chain operation passes as a message like B. It's from [Article 13](13_Async_Popup_Completion.md). |
+| **A. Keep synchronous `exec()` and strengthen the nested loop** | `if (popup.askModal(...)) { ExQuitMainLoop(); }` | Best | `DialogBox()` | Yes | Apply the changes below to the core and `libexux`. |
+| **B. Completion by message** | Handle the result in the window message handler after `open(..., POPUP_QUIT_ASK)`. | Average | Modeless dialog sending an application-defined message to its owner | No | The dialog owns the draft because the result payload is small. |
+| C. Completion by a lifetime-bound member function | `open(this, &WndMain::onQuitAnswer)` | Average | None | No | Follows the receiver, method, and lifetime convention of [`ExTimer::init()`](../../../libex2/excu/extimer.h#L110-L143). No lambda capture is needed. |
+| D. Dialog owns the draft | Read the result with `settings.draft()`. | Supplementary | None | N/A | Combining this with B or C avoids a `shared_ptr` copy. |
+| **E. Completion notification (`openNotify()`)** | Connect a listener once during screen initialization. After `openNotify(id, request)`, handle the result in the `switch` in `onPopupDone()`. | Average | Modeless dialog notifying its owner window on completion | No | Adds one function to `libexux`. The notification runs as the popup closes, so post follow-up actions as messages as in B. See [note 13](13_Async_Popup_Completion.md). |
 
-**The reason for the decision** — A maintains the same synchronization convention as Win32 `DialogBox()` without changing the caller. B·C·D can only be implemented with C++17 and the existing `WM_APP_*` message, receiver, and member function connection system. Since the post-response process runs on Main Watch, no nested loop is created. E adds one function to `libextk` without changing the signature of `libex2`, and both fb0 and X11 configurations have passed in [Tests](13_Async_Popup_Completion.md#8-completion-notification-tests).
+**Rationale** — A preserves the call site and the synchronous Win32 `DialogBox()` convention. B, C, and D use C++17, existing `WM_APP_*` messages, and the existing receiver and member function binding mechanism. The Main Watch handles the response without nesting a loop. E adds one function to `libexux` and leaves the `libex2` signatures unchanged. It passed the [tests](13_Async_Popup_Completion.md#8-completion-notification-tests) on both fb0 and X11.
 
 #### 3.4.3. Run Flow
 
@@ -343,7 +343,7 @@ The diagram compares the two recommended ways to open and confirm the user list.
 
 #### 3.4.4. Prefer synchronous calls and use asynchronous completion only when needed
 
-The **The base is A.** `appdemo2`'s synchronous modal is up to two steps (user list → edit). In [Call Depth Test](#26-call-depth-of-exmodalblock-and-exmodalunblock), 32-step synchronous calls returned in reverse order in fb0·X11. Stack usage was not measured. The shared state that actually matters in the nested loop is reinforced in the following order.
+**Use A by default.** Synchronous dialogs in `appdemo2` nest at most two levels deep, from the user list to the editor. In the [nesting test](#26-call-depth-of-exmodalblock-and-exmodalunblock), even 32 synchronous calls returned in reverse order on both fb0 and X11. We did not measure stack use. The following steps address the shared state affected by nested loops.
 
 1. **Dismiss** — Replace `modalUnblock()` with [Intrusive `ExModalCtrl`](#35-intrusive-exmodalctrl-review). The release of an item, regardless of its location, is omitted by O(1), and the release of an already missing item is ignored, reflecting only the first call as ensured by the API at the time. The signature does not change.
 2. **Overlay I/O retention** — Apply [I/O retention](#210-compare-nested-io-and-timer-optimizations). Both re-calling of the level trigger and missing edge triggers were 0. `ppoll` and Windows handle arrays test separately.
@@ -352,7 +352,7 @@ The **The base is A.** `appdemo2`'s synchronous modal is up to two steps (user l
 
 Handling moves and resizes on Windows is a separate issue. The second thread in the [design recommended in note 11](11_Window_Message_Thread_Design.md#4-implemented-architecture) operates regardless of nesting. With a separate Window Thread, Main Watch runs on a different thread from the message loop. With a helper that handles waits alone, even the innermost loop dispatches wakeup messages. Both arrangements keep timers and I/O running during nested loops.
 
-Collect the result with one listener per **The popup that the caller should not wait for a response will first review E.** screen and do not change `libex2`. After completion, if there is a chain operation that opens the next popup or closes another popup, the listener copies the result and publishes it as a message like B. Write B before `openNotify()`, or in a dialog that is not `ExDialog`.
+**Consider E first when a popup’s caller must continue before the response arrives.** One listener per screen collects the results without changes to `libex2`. If completion triggers another popup to open or close, copy the result in the listener and post it as a message as in B. Use B before introducing `openNotify()` or for dialogs outside `ExDialog`.
 
 #### 3.4.5. Example A. Keeping the caller unchanged and improving cleanup
 
@@ -376,7 +376,7 @@ Reinforcement is from [`modalBlock()` and `modalUnblock()`](../../../libex2/extk
 
 #### 3.4.6. Example B. Reporting completion with a message
 
-A guide that doesn't write **B only writes where there is no need to wait for a response.** results, a long-opened dialog like the file selector in the builder, where the caller needs to continue even before responding. When you collect the completion process into an existing message handler, you can read it in the same format as [`WM_APP_CAPTURE`](../../../appdemo2/src/view/wndmain.cpp#L554-L565). Below is a sketch of the proposal API, which is not currently available from the source.
+**Use B when the caller can proceed without a response.** Examples include informational dialogs, long-lived dialogs such as the builder’s file picker, and other cases where the caller must keep working. Centralizing completion in the existing message handler follows the pattern of [`WM_APP_CAPTURE`](../../../appdemo2/src/view/wndmain.cpp#L554-L565). The following sketch uses a proposed API that is absent from the current source.
 
 ```cpp
 // Proposal sketch: WM_APP_DIALOG_DONE and open(..., id) do not exist yet.
@@ -401,7 +401,7 @@ int32 WndMain::onDialogDone(const ExMsg& em)
 }
 ```
 
-- The dialog separates the session, cleans up the focus, and publishes the dialog number and result in [`ExPostMessage()`](../../../libex2/extk/exmessage.cpp#L209-L217) in the Owners window. Do not pass the life reference of the receiver to the destroyed window.
+- After detaching the session and restoring focus, the dialog posts its number and result to the owner window with [`ExPostMessage()`](../../../libex2/extk/exmessage.cpp#L209-L217). Include the receiver’s lifetime token so a destroyed window cannot receive the message.
 - The completion process is performed in FIFO order by Main Watch after the previous callback returns. Without a separate follow-up work queue, the [Depth Test](#26-call-depth-of-exmodalblock-and-exmodalunblock) achieves the same effect as the path that the follow-up process put into the queue.
 - [Message Number](../../../appdemo2/src/message.h#L27-L36) adds to the app's existing `WM_APP_*` system. If the queue is full and fails to publish, you should leave the results in the dialog and try again.
 - To write the same dialog together in a sync and message scheme, C's member function connection is optional. The resulting formats share the [Dialog results and cancellation](#33-dialog-results-and-cancellation)-proposed `Result`.
@@ -443,20 +443,20 @@ C·D eliminates `shared_ptr` and life-check codes to reduce the incident code in
 
 #### 3.4.8. Selection Criteria by Processing Method
 
-When the response and processing are separated, such as B·C, the connection method is selected according to the number of operations and the number of branches. [Confirm termination](../../../appdemo2/src/view/wndmain.cpp#L607-L611) executes only one action after approval. [Edit User List](../../../appdemo2/src/view/wndmain.cpp#L681-L701) applies editing results and handles storage failures and conflicts. If you put the same lambda in two places, the user list edit will mix the request life, cancellation, storage, and recovery code in one block. The selection criteria are **Whether the caller knows what the next action is, where the approvals and cancellations will be removed, and whether the answer is worth living.**.
+For approaches B and C, choose the completion mechanism by counting actions and branches. [Exit confirmation](../../../appdemo2/src/view/wndmain.cpp#L607-L611) requires a single action after approval. [Editing the user list](../../../appdemo2/src/view/wndmain.cpp#L681-L701) also requires applying edits and handling save failures and conflicts. Using the same lambda pattern for both would mix request lifetime, cancellation, saving, and recovery in the user list handler. **Can readers identify the next action at the call site, see where approval and cancellation diverge, and tell which values must survive until the response?**
 
-| Method | Cases and limitations that fit well |
+| Method | Suitable uses and limitations |
 | --- | --- |
-| The short lambda | If there is no capture and only one movement, you can read it right away. When nested calls, life checks, and storage branches are attached, it becomes difficult to find requests and responses separately. |
-| Commands to be executed upon approval | Like [Handling existing `CMD_QUIT`](../../../appdemo2/src/view/wndmain.cpp#L566-L571), the behavior is appropriate if it is already defined by the command. Adding a completion message number for each dialog will remove the caller and the process. |
-| Connect one member function per request | Follow [Receiver and member function notation of existing widget](../../../libex2/extk/exwidget.h#L330-L353). If you leave the result processing function just below the start function, you can find the next action by name. If you open it again and again, the previous connection should not accumulate. |
-| Phase status and `switch` | If the retry/revert previous step rollback is broken according to various responses, the progress status is collected in one function. Once asked, the confirmation will only increase the status and divergence. |
+| Short lambda | A single action without captures is easy to read. Nesting, lifetime checks, and branches for saving make requests and responses harder to locate. |
+| Command on approval | Works well for an existing command such as [`CMD_QUIT`](../../../appdemo2/src/view/wndmain.cpp#L566-L571). Adding a separate completion message ID for each dialog separates the call site from the handler. |
+| One member function per request | Follow the [receiver and member function syntax used by widgets](../../../libex2/extk/exwidget.h#L330-L353). Place the result handler below the function that starts the request so the name identifies the next action. Keep old connections from accumulating when reopening a dialog. |
+| State per step and a `switch` | Keep progress in one function when responses can trigger a retry, return to a previous step, or roll back changes. A one-step confirmation would acquire unnecessary state and branches. |
 
-**The reason for the decision** — You can use both [Currently C++17 build](../../../appdemo2/Makefile#L77) and the existing receiver/member function/command system, and you don’t need to manage the lifetime and resuming point of the interrupted operation. You can choose depending on the number of operations and the number of branches.
+**Rationale** — All four approaches work with the [current C++17 build](../../../appdemo2/Makefile#L77) and existing receivers, member functions, and commands. They avoid separately tracking a suspended operation’s lifetime and resumption point. Choose according to the number of actions and branches.
 
 #### 3.4.9. Example of passing completion with a request queue
 
-The **The app specifies the following actions where it opens the dialog:** common processing unit is responsible for session-specific request separation, receiver lifetime, queue delivery and redundancy prevention. Below is part of the C++17 exam code. `DialogRequest` and `Editor::edit()` are examples for review.
+**The app specifies the next action where it opens the dialog.** Shared code identifies each session’s requests, tracks receiver lifetime, delivers queued results, and prevents duplicates. The following excerpt comes from the C++17 test. `DialogRequest` and `Editor::edit()` are examples used in the review.
 
 **Simple verification only links the approval action.** `askQuit()` returns whether to open successfully, and `quit()` is only called when approved.
 
@@ -483,7 +483,7 @@ void onProfileEdited(const Edit& edit) {
 }
 ```
 
-Example `restored` and `applied` are test variables that check the restore location and number of applications. Currently, [User Editor](../../../appdemo2/src/view/wgtuseredit.cpp#L461-L467) confirms the input combination and [Copy name and role after synchronous call returns](../../../appdemo2/src/view/wgtuseredit.cpp#L721-L732). If you change it to asynchronous, you should copy this value to the request just before approval. [List](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214) reflects only approved edits in the draft and restores selection and scrolling with `refreshRows()`. List storage and failure recovery are handled separately in `WndMain`.
+Example `restored` and `applied` are test variables that check the restore location and number of applications. Currently, [User Editor](../../../appdemo2/src/view/wgtuseredit.cpp#L476-L482) confirms the input combination and [Copy name and role after synchronous call returns](../../../appdemo2/src/view/wgtuseredit.cpp#L735-L748). If you change it to asynchronous, you should copy this value to the request just before approval. [List](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214) reflects only approved edits in the draft and restores selection and scrolling with `refreshRows()`. List storage and failure recovery are handled separately in `WndMain`.
 
 After the editor closes, suspend [deletion, re-editing, and saving](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L237-L253) in the parent list until the result takes effect. Clear the pending state before invoking the result handler so it can start the next request. Cancellation also clears the pending state. Closing or reopening the list invalidates the previous request.
 
@@ -518,15 +518,15 @@ The three fields were not actually used. `ExModalBlock()`'s body was blocked by 
 Intrusive list patches only change `exwatch.h` and `exwatch.cpp`. `ExModalBlock()` and `ExModalUnblock()` are the same.
 
 - **`prev` and `next`** — `prev` holds the address (`ExModalCtrl**`) of the link that points to this entry. As in BSD `LIST_ENTRY`, removal takes O(1) time at any position. The entry is still linked when `prev != nullptr`. Copies start unlinked.
-- **`cond`** — Set only when the thread, not the main thread, is waiting. Main Watch lock is recursion mutex and cannot be paired with condition variables, so leave separate mutex and condition variables for each waiter. `libex2` does not yet have a conditional variable class, so the prototype used `std::condition_variable`.
-- **`ExModalCtrlList`** — A list with only the front pointer and number. It does not allocate nodes and provides `empty()`·`size()`·`front()`·`push_front()`·`unlink()`·`pop_front()`.
+- **`cond`** — Only a waiter outside the main thread sets this field. The Main Watch uses a recursive mutex, so the prototype gave each waiter its own mutex and condition variable. It used `std::condition_variable` because `libex2` had no condition variable class.
+- **`ExModalCtrlList`** — The list stores only a head pointer and a count. It allocates no nodes and provides `empty()`, `size()`, `front()`, `push_front()`, `unlink()`, and `pop_front()`.
 
-Disabling will be done immediately regardless of the location of the list. `modalUnblock()` ignores non-connected items, subtracts them from O(1), and records the result and exit marks. If the waiting side is a different thread, inform the condition variable of that thread, and if it is a main thread, wake up Main Watch. The code is in [Intrusive list patch](#353-intrusive-list-patch).
+`modalUnblock()` ignores unlinked entries. It removes a linked entry immediately in O(1) time, regardless of position, then records the result and exit flag. It wakes the Main Watch for a main-thread waiter or signals the waiting thread’s condition variable in other cases. See the [intrusive list patch](#353-intrusive-list-patch).
 
-`modalBlock()` is divided into two paths according to the thread called.
+`modalBlock()` takes one of two paths depending on the calling thread.
 
-- **Main thread** — Run the loop like it used to. When the local RAII object returns, it will remove the item, so it will not remain in the list even if you exit with the callback exception. When Main Watch stops, it wakes up the waiter of another thread with the `nullptr` result.
-- **another thread.** — Threads that do not hold Main Watch lock insert an item, unlock the lock, and wait in the self-conditional variable. Main Watch is not nested and its thread's stack stores the calling frame. The prototype distinguishes the thread from the lock, but in practical applications it must be compared to the main thread ID.
+- **Main thread** — The loop runs as before. A local RAII object removes the entry on scope exit, even if a callback throws. When the Main Watch stops, it wakes waiters on other threads with a `nullptr` result.
+- **Other threads** — A thread that does not already hold the Main Watch lock acquires it, inserts an entry, releases the lock, and waits on its own condition variable. The waiting thread retains the call frame on its stack without nesting the Main Watch loop. The prototype checked lock ownership to distinguish threads. A production implementation should compare the thread ID with the main thread ID.
 
 If you release B with sibling dialog A → B → C open, the list and call stack will change as follows: The front is the inside. B is dropped immediately, and the call stack still returns in C → B → A order.
 
@@ -778,7 +778,7 @@ We ran the test program three times, scenario by scenario, in the core source co
 | The worker thread is waiting. | Unsupported. Unable to execute. | When the main thread was released W, the worker thread received the result. The `modalBlock()` frame of the main thread. |
 | worker thread Pending Main Watch Stop | Failed to execute. | Both A and W returned to `nullptr` results. |
 
-In a temporary copy of the patch, both fb0 and X11 configurations have passed the `libextk` basic test. Source compatibility checks have also been passed. At x86-64, `sizeof(ExModalCtrl)` is increased from 16 bytes to 40 bytes. Windows build has not been tested.
+In a temporary copy of the patch, both fb0 and X11 configurations have passed the `libexux` basic test. Source compatibility checks have also been passed. At x86-64, `sizeof(ExModalCtrl)` is increased from 16 bytes to 40 bytes. Windows build has not been tested.
 
 #### 3.5.5. Why choose Intrusive List?
 
@@ -788,18 +788,18 @@ In [the initial experiment in note 10](10_ExListenerList_Intrusive_List_Review.m
 
 The following must be completed prior to application.
 
-- **Compatibility** — `ExModalCtrlList` lacks the iterators and `back()` provided by `std::list`. The library and app use only `empty()`, `size()`, and `front()`. With the patch applied to a working copy, both `libextk` and `appdemo2` built without further changes and passed the basic tests.
+- **Compatibility** — `ExModalCtrlList` lacks the iterators and `back()` provided by `std::list`. The library and app use only `empty()`, `size()`, and `front()`. With the patch applied to a working copy, both `libexux` and `appdemo2` built without further changes and passed the basic tests.
 - **Lifetime** — Destroying a registered `ExModalCtrl` before removing it leaves a dangling pointer in the list. Check the [order of collection and local cleanup](#253-exdialog-and-exmodalblock-combined) on the main thread. Keep the control object alive until the waiter on the other thread returns.
 - **Deadlock** — If the main thread calls `join()` on a worker waiting for it, no loop remains to wake the worker. The test released the lock and joined the worker after the Main Watch stopped.
 - **Untested Path** — Windows build, `fini()` called from another thread, and `ExDialog` session cleanup aborted with an exception was not tested.
 
 #### 3.5.6. Can I replace the call frame?
 
-**Calling from the main thread will not replace it.** `ExModalCtrl` keeps only the status of the result and exit indication, and does not store the caller's return address and local variable. The next line of `exec()` requires a nested loop because the frame must remain on the stack to run. The intrusive list only fixes the release order and cleanup problem, and does not eliminate the nesting itself.
+**A main-thread call still needs a nested loop.** `ExModalCtrl` stores the result and exit flag. The caller’s return address and local variables remain in its stack frame. To execute the statement after `exec()`, that frame must survive the wait. An intrusive list fixes the order of removal and cleanup while preserving nesting.
 
-While waiting with **You can replace it by calling it from another thread.** `cond`, the call frame is on the stack of that thread, and Main Watch continues to run in one fold. This is the case when the worker thread receives user confirmation while in progress.
+**A call from another thread can avoid nesting.** While that thread waits on `cond`, its stack holds the call frame and the Main Watch continues in a single loop. A worker requesting confirmation during an operation is one example.
 
-To remove the frame from the main thread, you must place the frame elsewhere. If you put it in a subsequent function of the heap, it becomes a complete callback (B·C), and if it is placed in another thread, it becomes the `cond` path above. Same with [How to handle a nested call without frame](#27-handling-a-request-without-a-nested-call-frame).
+To free the main thread’s stack frame, preserve the continuation elsewhere. A heap-allocated continuation gives a completion callback (B or C). A frame on another thread’s stack gives the `cond` path above. These are the same [options for avoiding nested call frames](#27-handling-a-request-without-a-nested-call-frame).
 
 **Recommendation** — Use `prev` and `next` to implement the removal step in item 1 of the [recommendation](#344-prefer-synchronous-calls-and-use-asynchronous-completion-only-when-needed). They also handle the core list cleanup after exceptions in item 4. Add `cond` when a worker thread needs user confirmation. That change also requires decisions about main thread identification, lifetime rules, and the condition variable class in `libex2`.
 
@@ -812,7 +812,7 @@ To remove the frame from the main thread, you must place the frame elsewhere. If
 
 ### 3.7. Implementation order and criteria for adoption
 
-1. **Preserve input state first.** In `libextk`, first verify that canceling an intermediate dialog preserves focus and capture. Then introduce `Result` and `cancel()`, avoiding overloads that conflict with the `bool` callback. Update call sites, both language versions of the API reference, and the examples together. Keep synchronous `exec()` and improve nested loops with an [intrusive `ExModalCtrl` list](#35-intrusive-exmodalctrl-review) and [I/O retention](#210-compare-nested-io-and-timer-optimizations). Test asynchronous calls only where the caller can proceed without waiting, as with an About dialog whose result the app ignores. Combine chained completion handlers, immediate responses, cancellation of intermediate dialogs, and reopening. Check the call depth and how many times each result arrives.
+1. **Preserve input state first.** In `libexux`, first verify that canceling an intermediate dialog preserves focus and capture. Then introduce `Result` and `cancel()`, avoiding overloads that conflict with the `bool` callback. Update call sites, both language versions of the API reference, and the examples together. Keep synchronous `exec()` and improve nested loops with an [intrusive `ExModalCtrl` list](#35-intrusive-exmodalctrl-review) and [I/O retention](#210-compare-nested-io-and-timer-optimizations). Test asynchronous calls only where the caller can proceed without waiting, as with an About dialog whose result the app ignores. Combine chained completion handlers, immediate responses, cancellation of intermediate dialogs, and reopening. Check the call depth and how many times each result arrives.
 2. **Verify the shared loop.** Test two changes separately. Preserve undelivered I/O events, then test recalculating the wait time after `flush()` and `collect()`. Check callback order and source compatibility for each change. Test exceptions, destruction of the parent, reopening, multiple windows, and a mix of synchronous and asynchronous calls. Check that each session ends and each resource is released exactly once. After adding the intrusive list, run the [mixed-call test](#253-exdialog-and-exmodalblock-combined) for paths that combine direct `ExModalBlock()` calls with `exec()`.
 
 [Verification on real systems and acceptance criteria](11_Window_Message_Thread_Design.md#33-testing-on-target-systems-and-criteria-for-adoption) in note 11 lists the checks to run on Windows hardware and Linux boards. Whether to ship the proposed changes and new APIs remains undecided.

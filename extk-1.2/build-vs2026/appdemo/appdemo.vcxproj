@@ -52,7 +52,8 @@
     <OutDir>$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
-  <Import Project="..\..\mkcore\exgl.props" Condition="'$(CONF_CAIRO)'=='n'" />
+  <Import Project="..\..\mkcore\msvc\extk-image.props" />
+  <Import Project="..\..\mkcore\msvc\exgl.props" Condition="'$(CONF_CAIRO)'=='n'" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
@@ -168,6 +169,7 @@
     <ProjectReference Include="..\libex2\libex2.vcxproj">
       <Project>{e432e305-55c1-4d55-82c2-81d9e1424d6b}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
   </ItemGroup>
   <ItemDefinitionGroup Condition="'$(CONF_CAIRO)'=='y'">
@@ -190,7 +192,7 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
-  <Import Project="..\..\mkcore\exgl-packs.targets" />
+  <Import Project="..\..\mkcore\msvc\exgl-packs.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
 </Project>

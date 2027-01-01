@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- The host pack writer always includes the GIF and TIFF decoders. -->
+  <PropertyGroup>
+    <CONF_IMM_GIF Condition="'$(CONF_IMM_GIF)'==''">y</CONF_IMM_GIF>
+    <CONF_IMM_TIFF Condition="'$(CONF_IMM_TIFF)'==''">y</CONF_IMM_TIFF>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(CONF_IMM_GIF)'=='n'">
+    <ClCompile>
+      <PreprocessorDefinitions>EX_NO_GIF;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(CONF_IMM_TIFF)'=='n'">
+    <ClCompile>
+      <PreprocessorDefinitions>EX_NO_TIFF;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <Target Name="CheckImageOptions" BeforeTargets="PrepareForBuild">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CONF_IMM_GIF)', '^[yn]$'))" Text="CONF_IMM_GIF must be y or n." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CONF_IMM_TIFF)', '^[yn]$'))" Text="CONF_IMM_TIFF must be y or n." />
+  </Target>
+</Project>

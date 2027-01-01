@@ -36,6 +36,8 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 
 배치나 표시 순서가 바뀌어 루트에 `Ex_Rebuild`가 설정되면 앞쪽 위젯부터 가림 영역을 다시 계산합니다. 위젯이 이동하면 이전 위치에서 드러난 부분과 새 위치를 모두 갱신합니다. 루트 경계를 벗어난 부분은 잘라냅니다.
 
+루트 위젯에 연결된 캔버스는 그리기 전에 [준비 상태와 표시 범위](ExCanvas.md#isready-covers)를 검사합니다. 루트의 표시 영역보다 큰 버퍼를 재사용할 수 있습니다. 버퍼가 없거나 작으면 프레임을 폐기하고 `painted`를 비웁니다.
+
 그리기는 뒤쪽 위젯부터 시작합니다. 가시 영역과 갱신 영역이 겹치는 부분만 [Draw 콜백](ExCallback.md#exdrawfunc)에 전달합니다. 콜백에서는 위젯 상태를 읽고 전달받은 영역에만 그립니다. 위젯 조작과 `damage()` 호출은 입력 처리기나 타이머에서 합니다.
 
 `Ex_HasOwnGC`가 설정된 위젯은 전용 캔버스에서 변경된 픽셀을 먼저 지우고 배경과 자식을 그립니다. 이 과정을 거쳐야 반투명 픽셀이 이전 프레임 위에 중복 합성되지 않습니다. 부모 캔버스에 복사할 때는 불투명한 자식의 픽셀도 포함합니다. 위치만 바뀌고 새로 드러난 부분이나 대기 중인 변경이 없으면 기존 픽셀을 재사용할 수 있습니다.
@@ -51,7 +53,7 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 
 전용 캔버스의 크기를 맞추지 못해도 프레임을 폐기합니다. 폐기할 때 `painted`와 캐시된 영역을 비우고 하위 트리에 `Ex_Rebuild`와 `Ex_Exposed`를 설정합니다. 다음 호출은 별도의 `damage()` 없이 가림 영역과 전용 캔버스의 내용을 다시 계산합니다. 이미 변경한 픽셀은 되돌리지 않습니다.
 
-호환용 `render4MT()`도 GUI 스레드에서 같은 경로를 사용합니다. 다른 스레드에서 생성한 영상은 [ExSurface](ExSurface.md)로 전달합니다. 앱의 [Cairo 컨텍스트](AppGl.md#appgl)는 별도로 관리합니다.
+호환용 `render4MT()`도 GUI 스레드에서 같은 경로를 사용합니다. 다른 스레드에서 생성한 영상은 [ExSurface](ExSurface.md)로 전달합니다. Cairo 구성에서는 콜백 안에서 `canvas->prepare<AppGl>()`이 성공하면 `canvas->gc<AppGl>()`로 [Cairo 컨텍스트](AppGl.md#appgl)를 빌립니다.
 
 **Returns**
 
@@ -113,13 +115,17 @@ int main() {
 #include <extk2.h>
 
 void draw(void*, ExCanvas* target, const ExWgtRes* w, const ExRegion* clip) {
-    Exgl cr(target, clip);
+    ExglCtx& gl = target->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(clip);
     if (w->canvas && w->canvas != target) {
-        exgl_set_source_surface(cr, w->canvas->gc.crs, 0, 0);
+        gl.set_source_surface(&w->canvas->fbo, 0, 0);
     } else {
-        exgl_set_source_rgb(cr, 0, 1, 0);
+        gl.set_source_rgb(0, 1, 0);
     }
-    exgl_paint(cr);
+    gl.paint();
+    gl.restoreDraw();
 }
 
 int main() {

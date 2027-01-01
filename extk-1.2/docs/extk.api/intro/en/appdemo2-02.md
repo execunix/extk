@@ -9,7 +9,7 @@
 Start the app and briefly press `+` on the Widgets page. The counter changes from 40 to 41 and the gauge grows slightly longer.
 Trace the calls from the button press to the redraw of the counter and gauge, and identify the parts of the screen that change.
 
-The examples use [appdemo2](../../../../appdemo2/README.en.md) on Linux with X11 or fb0 and on Windows. The core widgets and message handling come from libex2. List views and modal dialogs come from libextk.
+The examples use [appdemo2](../../../../appdemo2/README.en.md) on Linux with X11 or fb0 and on Windows. The core widgets and message handling come from libex2. List views and modal dialogs come from libexux.
 In each article, try the action on screen first. Then find the functions named in the tables and diagrams in the source code.
 For build instructions and basic controls, see [Introduction and usage](appdemo2-01.md).
 Follow the [first exercise](#first-exercise) to activate a button with a command and capture the result.

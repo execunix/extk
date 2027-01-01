@@ -45,7 +45,7 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
   → wgtBackViewer.damage() → onDrawBackBuf()
 ```
 
-`wndBackBuf`는 별도의 `ExWindow`와 360×240 크기의 `ExCanvas`를 사용합니다. 메인 스레드는 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리는 데 성공하면 메인 윈도우의 뷰어가 `cairo_paint_with_alpha(cr, .75)`로 결과를 불투명도 75%로 합성합니다. 그리기에 실패한 백버퍼는 합성하지 않습니다. `onBackViewMove()`는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
+`wndBackBuf`는 별도의 `ExWindow`와 360×240 크기의 `ExCanvas`를 사용합니다. 메인 스레드는 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리는 데 성공하면 메인 윈도우의 뷰어가 `gl.paint_with_alpha(.75)`로 결과를 불투명도 75%로 합성합니다. 그리기에 실패한 백버퍼는 합성하지 않습니다. `onBackViewMove()`는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
 
 ## 테두리와 실제 전송 영역 대조하기
 

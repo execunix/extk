@@ -25,11 +25,11 @@ Use the executable from the [first exercise](apptetris-01.md) on a Linux x86-64 
 | Board cell | 32 × scale | About 22.36 px |
 | Score label origin | Scale `(422, 133)`, round, and add the margins | `(446, 93)` |
 
-The three numeric labels and progress bar are child widgets. An `ExHBoxLayout` places the two buttons. Widget dimensions and font sizes use `lround` with a one-pixel minimum. The board uses EXGL’s `exgl_translate()` for translation and `exgl_scale()` with equal horizontal and vertical scale factors.
+The three numeric labels and progress bar are child widgets. An `ExHBoxLayout` places the two buttons. Widget dimensions and font sizes use `lround` with a one-pixel minimum. The board uses EXGL’s `ExglCtx::translate()` for translation and `ExglCtx::scale()` with equal horizontal and vertical scale factors.
 
 ## Trace board and dashboard painting
 
-After painting the background, `paint()` reads the clip bounds in logical coordinates. It calls `paintBoard()` when the left edge is below 404 and `paintDashboard()` when the right edge exceeds 404. A clip spanning the boundary triggers both.
+After painting the background, `paint()` reads the clip bounds in logical coordinates. It draws the board when the left edge is below 404 and the dashboard when the right edge exceeds 404. A clip spanning the boundary covers both.
 
 ```text
 Board     → frame → interior clip and grid → locked cells → outline → piece

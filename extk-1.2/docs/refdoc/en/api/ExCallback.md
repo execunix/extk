@@ -8,7 +8,7 @@ Register listeners and inspect input data in the callback arguments. The callbac
 
 [`ExCallback`](#excallback) · [`ExPolyFunc`](#expolyfunc) · [`ExCallbackPool`](#excallbackpool) · [`ExCallbackHandle`](#excallbackpool) · [`ExCallbackBatch`](#excallbackpool) · [`bind`](#bind) · [`rebind`](#rebind) · [`ExCallbackList`](#excallbacklist) · [`ExListenerList`](#exlistenerlist) · [`ExDrawFunc`](#exdrawfunc) · [`ExFlushFunc`](#exflushfunc) · [`ExCbInfo`](#excbinfo) · [`ExCallbackType`](#excallbacktype) · [`ExCallbackRet`](#excallbackret) · [`Ex_CbActivate`](#ex_cbactivate)
 
-Console apps use [ExCallback](#excallback) and [ExCbInfo](#excbinfo) from `<excu2.h>`. GUI apps include `<extk2.h>` for the same callbacks plus [ExDrawFunc](#exdrawfunc) and [ExFlushFunc](#exflushfunc). To connect [named widget events](ClassHierarchy.md#libextk), include `<exux2.h>` and call [`ExBasic::on()`](ExBasic.md#on).
+Console apps use [ExCallback](#excallback) and [ExCbInfo](#excbinfo) from `<excu2.h>`. GUI apps include `<extk2.h>` for the same callbacks plus [ExDrawFunc](#exdrawfunc) and [ExFlushFunc](#exflushfunc). To connect [named widget events](ClassHierarchy.md#libexux), include `<exux2.h>` and call [`ExBasic::on()`](ExBasic.md#on).
 
 ## ExCallback
 
@@ -470,12 +470,15 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 - `src`, `next` — Move source and callable to store.
 - `f` — Free function, static member function, or pointer to a member function.
 - `d` — First argument of a free function or the receiver for a member function.
+- `damage` — The caller supplies a valid, nonempty region in window coordinates and keeps it alive until the callback returns. This also applies to direct and nested calls. The callback uses the region without checking it again.
 
 **Library**
 
 `libex2` · [excbfunc.h](../../../../libex2/extk/excbfunc.h)
 
 **Description**
+
+`operator()` passes the canvas, widget resources, and region to the callback. The callback borrows a [context](ExCanvas.md#gc), calls `saveDraw()`, `identityMatrix()`, and `clip(damage)`, then calls `restoreDraw()` after drawing.
 
 Use `ExCanvas*` for the canvas and `const ExWgtRes*` and `const ExRegion*` for the widget and damage region. Clip drawing to the supplied region.
 
@@ -972,8 +975,13 @@ Attach a `Chart` as a drawing callback. Call `detach()` before destroying it bec
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppGl cr(canvas, damage);
-        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
+        if (!canvas->prepare<AppGl>()) return;
+        AppGl& gl = canvas->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
+        gl.restoreDraw();
     }
 public:
     void attach(ExWidget* wgt) {
@@ -995,8 +1003,13 @@ Capture the shade by value and move the drawing function into the widget.
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        AppGl cr(canvas, damage);
-        cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+        if (!canvas->prepare<AppGl>()) return;
+        AppGl& gl = canvas->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+        gl.restoreDraw();
     })) return false;
     widget.drawFunc = std::move(draw);
     return true;

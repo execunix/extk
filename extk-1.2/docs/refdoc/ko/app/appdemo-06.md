@@ -64,6 +64,6 @@ Gui   acknowledgments.send(*input) → post() → Main  resume() → ioAdd()
 
 표준 입력과 FIFO는 직전 명령을 공유합니다. 두 번째 터미널에서 FIFO로 `enum`을 보낸 뒤 첫 번째 터미널에 빈 줄을 입력하면 위젯 트리를 다시 볼 수 있습니다. `halt`로 종료하면 앱이 직접 만든 FIFO를 정리하고 설정을 저장합니다.
 
-appdemo 코드 해설은 여기서 마칩니다. [appdemo2 코드 해설](appdemo2-01.md)에서는 libextk 위젯을 함께 쓰는 예제를 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
+appdemo 코드 해설은 여기서 마칩니다. [appdemo2 코드 해설](appdemo2-01.md)에서는 libexux 위젯을 함께 쓰는 예제를 살펴봅니다. 끝까지 읽어 주셔서 감사합니다.
 
 [이전 · 05](appdemo-05.md) · [앱 목차](appdemo.md) · [앱 색인](README.md)

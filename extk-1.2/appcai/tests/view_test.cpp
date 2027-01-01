@@ -6,7 +6,6 @@
 #include "view/wndmain.h"
 
 #include <exwproc.h>
-#include <cairo.h>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -36,10 +35,9 @@ void click(ExWindow& window, const ExBasic& tile)
 std::vector<uint8_t> pixels(ExWindow& window)
 {
     window.render();
-    const auto& gc = window.canvas->gc;
-    exgl_surface_flush(gc.crs);
-    const auto* first = reinterpret_cast<const uint8_t*>(gc.bits);
-    return {first, first + gc.height * gc.bpl};
+    const auto& fbo = window.canvas->fbo;
+    const auto* first = reinterpret_cast<const uint8_t*>(fbo.bits);
+    return {first, first + fbo.height * fbo.bpl};
 }
 
 void checkRedraw(ExWindow& window, cai::CameraView& view)

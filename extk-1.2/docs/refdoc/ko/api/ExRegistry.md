@@ -26,7 +26,7 @@ static void add(const ExClass* klass);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -63,11 +63,11 @@ static const std::vector<const ExClass*>& all();
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-`all()`을 처음 호출할 때 기본 위젯을 등록합니다. `find()`도 이 목록을 사용합니다. 등록된 [기본 태그](../../../../extkbldr/WIDGETS.md)에는 문서 루트인 `Screen`과 배치할 수 있는 19종이 있습니다. `Button`은 [ExXmlButton](ExXmlButton.md)으로 연결됩니다.
+`all()`을 처음 호출할 때 기본 위젯을 등록합니다. `find()`도 이 목록을 사용합니다. 등록된 [기본 태그](../../../../extkbldr/WIDGETS.md)에는 문서 루트인 `Screen`과 배치할 수 있는 20종이 있습니다. `Button`은 [ExXmlButton](ExXmlButton.md)으로 연결됩니다.
 
 **Returns**
 
@@ -103,7 +103,7 @@ void collectProps(std::vector<const ExProp*>& out) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -146,7 +146,7 @@ std::string exFormatValue(const ExProp& prop, const ExValue& v);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -184,7 +184,7 @@ std::string exFormatColor(uint32 argb);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -223,7 +223,7 @@ bool exIsIdentifier(const std::string& s) noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

@@ -64,6 +64,6 @@ The application keeps running if `mkfifo` fails because the path already exists.
 
 Standard input and the FIFO share the last command. Send `enum` to the FIFO from the second terminal, then enter a blank line in the first terminal to see the widget tree again. On `halt`, the app cleans up the FIFO it created and saves its settings.
 
-This concludes the appdemo code walkthrough. The [appdemo2 walkthrough](appdemo2-01.md) explores an example that also uses libextk widgets. Thank you for reading to the end.
+This concludes the appdemo code walkthrough. The [appdemo2 walkthrough](appdemo2-01.md) explores an example that also uses libexux widgets. Thank you for reading to the end.
 
 [Previous · 05](appdemo-05.md) · [App contents](appdemo.md) · [App index](README.md)

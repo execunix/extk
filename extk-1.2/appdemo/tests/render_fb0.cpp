@@ -15,12 +15,16 @@
 
 static void paint(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage)
 {
-    Exgl cr(canvas, damage);
-    exgl_set_source_rgb(cr, 1., 1., 1.);
-    exgl_paint(cr);
-    exgl_set_source_rgb(cr, 1., 0., 0.);
-    exgl_rectangle(cr, 2., 3., 1., 1.);
-    exgl_fill(cr);
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    gl.set_source_rgb(1., 1., 1.);
+    gl.paint();
+    gl.set_source_rgb(1., 0., 0.);
+    gl.rectangle(2., 3., 1., 1.);
+    gl.fill();
+    gl.restoreDraw();
 }
 
 extern "C" int __wrap_main(int argc, char** argv)

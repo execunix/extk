@@ -19,7 +19,7 @@ Posts 01–20 reuse the original blog URLs in publication order. The [developmen
 
 ## libec2
 
-Use the `libec2` console library to print a line each time a timer fires and send a worker thread’s results to the Main Watch. Parts 01–04 cover callbacks, event loops, timers, and threading in both `libec2` and `libex2`.
+Use the `libec2` console library to print a line each time a timer fires and send a worker thread’s results to the Main Watch. The articles `libec2-01.md` through `libec2-04.md` cover callbacks, event loops, timers, and threading in both `libec2` and `libex2`.
 
 | No. | Article | Board | Blog |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Use the `libec2` console library to print a line each time a timer fires and sen
 
 ## libex2
 
-Articles 09–14 trace user input from the `libex2` event loop to a widget and show which regions need redrawing when focus or widget state changes. Diagram filenames in [img/](img/) include the part and figure numbers, as in `libex2-01-01-x11-loop.svg`. See [Build publication files](../../README.en.md#build-publication-files) to generate a local preview and full-size PNGs.
+Articles 09–14 trace user input from the `libex2` event loop to a widget and show which regions need redrawing when focus or widget state changes. The source files run from `libex2-01.md` to `libex2-06.md`. Diagram filenames in [img/](img/) include the part and figure numbers, as in `libex2-01-01-x11-loop.svg`. See [Build publication files](../../README.en.md#build-publication-files) to generate a local preview and full-size PNGs.
 
 | No. | Article | Board | Blog |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Articles 09–14 trace user input from the `libex2` event loop to a widget and s
 
 ## appdemo
 
-These three articles show how to build and operate `appdemo` with `libex2`, how its main and GUI threads work together, and how to implement widgets and command handlers. For the appdemo guide, open [article 15](appdemo-01.md). The former appdemo blog URL now leads to [article 02 on ExCallback](libec2-02.md). Diagram names follow the new article numbers, as in `appdemo-02-01-watch-threads.svg`. The [appdemo code walkthrough](../../../refdoc/en/app/appdemo.md#implementation-walkthrough) connects each screen action to its implementation.
+The articles `appdemo-01.md` through `appdemo-03.md` show how to build and operate `appdemo` with `libex2` alone, how its main and GUI threads work together, and how to implement widgets and command handlers. For the appdemo guide, open [article 15](appdemo-01.md). The former appdemo blog URL now leads to [article 02 on ExCallback](libec2-02.md). Diagram names follow the part numbers, as in `appdemo-02-01-watch-threads.svg`. The [appdemo code walkthrough](../../../refdoc/en/app/appdemo.md#implementation-walkthrough) connects each screen action to its implementation.
 
 | No. | Article | Board | Blog |
 |---|---|---|---|

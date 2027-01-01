@@ -2,13 +2,15 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExImage.md)
 
-Load an image and fill or copy its pixels. `crs` is an EXGL surface. After modifying pixels directly, call `exgl_surface_mark_dirty()` to notify EXGL of the change.
+`ExImage` loads images and manages pixel buffers. The EXGL functions `exglBitmapFill()`, `exglBitmapDrawBox()`, and `exglBitmapBlit()` modify buffers directly in image coordinates. They do not automatically apply the canvas origin or damage region. They preserve row padding and clear the destination’s cached alpha classification when writing pixels.
 
-The default build reads BMP, PNG, and JPEG and writes PNG. Set `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, or `CONF_IMAGE_JPEG` to `n` to disable a codec.
+`ExglCtx::Surface` is an alias for `ExImage`. Pass `&image` to use an ARGB32 image as an EXGL surface. After modifying pixels directly via `bits`, call `ExglSurface::markDirty(&image)` to notify EXGL of the change.
 
-[libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp)
+The default build reads BMP, GIF, PNG, JPEG, and TIFF files and writes PNG files. `CONF_IMM_BMP`, `CONF_IMM_GIF`, `CONF_IMM_PNG`, `CONF_IMM_JPEG`, and `CONF_IMM_TIFF` each default to `y`. Set an option to `n` to disable queries and decoding for that format. EXGL and Cairo builds share the built-in GIF and TIFF decoders.
 
-[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`flushSurface`](#flushsurface) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`makeGhost`](#makeghost) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`exglMarkReadOnly`](#exglmarkreadonly) · [`fillBox`](#fillbox) · [`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [`blit`](#blit) · [`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover)
+[libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exgl.h](../../../../libex2/exgl/exgl.h) · [libex2/exgl/exgltypes.h](../../../../libex2/exgl/exgltypes.h) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp) · [libex2/extk/exim-io-gif.cpp](../../../../libex2/extk/exim-io-gif.cpp) · [libex2/extk/exim-io-tiff.cpp](../../../../libex2/extk/exim-io-tiff.cpp)
+
+[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`ExglSurface::markDirty`](ExglSurface.md#markdirty) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [`ExglCtx::drawImage`](#exglctxdrawimage)
 
 ## create
 
@@ -82,17 +84,19 @@ Provide at least `stride × height` bytes including padding in the last row.
 The total must fit in `INT32_MAX` bytes.
 
 `bits + y * bpl` points to row y. `bpp` gives bits per pixel and `bpl` gives bytes per row.
-Neither overload creates a `crs` surface.
+Both `Ex_IMAGE_DIRECT_555` and `Ex_IMAGE_DIRECT_444` use 16 bits of storage per pixel.
+At 17 pixels wide, both formats require a minimum stride of 36 bytes including padding.
+After a metadata query, a successful `init()` resets the file format and clears the `Ex_ImageQuery` flag.
 Keep borrowed storage alive and stable until `clear()` or destruction.
 Do not change the read-only `Ex_ShmemBits` flag.
-Blits skip overlapping buffers and `scaleFrom()` and `rotateFrom()` reject them.
+`exglBitmapBlit()` skips overlapping buffers, and `scaleFrom()` and `rotateFrom()` reject them.
 The overlap check includes row padding.
-The object cannot be copied or moved. Call `clear()` before reuse.
+The object cannot be copied or moved. If the image already has pixels, call `clear()` before calling `init()` again.
 
 **Returns**
 
 Returns `true` on success. Returns `false` and preserves the object if it already holds a
-buffer or surface, or if the dimensions, format, pointer, stride, or capacity are invalid.
+buffer, or if the dimensions, format, pointer, stride, or capacity are invalid.
 If allocation fails, the three-argument overload clears the object and returns `false`.
 
 **Classification**
@@ -101,7 +105,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 
 **See also**
 
-[`create`](#create) · [`clear`](#clear) · [`fillBox`](#fillbox) · [`ExCanvas::init`](ExCanvas.md#init) · [Examples](#examples)
+[`create`](#create) · [`clear`](#clear) · [`exglBitmapFill`](#exglbitmapfill) · [`ExCanvas::init`](ExCanvas.md#init) · [Examples](#examples)
 
 ## getBitsSize
 
@@ -133,39 +137,6 @@ Serialize access to the same image across threads.
 
 [`init`](#init) · [`loadFd`](#loadfd) · [`ExCanvas::resize`](ExCanvas.md#resize) · [Examples](#examples)
 
-## flushSurface
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void flushSurface() const;
-void dirtySurface() const;
-```
-
-**Library**
-
-`libex2`
-
-**Description**
-
-Both members pass `crs` to the [EXGL surface functions](../../../../libex2/exgl/exglctx.cpp). EXGL draws synchronously, so `flushSurface()` neither waits nor transfers pixels. `dirtySurface()` clears the cached alpha classification of the attached surface. Request a redraw separately with [`damage()`](ExWidget.md#damage).
-
-A canvas’s `gc` and an image loaded with pixel data each point `crs` at themselves. After `init()` alone, `crs` is `nullptr` and both functions do nothing. In that case, if you directly modify pixels that [`exglMarkReadOnly()`](#exglmarkreadonly) classified, call `exgl_surface_mark_dirty(&image)` to invalidate the classification.
-
-**Returns**
-
-These functions return no value.
-
-**Classification**
-
-Serialize access to the same image across threads.
-
-**See also**
-
-[`exglMarkReadOnly`](#exglmarkreadonly) · [`ExCanvas::init`](ExCanvas.md#init) · [Examples](#examples)
-
 ## clear
 
 **Synopsis**
@@ -182,10 +153,10 @@ void clear();
 
 **Description**
 
-Releases the surface and frees only pixels allocated by the image.
+Frees only pixels allocated by the image.
 The caller retains any borrowed storage.
-Resets `crs` and `bits` to `nullptr` and dimensions and format to zero.
-Finish using all addresses and contexts referencing the old surface first.
+Resets `bits` to `nullptr` and dimensions and format to zero.
+Finish using drawing contexts that reference the old buffer first.
 Loading a file also detaches borrowed storage before reading the new image.
 
 **Returns**
@@ -221,15 +192,34 @@ bool load(const char* fname, bool query = false);
 
 **Description**
 
-Releases existing pixels and the surface first. The extension selects the decoder, so match it to the file contents. Enabled decoders recognize `.png`, `.bmp`, `.jpg`, `.jpeg`, and `.jpe` regardless of case. GIF is unsupported. For sequential JPEG, the decoder requests half scale on each axis, including queries. Progressive JPEG is rejected. Use PNG to retain original dimensions. Uncompressed BMP supports 8, 16, 24, and 32 bits per pixel and either row order.
+Clears the existing pixel buffer first. The extension selects the decoder, so match it to the file contents. Enabled decoders recognize `.png`, `.bmp`, `.gif`, `.jpg`, `.jpeg`, `.jpe`, `.tif`, and `.tiff` regardless of case.
 
-After a query, `width` and `height` are available while `bits` and `crs` are `nullptr`. Call `load(fname)` on the same object to prepare 32-bit ARGB pixels and the renderer surface. PNG decoding preserves transparency, skips gamma correction and background blending, and premultiplies color components once.
+For sequential JPEG, the decoder requests half scale on each axis, including queries. Progressive JPEG is rejected. Use PNG to retain original dimensions. Uncompressed BMP supports 8, 16, 24, and 32 bits per pixel and either row order.
 
-`load(path, true)` returns as soon as the decoder has read the metadata. It skips PNG alpha premultiplication and surface creation. A successful query does not guarantee that all pixels can be decoded. Check the result of `load(path)` before drawing.
+For GIF87a and GIF89a, the decoder reads only the first frame as a still image the size of the logical screen. It places a partial frame at the offset specified in the file. A local color table takes precedence over the global table. The decoder supports transparency and interlacing. `ExImage` does not play animations or write GIF files.
+
+GIF input from the start of the file through the end of the first image data is limited to 64 MiB. The 32-bit output buffer for the logical screen has a separate 64 MiB limit. With `query = true`, the decoder checks the logical screen dimensions, the first image rectangle, the active color table, and the minimum LZW code size without decoding pixels. Even a full load stops after the first image and leaves later frames unchecked.
+
+For Classic TIFF, the decoder reads only the first page, identified by the first image file directory (IFD). With `query = true`, it checks the dimensions, the first IFD’s tags, and the byte ranges of the strips within the file. A query does not validate compressed data or later pages.
+
+| TIFF feature | Supported values |
+| --- | --- |
+| Byte order and layout | Little-endian (`II`) and big-endian (`MM`), single or multiple strips, contiguous channels per pixel (chunky), and most significant bit first (`FillOrder=1`) |
+| Orientation | `Orientation` 1–4. The decoder corrects horizontal and vertical flips. |
+| Compression | Uncompressed, PackBits, and LZW. For 8-bit LZW, the decoder also reverses horizontal differencing (`Predictor=2`). |
+| Grayscale and palette | 1, 2, 4, or 8 bits per pixel |
+| RGB and RGBA | 8 bits per channel. The decoder multiplies straight colors (`ExtraSamples=2`) by alpha once and preserves premultiplied colors (`ExtraSamples=1`). |
+| Limits | 64 MiB each for the input file, the sum of strip lengths, and the 32-bit output buffer, 1 MiB per uncompressed source row, 1,024 entries in the first IFD, and 65,536 strips |
+
+The decoder does not support BigTIFF, tiles, separate channel planes, orientations 5–8, 16-bit channels, CMYK, or compression with Deflate, CCITT, or JPEG. `ExImage` does not support page selection or TIFF output.
+
+A successful query sets `width`, `height`, and the `Ex_ImageQuery` flag. The `bits` pointer remains `nullptr`. Calling `load(fname)` on the same object to load 32-bit ARGB pixels clears the query flag. PNG decoding preserves transparency, skips gamma correction and background blending, and premultiplies color components once.
+
+`load(path, true)` returns as soon as the decoder has read the metadata. It skips PNG alpha premultiplication. A successful query does not guarantee that all pixels can be decoded. Check the result of `load(path)` before drawing.
 
 **Returns**
 
-Returns `true` for a successful query or load. An empty path, missing extension, file-open failure, unsupported format, decoding failure, or surface creation failure returns `false`.
+Returns `true` for a successful query or load. An empty path, missing extension, file-open failure, unsupported format, or decoding failure returns `false`.
 
 **Classification**
 
@@ -237,7 +227,7 @@ Image processing on Linux and Windows. Only one thread may access the same image
 
 **See also**
 
-[`clear`](#clear) · [`blitAlphaOver`](#blitalphaover) · [`cairo_surface_flush()`](AppGl.md#cairo_surface_flush) · [Examples](#examples)
+[`clear`](#clear) · [`exglBitmapBlit`](#exglbitmapblit) · [`cairo_surface_flush()`](AppGl.md#cairo_surface_flush) · [Examples](#examples)
 
 ## loadFd
 
@@ -252,7 +242,7 @@ bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 **Arguments**
 
 - `file` — File opened by the caller. Pass a file descriptor on Linux or a synchronous `HANDLE` on Windows.
-- `imageFormat` — One of `Ex_IMM_BMP`, `Ex_IMM_PNG`, or `Ex_IMM_JPG`.
+- `imageFormat` — One of `Ex_IMM_BMP`, `Ex_IMM_GIF`, `Ex_IMM_PNG`, `Ex_IMM_JPG`, or `Ex_IMM_TIFF`.
 - `query` — Use `true` to query only the dimensions and format.
 
 **Library**
@@ -261,7 +251,7 @@ bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
 
 **Description**
 
-The function saves the file position and reads from the beginning without reopening or closing the file. It attempts to restore the position even if a query or decoding fails. The file must be seekable. Pixel formats and JPEG scaling follow [`load()`](#load).
+The function saves the file position and reads from the beginning without reopening or closing the file. It attempts to restore the position even if a query or decoding fails. The file must be seekable. Pixel formats, handling of the first GIF frame and the first TIFF page, size limits, and JPEG scaling follow [`load()`](#load).
 
 **Returns**
 
@@ -376,7 +366,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## setPixel
 
@@ -411,7 +401,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## fill
 
@@ -433,7 +423,7 @@ bool fill(uint32 argb) noexcept;
 
 **Description**
 
-Replaces alpha and RGB in every visible pixel. `fill(0)` makes the image transparent while retaining storage. `fillBox()` combines alpha with a bitwise OR.
+Replaces alpha and RGB in every visible pixel. `fill(0)` makes the image transparent while retaining storage. Use [`exglBitmapFill()`](#exglbitmapfill) to fill a region or selected channels.
 
 **Returns**
 
@@ -445,7 +435,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapFill`](#exglbitmapfill) · [Examples](#examples)
 
 ## makeTrans
 
@@ -479,41 +469,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
-
-## makeGhost
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-bool makeGhost() noexcept;
-```
-
-**Arguments**
-
-None.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-Equivalent to `applyOpacity(128)`. Repeated calls progressively reduce opacity.
-
-**Returns**
-
-Returns `true` if the ARGB32 buffer is valid, or `false` otherwise.
-
-**Classification**
-
-Linux and Windows. No additional heap allocation. The caller synchronizes access to shared buffers.
-
-**See also**
-
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## applyOpacity
 
@@ -535,7 +491,7 @@ bool applyOpacity(uint8 opacity) noexcept;
 
 **Description**
 
-Scales alpha and premultiplied RGB by `opacity / 255`, rounding to the nearest integer. For non-destructive compositing use `exgl_paint_with_alpha()` when drawing.
+Scales alpha and premultiplied RGB by `opacity / 255`, rounding to the nearest integer. For non-destructive compositing use `ExglCtx::paintWithAlpha()` when drawing.
 
 **Returns**
 
@@ -547,7 +503,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## grayscale
 
@@ -581,7 +537,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## invert
 
@@ -615,7 +571,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## flip
 
@@ -650,7 +606,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## scaleFrom
 
@@ -677,7 +633,7 @@ Scales the selected area to fill the preallocated destination. Each destination 
 
 **Returns**
 
-Returns `true` on success or `false` if either ARGB32 buffer is invalid, the buffers start at the same address, or the source area is empty or out of bounds.
+Returns `true` on success or `false` if either ARGB32 buffer is invalid, the buffers overlap, including row padding, or the source area is empty or out of bounds.
 
 **Classification**
 
@@ -685,7 +641,7 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
 ## rotateFrom
 
@@ -712,7 +668,7 @@ Rotates the source and copies it into the preallocated destination. For 90 or 27
 
 **Returns**
 
-Returns `true` on success or `false` if either ARGB32 buffer is invalid, the buffers start at the same address, the angle is not a multiple of 90 degrees, or the destination dimensions do not match the rotated image.
+Returns `true` on success or `false` if either ARGB32 buffer is invalid, the buffers overlap, including row padding, the angle is not a multiple of 90 degrees, or the destination dimensions do not match the rotated image.
 
 **Classification**
 
@@ -720,21 +676,21 @@ Linux and Windows. No additional heap allocation. The caller synchronizes access
 
 **See also**
 
-[`init`](#init) · [`blit`](#blit) · [Examples](#examples)
+[`init`](#init) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
-## exglMarkReadOnly
+## markReadOnly
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void exglMarkReadOnly(ExImage& src) noexcept;
+void ExImage::markReadOnly() noexcept;
 ```
 
 **Arguments**
 
-- `src` — A fully initialized 32-bit source image.
+None.
 
 **Library**
 
@@ -742,7 +698,7 @@ void exglMarkReadOnly(ExImage& src) noexcept;
 
 **Description**
 
-Call once during initialization. The function checks for transparent, opaque, or binary alpha to skip unnecessary blending work. It neither copies pixels nor allocates memory. Keep the pixels unchanged until `clear()` or the next `load()`. Skip this call if you modify pixels using `bits` or an external surface.
+Call `src.markReadOnly()` once after initializing the 32-bit source image. The method checks for transparent, opaque, or binary alpha to skip unnecessary blending work. It neither copies pixels nor allocates memory. Keep the pixels unchanged until `clear()` or the next `load()`. Skip this call if you modify pixels using `bits` or an external surface.
 
 **Returns**
 
@@ -754,22 +710,30 @@ Image processing on Linux and Windows. Only one thread may access the same image
 
 **See also**
 
-[`load`](#load) · [`blitAlphaOver`](#blitalphaover) · [Examples](#examples)
+[`load`](#load) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
-## fillBox
+## exglBitmapFill
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void fillBox(const ExBox* box, uint32 color);
+enum class ExglFillMode { Replace, Rgb, Alpha, AlphaOr };
+
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 value,
+                    ExglFillMode mode = ExglFillMode::Replace) noexcept;
+bool exglBitmapFill(ExImage& dst, const ExBox& box, uint32 inside, uint32 outside,
+                    ExglFillMode mode = ExglFillMode::Replace) noexcept;
 ```
 
 **Arguments**
 
-- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
-- `color` — Color in `0xAARRGGBB` format.
+- `dst` — Writable 32-bit ARGB destination image.
+- `box` — Pixel bounds including the left and top edges and excluding the right and bottom edges.
+- `value` — Value to write inside the box.
+- `inside`, `outside` — Values to write inside and outside the box, respectively.
+- `mode` — Input format and channels to update. Defaults to `ExglFillMode::Replace`.
 
 **Library**
 
@@ -777,36 +741,46 @@ void fillBox(const ExBox* box, uint32 color);
 
 **Description**
 
-Clips a valid box to the image and replaces RGB. The current implementation stores `(old & 0xFF000000U) | color`. Bitwise OR combines the old and new alpha, so `color = 0` cannot clear existing alpha. Zero the buffer for a transparent background or assign alpha separately with `fillBoxAlpha()`.
+With one value, the function fills only the box. With both `inside` and `outside`, it fills the entire image in one pass, including pixels outside the box even when `outside` is zero. For partial widget redraws, use the single-value overload within the damaged region.
 
-This function and the next three require a 32-bit pixel buffer. Skip the call if a computed box is empty.
+| `ExglFillMode` | Pixel operation |
+| --- | --- |
+| `Replace` | Replaces alpha and RGB with the supplied `0xAARRGGBB` value. |
+| `Rgb` | Replaces RGB with the low 24 bits and preserves destination alpha. |
+| `Alpha` | Sets alpha to a value from 0 to 255 and preserves destination RGB. |
+| `AlphaOr` | Replaces RGB and combines destination and input alpha with a bitwise OR. For example, `0x80` and `0x40` yield `0xC0`. |
+
+The function does not premultiply colors by alpha. Lowering only alpha can leave RGB values greater than alpha. Use [`applyOpacity()`](#applyopacity) to scale alpha and RGB together when reducing the opacity of the entire image. It clips a valid box to the image bounds. If the box misses the image, the single-value overload writes nothing and the two-value overload applies `outside` to the entire image.
+
+If the input box is empty, the single-value overload applies `value` to the entire image and the two-value overload applies `outside` to the entire image. Check [`box.empty()`](ExBox.md#empty) before calling the function to skip empty intersections.
 
 **Returns**
 
-No return value.
+Returns `true` when the call writes pixels. Returns `false` for an invalid destination or when a valid box misses the image in the single-value overload.
 
 **Classification**
 
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
+Linux and Windows. No heap allocation. Callers synchronize access to shared buffers.
 
 **See also**
 
-[`fillBoxRgb`](#fillboxrgb) · [`fillBoxAlpha`](#fillboxalpha) · [`drawBox`](#drawbox) · [Examples](#examples)
+[`fill`](#fill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [Examples](#examples)
 
-## fillBoxRgb
+## exglBitmapDrawBox
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void fillBoxRgb(const ExBox* box, uint32 rgb);
+void exglBitmapDrawBox(ExImage& dst, const ExBox& box, uint32 argb) noexcept;
 ```
 
 **Arguments**
 
-- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
-- `rgb` — A `0xRRGGBB` value with the high byte clear.
+- `dst` — Writable 32-bit ARGB destination image.
+- `box` — Box to outline. The right and bottom bounds are exclusive.
+- `argb` — Border color in `0xAARRGGBB` format.
 
 **Library**
 
@@ -814,7 +788,11 @@ void fillBoxRgb(const ExBox* box, uint32 rgb);
 
 **Description**
 
-Replaces RGB while preserving alpha. Ignores the high byte of the input. Supply premultiplied colors for translucent surfaces.
+The function clips the box to the image bounds, then draws a one-pixel border inside the clipped box. It replaces border pixels, including alpha, without blending and leaves the interior unchanged.
+
+A clipped 1×1 box draws a single point, a 1×N box draws a vertical line, and an N×1 box draws a horizontal line. For example, `ExBox(10, 20, 11, 21)` selects only the pixel at `(10, 20)`.
+
+A valid box outside the image draws nothing. An empty input box outlines the entire image.
 
 **Returns**
 
@@ -822,26 +800,32 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
+Linux and Windows. No heap allocation. Callers synchronize access to shared buffers.
 
 **See also**
 
-[`fillBox`](#fillbox) · [`fillBoxAlpha`](#fillboxalpha) · [Examples](#examples)
+[`exglBitmapFill`](#exglbitmapfill) · [`ExBox::intersect`](ExBox.md#intersect) · [Examples](#examples)
 
-## fillBoxAlpha
+## exglBitmapBlit
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void fillBoxAlpha(const ExBox* box, uint8 alpha);
+enum class ExglBlitMode { Copy, Alpha, Over };
+
+void exglBitmapBlit(ExImage& dst, const ExRect& area, const ExImage& src,
+                    const ExPoint& from = {0, 0}, ExglBlitMode mode = ExglBlitMode::Copy) noexcept;
 ```
 
 **Arguments**
 
-- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
-- `alpha` — Zero is transparent and 255 is opaque.
+- `dst` — Writable 32-bit ARGB destination image.
+- `area` — Destination origin and transfer size, specified as `ExRect(x, y, w, h)`.
+- `src` — 32-bit ARGB source image whose buffer does not overlap the destination buffer.
+- `from` — Source origin. Defaults to `{0, 0}`.
+- `mode` — Copy or compositing operation. Defaults to `ExglBlitMode::Copy`.
 
 **Library**
 
@@ -849,7 +833,13 @@ void fillBoxAlpha(const ExBox* box, uint8 alpha);
 
 **Description**
 
-Replaces only alpha and leaves RGB unchanged. For Cairo, ensure the RGB values remain premultiplied for the new alpha.
+The function maps `from` in the source to `(area.x, area.y)` in the destination and transfers `area.w × area.h` pixels without scaling. Clipping at either image boundary preserves the correspondence between source and destination coordinates. The function writes nothing if either dimension is nonpositive or the clipped area is empty. It also skips transfers within one image or between buffers that overlap, including row padding.
+
+| `ExglBlitMode` | Pixel operation |
+| --- | --- |
+| `Copy` | Copies both source alpha and RGB. |
+| `Alpha` | Copies source alpha and preserves destination RGB. |
+| `Over` | Composites the premultiplied source over the destination. Fully transparent pixels preserve the destination and opaque pixels replace it. |
 
 **Returns**
 
@@ -857,26 +847,27 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
+Linux and Windows. No heap allocation. Callers synchronize access to shared buffers.
 
 **See also**
 
-[`fillBoxRgb`](#fillboxrgb) · [`blitAlpha`](#blitalpha) · [Examples](#examples)
+[`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`ExglCtx::drawImage`](#exglctxdrawimage) · [`scaleFrom`](#scalefrom) · [Examples](#examples)
 
-## drawBox
+## ExglCtx::drawImage
 
 **Synopsis**
 
 ```cpp
 #include <extk2.h>
 
-void drawBox(const ExBox* box, uint32 color);
+void ExglCtx::drawImage(const ExImage& src, double x, double y, double w, double h) noexcept;
 ```
 
 **Arguments**
 
-- `box` — Destination box. Pass `nullptr` or an empty box to select the whole image.
-- `color` — Color in `0xAARRGGBB` format.
+- `src` — Premultiplied ARGB32 source with storage disjoint from the destination.
+- `x`, `y` — Top-left corner of the destination rectangle before applying the canvas origin.
+- `w`, `h` — Positive width and height of the destination rectangle in pixels.
 
 **Library**
 
@@ -884,7 +875,9 @@ void drawBox(const ExBox* box, uint32 color);
 
 **Description**
 
-Writes a one-pixel border inside the clipped box without blending. A valid box entirely outside the image draws nothing.
+[EXGL](../../../../libex2/exgl/exglraster.cpp) fits the entire source to the destination rectangle and composites it over the destination. The function applies the canvas origin, clip, and damage region. It ignores the current transformation matrix and compositing operator. To apply those settings, select the source with `ExglCtx::setSourceSurface()` and draw with `ExglCtx::paint()`.
+
+At integer coordinates and the original size, the function uses the same row compositing routine as [`exglBitmapBlit()`](#exglbitmapblit) in `Over` mode. When scaling, it samples the source pixel nearest each destination pixel center. Each channel sum is capped at 255. Drawing skips the same image or buffers that overlap, including row padding.
 
 **Returns**
 
@@ -892,169 +885,22 @@ No return value.
 
 **Classification**
 
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
+Linux and Windows. The caller synchronizes access to shared buffers.
 
 **See also**
 
-[`fillBox`](#fillbox) · [`ExBox::intersect`](ExBox.md#intersect) · [Examples](#examples)
-
-## blit
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blit(int32 dx, int32 dy, int32 w, int32 h,
-          const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — Destination origin.
-- `w`, `h` — Width and height to copy.
-- `srcimg` — A separate 32-bit source image.
-- `sx`, `sy` — Source origin.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-Copies all ARGB channels to this image. All four copy routines clip to both buffers without scaling. Both images must have pixels and must be distinct. Do not rely on an assertion to stop processing invalid inputs.
-
-**Returns**
-
-No return value.
-
-**Classification**
-
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
-
-**See also**
-
-[`blitRgb`](#blitrgb) · [`blitAlpha`](#blitalpha) · [`blitAlphaOver`](#blitalphaover) · [Examples](#examples)
-
-## blitRgb
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blitRgb(int32 dx, int32 dy, int32 w, int32 h,
-             const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — Destination origin.
-- `w`, `h` — Width and height to copy.
-- `srcimg` — A separate 32-bit source image.
-- `sx`, `sy` — Source origin.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-The implementation copies source alpha as well as RGB, like `blit()`. Save the destination alpha first if you need it.
-
-**Returns**
-
-No return value.
-
-**Classification**
-
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
-
-**See also**
-
-[`blit`](#blit) · [`fillBoxRgb`](#fillboxrgb) · [Examples](#examples)
-
-## blitAlpha
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blitAlpha(int32 dx, int32 dy, int32 w, int32 h,
-               const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — Destination origin.
-- `w`, `h` — Width and height to copy.
-- `srcimg` — A separate 32-bit source image.
-- `sx`, `sy` — Source origin.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-Copies source alpha only, retaining destination RGB. Adjust RGB for the new alpha before compositing translucent images.
-
-**Returns**
-
-No return value.
-
-**Classification**
-
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
-
-**See also**
-
-[`blit`](#blit) · [`fillBoxAlpha`](#fillboxalpha) · [Examples](#examples)
-
-## blitAlphaOver
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-void blitAlphaOver(int32 dx, int32 dy, int32 w, int32 h,
-                   const ExImage* srcimg, int32 sx, int32 sy);
-```
-
-**Arguments**
-
-- `dx`, `dy` — Destination origin.
-- `w`, `h` — Width and height to copy.
-- `srcimg` — A separate 32-bit source image.
-- `sx`, `sy` — Source origin.
-
-**Library**
-
-`libex2` · EXGL
-
-**Description**
-
-Composites a premultiplied source over the destination. An opaque source pixel replaces the destination pixel. A transparent source pixel with a value of zero leaves the destination unchanged. For a translucent pixel, the result is the source color plus the destination color scaled by the source transparency.
-
-**Returns**
-
-No return value.
-
-**Classification**
-
-Image processing on Linux and Windows. Only one thread may access the same image at a time.
-
-**See also**
-
-[`load`](#load) · [`blit`](#blit) · [Examples](#examples)
+[`exglBitmapBlit`](#exglbitmapblit) · [`scaleFrom`](#scalefrom) · [`ExglCtx::create`](AppGl.md#exglctxcreate) · [Examples](#examples)
 
 ## Examples
 
-Create a transparent 32 × 32 icon with an orange square and composite it over a checkerboard. Check the upper-left background pixel and the center.
+Fill an orange square on a transparent 32×32 icon, draw a single red point, and composite the icon over a checkerboard.
 
 ```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
 #include <extk2.h>
 #include <cstdio>
 
@@ -1064,45 +910,81 @@ int main() {
     if (!icon.init(32, 32, Ex_IMAGE_DIRECT_8888, {iconPixels, sizeof(iconPixels)}) ||
         !dst.init(32, 32, Ex_IMAGE_DIRECT_8888, {background, sizeof(background), 36 * 4}))
         return 1;
-    if (!icon.fill(0) || !dst.fill(0)) return 1;
-    const ExBox dot(8, 8, 24, 24);
-    icon.fillBox(&dot, 0xFFE08020U);
-    exglMarkReadOnly(icon);
+
+    if (!exglBitmapFill(icon, ExBox(8, 8, 24, 24), 0xFFE08020U, 0U)) return 1;
+    exglBitmapDrawBox(icon, ExBox(10, 20, 11, 21), 0xFFFF0000U);
+    icon.markReadOnly();
     for (int32 y = 0; y < 32; y += 8) {
         for (int32 x = 0; x < 32; x += 8) {
             const ExBox cell(x, y, x + 8, y + 8);
-            dst.fillBox(&cell, ((x + y) / 8) % 2 ? 0xFFCCCCCCU : 0xFFFFFFFFU);
+            const uint32 color = ((x + y) / 8) % 2 ? 0xFFCCCCCCU : 0xFFFFFFFFU;
+            if (!exglBitmapFill(dst, cell, color)) return 1;
         }
     }
-    dst.blitAlphaOver(0, 0, 32, 32, &icon, 0, 0);
-    uint32 corner, center;
-    if (!dst.getPixel(0, 0, corner) || !dst.getPixel(16, 16, center)) return 1;
-    std::printf("%08X %08X\n", corner, center);
-    return corner == 0xFFFFFFFFU && center == 0xFFE08020U ? 0 : 2;
+    exglBitmapBlit(dst, ExRect(0, 0, 32, 32), icon, {0, 0}, ExglBlitMode::Over);
+
+    uint32 corner, point, neighbor;
+    if (!dst.getPixel(0, 0, corner) || !dst.getPixel(10, 20, point) ||
+        !dst.getPixel(11, 20, neighbor))
+        return 1;
+    std::printf("%08X %08X %08X\n", corner, point, neighbor);
+    return corner == 0xFFFFFFFFU && point == 0xFFFF0000U && neighbor == 0xFFE08020U ? 0 : 2;
 }
 ```
 
-The output `FFFFFFFF FFE08020` confirms that white shows through the transparent corner and orange covers the center.
+The output `FFFFFFFF FFFF0000 FFE08020` confirms that white shows through the transparent corner, the pixel at `(10, 20)` is red, and its right neighbor remains orange.
 
 Set `example=ExImage` in [Run standalone examples](README.md#run-standalone-examples).
 
-Create a disabled icon from the top-left 32×32 pixels. Prepare a separate destination at the desired size before calling this function.
+The example reads a preview from an open file only if the dimensions reported by the query fit within 1024 × 768 pixels. Call `loadPreview(file, Ex_IMM_GIF, image)` for the first GIF frame or `loadPreview(file, Ex_IMM_TIFF, image)` for the first TIFF page. In both calls, `image` is an `ExImage` object. The query and the full load each attempt to restore the file position. The caller closes the file after the function returns.
+
+```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
+#include <extk2.h>
+
+bool loadPreview(ExIoFd file, uint32 format, ExImage& preview) {
+    if (!preview.loadFd(file, format, true))
+        return false;
+    if (preview.width > 1024 || preview.height > 768)
+        return false;
+    return preview.loadFd(file, format);
+}
+```
+
+Create a disabled icon from the top-left 32×32 pixels. Prepare a destination at the desired size with storage disjoint from the source.
 
 ```cpp
 #include <extk2.h>
 
 bool prepareIcon(ExImage& dst, const ExImage& src) {
     const ExBox crop(0, 0, 32, 32);
-    if (src.crs)
-        exgl_surface_flush(src.crs);
-    if (dst.crs)
-        exgl_surface_flush(dst.crs);
-    if (!dst.scaleFrom(src, &crop))
-        return false;
-    const bool ok = dst.grayscale() && dst.makeGhost();
-    if (dst.crs)
-        exgl_surface_mark_dirty(dst.crs);
-    return ok;
+    return dst.scaleFrom(src, &crop) && dst.grayscale() && dst.applyOpacity(128);
+}
+```
+
+Draw the entire image in the widget rectangle, clipped to the supplied damage region. At integer coordinates and the original size, EXGL composites one row at a time.
+
+```cpp
+/*
+ * Copyright (C) 2007 C.H Park <execunix@gmail.com>
+ * SPDX-License-Identifier:     MIT
+ */
+
+#include <extk2.h>
+
+void drawImage(ExImage* image, ExCanvas* canvas, const ExWgtRes* widget,
+               const ExRegion* damage) {
+    const ExRect rect(widget->calcRect());
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    gl.drawImage(*image, rect.x, rect.y, rect.w, rect.h);
+    gl.restoreDraw();
 }
 ```
 
@@ -1117,15 +999,18 @@ struct Icon {
 
     static void draw(Icon* icon, ExCanvas* canvas, const ExWgtRes* widget,
                      const ExRegion* damage) {
-        if (!icon->image.crs || damage->empty()) return;
+        if (!icon->image.bits) return;
         const ExRect rect(widget->calcRect());
         const int32 size = icon->image.height;
-        ExRegion clip(ExBox(rect.x, rect.y, rect.x + size, rect.y + size));
-        clip.intersect(*damage);
-        if (clip.empty()) return;
-        Exgl cr(canvas, &clip);
-        exgl_set_source_surface(cr, icon->image.crs, rect.x - icon->index * size, rect.y);
-        exgl_paint(cr);
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
+        gl.rectangle(rect.x, rect.y, size, size);
+        gl.clip();
+        gl.set_source_surface(&icon->image, rect.x - icon->index * size, rect.y);
+        gl.paint();
+        gl.restoreDraw();
     }
 
     ExDrawFunc callback() { return ExDrawFunc(draw, this); }

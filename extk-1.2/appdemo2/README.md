@@ -2,8 +2,8 @@
 
 [English](README.en.md)
 
-appdemo2는 [libex2와 libextk](../libex2/exux/README.md)를 함께 사용하는 UX 예제입니다.
-`libex2`가 입력과 그리기를 처리하고 `libextk`가 리스트뷰와 대화상자 등 공용 위젯을 제공합니다.
+appdemo2는 [libex2와 libexux](../libex2/exux/README.md)를 함께 사용하는 UX 예제입니다.
+`libex2`가 입력과 그리기를 처리하고 `libexux`가 리스트뷰와 대화상자 등 공용 위젯을 제공합니다.
 왼쪽 2단 메뉴에서 페이지를 선택하면 본문이 바뀝니다.
 본문의 버튼으로 카운터를 조절하거나 애니메이션을 재생할 수 있습니다.
 화면 위쪽에는 시계가 보이고 아래쪽에는 상태 정보가 표시됩니다.
@@ -16,7 +16,7 @@ appdemo2는 [libex2와 libextk](../libex2/exux/README.md)를 함께 사용하는
 
 [appdemo2 소개와 사용법](../docs/extk.api/intro/appdemo2-01.md)에 따라 예제를 실행해보면 됩니다.
 [실습 목차](../docs/extk.api/intro/appdemo2-02.md)에서 위젯 구성, 입력, 그리기, 타이머,
-모달 대화상자와 자동화에 쓰이는 libex2와 libextk 코드와 흐름도를 확인하면 됩니다.
+모달 대화상자와 자동화에 쓰이는 libex2와 libexux 코드와 흐름도를 확인하면 됩니다.
 
 ## 디렉터리
 
@@ -121,37 +121,42 @@ GUI 스레드는 현재 위상에 맞는 프레임만 표시하고, 그 프레�
 
 ## 사용자 편집
 
-왼쪽 `사용자 편집` 메뉴에서 최대 100명의 프로필을 관리할 수 있습니다.
-새 프로필은 Add로 만듭니다.
-기존 프로필을 수정하거나 삭제하려면 행을 선택하고 Edit나 Delete를 눌러주세요.
-사용자 리스트뷰에서 Save를 누르면 변경 사항을 `appdemo2.ini`에 UTF-8로 저장합니다.
-Cancel이나 Esc를 누르면 리스트뷰에서 편집한 내용을 모두 취소합니다.
-기존 설정에 사용자가 한 명이면 첫 번째 행에 그 프로필을 표시합니다.
-Save를 누르면 수정하지 않은 기존 프로필도 현재의 목록 형식으로 저장합니다.
-두 인스턴스에서 사용자 목록을 편집하고 디스크의 최신 목록과 다른 내용을 저장하려 하면
-상태 표시줄에 충돌 메시지가 나타납니다.
+왼쪽 `사용자 편집`(`Edit users`) 메뉴에서 최대 100명의 프로필을 관리할 수 있습니다.
+새 프로필을 만들려면 Add를, 기존 프로필을 바꾸려면 행을 선택한 뒤 Edit를 눌러주세요.
+두 경우 모두 이름과 역할을 지정하는 편집기가 열립니다.
+프로필을 삭제하려면 행을 선택한 뒤 Delete를 눌러주세요.
+
+| 화면 | Save | Cancel 또는 Esc |
+| --- | --- | --- |
+| 프로필 편집기 | 변경 사항을 현재 행에 반영합니다. | 현재 행의 편집을 취소합니다. |
+| 사용자 리스트뷰 | 목록을 `appdemo2.ini`에 UTF-8로 저장합니다. | 목록에서 아직 저장하지 않은 변경 사항을 모두 취소합니다. |
+
+이전 형식의 설정에 사용자가 한 명이면 첫 번째 행에 그 프로필을 표시합니다.
+리스트뷰에서 Save를 누르면 수정하지 않은 프로필도 현재 목록 형식으로 저장합니다.
+
+여러 인스턴스에서 사용자 목록을 편집하면 [저장 코드](src/env.cpp)가 세 목록을 대조합니다.
+디스크의 최신 목록이 편집 전 목록과도, 저장하려는 목록과도 다르면 저장을 중단하고
+상태 표시줄에 충돌 메시지를 표시합니다.
 사용자 리스트뷰를 다시 열면 최신 목록에서 편집을 이어갈 수 있습니다.
 
-Add나 Edit를 누르면 이름과 역할을 지정하는 편집기가 열립니다.
 표시 이름에는 영문, 숫자, 한글 등을 입력할 수 있습니다.
-표시 이름의 길이는 유니코드 코드 포인트 32개로 제한합니다.
-역할 버튼으로 Operator와 Observer 사이를 전환합니다.
+이름 길이는 유니코드 코드 포인트 기준으로 최대 32개입니다.
+역할 버튼을 누르면 Operator와 Observer 사이를 전환합니다.
 
 - **English**는 일반 영문 키보드입니다.
 - **두벌식**은 [ExHangulInput](../libex2/exux/exhangulinput.h)을 사용합니다.
   영문 키보드에서 `gkrry`는 ‘학교’, Shift를 사용한 `gkRy`는 ‘하꾜’가 됩니다.
-- **운영체제의 한국어 입력기**를 사용할 때는 영문 모드에서 한영을 전환해주세요.
+- **운영체제의 한국어 입력기**를 쓰려면 앱에서 English를 선택한 뒤 운영체제의 입력 언어를
+  한국어로 바꿔주세요.
   X11과 Windows에서 조합 중인 문자열은 미리보기로 표시하고, 확정한 글자만 편집 중인 이름에
   삽입합니다.
 - **천지인**은 `ㅣ`, `ㆍ`, `ㅡ`로 모음을 조합합니다.
   같은 자음 키를 빠르게 다시 누르면 자음이 바뀝니다.
-  `확정`은 조합 중인 글자를 마칩니다.
+  `확정`(`Commit`)을 누르면 현재 글자의 조합을 마칩니다.
   X11 키보드의 1–0도 화면 숫자 키 순서에 대응합니다.
 
 Tab과 Shift+Tab으로 필드와 버튼 사이에서 포커스를 옮기고 F6으로 입력 모드를 바꿉니다.
 Backspace는 조합 중인 자모부터 지웁니다.
-편집기에서 Save를 누르면 현재 행에 변경 사항을 반영하고, Cancel이나 Esc를 누르면 그 행의 편집을
-취소합니다.
 
 ## 리스트뷰 데모
 
@@ -176,41 +181,53 @@ Backspace는 조합 중인 자모부터 지웁니다.
 
 ## 빌드
 
-글자 경계와 NFC 정규화에는 ICU를 사용합니다.
-Linux에서는 FreeType 글꼴의 글리프를 HarfBuzz로 배치하므로 개발 패키지 `libicu-dev`와
-`libharfbuzz-dev`를 준비해주세요.
+Linux의 `extk-1.2/`에서 `make CONF_CAIRO=n appdemo2`는 EXGL을 선택합니다.
+`make CONF_CAIRO=y appdemo2`는 기본값인 Cairo를 선택합니다.
+두 구성은 같은 실행 파일명을 사용합니다.
+Visual Studio에서는 MSBuild에 `/p:CONF_CAIRO=n` 또는 `/p:CONF_CAIRO=y`를 전달합니다.
+MSYS2에서는 `make -C appdemo2 -f win32.mk CONF_CAIRO=n`으로 EXGL을 선택합니다.
+
+`libexux` 내부의 [HanShape](../libex2/exux/exhanshape.cpp)가 지원하는 FreeType 글꼴로
+현대 한글, 라틴 문자와 숫자를 왼쪽에서 오른쪽으로 배치합니다.
+두 구성 모두 ICU로 원문의 UTF-8 글자 경계를 구해 표시용 NFC 문자열과 대응시킵니다.
+선택한 글꼴에 빠진 글자는 기본 나눔고딕이 그 글자 전체를 지원하면 나눔고딕으로 표시합니다.
+Cairo 구성의 [AppTextLayout](src/view/drawing.cpp)은 HanShape가 지원하지 않는 글꼴의 배치를
+Cairo에 맡깁니다.
+EXGL 구성은 `ExRes`로 글꼴을 읽고 [ExTextLayout](../libex2/exux/extextlayout.cpp)으로 배치합니다.
+두 구성 모두 [`ExglText::align()`](../docs/refdoc/ko/api/ExglText.md#align)으로
+일반 문구를 정렬할 때 배치한 줄의 이동 폭을 재사용합니다.
+Cairo 구성은 앞뒤 공백, 탭, 고정 폭 셀이나 글꼴이 섞인 줄에서 잉크 범위를 사용합니다.
+이름 입력란에서는 두 구성 모두 앞 공백을 포함해 클릭 위치와 입력기 커서를 계산합니다.
+Debian과 Ubuntu에서는 `libicu-dev`와 `libfreetype-dev`를 준비해주세요.
+Cairo 구성에는 `libcairo2-dev`도 필요합니다.
 
 ### Windows에서 빌드하기
 
 #### Visual Studio 2022와 2026에서 빌드 및 실행
 
-[Visual Studio 2022](../build-vs2022/extk-1.2-x64.sln) 또는
+[Visual Studio 2022](../build-vs2022/extk-1.2-vs2022.sln) 또는
 [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) 솔루션에서 `appdemo2`를 시작 프로젝트로
 선택해주세요.
-`Debug | x64`로 빌드하면 `libex2`와 `libextk`도 함께 빌드합니다.
+`Debug | x64`로 빌드하면 `libex2`와 `libexux`도 함께 빌드합니다.
 F5로 데모를 실행해주세요.
 
-두 솔루션의 기본 설정은 `ExtkUseHarfBuzz=false`입니다.
-Windows 10 버전 1903 이상에서
-[내장 ICU][windows-icu]로 글자 경계를 구하고 Cairo로 글자를 배치합니다.
-이 구성은 Windows SDK의 `icu.h`와 `icu.lib`를 사용합니다.
+두 솔루션의 기본 설정은 `ExtkUseExternalIcu=false`입니다.
+Windows 10 버전 1903 이상에서 [내장 ICU][windows-icu]를 사용합니다.
+이 구성에는 Windows SDK의 `icu.h`와 `icu.lib`가 필요합니다.
 
-FreeType 글꼴에 HarfBuzz를 사용하려면 MSBuild에 `/p:ExtkUseHarfBuzz=true`를 추가하거나 Visual
-Studio를 시작하기 전에 환경 변수 `ExtkUseHarfBuzz`를 `true`로 설정해주세요.
-이때 FreeType을 지원하는 HarfBuzz와 ICU의 x64 라이브러리가 필요합니다.
-
-`EXTK_TEXT_ROOT` 환경 변수나 MSBuild 속성에 `include/harfbuzz/hb-ft.h`, `include/unicode/`, `lib/`가
-들어 있는 설치 경로를 지정해주세요.
-경로를 지정하지 않으면 [공통 설정](../mkcore/extk-text.props)에서 각 솔루션의
-`extk/include/harfbuzz/hb-ft.h`를 찾아 그 `extk` 디렉터리를 사용합니다.
-라이브러리 이름이 `harfbuzz.lib`, `icuuc.lib`, `icuin.lib`와 다르면 `ExtkTextLibraries` 속성을
-설정해주세요.
+외부 ICU를 사용하려면 MSBuild에 `/p:ExtkUseExternalIcu=true`를 추가하거나 Visual Studio를
+시작하기 전에 환경 변수 `ExtkUseExternalIcu`를 `true`로 설정해주세요.
+`EXTK_TEXT_ROOT` 환경 변수나 MSBuild 속성에 `include/unicode/`와 `lib/`가 있는 x64용 ICU 설치
+경로를 지정해주세요.
+경로를 생략하면 [공통 설정](../mkcore/msvc/extk-text.props)에서 각 솔루션의
+`extk/include/unicode/unorm2.h`를 찾아 그 `extk` 디렉터리를 사용합니다.
+라이브러리 이름이 `icuuc.lib`, `icuin.lib`와 다르면 `ExtkTextLibraries` 속성을 설정해주세요.
 DLL은 `PATH`에서 찾을 수 있어야 합니다.
 
 Visual Studio 2022 개발자 명령 프롬프트에서는 `extk-1.2/`로 이동해 다음 명령으로 빌드할 수 있습니다.
 
 ```bat
-msbuild build-vs2022\extk-1.2-x64.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
+msbuild build-vs2022\extk-1.2-vs2022.sln -t:appdemo2 -p:Configuration=Debug -p:Platform=x64 -m
 ```
 
 #### MSYS2 MINGW64
@@ -219,13 +236,21 @@ MSYS2 MINGW64 셸에서 `extk-1.2/`로 이동해주세요.
 POSIX 스레드를 지원하는 C++17 컴파일러, GNU Make와 `pkg-config`를 준비하고 [win32.mk](win32.mk)의
 라이브러리가 같은 환경에서 검색되는지 확인해주세요.
 
+아래 명령은 기본 구성용입니다.
+EXGL을 사용하려면 `pkg-config`에서 `cairo`를 빼고 빌드와 테스트의 `make` 명령에
+`CONF_CAIRO=n`을 추가해주세요.
+
+두 구성 모두 FreeType DLL이 HarfBuzz를 불러올 수 있습니다.
+별도 경로에 FreeType DLL을 빌드하고 패키지를 검사하는 방법은
+[배포 의존성](../docs/TEXT-DEPLOY.md)에서 확인하면 됩니다.
+
 ```sh
-pkg-config --modversion cairo freetype2 libjpeg libpng harfbuzz icu-uc icu-i18n
+pkg-config --modversion cairo freetype2 libjpeg libpng icu-uc icu-i18n
 make -C appdemo2 -f win32.mk
 ./out/dbg/appdemo2_win32_x64_a.exe
 ```
 
-실행 파일은 `libextk`와 `libex2`를 정적으로 연결합니다.
+실행 파일은 `libexux`와 `libex2`를 정적으로 연결합니다.
 외부 라이브러리의 DLL은 실행 환경의 `PATH`에서 찾을 수 있어야 합니다.
 글꼴과 이미지는 [appdemo/res](../appdemo/res/)를 사용합니다.
 앱을 종료한 뒤 같은 셸에서 `make -C appdemo2 -f win32.mk test`를 실행해주세요.
@@ -243,7 +268,7 @@ make -C appdemo2 -f win32.mk
 
 `extk-1.2/`에서 `make appdemo2 CONF_X11=y`로 빌드하거나 `extk-1.2/appdemo2/`에서 아래 표의 명령을
 실행합니다.
-필요한 `libex2`와 `libextk`는 같은 백엔드와 아키텍처로 함께 빌드됩니다.
+필요한 `libex2`와 `libexux`는 같은 백엔드와 아키텍처로 함께 빌드됩니다.
 표의 산출물 경로는 `extk-1.2/`를 기준으로 합니다.
 기본 경로는 `out/dbg/`이고 `make release` 또는 환경 변수·명령줄의 `RELEASE_BUILD=y`는 `out/rel/`을
 사용합니다.
@@ -261,7 +286,7 @@ make -C appdemo2 -f win32.mk
 | `make CONF_X11=y -j$(nproc)` | `out/dbg/appdemo2_x11_x64_a.bin` | 호스트 X11, 개발용 |
 | `make -j$(nproc)` | `out/dbg/appdemo2_fb0_x64_a.bin` | 호스트 fb0 백엔드 |
 | `make CONF_SDK=MX8 CONF_X11=n -j$(nproc)` | `out/dbg/appdemo2_fb0_a64_a.bin` | i.MX8, AArch64, fb0 |
-| `make CONF_X11=y LINK_LIBEX2_AR=n -j$(nproc)` | `out/dbg/appdemo2_x11_x64.bin` | 호스트 X11, 같은 디렉터리의 `libextk_x11_x64.so`와 `libex2_x11_x64.so` 사용 |
+| `make CONF_X11=y LINK_LIBEX2_AR=n -j$(nproc)` | `out/dbg/appdemo2_x11_x64.bin` | 호스트 X11, 같은 디렉터리의 `libexux_x11_x64.so`와 `libex2_x11_x64.so` 사용 |
 | `make CONF_X11=y RELEASE_BUILD=y` | `out/rel/appdemo2_x11_x64_a.bin` | `-O2`, `dprint` 제거 |
 | `make CONF_X11=y release` | `out/rel/appdemo2_x11_x64_a.bin` | 위와 같고 strip까지 |
 | `make CONF_X11=y LINK_LIBEX2_AR=n release` | `out/rel/appdemo2_x11_x64.bin` | 호스트 X11, 릴리스 공유 라이브러리 사용 |
@@ -363,7 +388,7 @@ i.MX8 디버깅은 `TARGET_IP`에 보드 IP를 지정한 뒤 `extk-1.2/appdemo2/
 스크립트는 바이너리와 `appdemo/res` 전송을 마친 뒤 기존 배포 경로의 앱과 디버거를 종료하고 새 파일을
 설치합니다.
 다른 프로세스가 명령 FIFO를 사용 중이면 설치를 중단합니다.
-공유 링크를 선택했다면 `appdemo2_fb0_a64.bin`을 배포하고 같은 빌드의 `libextk_fb0_a64.so`와
+공유 링크를 선택했다면 `appdemo2_fb0_a64.bin`을 배포하고 같은 빌드의 `libexux_fb0_a64.so`와
 `libex2_fb0_a64.so`를 보드의 실행 파일 옆에 둡니다.
 
 ## 조작
@@ -384,6 +409,9 @@ i.MX8 디버깅은 `TARGET_IP`에 보드 IP를 지정한 뒤 `extk-1.2/appdemo2/
 
 대화상자가 떠 있으면 모든 키가 대화상자로 갑니다.
 리스트뷰 대화상자에서는 위/아래와 PgUp/PgDn, Home/End가 리스트뷰로 전달됩니다.
+[메시지 팝업](src/view/wgtpopup.cpp)은 본문을 여러 줄로 나누고 높이를 조절합니다.
+윈도우 안에 본문이 다 들어가지 않으면 위아래 방향키로 스크롤합니다.
+Home은 처음으로, End는 끝으로 이동합니다.
 Enter와 Space는 포커스된 버튼을 실행하고, Esc는 취소합니다.
 Tab과 좌우 키는 OK와 취소 사이의 포커스를 이동합니다.
 팝업 패널 안에서는 뒤 화면이 약 5% 비칩니다.
@@ -513,11 +541,13 @@ appdemo2는 팝업 패널을 불투명도 95%, 패널 바깥의 어두운 배경
    [ExWidget::damage](../libex2/extk/exwidget.cpp) · [ExRender 컬링](../libex2/extk/exrender.cpp) ·
    [불투명 영역 계산](../libex2/extk/exwidget.cpp)
 2. 그리기 단계는 변경 영역과 겹치지 않는 위젯의 그리기 콜백을 건너뜁니다.
-   `AppGl`은 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용합니다.
+   Cairo 구성에서 `AppGl`은 콜백에 전달된 영역의 사각형들을 `cairo_clip()`에 적용합니다.
+   EXGL 구성에서는 `ExglCtx`가 같은 영역으로 그리기를 제한합니다.
    겹치는 반투명 위젯은 그 클립 안에서만 아래 레이어와 합성됩니다.
    [ExRender 그리기](../libex2/extk/exrender.cpp) · [AppGl 클립](../appcommon/appgl.cpp) ·
    [Cairo 클립 문서](https://www.cairographics.org/manual/cairo-cairo-t.html#cairo-clip)
-3. `LcdOut::onFlush()`는 `render(painted)`로 받은 사각형들을 Cairo 클립에 합쳐 복사합니다.
+3. Linux에서 `LcdOut::onFlush()`는 `render(painted)`로 받은 사각형을 복사합니다.
+   Cairo는 사각형을 하나의 클립에 합치고 EXGL은 `ExglPresenter`로 각 사각형을 복사합니다.
    X11에서는 각 사각형을 `XPutImage()`로 전송합니다.
    위쪽 시계와 아래쪽 상태 표시만 바뀌면 그 사이의 픽셀은 건너뜁니다.
    [출력 클립](src/lcdout.cpp) · [X11 전송](src/lcdout.cpp) · [시계 갱신](src/view/wndmain.cpp)
@@ -550,10 +580,10 @@ X11 노출 이벤트에서는 준비된 마지막 프레임을 전체 전송하�
 [ExButton](../libex2/exux/exbutton.cpp)은 기본적으로 `ExLabel::paintContent()`로 이미지와
 텍스트를 그립니다.
 [WgtButton::init()](src/view/wgtbutton.cpp)은 그리기 콜백을 교체합니다.
-앱의 `onDraw()`는 Cairo로 버튼 배경과 텍스트를 그립니다.
+앱의 `onDraw()`는 선택한 그리기 방식으로 버튼 배경과 텍스트를 그립니다.
 
-- `ExDrawFunc(this, &C::onDraw)`로 그리기 콜백을 연결하고, 한 번의 그리기에 `AppGl`을 하나만
-  만듭니다(생성자가 `cairo_save`, 소멸자가 `cairo_restore`).
+- `ExDrawFunc(this, &C::onDraw)`로 그리기 콜백을 연결하고 한 번 그릴 때마다 `AppGl`을 하나
+  만듭니다.
   Draw 콜백은 위젯 상태를 읽고 전달받은 영역에만 그립니다.
   위젯 조작과 `damage()` 호출은 Draw 콜백 밖에서 처리합니다.
 - 버튼마다 `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`로 활성화 리스너를

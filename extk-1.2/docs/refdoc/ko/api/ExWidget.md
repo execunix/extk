@@ -1188,6 +1188,8 @@ void dumpImage(ExCanvas* canvas);
 
 배치를 마치고 표시 중인 위젯에서 호출합니다. `drawFunc`가 있고 표시 영역이 비어 있지 않으면 콜백에 캔버스와 표시 영역을 전달합니다. 표시 중인 자식도 같은 캔버스에 그립니다.
 
+`dumpImage()`는 `ExRender`를 거치지 않고 지정한 캔버스에서 위젯과 보이는 자식의 `ExDrawFunc`를 직접 호출합니다. 각 콜백은 [gc()](ExCanvas.md#gc)로 그 캔버스의 컨텍스트를 빌립니다. 호출자는 그린 `fbo`를 PNG로 저장하거나 다른 이미지 작업에 사용할 수 있습니다.
+
 **Returns**
 
 반환값이 없습니다.
@@ -1262,7 +1264,7 @@ bool isOpaque() const noexcept;
 
 **Description**
 
-`ExWgtRes`의 이 함수는 위젯이 어떤 부분이라도 불투명하다고 선언했는지 확인합니다. `setOpaque(false)`로 전체 불투명 표시를 꺼도 [`setOpaqueRegion()`](#setopaqueregion)으로 지정한 영역은 남습니다. 위젯 전체에 대한 선언만 확인하려면 `getFlags(Ex_Opaque)`를 사용합니다.
+`ExWgtRes`의 이 함수는 위젯이 어떤 부분이라도 불투명하다고 선언했는지 확인합니다. `setOpaque(false)`로 전체 불투명 표시를 꺼도 [`setOpaqueRegion()`](#setopaqueregion)으로 지정한 영역은 남습니다. 위젯 전체를 불투명하다고 선언했는지만 확인하려면 `getFlags(Ex_Opaque)`를 사용합니다.
 
 **Returns**
 
@@ -2237,10 +2239,15 @@ void installColumn(ExWidget& panel) {
 #include <appgl.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const bool pressed = w->getFlags(Ex_ButPressed) != 0U;
     const auto color = pressed ? AppGl::Color(.9, .5, .1) : AppGl::Color(.4, .4, .4);
-    cr.fill_rect_rgba(AppGl::Rect(w->calcRect()), color);
+    gl.fill_rect_rgba(AppGl::Rect(w->calcRect()), color);
+    gl.restoreDraw();
 }
 
 ExWidget* makeButton(ExWidget& parent, const ExRect& bounds) {

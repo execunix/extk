@@ -2,13 +2,13 @@
 
 [English](en/22_Integrated_Design.md)
 
-[개발 노트 목록](README.md) · [설계 근거](../../../DESIGN.md) · [API 색인](../refdoc/ko/api/README.md) · [앞선 글 21편](21_ExTk_Library_Layout.md)
+[개발 노트 목록](README.md) · [설계 근거](../../../DESIGN.md) · [API 색인](../refdoc/ko/api/README.md) · [앞선 글 21편](21_ExTk_Library_Layout.md) · [다음 글 23편 · exDrawText 호출 경로와 배치 재사용](23_DrawText_Call_Paths.md)
 
 2026-12-29 · `2048839d`에서 분기한 뒤 `cbb32ed3`까지의 9개 커밋과 이후 작업 트리 · [커밋별 설계 결정과 검증 결과](../../../DESIGN.md#14-브랜치-작업-이력과-적용-결과)
 
-[appdemo](../../appdemo/)에서 패널을 움직이는 데는 `libex2`만 필요합니다. [appdemo2](../../appdemo2/)에서 리스트뷰를 스크롤하거나 한글을 입력할 때는 `libextk`도 사용합니다. 두 앱은 같은 그래픽 코어를 사용합니다.
+[appdemo](../../appdemo/)에서 패널을 움직이는 데는 `libex2`만 필요합니다. [appdemo2](../../appdemo2/)에서 리스트뷰를 스크롤하거나 한글을 입력할 때는 `libexux`도 사용합니다. 두 앱은 같은 그래픽 코어를 사용합니다.
 
-**설계 결론** — 콘솔과 GUI는 공통 소스를 각자의 설정으로 빌드합니다. GUI 앱은 필요한 위젯에 따라 링크할 라이브러리를 정하고 그리기 방식도 직접 선택합니다. [20편](20_ExTk_Library_Design.md)과 [21편](21_ExTk_Library_Layout.md)에서 검토한 네 소스 디렉터리와 공개 헤더를 적용하고, 배포하는 라이브러리 이름은 유지했습니다.
+**설계 결론** — 콘솔과 GUI는 공통 소스를 각자의 설정으로 빌드합니다. GUI 앱은 필요한 위젯에 따라 링크할 라이브러리를 정하고 그리기 방식도 직접 선택합니다. [20편](20_ExTk_Library_Design.md)과 [21편](21_ExTk_Library_Layout.md)에서 검토한 네 소스 디렉터리와 공개 헤더를 적용했습니다. 공용 위젯과 빌더 런타임을 제공하는 `libexux`는 GUI 코어 `libex2`에 의존합니다.
 
 ---
 ## 1. 앱별 헤더와 링크 순서
@@ -17,12 +17,12 @@
 | --- | --- | --- | --- |
 | 콘솔과 통신 | [`<excu2.h>`](../../libex2/excu/excu2.h) | `libec2` | [appcore](../../appcore/) |
 | 위젯 트리와 직접 그리기 | [`<extk2.h>`](../../libex2/extk/extk2.h) | `libex2` | [appdemo](../../appdemo/) |
-| 공용 위젯과 레이아웃 | [`<exux2.h>`](../../libex2/exux/exux2.h) | `libextk` → `libex2` | [appdemo2](../../appdemo2/), [apptetris](../../apptetris/), [appcai](../../appcai/) |
-| XML 화면, 프로젝트, 코드 생성 | [`<exbuilder.h>`](../../libex2/exux/exbuilder.h) | `libextk` → `libex2` | [appkodi](../../appkodi/), [extkbldr](../../extkbldr/) |
+| 공용 위젯과 레이아웃 | [`<exux2.h>`](../../libex2/exux/exux2.h) | `libexux` → `libex2` | [appdemo2](../../appdemo2/), [apptetris](../../apptetris/), [appcai](../../appcai/) |
+| XML 화면, 프로젝트, 코드 생성 | [`<exbuilder.h>`](../../libex2/exux/exbuilder.h) | `libexux` → `libex2` | [appkodi](../../appkodi/), [extkbldr](../../extkbldr/) |
 
 시스템 라이브러리는 표의 라이브러리 뒤에 둡니다. `libex2`도 [excu](../../libex2/excu/)의 코드를 직접 빌드하므로 실행 파일마다 `libec2`와 `libex2` 중 하나만 링크합니다. 콘솔 구성에서는 모든 번역 단위에 `EX_CORE_ONLY`를 적용합니다. GUI 구성은 [exgl](../../libex2/exgl/)의 그래픽 연산과 [extk](../../libex2/extk/)의 윈도우, 메시지, 모달 루프를 포함합니다.
 
-[exux](../../libex2/exux/)에는 `libextk`의 [빌드 규칙](../../libex2/exux/Makefile), [시험](../../libex2/exux/tests/), [안내서](../../libex2/exux/README.md)와 빌더 런타임을 함께 둡니다. [편집기](../../extkbldr/src/)는 호스트에서 별도로 빌드합니다.
+[exux](../../libex2/exux/)에는 `libexux`의 [빌드 규칙](../../libex2/exux/Makefile), [시험](../../libex2/exux/tests/), [안내서](../../libex2/exux/README.md)와 빌더 런타임을 함께 둡니다. [편집기](../../extkbldr/src/)는 호스트에서 별도로 빌드합니다.
 
 [라이브러리 의존 관계](21_ExTk_Library_Layout.md#23-현재-라이브러리의-의존-관계)에서 소스 디렉터리와 실제 빌드 대상을 대조할 수 있습니다. [appcore 설계서](../../appcore/SDD.md)는 응답을 검증해 송신을 계속할지 결정하는 과정을, [appdemo 설계서](../../appdemo/SDD.md)는 채널 결과를 화면에 반영하는 과정을 설명합니다.
 
@@ -31,7 +31,7 @@
 
 ![ExWidget에서 직접 파생되는 다섯 클래스와 ExBasic 아래의 표준 위젯](img/22-01-widget-hierarchy.svg)
 
-[위젯 계층도 원본 보기](img/22-01-widget-hierarchy.svg) · [API 계층도와 C++ 예제](../refdoc/ko/api/ClassHierarchy.md#libextk)
+[위젯 계층도 원본 보기](img/22-01-widget-hierarchy.svg) · [API 계층도와 C++ 예제](../refdoc/ko/api/ClassHierarchy.md#libexux)
 
 화살표는 C++ 상속 방향을 나타냅니다. 화면에서 어느 위젯이 다른 위젯을 포함하는지는 생성할 때 전달한 부모가 결정합니다. 예를 들어 `ExPanel`의 자식으로 만든 `ExButton`은 `ExLabel`을 상속합니다.
 
@@ -88,7 +88,7 @@
 
 입력 처리기나 타이머에서 위젯 상태를 바꾸고 `damage()`로 갱신을 요청합니다. [ExRender](../../libex2/extk/exrender.cpp)가 가시 영역을 계산하면 [ExDrawFunc](../../libex2/extk/excbfunc.h)와 `paint()`에서는 위젯 상태를 읽고 지정된 영역에만 그립니다. **Draw 콜백에서는 현재 위젯과 다른 위젯 모두 조작할 수 없습니다.** 생성·삭제, 배치, 표시, 포커스 변경과 `damage()` 호출도 그리기 밖에서 처리합니다.
 
-[ExCanvas](../../libex2/extk/excanvas.h)의 `gc`는 [ExImage](../../libex2/extk/eximage.h)입니다. `dc`는 앱이 소유하는 그리기 객체를 가리킵니다. 캔버스 크기가 바뀔 수 있으므로 그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다. 앱에서 Cairo를 쓰면 [AppGl](../../appcommon/appgl.h)과 [appgl.cpp](../../appcommon/appgl.cpp)를 사용합니다. `libex2`와 `libextk`는 EXGL을 사용합니다.
+[ExCanvas](../../libex2/extk/excanvas.h)의 `fbo`는 [ExImage](../../libex2/extk/eximage.h)입니다. `dc`는 앱이 소유하는 그리기 객체를 가리킵니다. 캔버스 크기가 바뀔 수 있으므로 그릴 때마다 `fbo.bits`와 `fbo.bpl`을 다시 읽습니다. 앱에서 Cairo를 쓰면 [AppGl](../../appcommon/appgl.h)과 [appgl.cpp](../../appcommon/appgl.cpp)를 사용합니다. `libex2`와 `libexux`는 EXGL을 사용합니다.
 
 `ExWatch::Storage`, `ExStream::Buffers`와 `ExImage::Buffer`로 소유자가 저장소를 제공할 수 있습니다. 빌려준 버퍼는 사용이 끝날 때까지 같은 주소에 둡니다. [destroy()](../../libex2/extk/exwidget.cpp)는 위젯을 트리에서 분리합니다. `Ex_FreeMemory`가 설정됐거나 회수 함수가 있는 위젯은 [수거 단계](../../libex2/extk/exapp.cpp)에서 정리합니다.
 
@@ -105,7 +105,7 @@
 
 1. 위 표에 맞춰 헤더와 링크 순서를 정합니다. 클래스는 `Ex`, 파일명과 툴킷 독립 함수는 `ex`로 시작합니다. 기본 글꼴 경로를 지정한 실행 스크립트에서는 `EX_FONT`를 확인합니다.
 2. 공통 위젯 포인터에는 `ExBasic*`, 이미지 속성을 다룰 때는 `ExLabel*`을 사용합니다. [빌더](../../extkbldr/README.md)에서 화면 코드를 다시 생성하고, 보존되는 사용자 파일의 콜백 선언과 정의도 함께 맞춥니다.
-3. `appdemo`의 기본 구성은 `CONF_CAIRO=n`입니다. `CONF_CAIRO=y`로 앱에 Cairo를 추가합니다. 두 실행 파일이 모두 필요하면 `make -C appdemo both`를 실행합니다. `CONF_X11`은 출력 장치를 선택합니다.
+3. `CONF_CAIRO`는 앱별 Cairo 사용 여부를 선택합니다. `appdemo`와 `apptetris`의 기본값은 `n`이고 `appdemo2`, `appcai`, `appkodi`와 `extkbldr`의 기본값은 `y`입니다. `appdemo` 실행 파일 두 개를 모두 빌드하려면 `make -C appdemo both`를 실행합니다. `CONF_X11`은 출력 경로를 선택합니다.
 4. 공개 타입의 배치가 달라졌으므로 라이브러리와 앱을 같은 헤더와 설정으로 다시 빌드합니다. [위젯 시험](../../libex2/exux/tests/test.cpp)에서 빈 이미지와 텍스트를, [생성 코드 시험](../../extkbldr/test/gen_main.cpp)에서 태그별 타입과 이벤트를 확인합니다.
 
 Linux x86-64 호스트의 `extk-1.2/`에서 실행합니다. `CONF_X11=n`은 fb0 구성의 메모리 캔버스를, `CONF_X11=y`는 X11 구성을 시험합니다.

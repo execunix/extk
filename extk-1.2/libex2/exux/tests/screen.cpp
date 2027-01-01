@@ -25,7 +25,7 @@ void testScreen()
             assert(screen.toPhysical(full) == panel);
             assert(screen.toLogical(panel) == full);
             assert(screen.toLogical(screen.toPhysical(partial)) == partial);
-            const exgl_matrix_t m = screen.matrix();
+            const ExglMatrix m = screen.matrix();
             for (const ExPoint& point : pixels) {
                 const ExPoint mapped = screen.toPhysical(point);
                 assert(panel.contain(mapped));
@@ -35,8 +35,8 @@ void testScreen()
                 // Rendering transforms pixel centers, touch input uses pixel indices.
                 const double x = point.x + 0.5;
                 const double y = point.y + 0.5;
-                assert(m.xx * x + m.xy * y + m.x0 == mapped.x + 0.5);
-                assert(m.yx * x + m.yy * y + m.y0 == mapped.y + 0.5);
+                assert(m.xx() * x + m.xy() * y + m.x0() == mapped.x + 0.5);
+                assert(m.yx() * x + m.yy() * y + m.y0() == mapped.y + 0.5);
             }
         }
     }
@@ -44,6 +44,8 @@ void testScreen()
     ExWindow window;
     window.init("screen", 800, 480);
     window.canvas = new ExCanvas;
+    assert(window.canvas->init(&window));
+    window.canvas->update.setEmpty(); // Isolate the initial exposure from culling.
     ExRegion painted;
     window.render(painted);
     assert(painted == ExBox(0, 0, 800, 480)); // includes initial exposure from culling

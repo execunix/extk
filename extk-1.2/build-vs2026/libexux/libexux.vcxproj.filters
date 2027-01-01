@@ -1,0 +1,221 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../../libex2/exux/extemplatenotice_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exux2.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exbuilder.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exbutton.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exlabel_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exbuttongroup.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exclipboard.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exclipboard_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/excodegen.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/excodegen_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/excore.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exdialog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exdoc.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exdoc_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exhangulinput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exhanshape.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exhost.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exhost_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exlayout.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exlist_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exlistview.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exproject.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exproject_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exprojectview.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exsurface.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/extextdocument.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/extextdraw_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/extexteditor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/extextfield.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/extextinput.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/extextlayout.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/extextlayout_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exbasic.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exbasic_p.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exxml.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exxmldialog.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exxmllistview.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="../../libex2/exux/exxmlsurface.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="../../libex2/exux/exbutton.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exbuttongroup.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exclipboard.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/excodegen.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/excore.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exdialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exdoc.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exhangulinput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exhanshape.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exhost.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exhost_none.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exhost_w32.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exhost_x11.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exlayout.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exlistview.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exproject.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exprojectview.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exsurface.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/extextdocument.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/extexteditor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/extextsearch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/extextfield.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/extextinput.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/extextlayout.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/extextblock.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exbasic.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exxml.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exxmldialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exxmllistview.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="../../libex2/exux/exxmlsurface.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

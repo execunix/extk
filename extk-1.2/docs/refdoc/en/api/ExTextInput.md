@@ -25,7 +25,7 @@ struct ExTextInput {
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -67,15 +67,17 @@ static ExTextInputTarget* focused(ExWidget& boundary);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-Without compiler RTTI, `focused()` recognizes `ExTextField` and its subclasses. Supply other custom editors with the `target` function.
+Without compiler RTTI, `focused()` recognizes `ExTextField`, [ExTextEditor](ExTextEditor.md), and their subclasses. Supply other custom editors with the `target` function.
 
 Implement this interface for a custom editor. `acceptsHostInput()` defaults to `true`. To own input routing, return `false` and supply a target selector with [ExHost::textTarget](ExHost.md#dispatchtextinput). When a modal dialog is active, the default lookup is confined to it.
 
 `focused()` uses [ExFocusScope::available()](ExFocusScope.md#available) to check the target and its ancestors for visibility and input eligibility. The target needs `Ex_Selectable` or `Ex_FocusRender`. Returning `false` from `acceptsHostInput()` excludes it from automatic lookup.
+
+A [multiline field](ExTextField.md#setmultiline) accounts for wrapping and vertical scrolling when it reports the caret position.
 
 **Returns**
 
@@ -110,7 +112,7 @@ std::function<ExTextInputTarget*()> target;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -152,7 +154,7 @@ std::string lookupX11(void* event, unsigned long& keysym);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

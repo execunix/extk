@@ -43,6 +43,8 @@ app_make() (
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
+XDG_STATE_HOME=$(cd "$WORK" && pwd)/state
+export XDG_STATE_HOME
 
 # 1. the sample document is clean
 "$BIN" check "$DEMO" >/dev/null 2>&1 || fail "check $DEMO"
@@ -250,10 +252,10 @@ fi
 ) || fail "command precedence and direct text file editing"
 if [ -n "${CXX:-}" ]; then
     mkdir -p "$WORK/editor"
-    for test in workfiles texteditor filedlg; do
+    for test in workfiles texteditor textprint textsession filedlg; do
         extra=
         case "$test" in
-            texteditor) extra="$HERE/../src/texteditor.cpp" ;;
+            texteditor|textprint|textsession) extra="$HERE/../src/$test.cpp" ;;
             filedlg) extra="$HERE/../src/filedlg_posix.cpp" ;;
         esac
         # shellcheck disable=SC2086
@@ -267,6 +269,7 @@ if [ -n "${CXX:-}" ]; then
     if $CXX $CXXFLAGS "$HERE/editor_main.cpp" "$HERE/../src/editor.cpp" "$HERE/../src/editwin.cpp" \
         "$HERE/../src/filedlg_posix.cpp" "$HERE/../src/filedlg_w32.cpp" "$HERE/../src/projectgen.cpp" \
         "$HERE/../src/editoricon.cpp" "$HERE/../src/workbench.cpp" "$HERE/../src/workfiles.cpp" "$HERE/../src/texteditor.cpp" \
+        "$HERE/../src/textprint.cpp" "$HERE/../src/textsession.cpp" "$HERE/../src/texttools.cpp" \
         "$HERE/../src/projectbuild.cpp" $LINK \
         -o "$WORK/editor_test"; then
         "$WORK/editor_test" "$WORK/editor" || fail "editor_test"
@@ -606,23 +609,23 @@ CPP
     touch -t 202001010000 "$dependency_extk/appcommon/appgl.cpp" "$dependency_out/preferred_project.cpp" "$dependency_out/preferred_project.h" \
         "$dependency_out/preferred_main.cpp"
     touch -t 202001020000 "$dependency_out/preferred"
-    touch -t 202001030000 "$dependency_extk/out/dbg/libextk_x11_x64.a" "$dependency_extk/out/dbg/libex2_x11_x64.a"
+    touch -t 202001030000 "$dependency_extk/out/dbg/libexux_x11_x64.a" "$dependency_extk/out/dbg/libex2_x11_x64.a"
     app_make -q -C "$dependency_out" -f preferred.mk EXTK="$dependency_extk" CONF=_x11 MACH=_x64 RELEASE_BUILD=n preferred \
         >"$WORK/build-run-dependencies.log" 2>&1
     [ "$?" -eq 1 ] || fail "generated makefile did not rebuild for newer toolkit archives"
-    touch "$dependency_extk/out/rel/libextk_x11_x64.a" "$dependency_extk/out/rel/libex2_x11_x64.a"
+    touch "$dependency_extk/out/rel/libexux_x11_x64.a" "$dependency_extk/out/rel/libex2_x11_x64.a"
     app_make -n -C "$dependency_out" -f preferred.mk EXTK="$dependency_extk" CONF=_x11 MACH=_x64 RELEASE_BUILD=y preferred \
         >"$WORK/generated-release.log" 2>&1 &&
         grep -Fq -- '-O2' "$WORK/generated-release.log" &&
-        grep -Fq "$dependency_extk/out/rel/libextk_x11_x64.a" "$WORK/generated-release.log" &&
+        grep -Fq "$dependency_extk/out/rel/libexux_x11_x64.a" "$WORK/generated-release.log" &&
         grep -Fq "$dependency_extk/out/rel/libex2_x11_x64.a" "$WORK/generated-release.log" ||
         fail "generated makefile did not select the release archives under out/rel"
     custom_archives="$dependency_extk/custom out"
     mkdir -p "$custom_archives"
-    touch "$custom_archives/libextk_fb0_a64.a" "$custom_archives/libex2_fb0_a64.a"
+    touch "$custom_archives/libexux_fb0_a64.a" "$custom_archives/libex2_fb0_a64.a"
     app_make -n -C "$dependency_out" -f preferred.mk EXTK="$dependency_extk" OUTDIR="$custom_archives" \
         CONF=_fb0 MACH=_a64 RELEASE_BUILD=y preferred >"$WORK/generated-fb0.log" 2>&1 &&
-        grep -Fq "$custom_archives/libextk_fb0_a64.a" "$WORK/generated-fb0.log" &&
+        grep -Fq "$custom_archives/libexux_fb0_a64.a" "$WORK/generated-fb0.log" &&
         grep -Fq "$custom_archives/libex2_fb0_a64.a" "$WORK/generated-fb0.log" &&
         grep -Fq -- '-DSTDCPP_EABI' "$WORK/generated-fb0.log" &&
         ! grep -Eq -- '-DCONF_X11|-lX11' "$WORK/generated-fb0.log" ||
@@ -649,9 +652,11 @@ CPP
         fail "generated makefile missed a conflicting option appended after its rules"
     fi
     cp "$named_out/preferred.mk" "$dependency_out"
-    echo '_fb0_a64 release epoll rtti' >"$custom_archives/libextk_fb0_a64.a.abi"
-    if custom_make >/dev/null 2>&1; then
+    echo '_fb0_a64 release epoll rtti' >"$custom_archives/libexux_fb0_a64.a.abi"
+    if custom_make >"$WORK/generated-abi.log" 2>&1; then
         fail "generated makefile accepted inconsistent EXTK archives"
+    elif ! grep -Fq "libexux settings" "$WORK/generated-abi.log"; then
+        fail "generated makefile did not identify the mismatched libexux archive"
     fi
 
     parse_out="$WORK/build-run-missing-value"

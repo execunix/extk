@@ -4,9 +4,9 @@
 
 [개발 노트 목록](README.md) · [ExCallback API](../refdoc/ko/api/ExCallback.md) · [ExLink API](../refdoc/ko/api/ExLink.md) · [측정 코드](callback/probe.cpp) · [측정 기록](callback/results.txt)
 
-2026-12-24 · `dev-test`의 `534132c` 기준 · Linux x86-64 호스트에서 측정했습니다. 본문과 측정 코드는 당시의 `connect()`와 `ExConnection`을 사용합니다. 현재는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)와 [ExLink](../refdoc/ko/api/ExLink.md)를 사용합니다. 소스 링크는 같은 역할을 맡는 현재 코드를 가리킵니다. 구현과 비용이 어떻게 달라졌는지는 [침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md)에서 확인하면 됩니다.
+2026-12-24 · `dev-test`의 `534132c` 기준 · Linux x86-64 호스트에서 측정했습니다. 본문과 측정 코드는 당시의 `connect()`와 `ExConnection`을 사용합니다. 소스 링크는 같은 역할을 맡는 현재 코드인 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)와 [ExLink](../refdoc/ko/api/ExLink.md)를 가리킵니다. 구현과 비용의 변화는 [침입형 리스트와 고정 풀 설계](10_ExListenerList_Intrusive_List_Review.md)에서 확인하면 됩니다.
 
-> **현재 API와의 차이** · 이 글의 `connect()`, `ExConnection`과 성능 수치는 침입형 목록을 적용하기 전의 기록입니다. 현재는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)와 [ExLink](../refdoc/ko/api/ExLink.md)를 사용합니다. 직접 등록과 풀 복사의 비용은 [고정 풀 측정](10_ExListenerList_Intrusive_List_Review.md#6-등록과-호출-비용)에서 확인하면 됩니다. 3.3절의 실행 예제는 현재 API에 맞췄습니다.
+> **현재 API와의 차이** · 측정 시점은 침입형 목록을 적용하기 전입니다. 3.3절의 실행 예제에서는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)와 [ExLink](../refdoc/ko/api/ExLink.md)로 리스너를 연결하고 해제합니다. 직접 등록과 풀 복사의 비용은 [고정 풀 측정](10_ExListenerList_Intrusive_List_Review.md#6-등록과-호출-비용)에서 비교하면 됩니다.
 
 `appdemo2`의 설정 팝업에서 **저장** 버튼을 한 번 클릭해도 `WgtSettings::onActivate()`는 여러 번 실행됩니다. 버튼을 누를 때와 놓을 때도 같은 함수가 호출됩니다. 설정은 클릭이 확정될 때 한 번만 승인합니다. 이 버튼을 예로 들어 콜백 등록부터 호출까지의 흐름과 송신자 또는 수신자가 먼저 사라졌을 때의 해제 절차를 살펴봅니다.
 
@@ -55,7 +55,7 @@
 
 | 조작 | 예상 결과 | 확인할 코드 |
 | --- | --- | --- |
-| 저장 버튼을 누른 채 유지합니다. | 눌린 상태가 표시됩니다. 반복 통지가 와도 승인하지 않습니다. | [버튼 그리기](../../appdemo2/src/view/drawing.cpp#L363-L407) · [반복 통지](../../libex2/extk/exwindow.cpp#L735-L747) |
+| 저장 버튼을 누른 채 유지합니다. | 눌린 상태가 표시됩니다. 반복 통지가 와도 승인하지 않습니다. | [버튼 그리기](../../appdemo2/src/view/drawing.cpp#L350-L394) · [반복 통지](../../libex2/extk/exwindow.cpp#L735-L747) |
 | 누른 채 버튼 밖의 빈 곳으로 옮겨 놓습니다. | 눌린 상태가 풀리고 설정 팝업은 열린 채로 남습니다. | [해제 좌표와 취소 검사](../../libex2/extk/exwproc.cpp#L291-L318) |
 | 저장 버튼 위에서 눌렀다가 같은 버튼 위에서 놓습니다. | 활성 상태인 팝업이 `accept()`를 호출합니다. | [WgtSettings::onActivate()](../../appdemo2/src/view/wgtsettings.cpp#L89-L101) |
 | 팝업을 다시 열고 저장 버튼에 포커스를 둔 뒤 Space를 누릅니다. | 포인터 누름과 해제 없이도 같은 승인 코드가 실행됩니다. | [키 처리](../../appdemo2/src/view/wgtsettings.cpp#L111-L126) · [포커스된 위젯 활성화](../../libex2/extk/exfocus.cpp#L100-L110) |
@@ -367,7 +367,7 @@ Qt의 [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum)은 
 bash docs/devnote/callback/run.sh 14
 ```
 
-14는 측정 호스트에서 사용한 논리 CPU 번호입니다. 다른 호스트에서는 허용된 CPU 번호를 사용하면 됩니다. `bash docs/devnote/callback/run.sh`처럼 인자를 생략하면 CPU를 고정하지 않습니다. 스크립트는 임시 `OUTDIR`에 코어 정적 라이브러리를 한 번 빌드한 뒤 수명 시험과 측정 프로그램을 각각 컴파일합니다. 측정 결과를 표준 출력으로 보내고 임시 디렉터리를 정리합니다. 저장소의 [측정 기록](callback/results.txt)은 덮어쓰지 않습니다.
+측정 호스트에서는 논리 CPU 14를 사용했습니다. 다른 호스트에서는 사용할 수 있는 CPU 번호를 지정하면 됩니다. `bash docs/devnote/callback/run.sh`처럼 인자를 생략하면 CPU를 고정하지 않습니다. 스크립트는 임시 `OUTDIR`에 코어 정적 라이브러리를 한 번 빌드한 뒤 수명 시험과 측정 프로그램을 각각 컴파일합니다. 측정 결과를 표준 출력으로 보내고 임시 디렉터리를 정리합니다. 저장소의 [측정 기록](callback/results.txt)은 덮어쓰지 않습니다.
 
 출력에서 `n`은 리스너 수, `managed=0`은 `addListener()`, `managed=1`은 `connect()`입니다. `min`, `median`, `max`는 한 프로세스에서 측정한 21개 구간의 최솟값, 중앙값, 최댓값입니다. 마지막 네 줄의 `median of medians`를 [6.2절](#62-호출-시간과-분포)의 마지막 행과 비교하면 됩니다.
 
@@ -396,7 +396,7 @@ bash docs/devnote/callback/run.sh 14
 )
 ```
 
-실행 결과는 `libex2 + libextk tests passed`였습니다. 이 검토와 직접 관련된 검사는 다음과 같습니다.
+실행 결과는 `libex2 + libexux tests passed`였습니다. 이 검토와 직접 관련된 검사는 다음과 같습니다.
 
 - [등록과 수명](../../libex2/exux/tests/connection.cpp#L117-L165)은 핸들 복사, 중복 등록, 다음 항목 해제, 송수신자 소멸, 같은 주소에서 재초기화를 확인합니다.
 - [중첩 중 등록](../../libex2/exux/tests/connection.cpp#L167-L180)은 현재 호출과 중첩 호출에서 새 항목을 보류하는지 확인합니다. [예외 시험](../../libex2/exux/tests/connection.cpp#L598-L622)은 공통 가드의 정리 동작을 독립 `ExCallbackList`에서 확인합니다.

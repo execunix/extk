@@ -38,7 +38,7 @@ static void init(ExWatch* self, int argc, char* argv[]);
 
 **Description**
 
-Call once on the main thread at startup. [`ExInitProcess()`](ExThread.md#exinitprocess) sets `exWatchMain`, `exWatchDisp`, and `exWatchLast` to the same watch and saves the executable path and name in `exModulePath` and `exModuleName`. If registration fails, `ExApp::init()` stops the process. Standalone programs can check the return value of `ExInitProcess()` directly.
+Call once on the main thread at startup. [`ExModule::init()`](ExModule.md#init) sets `exWatchMain`, `exWatchDisp`, and `exWatchLast` to the same watch. On Windows, registration fails if the executable’s full path exceeds [511 bytes](ExModule.md#max_path) in UTF-8. If registration fails, `ExApp::init()` stops the process. Standalone programs can check the return value of `ExModule::init()` directly.
 
 On Windows, the function records the primary screen size in `smSize` and registers the window class. On Linux, it initializes `smSize` to `(0, 0)`. Query X11 or the framebuffer for the screen dimensions if needed.
 
@@ -54,7 +54,7 @@ Application startup and shutdown. Call from the main thread.
 
 **See also**
 
-[`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::mainWnd`](ExApp.md#mainwnd) · [`ExMainLoop`](Global.md#exmainloop) · [`ExApp::fini`](ExApp.md#fini) · [Examples](#examples)
+[`ExHost::init`](ExHost.md#init) · [`ExApp::initX11`](ExApp.md#initx11) · [`ExApp::mainWnd`](ExApp.md#mainwnd) · [`ExMainLoop`](Global.md#exmainloop) · [`ExApp::fini`](ExApp.md#fini) · [Examples](#examples)
 
 ## runGui
 
@@ -312,7 +312,7 @@ static void fini(int32 retCode);
 
 After the main loop exits, stop workers and close files and windows. Collect the remaining widgets, close X11, and finalize the watches. Call this function last on the main thread that initialized the application. Automatic objects in the calling scope do not have their destructors run.
 
-On Windows, a remaining `mainWnd` triggers destruction of that window and a call to `collect()` before `ExFiniProcess()` and `ExitProcess()`. Linux calls only `ExFiniProcess()` and `exit()`, so complete window destruction and collection first.
+On Windows, a remaining `mainWnd` triggers destruction of that window and a call to `collect()` before `ExModule::fini()` and `ExitProcess()`. Linux calls only `ExModule::fini()` and `exit()`, so complete window destruction and collection first.
 
 **Returns**
 

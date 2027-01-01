@@ -6,7 +6,44 @@ Open a desktop window and forward key and composition events to the editor. Sele
 
 [libex2/exux/exhost.h](../../../../libex2/exux/exhost.h) · [libex2/exux/exhost.cpp](../../../../libex2/exux/exhost.cpp)
 
-[`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`Input gates`](#input-gates) · [`onX11Event`](#onx11event) · [`runGui`](#rungui) · [`run`](#run)
+[`init`](#init) · [`open`](#open) · [`renderPng`](#renderpng) · [`dispatchKey`](#dispatchkey) · [`dispatchTextInput`](#dispatchtextinput) · [`Input gates`](#input-gates) · [`onX11Event`](#onx11event) · [`runGui`](#rungui) · [`run`](#run)
+
+## init
+
+**Synopsis**
+
+```cpp
+#include <exhost.h>
+
+static void init(ExWatch* watch, int argc, char* argv[]);
+```
+
+**Arguments**
+
+- `watch` — Main Watch to register on the main thread. Pass `nullptr` to use the default watch.
+- `argc`, `argv` — Argument count and array from `main()`. On Linux, keep the array and strings alive until shutdown.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+Calls [`ExApp::init()`](ExApp.md#init) with platform-specific arguments. On Linux, the function passes `argc` and `argv`. On Windows, the function ignores both arguments, converts the command line from `GetCommandLineW()` to UTF-8, and passes it with the module handle.
+
+[`ExHost(argc, argv)`](#open) calls this function and then initializes the Main Watch. If you use this constructor, skip the separate call to `ExHost::init()`. If you call the function directly, also call [`init()`](ExWatch.md#init) on the registered watch.
+
+**Returns**
+
+No return value. `ExApp::init()` aborts the process if process initialization fails.
+
+**Classification**
+
+Static member of `ExHost`. Call once on the main thread.
+
+**See also**
+
+[`ExApp::init`](ExApp.md#init) · [`ExHost::open`](#open) · [`ExWatch::init`](ExWatch.md#init) · [Examples](#examples)
 
 ## open
 
@@ -34,11 +71,11 @@ uint32 getBackdrop() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-`ExHost(argc, argv)` initializes `ExApp` and the Main Watch. Use the default constructor in an initialized application or in the [`runGui()`](#rungui) callback. `Resizable` permits resizing on X11 and Windows. The fb0 build requires `Headless`. Display windows forward title changes to [ExWindow::setTitle()](ExWindow.md#settitle).
+`ExHost(argc, argv)` calls [`ExHost::init()`](#init) and then initializes the Main Watch. Use the default constructor in an initialized application or in the [`runGui()`](#rungui) callback. `Resizable` permits resizing on X11 and Windows. The fb0 build requires `Headless`. Display windows forward title changes to [ExWindow::setTitle()](ExWindow.md#settitle).
 
 Call `setBackdrop()` before opening the host to set the initial background color. Changing the color after opening requests a full redraw. Setting the same color skips the request.
 
@@ -74,11 +111,11 @@ ExGateOf<ExHost, ExHostSize> onResize;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
-For PNG input and output in an EXGL-only build, set `CONF_IMAGE_PNG=y`.
+For PNG input and output in an EXGL-only build, set `CONF_IMM_PNG=y`.
 
 Open with `Headless`, arrange the widgets, and call `renderPng()`. A size change calls the receiver linked to [`onResize`](#input-gates) with the new size. The PNG matches the current viewport size.
 
@@ -116,7 +153,7 @@ Use `ExKeyCode` in `key.code` and a combination of `ExModShift`, `ExModCtrl`, an
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -124,7 +161,9 @@ Routing stops when the receiver linked to [`onKey`](#input-gates) sets `consumed
 
 On X11, the host processes the focus change from a pointer event before routing the next key. If the message queue is full, the host keeps the pointer message and retries when space is available.
 
-When a [dialog is active](ExDialog.md#active), `dispatchKeyTo()` restricts focus to that dialog in place of `boundary`. `Ctrl+A` selects all text in a focused [ExTextField](ExTextField.md). Outside a dialog, Tab and Shift+Tab move focus, while Enter and Space activate the focused widget. Keys handled by the widget skip these default actions.
+When a [dialog is active](ExDialog.md#active), `dispatchKeyTo()` restricts focus to that dialog in place of `boundary`. `Ctrl+A` selects all text in a focused [ExTextField](ExTextField.md) or [ExTextEditor](ExTextEditor.md). Outside a dialog, Tab and Shift+Tab move focus, while Enter and Space activate the focused widget. Keys handled by the widget skip these default actions.
+
+A focused [ExTextEditor](ExTextEditor.md) handles navigation, indentation, undo, and clipboard commands. When `onButton` has no receiver, the editor under the pointer scrolls three lines per wheel step. [ExTextField](ExTextField.md#movecaret) also handles `Ctrl+C`, `Ctrl+X`, and `Ctrl+V`.
 
 **Returns**
 
@@ -156,7 +195,7 @@ std::function<ExTextInputTarget*()> textTarget;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -201,7 +240,7 @@ ExWeakLife lifetime() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -250,7 +289,7 @@ virtual bool onX11Event(const void* event);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -286,7 +325,7 @@ static int runGui(std::function<int()> entry);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -326,7 +365,7 @@ int finish(int rc);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

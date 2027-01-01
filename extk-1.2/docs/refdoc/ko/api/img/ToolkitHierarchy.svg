@@ -4,7 +4,7 @@
 <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
 <rect x="1" y="1" width="946" height="882" rx="14" fill="#ffffff" stroke="#c9d9e4" stroke-width="1.3"/>
 <text x="28" y="39" font-size="23" font-weight="700" text-anchor="start" fill="#152f48">툴킷 클래스 계층도</text>
-<text x="920" y="37" font-size="17" font-weight="700" text-anchor="end" fill="#075f58">libextk   /   exux2.h</text>
+<text x="920" y="37" font-size="17" font-weight="700" text-anchor="end" fill="#075f58">libexux   /   exux2.h</text>
 <path d="M28 56H920" fill="none" stroke="#cfdee9" stroke-width="1.5" stroke-linejoin="round"/>
 <text x="28" y="82" font-size="14" font-weight="700" text-anchor="start" fill="#466178">기반 클래스</text>
 <path d="M116 77H147" fill="none" stroke="#66859d" stroke-width="1.8" stroke-linejoin="round"/>
@@ -59,25 +59,27 @@
 <text x="795" y="392.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExContainer">ExScreen</text>
 <text x="795" y="423.78" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExContainer">ExXmlDialog</text>
 <rect x="440" y="449" width="480" height="198" rx="7" fill="#e3f6f2" stroke="#73b8aa" stroke-width="1.3"/>
-<text x="520" y="474.1" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExCheckBox</text>
-<text x="680" y="474.1" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExSwitch</text>
-<text x="840" y="474.1" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExRadioButton</text>
-<path d="M452 488.6h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
-<text x="520" y="513.7" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExSlider</text>
-<text x="680" y="513.7" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExSpinBox</text>
-<text x="840" y="513.7" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExProgressBar</text>
-<path d="M452 528.2h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
-<text x="520" y="553.3" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExListBox</text>
-<text x="680" y="553.3" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExComboBox</text>
-<text x="840" y="553.3" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExComboPopup</text>
-<path d="M452 567.8h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
-<text x="520" y="592.9" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExTabBar</text>
-<text x="680" y="592.9" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExGauge</text>
-<text x="840" y="592.9" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExTextField</text>
-<path d="M452 607.4h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
-<text x="520" y="632.5" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExXmlButton</text>
-<text x="680" y="632.5" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExXmlListView</text>
-<text x="840" y="632.5" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExXmlSurface</text>
+<text x="520" y="471" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExCheckBox</text>
+<text x="680" y="471" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExSwitch</text>
+<text x="840" y="471" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExRadioButton</text>
+<path d="M452 482h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="520" y="504" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExSlider</text>
+<text x="680" y="504" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExSpinBox</text>
+<text x="840" y="504" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExProgressBar</text>
+<path d="M452 515h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="520" y="537" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExListBox</text>
+<text x="680" y="537" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExComboBox</text>
+<text x="840" y="537" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExComboPopup</text>
+<path d="M452 548h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="560" y="570" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExTabBar</text>
+<text x="800" y="570" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExGauge</text>
+<path d="M452 581h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="560" y="603" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExTextField</text>
+<text x="800" y="603" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExTextEditor</text>
+<path d="M452 614h456" fill="none" stroke="#73b8aa" stroke-width="0.7" stroke-linejoin="round"/>
+<text x="520" y="636" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExXmlButton</text>
+<text x="680" y="636" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExXmlListView</text>
+<text x="840" y="636" font-size="16" font-weight="700" text-anchor="middle" fill="#075a53" data-base="ExBasic">ExXmlSurface</text>
 <rect x="28" y="371" width="350" height="276" rx="7" fill="#f4f8fb" stroke="#dbe6ef" stroke-width="1.3"/>
 <text x="44" y="396" font-size="15" font-weight="700" text-anchor="start" fill="#152f48">XML 태그</text>
 <text x="146" y="396" font-size="15" font-weight="700" text-anchor="start" fill="#152f48">생성 클래스</text>

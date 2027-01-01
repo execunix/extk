@@ -4,7 +4,7 @@
 
 ## Overview
 
-- [libec2 · libex2 · libextk API Reference](api/README.md)
+- [libec2 · libex2 · libexux API Reference](api/README.md)
 - [Class hierarchy](api/ClassHierarchy.md)
 
 ## libec2 / libex2
@@ -19,9 +19,10 @@
 - [ExIoOverlap class](api/ExIoOverlap.md)
 - [ExLife class](api/ExLife.md)
 - [ExLink class](api/ExLink.md)
+- [ExModule class](api/ExModule.md)
 - [ExMutex class](api/ExMutex.md)
 - [ExObject class](api/ExObject.md)
-- [ExPath namespace](api/ExPath.md)
+- [ExPath class](api/ExPath.md)
 - [ExSerial class](api/ExSerial.md)
 - [ExServer class](api/ExServer.md)
 - [ExSockAddr class](api/ExSockAddr.md)
@@ -31,6 +32,7 @@
 - [ExTimer class](api/ExTimer.md)
 - [ExWatch class](api/ExWatch.md)
 - [ExWeakLife class](api/ExWeakLife.md)
+- [Platform functions](api/Platform.md)
 
 ## libex2 · UX
 
@@ -48,13 +50,16 @@
 - [ExScreenTransform class](api/ExScreenTransform.md)
 - [ExWidget class](api/ExWidget.md)
 - [ExWindow class](api/ExWindow.md)
+- [ExglSurface class](api/ExglSurface.md)
+- [ExglText struct](api/ExglText.md)
 
-## libextk
+## libexux
 
 - [ExBasic class](api/ExBasic.md)
 - [ExButton class](api/ExButton.md)
 - [ExButtonGroup class](api/ExButtonGroup.md)
 - [ExCheckBox class](api/ExCheckBox.md)
+- [ExClipboard class](api/ExClipboard.md)
 - [ExCodegen class](api/ExCodegen.md)
 - [ExComboBox class](api/ExComboBox.md)
 - [ExContainer class](api/ExContainer.md)
@@ -86,6 +91,8 @@
 - [ExSurface class](api/ExSurface.md)
 - [ExSwitch class](api/ExSwitch.md)
 - [ExTabBar class](api/ExTabBar.md)
+- [ExTextDocument class](api/ExTextDocument.md)
+- [ExTextEditor class](api/ExTextEditor.md)
 - [ExTextField class](api/ExTextField.md)
 - [ExTextInput struct](api/ExTextInput.md)
 - [ExTextLayout class](api/ExTextLayout.md)
@@ -95,7 +102,6 @@
 - [ExXmlDialog class](api/ExXmlDialog.md)
 - [ExXmlListView class](api/ExXmlListView.md)
 - [ExXmlSurface class](api/ExXmlSurface.md)
-- [Platform functions](api/Platform.md)
 
 ## Widget inheritance
 

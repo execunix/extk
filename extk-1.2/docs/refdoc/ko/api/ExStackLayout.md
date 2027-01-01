@@ -28,7 +28,7 @@ void apply(ExRect bounds) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -66,7 +66,7 @@ bool setCurrentIndex(int32 index) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 

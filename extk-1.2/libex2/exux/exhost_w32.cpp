@@ -119,7 +119,7 @@ LRESULT CALLBACK ExHost::Platform::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
         case WM_MBUTTONDOWN:
             if (host->onButton.linked()) {
                 ExHostButton button{(msg == WM_RBUTTONDOWN) ? 3 : 2, GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
-                (void)host->onButton.invoke(host, &button);
+                (void)host->dispatchButton(button);
             }
             return 0;
         case WM_MOUSEWHEEL: {
@@ -127,9 +127,9 @@ LRESULT CALLBACK ExHost::Platform::proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
             (void)ScreenToClient(hwnd, &pt);
             const int delta = GET_WHEEL_DELTA_WPARAM(wp);
             const int steps = (std::abs(delta) + WHEEL_DELTA - 1) / WHEEL_DELTA;
-            for (int i = 0; i < steps && !alive.expired() && host->onButton.linked(); ++i) {
+            for (int i = 0; i < steps && !alive.expired(); ++i) {
                 ExHostButton button{(delta > 0) ? 4 : 5, static_cast<int32>(pt.x), static_cast<int32>(pt.y)};
-                if (!host->onButton.invoke(host, &button)) return 0; // host destroyed
+                if (!host->dispatchButton(button)) return 0; // host destroyed
             }
             return 0;
         }

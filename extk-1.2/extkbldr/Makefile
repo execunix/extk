@@ -20,7 +20,7 @@ include $(TOPDIR)/mkcore/config.mk
 # make CONF_X11=y -j$(nproc)
 
 TARGET := $(OBJDIR)_a.bin
-TK_FILE := $(OUTDIR)/libextk$(CONF)$(MACH).a
+TK_FILE := $(OUTDIR)/libexux$(CONF)$(MACH).a
 
 DFLAG += -Wall
 ifeq ($(RELEASE_BUILD), y)
@@ -45,10 +45,10 @@ INCS += $(EXUX_INCS) -Isrc
 ifeq ($(CONF_X11), y)
 LIBS += -lX11
 endif
-LIBS += -lcairo -lpthread -lm
-LIBS += -lz -lpng16 -ljpeg -lpixman-1 -lfreetype -lfontconfig
-LIBS += -lharfbuzz -licui18n -licuuc -licudata
-include $(TOPDIR)/mkcore/cairo.mk
+LIBS += -lpthread -lm
+LIBS += -lz -lpng16 -ljpeg
+CONF_CAIRO ?= y
+include $(TOPDIR)/mkcore/renderer.mk
 ALIBS += $(CAIRO_OBJ) $(TK_FILE) $(OUTDIR)/libex2$(CONF)$(MACH).a
 
 STRIP ?= $(CCPREFIX)strip
@@ -67,14 +67,14 @@ $(OBJDIR)/%.o: %.cpp $(OBJDIR)/%.d Makefile $(TOPDIR)/mkcore/config.mk
 	@mkdir -p $(dir $@)
 	$(CXX) $(DEPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-# libextk refreshes the matching core archive before the final link.
-$(TK_FILE): force-libextk
+# libexux refreshes the matching core archive before the final link.
+$(TK_FILE): force-libexux
 	$(MAKE) -C $(TOPDIR)/libex2/exux target-ar CONF_X11=$(CONF_X11) OUTDIR="$(abspath $(OUTDIR))"
 
 $(TARGET): $(CXXOBJS) $(CAIRO_OBJ) $(TK_FILE)
 	$(CXX) $(CXXOBJS) $(ALIBS) $(LDFLAGS) -o $@
 
-.PHONY: all strip clean release install force-libextk test test-x11
+.PHONY: all strip clean release install force-libexux test test-x11
 
 test: all
 	TEST_BUILD_RUN="$(CONF_X11)" CXX="$(CXX)" CXXFLAGS="$(CXXFLAGS)" \

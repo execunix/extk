@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="256" viewBox="0 0 760 256" role="img" aria-labelledby="title desc">
   <title id="title">연속된 이동 메시지 병합</title>
-  <desc id="desc">앞의 두 이동은 좌표 (30, 40)으로 합쳐진다. 버튼을 놓은 뒤의 이동은 별도 메시지로 남는다.</desc>
+  <desc id="desc">앞의 두 이동은 좌표 (30, 40)의 메시지 하나로 합쳐집니다. 버튼을 놓은 뒤의 이동은 별도 메시지로 남습니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="254" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">연속된 이동 메시지 병합</text>
@@ -36,6 +36,6 @@
     <text x="662.0" y="178.9" fill="#075e54" font-size="16" font-weight="bold">move</text>
     <text x="662.0" y="202.3" fill="#075e54" font-size="14">(50, 60)</text>
     <path d="M 662 123 L 662 157" stroke="#339481" stroke-width="2"/>
-    <text x="380" y="237.1" fill="#405368" font-size="15">두 이동 모두 병합을 허용하고 윈도우, 장치, 버튼 및 보조 키 상태가 같아야 한다.</text>
+    <text x="380" y="237.1" fill="#405368" font-size="15">두 이동 모두 병합을 허용하고 윈도우, 장치, 버튼 및 보조 키 상태가 같아야 합니다.</text>
   </g>
 </svg>

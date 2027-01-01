@@ -57,16 +57,16 @@ bool preparePanel(ExWidget& panel) {
 | --- | --- |
 | 패널에 전용 캔버스가 없습니다. | 인자로 받은 대상에 패널 내용을 그립니다. |
 | 대상이 `panel.canvas`입니다. | 전용 이미지에 패널 자체를 그립니다. 자식 순회는 렌더러가 담당합니다. |
-| 패널의 전용 캔버스가 있고 대상이 그와 다릅니다. | `const ExRect r = panel.calcRect()`로 위치를 얻고 `cr.set_source_surface(&panel.canvas->gc, r.x, r.y)`와 `cr.paint()`로 자식까지 그려진 이미지를 합성합니다. |
+| 패널의 전용 캔버스가 있고 대상이 그와 다릅니다. | `const ExRect r = panel.calcRect()`로 위치를 얻고 `gl.set_source_surface(&panel.canvas->fbo, r.x, r.y)`와 `gl.paint()`로 자식까지 그려진 이미지를 합성합니다. |
 
-세 경우 모두 `AppGl cr(target, damage)`로 시작해주세요. [`AppGl`](../../appcommon/appgl.cpp)이 캔버스 원점을 반영하고 전달받은 영역으로 그리기를 제한합니다. `calcRect()`의 윈도우 좌표에서 패널 원점을 다시 빼면 합성 위치가 어긋납니다.
+세 경우 모두 `gl.saveDraw()`와 `gl.identityMatrix()` 다음에 `gl.clip(damage)`를 호출해주세요. [`AppGl`](../../appcommon/appgl.cpp)이 캔버스 원점을 반영하고 전달받은 영역으로 그리기를 제한합니다. `calcRect()`의 윈도우 좌표에서 패널 원점을 다시 빼면 합성 위치가 어긋납니다.
 
 **자식이 그린 픽셀도 부모에 복사해야 합니다.** [`Culling4ST::layer()`](../../libex2/extk/exrender.cpp)는 패널 배경을 그릴 `visualRgn`과 부모에 합성할 `canvas->copyRgn`을 구분합니다. 불투명한 버튼 자리는 패널 배경에서 빠져도 합성 영역에는 남습니다. 패널 앞의 다른 불투명 위젯에 가린 부분은 합성 영역에서 빠집니다. 합성 분기에서는 콜백이 받은 `damage`를 그대로 사용해주세요. `visualRgn`으로 다시 자르면 버튼 자리가 비게 됩니다.
 
 ---
 ## 3. 캐시를 재사용하는 조건 확인하기
 
-[`ExWidget::setPos()`](../../libex2/extk/exwidget.cpp)는 전용 패널을 옮길 때 부모 쪽에 가림 재계산을 요청합니다. [`Culling4ST::layer()`](../../libex2/extk/exrender.cpp)는 이전 `extent`를 원점 차이만큼 옮겨 새 `extent`를 포함하는지 확인합니다. 두 범위는 부모 경계로 잘린 윈도우 좌표입니다. 기존 이미지가 새 범위를 덮고 패널 자체에 `Ex_Rebuild`가 없으며 전용 캔버스의 `update`가 비어 있으면 내용을 다시 그리지 않습니다. 부모에는 여전히 이전 자리 복구와 새 자리 합성이 필요할 수 있습니다.
+[`ExWidget::setPos()`](../../libex2/extk/exwidget.cpp)는 전용 캔버스가 있는 패널을 옮길 때 부모 위젯에 가림 상태를 다시 계산해 달라고 요청합니다. [`Culling4ST::layer()`](../../libex2/extk/exrender.cpp)는 이전 `extent`를 원점 차이만큼 옮겨 새 `extent`를 포함하는지 확인합니다. 두 범위는 부모 경계로 잘린 윈도우 좌표입니다. 기존 이미지가 새 범위를 덮고 패널 자체에 `Ex_Rebuild`가 없으며 전용 캔버스의 `update`가 비어 있으면 내용을 다시 그리지 않습니다. 부모에는 여전히 이전 자리 복구와 새 자리 합성이 필요할 수 있습니다.
 
 [`exercise()`](../../libex2/exux/tests/render.cpp)처럼 첫 화면을 그린 뒤 조작별로 `window.render(painted)`를 호출해보면 됩니다. `Scene::paneDraws`는 패널의 내용 그리기만 세므로 부모에 복사하는 횟수와 구분할 수 있습니다.
 
@@ -84,18 +84,18 @@ bool preparePanel(ExWidget& panel) {
 
 | 증상 | 확인할 위치와 조치 |
 | --- | --- |
-| 패널 또는 자식이 보이지 않습니다. | 콜백에서 대상 포인터와 `panel.canvas`를 비교해주세요. `canvas->cr`이 유효한지, 부모 합성 분기가 실행되는지 확인해주세요. |
-| 전용 캔버스의 크기를 바꾼 뒤 빈 화면이 계속됩니다. | 재할당에 실패하면 렌더러가 전용 캔버스의 `copyRgn`, `update`, `opaque`를 비우고 합성을 건너뜁니다. 원인을 해소한 뒤 보이는 패널에 새 `damage()`를 요청해주세요. [`testResizeRetry()`](../../libex2/exux/tests/render.cpp)는 다음 렌더링에서 `cr`과 새 이미지 폭을 확인합니다. |
-| 반투명 가장자리가 짙어지거나 배경이 사라집니다. | [`Drawing4ST::drawRecurs()`](../../libex2/extk/exrender.cpp)는 전용 이미지에서 다시 그릴 영역만 `EXGL_OPERATOR_CLEAR`로 지웁니다. 패널에는 `setOpaque(false)`를 적용하고 실제 불투명한 내부만 패널 좌표로 `setOpaqueRegion()`에 지정해주세요. [`testTranslucent()`](../../libex2/exux/tests/render.cpp)는 세 번 갱신해도 가장자리와 내부 색이 유지되는지 검사합니다. |
+| 패널 또는 자식이 보이지 않습니다. | 콜백에서 대상 포인터와 `panel.canvas`를 비교해주세요. `canvas->isReady()`가 유효한지, 부모 합성 분기가 실행되는지 확인해주세요. |
+| 전용 캔버스의 크기를 바꾼 뒤 빈 화면이 계속됩니다. | 재할당에 실패하면 렌더러가 전용 캔버스의 `copyRgn`, `update`, `opaque`를 비우고 합성을 건너뜁니다. 원인을 해소한 뒤 보이는 패널에 새 `damage()`를 요청해주세요. [`testResizeRetry()`](../../libex2/exux/tests/render.cpp)는 다음 렌더링에서 `isReady()`와 새 이미지 폭을 확인합니다. |
+| 반투명 가장자리가 짙어지거나 배경이 사라집니다. | [`Drawing4ST::drawRecurs()`](../../libex2/extk/exrender.cpp)는 전용 이미지에서 다시 그릴 영역만 `ExglOperator::Clear`로 지웁니다. 패널에는 `setOpaque(false)`를 적용하고 실제 불투명한 내부만 패널 좌표로 `setOpaqueRegion()`에 지정해주세요. [`testTranslucent()`](../../libex2/exux/tests/render.cpp)는 세 번 갱신해도 가장자리와 내부 색이 유지되는지 검사합니다. |
 | 윈도우 캔버스는 맞지만 실제 화면에 잔상이 남습니다. | 별도 `ExRegion painted`를 두고 `render(painted)` 뒤 모든 갱신 사각형이 출력 범위에 들어가는지 확인해주세요. 그리기가 끝나면 `canvas->update`는 비워집니다. [두 앱의 출력 방식](06_ExRender_Performance_Code_Recommendations.md#32-한-프레임에-모으기)을 비교해주세요. |
-| 메모리가 예상보다 많이 듭니다. | `ExWindow`와 각 전용 캔버스의 `gc.getBitsSize()`를 따로 합산해주세요. 크기가 다른 화면을 반복해 열고 닫은 후 살아 있는 위젯 수, 이미지 바이트 수, 프로세스 메모리를 구분해 기록해주세요. |
+| 메모리가 예상보다 많이 듭니다. | `ExWindow`와 각 전용 캔버스의 `fbo.getBitsSize()`를 따로 합산해주세요. 크기가 다른 화면을 반복해 열고 닫은 후 살아 있는 위젯 수, 이미지 바이트 수, 프로세스 메모리를 구분해 기록해주세요. |
 
 ---
 ## 4. 작업 스레드에서 이미지를 만들 때
 
 [`ExRender::render4MT()`](../../libex2/extk/exrender.cpp)는 호출한 스레드에서 `render()`를 그대로 실행합니다. 위젯 콜백은 병렬로 실행되지 않습니다. 위젯 상태, `damage()`와 렌더링은 GUI 스레드에서 관리해주세요.
 
-별도로 생성할 수 있는 영상에는 [`ExSurface`](../../libex2/exux/exsurface.h)를 사용할 수 있습니다. `libextk`의 [구현](../../libex2/exux/exsurface.cpp)은 작성 중인 `back`, 전달 대기 중인 `middle`, 표시 중인 `front`를 구분합니다. 이 세 슬롯은 OwnGC 패널의 캔버스와 별개입니다.
+별도로 생성할 수 있는 영상에는 [`ExSurface`](../../libex2/exux/exsurface.h)를 사용할 수 있습니다. `libexux`의 [구현](../../libex2/exux/exsurface.cpp)은 작성 중인 `back`, 전달 대기 중인 `middle`, 표시 중인 `front`를 구분합니다. 이 세 슬롯은 OwnGC 패널의 캔버스와 별개입니다.
 
 1. GUI에서 위젯을 초기화하고 `producer()`로 얻은 핸들의 사본만 작업 스레드로 전달해주세요.
 2. 작업 스레드의 `publish(width, height, paint)` 콜백 안에서 빌린 ARGB32 이미지 전체를 채워주세요. 콜백이 끝난 뒤 이미지 주소를 보관하지 말아주세요.
@@ -113,7 +113,7 @@ make -C libex2/exux -j4 CONF_X11=n test
 make -C libex2/exux -j4 CONF_X11=y test
 ```
 
-[`extk-1.2/libex2/exux/Makefile`](../../libex2/exux/Makefile)은 각각 `out/dbg/libextk_fb0_x64/tests.bin`과 `out/dbg/libextk_x11_x64/tests.bin`을 빌드하고 실행합니다. 두 구성 모두 `libex2 + libextk tests passed`를 확인해주세요. [테스트 진입점](../../libex2/exux/tests/test.cpp)에서 `testRender()`와 `testSurface()`를 실행합니다.
+[`extk-1.2/libex2/exux/Makefile`](../../libex2/exux/Makefile)은 각각 `out/dbg/libexux_fb0_x64/tests.bin`과 `out/dbg/libexux_x11_x64/tests.bin`을 빌드하고 실행합니다. 두 구성 모두 `libex2 + libexux tests passed`를 확인해주세요. [테스트 진입점](../../libex2/exux/tests/test.cpp)에서 `testRender()`와 `testSurface()`를 실행합니다.
 
 [`testRender()`](../../libex2/exux/tests/render.cpp)의 `Scene::check()`는 64 × 40픽셀 `ExWindow`에서 예상 색, 캔버스의 실제 색, `painted`에 포함된 픽셀만 복사한 모의 화면을 대조합니다. 일반 패널, 전용 패널, 중첩 전용 패널에 같은 조작을 적용하며 고정 시드 42로 프레임마다 세 번씩 변경하는 300프레임 검사도 실행합니다. 화면 전체를 매번 복사하면 놓치기 쉬운 갱신 누락을 확인하는 방법입니다.
 

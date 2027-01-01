@@ -3,17 +3,22 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtpopup.h"
-#include "drawing.h"
 #include "../message.h"
+#include <algorithm>
+#include <cmath>
 
 namespace demo2 {
 
 static constexpr int32 dialog_w = 380;
 static constexpr int32 dialog_h = 190;
+static constexpr int32 message_top = 56;
+static constexpr int32 message_bottom = 72;
+static constexpr int32 message_padding = 16;
+static constexpr double message_size = 15.;
 
 /**
  * @brief 모달 패널의 배경과 제목, 안내 문구를 그린다.
@@ -25,25 +30,50 @@ static constexpr int32 dialog_h = 190;
  */
 void WgtPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
-    AppGl cr(canvas, damage);
-    const AppGl::Rect all(wgtres->calcRect());
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    try {
+        const AppGl::Rect all(wgtres->calcRect());
 
-    ExRect dlg(drag.rect());
-    dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
-    const AppGl::Rect box(dlg);
+        ExRect dlg(drag.rect());
+        dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
+        const AppGl::Rect box(dlg);
 
-    drawModalPane(cr, all, dlg, damage);
+        drawModalPane(gl, all, dlg, damage);
 
-    AppGl::Rect rc(box);
-    rc.x += 16.;
-    rc.w -= 32.;
-    rc.y += 12.;
-    rc.h = 30.;
-    drawText(cr, &title[0], rc, 19., res.c.fg, AppGl::Left | AppGl::VCenter, true);
+        AppGl::Rect rc(box);
+        rc.x += message_padding;
+        rc.w -= 2 * message_padding;
+        if (rc.w <= 0.) return gl.restoreDraw();
+        rc.y += 12.;
+        rc.h = 30.;
+        gl::save(gl);
+        gl.rectangle(rc.x, rc.y, rc.w, rc.h);
+        gl::clip(gl);
+        try {
+            drawText(gl, title.c_str(), rc, 19., res.c.fg, ExglText::Left | ExglText::VCenter, true);
+        } catch (...) {
+            gl::restore(gl);
+            throw;
+        }
+        gl::restore(gl);
 
-    rc.y += 44.;
-    rc.h = 44.;
-    drawText(cr, &message[0], rc, 15., res.c.fg_dim, AppGl::Left | AppGl::Top);
+        rc.y = box.y + message_top;
+        rc.h = box.h - message_top - message_bottom;
+        if (rc.h <= 0. || message.empty()) return gl.restoreDraw();
+        gl.rectangle(rc.x, rc.y, rc.w, rc.h);
+        gl::clip(gl);
+        gl.set_font(res.f.gothic.crf, message_size);
+        setSourceColor(gl, res.c.fg_dim);
+        body.draw(gl.gc(), rc.x, rc.y - scroll);
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+    gl.restoreDraw();
 }
 
 /**
@@ -57,7 +87,32 @@ void WgtPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* 
 uint32 WgtPopup::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
 {
     if (widget == this) {
-        const ExRect dlg(drag.layout(area.u.sz, dialog_w, dialog_h));
+        const int32 width = std::min(area.w, dialog_w) - 2 * message_padding;
+        const int32 room = std::max(0, area.h - message_top - message_bottom);
+        auto* const window = getWindow();
+        double content = 0.;
+        if (!message.empty() && width > 0 && room > 0 && window && window->canvas &&
+            window->canvas->prepare<AppGl>()) {
+            AppGl& gl = window->canvas->gc<AppGl>();
+            if (gl.saveDraw()) {
+                gl.identityMatrix();
+                gl.clip(nullptr);
+                try {
+                    gl.set_font(res.f.gothic.crf, message_size);
+                    ExTextLayout::Block::Options options;
+                    options.lineGap = 2.;
+                    if (body.layout(gl.gc(), message, {0, 0, width, room}, options)) content = body.height();
+                } catch (...) {
+                    gl.restoreDraw();
+                    throw;
+                }
+                gl.restoreDraw();
+            }
+        }
+        const int32 height = static_cast<int32>(std::ceil(std::min(content, static_cast<double>(room))));
+        const ExRect dlg(drag.layout(area.u.sz, dialog_w, std::max(dialog_h, height + message_top + message_bottom)));
+        scrollLimit = std::max(0., content - std::max(0, dlg.h - message_top - message_bottom));
+        scroll = std::min(scroll, scrollLimit);
         const int32 bw = 110;
         const int32 bh = 40;
         const int32 by = (dlg.y + dlg.h) - (bh + 16);
@@ -114,7 +169,13 @@ uint32 WgtPopup::onKeyDown(ExMsg& message, const bool shift)
     if (!isActive()) {
         return Ex_Break;
     }
-    if (message.wParam == VK_LEFT || message.wParam == VK_RIGHT) {
+    if (scrollLimit > 0. && (message.wParam == VK_UP || message.wParam == VK_DOWN ||
+                              message.wParam == VK_HOME || message.wParam == VK_END)) {
+        if (message.wParam == VK_HOME) scroll = 0.;
+        else if (message.wParam == VK_END) scroll = scrollLimit;
+        else scroll = std::clamp(scroll + (message.wParam == VK_UP ? -message_size : message_size), 0., scrollLimit);
+        (void)damage();
+    } else if (message.wParam == VK_LEFT || message.wParam == VK_RIGHT) {
         ExFocusScope(*this).move(message.wParam == VK_LEFT ? -1 : 1);
     } else {
         return ExDialog::onKeyDown(message, shift);
@@ -166,10 +227,9 @@ bool WgtPopup::askModal(const char* const title, const char* const message,
         return false;
     }
 
-    (void)exstrncpy(&this->title[0], title, sizeof(this->title) - 1UL);
-    this->title[sizeof(this->title) - 1UL] = '\0';
-    (void)exstrncpy(&this->message[0], message, sizeof(this->message) - 1UL);
-    this->message[sizeof(this->message) - 1UL] = '\0';
+    this->title = title ? title : "";
+    this->message = message ? message : "";
+    scroll = 0.;
 
     btn_ok.setText(res.s.action_ok);
     btn_cancel.setText(res.s.action_cancel);

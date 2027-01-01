@@ -74,7 +74,7 @@ make -j4 CONF_SDK=MSYS64
 
 ### 2.2. PowerShell
 
-MSYS2가 `C:\home\bin\msys64`에 설치된 환경에서는 PowerShell에서 `extk-1.2/`로 이동한 뒤 다음 명령을 실행하면 됩니다.
+다음 예제는 MSYS2를 `C:\home\bin\msys64`에 설치한 경우입니다. PowerShell에서 `extk-1.2/`로 이동한 뒤 실행해주세요.
 
 ```powershell
 $make = 'C:\home\bin\msys64\usr\bin\make.exe'
@@ -86,7 +86,7 @@ $make = 'C:\home\bin\msys64\usr\bin\make.exe'
 
 ### 2.3. Visual Studio 2022·2026
 
-`extk-1.2/`에서 [VS2022 솔루션](../../../build-vs2022/extk-1.2-x64.sln) 또는 [VS2026 솔루션](../../../build-vs2026/extk-1.2-vs2026.sln)을 열어주세요. `appcore`를 시작 프로젝트로 지정하고 `Release | x64`에서 Ctrl+F5를 누르면 `libec2.lib`와 `appcore.exe`를 빌드한 뒤 콘솔을 엽니다.
+`extk-1.2/`에서 [VS2022 솔루션](../../../build-vs2022/extk-1.2-vs2022.sln) 또는 [VS2026 솔루션](../../../build-vs2026/extk-1.2-vs2026.sln)을 열어주세요. `appcore`를 시작 프로젝트로 지정하고 `Release | x64`에서 Ctrl+F5를 누르면 `libec2.lib`와 `appcore.exe`를 빌드한 뒤 콘솔을 엽니다.
 
 `appcore>`에서 `selftest tcp`를 입력하면 TCP 시험을 실행합니다. `stats`로 결과를 다시 보고 `halt`로 종료하면 됩니다. VS2026에서 빌드한 뒤 PowerShell의 `extk-1.2/`에서 전체 자체 시험을 실행하는 명령입니다.
 

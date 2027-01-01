@@ -51,7 +51,7 @@ A callback that opens a modal loop waits for the dialog to close. The GUI thread
 
 | Name | Value |
 | --- | --- |
-| `exWatchMain` | The Main Watch passed to `ExApp::init()` or `ExInitProcess()` |
+| `exWatchMain` | The Main Watch passed to `ExApp::init()` or `ExModule::init()` |
 | `exWatchDisp` | The watch that handles GUI messages. After initialization it points to the Main Watch and switches to the GUI thread’s watch during `ExApp::runGui()`. |
 | `exWatchLast` | Default watch for `ExTimer::init(nullptr, …)`. After initialization it points to the Main Watch and changes along with `exWatchDisp` when `runGui()` starts the GUI thread. |
 
@@ -59,7 +59,7 @@ When the GUI entry function returns, [`ExApp::runGui()`](../../../../libex2/extk
 
 ## 3. Windows and Linux compared
 
-![Linux waits for normal fd and internal timerfd·evWake, and Windows waits for HANDLE. The GUI loop on Windows also waits for a window message. Registered I/O callbacks use the ExCallback format.](img/libex2-03-02-wait-sources.svg)
+![Linux waits on file descriptors, including timerfd and evWake. Windows waits on handles and, in the GUI loop, window messages. Both use ExCallback for I/O notifications.](img/libex2-03-02-wait-sources.svg)
 
 | Common | Description |
 | --- | --- |

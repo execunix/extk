@@ -4,6 +4,7 @@
  */
 
 #include "exwatch.h"
+#include "exmodule.h"
 #include "exapp.h"
 #include <exception>
 #ifdef CONF_X11
@@ -222,7 +223,7 @@ void ExApp::collect()
 void ExApp::fini(int32 retCode)
 {
     dprint("%s(%d)\n", _func_, retCode);
-    exassert2(ExThreadSelf() == exWatchMain, _fileline_); // trap
+    exassert2(ExThread::self() == exWatchMain, _fileline_); // trap
 #ifdef WIN32
     // When the system window manager closed the app, mainWnd was destroyed.
     #if 1 // It's not essential, but it's better to keep it clean.
@@ -231,11 +232,11 @@ void ExApp::fini(int32 retCode)
         ExApp::collect();
     }
     #endif
-    ExFiniProcess();
+    ExModule::fini();
     ExitProcess(retCode);
 #endif // WIN32
 #ifdef __linux__
-    ExFiniProcess();
+    ExModule::fini();
     exit(retCode);
 #endif // __linux__
 }
@@ -248,7 +249,7 @@ void ExApp::init(ExWatch* self,
                  int32 nCmdShow)
 {
     // init lib
-    exassert2(ExInitProcess(self), "ExInitProcess failed");
+    exassert2(ExModule::init(self), "ExModule::init failed");
 
     // init args
     ExApp::hInstance = hInstance;
@@ -279,7 +280,8 @@ void ExApp::init(ExWatch* self,
 void ExApp::init(ExWatch* self, int argc, char* argv[])
 {
     // init lib
-    exassert2(ExInitProcess(self, argc > 0 && argv ? argv[0] : nullptr), "ExInitProcess failed");
+    const std::string_view pathname = argc > 0 && argv && argv[0] ? argv[0] : "";
+    exassert2(ExModule::init(self, pathname), "ExModule::init failed");
 
     // init args
     ExApp::argc = argc;

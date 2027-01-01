@@ -11,8 +11,8 @@
 
 ## 1. 목적과 범위
 
-appdemo에서 `libex2`로 만든 화면이 사용자 입력에 어떻게 반응하는지 확인할 수 있습니다.
-위젯과 메뉴를 조작하며 포커스 이동, 모달 대화상자와 화면의 부분 갱신을 확인합니다.
+appdemo는 `libex2`로 만든 화면이 사용자 입력에 어떻게 반응하는지 보여 줍니다.
+위젯과 메뉴를 조작하면서 포커스 이동, 모달 대화상자 동작과 화면의 부분 갱신을 확인하면 됩니다.
 메인 윈도우 아래쪽에서 두 번째 버튼인 `Right Panel`을 누르면 오른쪽 패널이 나타납니다.
 `Move Left` 또는 `Move Right`를 길게 눌러 패널을 옮겨보면 됩니다.
 왼쪽 패널의 `Draw Trace`로 그리기 영역을 표시할 수 있습니다.
@@ -149,9 +149,10 @@ GUI 스레드에서 윈도우와 등록한 콜백, 장치를 정리하고 `EXIT_
 오른쪽 패널은 처음에 숨겨져 있습니다.
 배경과 하단 패널, 백버퍼 뷰어는 드래그할 수 있습니다.
 하단 패널은 별도 캔버스를 사용합니다.
-[하단 패널](src/view/wndmain.cpp)은 EXGL 구성에서 최대 배치 크기를 미리 확보하고,
-레이아웃이 바뀌면 `resize()`로 논리 크기를 조정합니다.
-Cairo 구성에서는 기존 캔버스보다 넓거나 높을 때 `ensureSize()`를 호출합니다.
+EXGL과 Cairo 모두 [하단 패널](src/view/wndmain.cpp)의 초기 크기와 화면 크기를 기준으로
+버퍼를 미리 확보합니다.
+레이아웃이 바뀌면 EXGL은 `resize()`로 예약 범위 안에서 논리 크기를 조정합니다.
+Cairo는 `ensureSize()`로 버퍼를 재사용하고 예약 범위를 넘으면 새로 할당합니다.
 두 경로 모두 크기 조정이 실패하면 `Ex_Break`로 패널 배치를 중단합니다.
 
 Windows와 X11에서 제목 위젯을 마우스 왼쪽 버튼으로 끌면 메인 윈도우가 이동합니다.
@@ -166,7 +167,7 @@ fb0에서는 두 동작을 지원하지 않습니다.
 `Ex_Selectable`, `Ex_AutoHighlight`와 `Ex_FocusRender`를 설정합니다.
 `Ex_CbActivate` 리스너는 GUI 스레드의 `cbpool`에 복사합니다.
 [공용 위젯 계층](../docs/extk.api/intro/libex2-05.md#11-위젯-상속-계층도)의 `ExButton`은
-`libextk`에서 제공하며 이 앱의 버튼은 `libex2`만으로 구현합니다.
+`libexux`에서 제공하며 이 앱의 버튼은 `libex2`만으로 구현합니다.
 
 [WndMain::onDrawBtns()](src/view/wndmain.cpp)는 연결된 기능에 맞춰 버튼의 문구를 그립니다.
 `enum` 명령과 콜백 로그에서는 위젯 이름으로 구분합니다.
@@ -453,13 +454,13 @@ X11 연결 하나에는 이벤트를 읽는 콜백을 하나만 등록해주세�
 
 | X11 이벤트 | 메시지와 처리 규칙 |
 | --- | --- |
-| `KeyPress`, `KeyRelease` | 영문, 숫자, 탐색 키, 기능 키, 기호와 숫자 키패드 입력을 `WM_KEYDOWN`, `WM_KEYUP`으로 전달합니다. `lParam`에는 Shift·Ctrl·Alt 및 반복·뗌 상태를 담습니다. |
+| `KeyPress`, `KeyRelease` | 영문, 숫자, 탐색 키, 기능 키, 기호와 숫자 키패드 입력을 `WM_KEYDOWN`, `WM_KEYUP`으로 전달합니다. `lParam`에는 Shift·Ctrl·Alt 상태와 키 반복 여부, 키를 뗐는지를 담습니다. |
 | XIM 문자 확정 | `XFilterEvent()`를 거쳐 입력기가 확정한 UTF-8을 읽습니다. 버퍼가 작으면 늘려 다시 읽고, 출력 가능한 유니코드 문자마다 `WM_CHAR`를 게시합니다. 조합 중인 문자열을 편집기에 표시하는 기능은 [ExTextInput](../docs/refdoc/ko/api/ExTextInput.md)에서 제공합니다. |
 | `MappingNotify` | 키보드 매핑을 새로 읽습니다. |
 | `ButtonPress`, `ButtonRelease` | 버튼 1·2·3은 각각 왼쪽·가운데·오른쪽 버튼입니다. `pt`와 `lParam`에 윈도우 기준 좌표를 담습니다. |
 | 휠 버튼 4∼7 | 누름만 처리합니다. 세로는 `WM_MOUSEWHEEL`, 가로는 `WM_MOUSEHWHEEL`입니다. `wParam`의 상위 16비트에 한 눈금당 위·오른쪽은 +120, 아래·왼쪽은 −120을 넣습니다. |
 | `MotionNotify`, `EnterNotify`, `LeaveNotify` | 이동과 진입은 `WM_MOUSEMOVE`, 이탈은 `WM_MOUSELEAVE`입니다. 연속된 이동은 윈도우, 버튼, 수정 키 상태가 같을 때만 합칩니다. |
-| `FocusIn`, `FocusOut` | `WM_SETFOCUS`와 `WM_KILLFOCUS`를 전달합니다. 포커스를 잃거나 윈도우가 숨겨지면 캡처를 풀고 눌린 버튼에 `Ex_PtrCancelled`가 설정된 뗌을 전달해 오작동을 막습니다. |
+| `FocusIn`, `FocusOut` | `WM_SETFOCUS`와 `WM_KILLFOCUS`를 전달합니다. 포커스를 잃거나 윈도우가 숨겨지면 포인터 캡처를 풀고, 누른 버튼에 `Ex_PtrCancelled`를 설정한 해제 이벤트를 보내 버튼이 실행되지 않도록 합니다. |
 | `Expose`, `GraphicsExpose` | 마지막 통지에서 `WM_PAINT`를 한 번 게시합니다. 윈도우를 다시 그려 노출된 부분을 복원합니다. |
 | `ConfigureNotify` | 메인 윈도우는 크기 변경 요청을 가로채지 않고 서버가 적용한 위치와 크기를 각각 `WM_MOVE`의 `pt`와 `WM_SIZE`의 `sz`로 받습니다. 첫 통지 후에는 바뀐 값만 받습니다. 같은 윈도우에서 연속으로 받은 구성 통지는 마지막 값으로 합칩니다. |
 | `MapNotify`, `UnmapNotify` | `WM_SHOWWINDOW`로 표시 상태를 갱신합니다. 숨겨진 동안에는 이미지 전송을 건너뜁니다. |
@@ -500,13 +501,13 @@ X11 서버에서 먼저 윈도우를 없앤 경우에도 종료 필터와 핸들
 터치 범위는 `ABS_X/Y`를 먼저 조회하고 유효한 범위가 없으면 `ABS_MT_POSITION_X/Y`를 확인합니다.
 
 [WatchGui::on_ev2dev()](src/watch.cpp)는 선택한 두 축과 `BTN_TOUCH` 상태를 읽기 사이에
-보존하고 `SYN_REPORT`에서 누름·이동·뗌을 결정합니다.
+보존하고 `SYN_REPORT`에서 누름·이동·해제 중 어떤 이벤트를 보낼지 결정합니다.
 큐에 빈자리가 있을 때만 비차단 입력 한 건을 읽고 [PostPtrEvent()](src/message.cpp)가
 좌표를 보정해 메시지를 넣을 때까지 큐 잠금을 유지합니다.
 큐가 가득 차면 다음 메시지 처리 후 `EPOLLIN`에서 읽기를 재개합니다.
 
 `SYN_DROPPED`가 들어오거나 장치 읽기가 끝나면 이미 전달한 누름을 취소합니다.
-`Ex_PtrCancelled`가 표시된 뗌은 반복 타이머를 멈추고 버튼을 활성화하지 않습니다.
+`Ex_PtrCancelled`를 설정한 해제 이벤트를 받으면 반복 타이머를 멈추고 버튼을 실행하지 않습니다.
 입력이 유실되면 다음 `SYN_REPORT`까지 무시한 뒤 축을 다시 조회합니다.
 조회에 실패한 축은 새 값이 들어올 때까지 기다립니다.
 입력이 끝나거나 읽기 오류로 복구할 수 없으면 감시를 해제하고 장치를 닫습니다.
@@ -551,7 +552,7 @@ Linux 호스트의 `extk-1.2/`에서 `bash appdemo/tests/command_gui.sh`를 실�
 
 ## 7. 렌더링과 AppGl
 
-기본 EXGL 구성의 `AppGl`은 `Exgl`의 별칭입니다.
+기본 EXGL 구성의 `AppGl`은 `ExglCtx`의 별칭입니다.
 `CONF_CAIRO=y`에서는 앱이 같은 픽셀 버퍼에 그리는 Cairo 컨텍스트를 관리합니다.
 Draw 콜백은 위젯 상태를 읽고 전달받은 영역에만 그립니다.
 위젯 생성·삭제, 배치·표시·포커스 변경과 `damage()` 호출은 콜백 밖에서 처리합니다.

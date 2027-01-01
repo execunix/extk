@@ -16,7 +16,7 @@
     <marker id="b" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#04685D"/></marker>
   </defs>
   <rect width="920" height="452" rx="14" fill="#F6F9FC"/>
-  <text x="30" y="44" class="head">응답 후 코드는 언제, 어느 프레임에서 실행될까?</text>
+  <text x="30" y="44" class="head">응답 후 코드는 언제, 어느 프레임에서 실행될까요?</text>
   <text x="30" y="86" class="name blue">A. 동기 exec() · 권장 기본</text>
   <rect x="24" y="100" width="160" height="64" rx="9" fill="#FFF" stroke="#B9CEE6"/>
   <rect x="24" y="100" width="160" height="6" rx="3" fill="#E1EDFC"/>

@@ -4,6 +4,7 @@
  */
 
 #include "exlistview.h"
+#include "extextdraw_p.h"
 #include "exlist_p.h"
 #include <exapp.h>
 
@@ -95,34 +96,64 @@ ExRect ExListView::thumbRect() const noexcept
     return exScrollThumbRect(track.calcRect(), offset, visible_rows, item_count);
 }
 
+struct ExListView::RowCache : ExTextRowCache<ExTextLayout> {};
+
+void ExListView::clearRowCache() noexcept
+{
+    rowCache.reset();
+}
+
 void ExListView::drawRow(ExCanvas* canvas, const ExWgtRes* row, const ExRegion* damage)
 {
     const int32 index = offset + row->id;
     const ExRect rc = row->calcRect();
     const bool active = index == select;
     const char* const text = getItemText(index);
-    Exgl cr(canvas, damage);
-    cr.fill_rect_rgba(rc, Exgl::Color(.12, active ? .34 : .14, active ? .63 : .17));
-    if (!text || !*text) return;
-    const ExRes& resources = resourceScope ? *resourceScope : ExRes::get();
-    auto* const face = resources.font(rowStyle.font);
-    if (!face) return;
-    cr.set_font(face, rowStyle.size > 0 ? rowStyle.size : 14.);
-    // Preserve the native baseline unless an explicit size needs font metrics.
-    const double baseline = rowStyle.size > 0
-        ? cr.text_align(text, Exgl::Rect(rc), Exgl::Left | Exgl::VCenter).y
-        : rc.y + rc.h * .5 + 5.;
-    const auto color = ExBasic::toColor(rowStyle.color ? rowStyle.color : 0xffffffffU);
-    cr.set_source_rgba(color.r, color.g, color.b, color.a);
-    exglText(cr.cr(), text, rc.x + 4., baseline);
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    try {
+#endif
+        gl.fill_rect_rgba(rc, ExglCtx::Color(.12, active ? .34 : .14, active ? .63 : .17));
+        if (!text || !*text) return gl.restoreDraw();
+        const ExRes& resources = resourceScope ? *resourceScope : ExRes::get();
+        auto* const gff = resources.font(rowStyle.font);
+        if (!gff) return gl.restoreDraw();
+        const double size = rowStyle.size > 0 ? rowStyle.size : 14.;
+        gl.set_font(gff, size);
+        if (!rowCache) rowCache = std::make_shared<RowCache>();
+        const std::string_view value(text);
+        auto* const slot = rowCache->slot(index, std::min(visible_rows, item_count), value);
+        exWithTextLine(&gl, value, slot, gff, size, [&](const ExTextLayout& line) {
+            // Preserve the native baseline unless an explicit size needs font metrics.
+            const double baseline = rowStyle.size > 0
+                ? line.align(&gl, ExglCtx::Rect(rc), ExglText::Left | ExglText::VCenter).y
+                : rc.y + rc.h * .5 + 5.;
+            const auto color = ExBasic::toColor(rowStyle.color ? rowStyle.color : 0xffffffffU);
+            gl.set_source_rgba(color.r, color.g, color.b, color.a);
+            line.draw(&gl, rc.x + 4., baseline);
+        });
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
+    } catch (...) {
+        gl.restoreDraw();
+        throw;
+    }
+#endif
+    gl.restoreDraw();
 }
 
 void ExListView::drawTrack(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
-    Exgl cr(canvas, damage);
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const ExRect rc = widget->calcRect();
-    cr.fill_rect_rgba(rc, Exgl::Color(.17, .19, .21));
-    cr.fill_rect_rgba(thumbRect(), Exgl::Color(.6, .65, .7));
+    gl.fill_rect_rgba(rc, ExglCtx::Color(.17, .19, .21));
+    gl.fill_rect_rgba(thumbRect(), ExglCtx::Color(.6, .65, .7));
+    gl.restoreDraw();
 }
 
 /**
@@ -398,6 +429,7 @@ void ExListView::notifySelect()
  */
 void ExListView::setItems(const char* const* const items, const int32 count)
 {
+    clearRowCache();
     model = nullptr;
     this->items = items;
     this->item_count = (items ? std::max(0, count) : 0);
@@ -454,20 +486,20 @@ void ExListView::setSelect(const int32 index)
 {
     const int32 clamped = ((item_count > 0) ? exClampInt(index, 0, item_count - 1) : -1);
 
-    const bool changed = clamped != select;
+    const int32 previous = select;
     select = clamped;
-    // Scroll until the selected item is on screen. setOffset() repairs the
-    // rows when it really moves, so the rows are repaired here when it does
-    // not; that way one row leaves the selection and another takes it.
+    // A scroll exposes different data in every slot. Otherwise only the
+    // previous and new selection can have changed appearance.
     if (select >= 0) {
         const int32 want = static_cast<int32>(exListVisibleOffset(offset, select, visible_rows));
         if (want != offset) {
             setOffset(want);
-        } else {
-            updateRows();
+        } else if (previous != select && visible_rows > 0) {
+            if (previous >= offset && previous - offset < visible_rows) (void)rows[previous - offset].damage();
+            (void)rows[select - offset].damage();
         }
     }
-    if (changed) {
+    if (previous != select) {
         notifySelect(); // listeners see the final offset and may close the view
     }
 }
@@ -522,6 +554,7 @@ void ExListView::setModel(const ExListModel* source)
 
 void ExListView::refresh()
 {
+    clearRowCache();
     if (model) {
         item_count = std::max(0, model->rowCount());
     }
@@ -545,6 +578,7 @@ uint32 ExListView::init(ExWidget* parent, const char* name, int32 visibleRows)
         ExListView* view;
         ~Rollback() { if (view) (void)view->destroy(); }
     } rollback{this};
+    clearRowCache();
     resourceScope = ExBasic::inheritedResources(parent);
     visible_rows = std::max(1, visibleRows);
     rows = std::make_unique<ExWidget[]>(visible_rows);

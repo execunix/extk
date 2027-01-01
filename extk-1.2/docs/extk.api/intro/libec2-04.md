@@ -48,7 +48,7 @@
 
 `startUs()`와 `startAt()`은 초기화나 수신자 연결이 없거나 시각이 범위를 벗어나면 `false`를 반환합니다. 예약 요청을 거절해도 기존 예약은 유지합니다. 주기와 현재 시각부터 만료 시각까지의 차이는 각각 2⁶²µs 미만이어야 합니다.
 
-반복 타이머가 한 주기 이상 늦어지면 [다음 만료 시각](../../../libex2/excu/extimer.cpp)을 정하는 방식이 달라집니다. `startUs()`와 `startAt()`은 지난 주기를 건너뛰고 원래 주기에 맞춰 다음 만료를 예약합니다. `start()`는 워치가 만료를 확인한 시각에서 1µs 뒤로 예약합니다. 실제 호출 시각은 운영체제와 다른 콜백의 실행 시간에 따라 달라집니다.
+반복 타이머가 한 주기 이상 늦어지면 시작 함수에 따라 [다음 만료 시각](../../../libex2/excu/extimer.cpp)이 달라집니다. `startUs()`와 `startAt()`은 지난 주기를 건너뛰고 원래 주기에 맞춰 다음 만료를 예약합니다. `start()`는 워치가 만료를 확인한 시각에서 1 µs 뒤로 예약합니다. 실제 호출 시각은 운영체제와 다른 콜백의 실행 시간에 따라 달라집니다.
 
 ### 다른 워치에서 실행되는 타이머
 
@@ -80,9 +80,9 @@ static ExWatch gMain("Main");
 static std::unique_ptr<Meter> gMeter;
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     if (!gMain.init(16U, 0U)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 2;
     }
     gMain.enter();
@@ -112,7 +112,7 @@ int main(int argc, char* argv[]) {
     stop.fini();
     gMain.leave();
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
 }
 ```
 
@@ -120,7 +120,7 @@ int main(int argc, char* argv[]) {
 
 ## 3. ExEvCnt, ExMutex와 ExAutoLock
 
-[`exthread.h`](../../../libex2/excu/exthread.h)는 세 클래스를 `ExThread`와 함께 선언합니다. 플랫폼별 동작은 [`exthread.cpp`](../../../libex2/excu/exthread.cpp)에서 구현합니다. `ExEvCnt`는 스레드 사이에 보낸 신호를 셉니다. `libextk`의 [ExEvent](../../../libex2/exux/excore.h)는 `Click`, `Change` 같은 위젯 이벤트를 구분합니다.
+[`exthread.h`](../../../libex2/excu/exthread.h)는 세 클래스를 `ExThread`와 함께 선언합니다. 플랫폼별 동작은 [`exthread.cpp`](../../../libex2/excu/exthread.cpp)에서 구현합니다. `ExEvCnt`는 스레드 사이에 보낸 신호를 셉니다. `libexux`의 [ExEvent](../../../libex2/exux/excore.h)는 `Click`, `Change` 같은 위젯 이벤트를 구분합니다.
 
 | 클래스 | API | 설명 |
 | --- | --- | --- |
@@ -185,7 +185,7 @@ static uint32 onSquare(void*, ExWatch*, const int* value) {
 }
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     ExCallback square(&onSquare, static_cast<void*>(nullptr));
     bool ok = gMain.init(16U, 0U) && gWorker.init(16U);
 
@@ -201,7 +201,7 @@ int main(int argc, char* argv[]) {
 
     gWorker.fini();                            // square가 살아 있는 동안 종료 요청 후 join
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return ok ? 0 : 1;
 }
 ```
@@ -283,7 +283,7 @@ static uint32 onDone(void*, ExWatch*, const epoll_event*) { // Main 스레드
 }
 
 int main(int argc, char* argv[]) {
-    if (!ExInitProcess(&gMain, argv[0])) return 1;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 1;
     ExCallback doneHandler(&onDone, static_cast<void*>(nullptr));
     if (gMain.init(16U, 0U) && evDone.init() && gWorker.evJob.init()) {
         gMain.enter();
@@ -303,7 +303,7 @@ int main(int argc, char* argv[]) {
     gMain.fini();
     evDone.fini();
     gWorker.evJob.fini();
-    ExFiniProcess();
+    ExModule::fini();
     if (gWorker.done != 3) return 1;
     printf("[main] exit\n");
     return 0;
@@ -331,7 +331,7 @@ g++ -std=c++17 -DEX_CORE_ONLY -Ilibex2/excu /tmp/worker.cpp \
 [main] exit
 ```
 
-> - `ExInitProcess()`로 등록한 메인 스레드의 상태는 `Borrowed`입니다. `leave()`와 `fini()`를 차례로 호출하면 됩니다. `tid`와 `hThread`는 직접 수정하지 않아도 됩니다.
+> - `ExModule::init()`으로 등록한 메인 스레드의 상태는 `Borrowed`입니다. `leave()`와 `fini()`를 차례로 호출하면 됩니다. `tid`와 `hThread`는 직접 수정하지 않아도 됩니다.
 > - 종료 표시가 설정된 뒤에는 워치의 소유 스레드만 [`ioDel()`](../../../libex2/excu/exwatch.h)로 감시를 해제할 수 있습니다. 예제에서는 두 워치의 `fini()`가 감시 목록을 정리한 뒤 이벤트를 닫습니다.
 > - 실행 결과는 Linux에서 확인했습니다. Windows에서도 같은 공개 API를 사용하며, HANDLE 대기는 [`exwatch_w32.cpp`](../../../libex2/excu/exwatch_w32.cpp)에서 처리합니다.
 > - `evJob`은 Worker 스레드를 시작하기 **전에** 만들어 둡니다. 그래야 Worker가 시작되기 전에 `post()`를 호출해도 신호가 사라지지 않습니다.

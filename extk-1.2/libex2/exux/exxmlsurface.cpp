@@ -39,10 +39,10 @@ bool ExXmlSurface::present()
     return true;
 }
 
-void ExXmlSurface::paint(Exgl& cr, const Exgl::Rect& rc)
+void ExXmlSurface::paint(ExglCtx& gl, const ExglCtx::Rect& rc)
 {
-    paintFrame(cr, rc);
+    paintFrame(gl, rc);
     if (!hasFrame) {
-        drawText(cr, placeholder, rc, ExAlignCenter, ExAlignMiddle, textColor());
+        drawText(gl, placeholder, rc, ExAlignCenter, ExAlignMiddle, textColor());
     }
 }

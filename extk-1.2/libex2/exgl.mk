@@ -11,24 +11,36 @@ endif
 
 # The library has one EXGL ABI. Image codecs are independent of app drawing.
 RENDER_LIBS :=
-CONF_IMAGE_BMP ?= y
-CONF_IMAGE_PNG ?= y
-CONF_IMAGE_JPEG ?= y
-ifneq ($(words $(filter y n,$(CONF_IMAGE_BMP) $(CONF_IMAGE_PNG) $(CONF_IMAGE_JPEG))),3)
-$(error CONF_IMAGE_BMP, CONF_IMAGE_PNG and CONF_IMAGE_JPEG must be y or n)
+CONF_IMM_BMP ?= y
+CONF_IMM_PNG ?= y
+CONF_IMM_JPEG ?= y
+CONF_IMM_GIF ?= y
+CONF_IMM_TIFF ?= y
+ifneq ($(words $(filter y n,$(CONF_IMM_BMP) $(CONF_IMM_PNG) $(CONF_IMM_JPEG))),3)
+$(error CONF_IMM_BMP, CONF_IMM_PNG and CONF_IMM_JPEG must be y or n)
 endif
-ifeq ($(CONF_IMAGE_BMP),n)
+ifeq ($(CONF_IMM_BMP),n)
 DFLAG += -DEX_NO_BMP
 endif
-ifeq ($(CONF_IMAGE_PNG),y)
+ifeq ($(CONF_IMM_PNG),y)
 RENDER_LIBS += -lpng16 -lz
 else
 DFLAG += -DEX_NO_PNG
 endif
-ifeq ($(CONF_IMAGE_JPEG),y)
+ifeq ($(CONF_IMM_JPEG),y)
 RENDER_LIBS += -ljpeg
 else
 DFLAG += -DEX_NO_JPEG
+endif
+ifeq ($(CONF_IMM_GIF),n)
+DFLAG += -DEX_NO_GIF
+else ifneq ($(CONF_IMM_GIF),y)
+$(error CONF_IMM_GIF must be y or n)
+endif
+ifeq ($(CONF_IMM_TIFF),n)
+DFLAG += -DEX_NO_TIFF
+else ifneq ($(CONF_IMM_TIFF),y)
+$(error CONF_IMM_TIFF must be y or n)
 endif
 
 EXGL_SIMD ?= auto

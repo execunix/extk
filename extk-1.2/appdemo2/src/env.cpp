@@ -11,6 +11,7 @@
 #include <charconv>
 #include <cstring>
 #include <exdebug.h>
+#include <explat.h>
 #include <extools.h>
 #include <fstream>
 #include <string>

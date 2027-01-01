@@ -14,14 +14,14 @@ Console and GUI builds each compile the [common sources](extk-1.2/libex2/excu/) 
 settings.
 `libex2` includes [graphics operations](extk-1.2/libex2/exgl/) and the
 [GUI foundation](extk-1.2/libex2/extk/).
-Apps using common widgets or the builder runtime add [libextk](extk-1.2/libex2/exux/README.en.md).
+Apps using common widgets or the builder runtime add [libexux](extk-1.2/libex2/exux/README.en.md).
 Rebuild libraries and apps together when public headers, type layouts, or generated code change.
 
-Measurements began at `a4417c7` and apply to the configurations identified in each section.
+Measurements start at `a4417c7` and reflect the build configuration listed in each section.
 The default renderer and modal API changed in `8f6c6bb`.
 
-The callback migration also covers `libextk` and the other applications in the current build.
-[appcai](extk-1.2/appcai/README.en.md) was ported to `libex2` and `libextk` after the measurements.
+The callback migration also covers `libexux` and the other applications in the current build.
+[appcai](extk-1.2/appcai/README.en.md) was ported to `libex2` and `libexux` after the measurements.
 
 | Item | Status | Decision and rationale |
 | --- | --- | --- |
@@ -31,17 +31,17 @@ The callback migration also covers `libextk` and the other applications in the c
 | Communication between watches | Implemented | The queue holds 64 posts by default. Caller storage accepts powers of two from 1 to 64. A separate slot can hold the latest state. |
 | [libec2](extk-1.2/libex2/CORE.en.md) | Console | Handle I/O and timers without a display. Use appcore to verify communication. |
 | [libex2](extk-1.2/libex2/extk/extk2.h) | User experience (UX) | Add widgets, focus navigation, and rendering to common event handling to update the screen in response to user input. |
-| [libextk](extk-1.2/libex2/exux/Makefile) | Extended widgets | Use [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h) for common widgets and [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h) for XML and code generation. |
+| [libexux](extk-1.2/libex2/exux/Makefile) | Extended widgets | Use [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h) for common widgets and [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h) for XML and code generation. |
 | I/O and timers | Implemented | The owner can supply I/O slots. Timers accept millisecond or microsecond delays and absolute deadlines. |
 | GUI queue | `ExMsgFifo` | Copy messages under the lock and reclaim expired slots. A GUI message and a post to a watch use separate queues. |
 | Modal loops | GUI only | Register the control before showing the widget. Record the first response and return from the innermost call first. |
 | Widgets and XML | `ExBasic` | `ExLabel` draws an image and text. The C++ button inherits this behavior. XML has its own button class. |
-| CPU renderer | EXGL by default | libex2 and libextk use EXGL. appdemo uses EXGL font and image packs or draws with Cairo. |
-| Image decoders | Implemented | Preserve PNG colors and alpha and use smaller temporary buffers for BMP and JPEG. |
+| CPU renderer | EXGL by default | libex2 and libexux use EXGL. appdemo uses EXGL font and image packs or draws with Cairo. |
+| Image decoders | Implemented | Preserve PNG colors and alpha, read the first GIF frame and TIFF page, and reuse output rows for BMP and JPEG. |
 | Bitmap operations | Implemented | Both renderers share pixel operations. `ExImage` cannot be copied or moved. |
 | C++ RTTI and exceptions | Implemented | Both options default to `y` regardless of the renderer. |
 | Windows Unicode | Implemented | Keep strings in UTF-8 and convert to UTF-16 at the Win32 API boundary. |
-| Image file input | Implemented | All three decoders use `ExIoFd`. The caller that opens the file closes it. |
+| Image file input | Implemented | All five decoders use `ExIoFd`. The caller that opens the file closes it. |
 
 ## 1. Initialization and ownership
 
@@ -89,7 +89,7 @@ Clearing the list and disconnecting managed links both check every bucket.
 Each `ExCallback` stores its list, the address of the pointer that refers to it, the next node,
 the type, the priority, and the flags.
 The incoming pointer is either the bucket head or the preceding node’s `next` field.
-This lets `unbind()` remove the registration without searching the bucket.
+With that pointer, `unbind()` can remove the registration without searching the bucket.
 Disabling both copy and move operations keeps addresses stable and prevents duplicate links.
 There is no separate `ExCallbackRef`.
 To register the same function in several places at once, provide one object per registration.
@@ -112,13 +112,13 @@ The owner must keep that state alive until the last call returns.
   Removed objects can then be registered again.
   If a node is destroyed earlier, the list adjusts the current and next positions of nested calls.
   Keep the list, receiver, and captures alive until dispatch completes.
-- [ExGate](extk-1.2/libex2/excu/exlink.cpp) and timers store only call metadata for free and member
+-  [ExGate](extk-1.2/libex2/excu/exlink.cpp) and timers store only call metadata for free and member
   functions.
-  For a capturing lambda, they refer to the original object, which tracks the gates
-  that reference it in a singly linked list.
+  For a capturing lambda, they refer to the original object, which tracks the gates that reference
+  it in a singly linked list.
   Adding a reference takes constant time.
-  Removing one may take time proportional to the number
-  of connections. Release references with `ExGate::unlink()` and `ExTimer::fini()`.
+  Removing one may take time proportional to the number of connections.
+  Release references with `ExGate::unlink()` and `ExTimer::fini()`.
   `ExTimer::stop()` only cancels the scheduled expiration.
   Destroying the capture owner first disconnects the gates and cleans up the timer.
 - `reset()` requires the callback to be off the list with no pending removal, no capture under
@@ -130,11 +130,12 @@ The owner must keep that state alive until the last call returns.
   Unregister it and finish all running and pending calls before reusing its storage.
 
 Rebuild the libraries and applications together because the public object layouts have changed.
-The [callback test](extk-1.2/appdemo/tests/watch_lambda.cpp) ran on Linux x86-64 with GCC,
-C++17, and `-O2 -fno-rtti -fno-exceptions`. It repeated capture construction, registration,
-invocation, removal, and destruction 1,000 times with zero calls to ordinary `new` or `delete`.
-The [timer test](extk-1.2/appdemo/tests/watch_timer.cpp) verifies that resetting a capture in
-use fails and that destroying its owner cancels the scheduled expiration.
+The [callback test](extk-1.2/appdemo/tests/watch_lambda.cpp) ran on Linux x86-64 with GCC, C++17,
+and `-O2 -fno-rtti -fno-exceptions`.
+It repeated capture construction, registration, invocation, removal, and destruction 1,000 times
+with zero calls to ordinary `new` or `delete`.
+The [timer test](extk-1.2/appdemo/tests/watch_timer.cpp) verifies that resetting a capture in use
+fails and that destroying its owner cancels the scheduled expiration.
 
 | x64 object size | Linux GCC | Windows MSVC |
 | --- | ---: | ---: |
@@ -145,12 +146,14 @@ use fails and that destroying its owner cancels the scheduled expiration.
 
 Ordinary callbacks grew, while the total size of a list registration with a capture decreased.
 In `appdemo`, `WndTest` and `WatchPilot` now register member functions directly for timers that
-previously captured only `this`. This eliminates separate capture storage.
+previously captured only `this`.
+The timers no longer need separate capture storage.
 
 #### 2.1.1. Call signatures and capture capacity
 
 [ExPolyFunc](extk-1.2/libex2/excu/excallback.h) takes `Signature` and `Bytes` as template arguments.
-It stores pointers to free and member functions as bytes and restores their types for calls.
+Function and member function pointers are stored as bytes.
+Each call restores the pointer type used at registration.
 Using `std::invoke` for each type eliminates branches for platform-specific calling conventions.
 Comparison checks the pointer type and receiver, then compares the original typed pointers.
 The sender and event argument are passed using the types specified at registration.
@@ -186,8 +189,9 @@ Size and alignment changed, so rebuild libraries and applications together using
 
 #### 2.1.2. Listener bucket comparison
 
-Before call standardization, adding buckets on Linux x86-64 increased `ExWidget` from 552 B to
-576 B. `ExCallback` remained at 80 B.
+Before call standardization, adding buckets on Linux x86-64 increased `ExWidget` from 552 B to 576
+B.
+`ExCallback` remained at 80 B.
 The [fixed storage test](extk-1.2/appdemo/tests/watch_lambda.cpp) registered eight types in four
 buckets, dispatched them, removed individual items, and cleared the list.
 Across 1,000 iterations, the test recorded zero calls to ordinary `new` or `delete`.
@@ -390,7 +394,8 @@ Use `ExCallback::rebind()` to change the processing step while keeping the regis
 For registrations copied into a pool, use `ExCallbackHandle::rebind()`.
 Replacing a free or member function during execution lets the original call run to completion.
 The next call uses the replacement, even when nested inside the original call.
-Registration order and pool generation stay unchanged. `Ex_Remove` removes the same registration.
+Registration order and pool generation stay unchanged.
+`Ex_Remove` removes the same registration.
 
 Replacement fails for a capture that is executing or referenced by a gate or timer.
 Trying to reuse a node pending removal triggers one warning.
@@ -404,15 +409,17 @@ Check `registered()` and `pendingRemoval()` for the current state.
 #### 2.1.6. Watch callbacks and direct calls
 
 The I/O and posting APIs in [ExWatch](extk-1.2/libex2/excu/exwatch.h) now take `ExCallback&`.
-Stage 1 removed `ExInlineNotify`. Stage 2 removed `ExNotify` and single-argument registration.
+Stage 1 removed `ExInlineNotify`.
+Stage 2 removed `ExNotify` and single-argument registration.
 Only tests comparing earlier versions still use the registration API from the old headers.
 Rebuild libraries and applications together because public type sizes changed.
 
-- `ioAdd(cb, fd)` and `ioMod(cb, fd)` arrange for dispatch to call `cb(watch, &event)`.
+-  `ioAdd(cb, fd)` and `ioMod(cb, fd)` arrange for dispatch to call `cb(watch, &event)`.
   Several descriptors on one watch can share a callback.
-  Linux and Windows both reject duplicate registrations. Use `ioMod()` to replace a registration.
-  If the registration changes during dispatch, an `Ex_Remove` returned by the previous call
-  leaves the new registration intact.
+  Linux and Windows both reject duplicate registrations.
+  Use `ioMod()` to replace a registration.
+  If the registration changes during dispatch, an `Ex_Remove` returned by the previous call leaves
+  the new registration intact.
 - `post(cb, payload)` and `Post{cb, payload}` copy only two pointers.
   The sender checks only the callback address and the separate `watchReady` byte.
   Calling `rebind()` on the receiving watch changes the target even for calls already queued.
@@ -503,15 +510,15 @@ Managed connections, widget creation, strings, and application data can still al
 The watch classes in [appdemo](extk-1.2/appdemo/src/watch.h) and
 [appdemo2](extk-1.2/appdemo2/src/watch.h) derive directly from `ExWatch`.
 In both applications, `WndMain` owns the animation timer and the values shown on screen.
-`WatchApp` handles common I/O and timers. `WatchGui` handles widget callbacks and drawing.
-See the
-[animation](extk-1.2/docs/devnote/en/11_Window_Message_Thread_Design.md#5-animation-updates)
+`WatchApp` handles common I/O and timers.
+`WatchGui` handles widget callbacks and drawing.
+See the [animation](extk-1.2/docs/devnote/en/11_Window_Message_Thread_Design.md#5-animation-updates)
 section for details on passing updates between threads.
 Set the capacity with the template argument of the `cbpool` member in `WatchGui`.
 Omitting the capacity, as in `ExCallbackPool<ExCallback>`, selects 256 slots.
 Worker watches do not automatically acquire pools.
-I/O callbacks receive an `ExWatch*`. The caller retains the `ExCallback` and registers it
-by reference.
+I/O callbacks receive an `ExWatch*`.
+The caller retains the `ExCallback` and registers it by reference.
 
 - Only registrations copied into `gWatchGui` share pool slots.
   Each widget keeps its listener buckets, and each window keeps its own filter and handler lists.
@@ -521,11 +528,12 @@ by reference.
   list.
   The search for an insertion point and the order of dispatch are unchanged.
   The tests did not measure changes in dispatch speed.
-- One pool tracks usage and warnings across all types.
+-  One pool tracks usage and warnings across all types.
   When the pool is full, copy registration fails for every type without a heap fallback.
   Each [popup menu](extk-1.2/appdemo/src/view/wgtmenu.cpp) item needs three registrations.
   The batch limit remains 16 items or 48 registrations, independent of pool capacity.
-  On Linux x86-64 with GCC, `ExCallbackBatch<48>` occupies 784 B. A batch of 256 takes 4,112 B.
+  On Linux x86-64 with GCC, `ExCallbackBatch<48>` occupies 784 B.
+  A batch of 256 takes 4,112 B.
 - The same thread manages the pool and its registration lists.
   Finish all calls and deferred removals and stop using handles before destroying the pool.
   On Linux, [appdemo](extk-1.2/appdemo/src/appdemo.cpp) uses `WatchGui::cbcmdline[4]`.
@@ -542,8 +550,9 @@ by reference.
   Both applications check for occupied slots and remaining command registrations at shutdown.
 
 The comparison used WSL Linux x86-64, GCC 13.3, C++17, `-O0`, Cairo, X11, and Xvfb.
-Sizes are `sizeof` values for the watch that ran the GUI at the time, then named `WatchApp`
-and now named `WatchGui`. Peak usage comes from `stats().peak` on the shared pool.
+Sizes are `sizeof` values for the watch that ran the GUI at the time, then named `WatchApp` and now
+named `WatchGui`.
+Peak usage comes from `stats().peak` on the shared pool.
 
 | Application and test | Slots | Separate pools | Shared pool | Saving | Peak slots |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -580,7 +589,8 @@ The low seven bits of a ring entry distinguish an empty cell (0) from the first 
 
 Shutdown rejects new posts and waits for active producers before releasing wake resources and
 detaching the queue.
-Linux signals an `eventfd`. Windows uses a manual-reset event protected by a mutex.
+Linux signals an `eventfd`.
+Windows uses a manual-reset event protected by a mutex.
 Producers reserve slots without a mutex and coalesce wakeups.
 The build requires always-lock-free 64-bit atomics.
 Contention can still increase the number of retries and delivery latency without a fixed bound.
@@ -639,8 +649,9 @@ Connect them over TCP to see transmit counts, receive counts, and round-trip tim
 Since `libex2` compiles the same sources, link only one library into each executable.
 On Linux, run `make -C libex2` from `extk-1.2/` to build both libraries.
 Run `make libec2` or `make libex2` in that directory to build one.
-Only `appcore` links `libec2`. The other apps link `libex2`.
-Apps using shared widgets, including `appdemo2` and `appcai`, also link `libextk`.
+`appcore` links against `libec2`, and GUI apps link against `libex2`.
+Apps that use common widgets, including `appdemo2` and `appcai`, also link against `libexux`.
+Run `make libexux` to build both `libex2` and `libexux`.
 
 Both libraries share [ExStream](extk-1.2/docs/refdoc/en/api/ExStream.md#preparebuffers)
 byte rings, packet metadata, and output limits.
@@ -714,11 +725,28 @@ The [EXGL guide](extk-1.2/appdemo/EXGL.en.md) covers limits on shapes, glyphs an
 | PNG transparency | Expand `tRNS` to alpha and skip compositing against `bKGD`. | The background is known only at draw time. |
 | [BMP](extk-1.2/libex2/extk/exim-io-bmp.cpp) | Support uncompressed 8-, 16-, 24- and 32-bit images. Handle row order separately from height. | A size query and a full decode must agree even for a negative height. |
 | [JPEG](extk-1.2/libex2/extk/exim-io-jpg.cpp) | Isolate error recovery per call and reject truncated files. | Concurrent loads cannot share a global recovery buffer. |
+| [GIF](extk-1.2/libex2/extk/exim-io-gif.cpp) | Place the first GIF87a or GIF89a frame on the logical screen and handle transparency and interlacing. | Widgets and image packs need only a still image. |
+| [TIFF](extk-1.2/libex2/extk/exim-io-tiff.cpp) | Read the first page of Classic TIFF. Handle uncompressed, PackBits, and LZW data, including horizontal differencing for 8-bit LZW. | EXGL and Cairo use the same pixels without an external decoder. |
 
 The BMP and JPEG decoders expand rows to 32 bits per pixel, working backwards in place.
 The PNG decoder reuses output rows for interlaced images.
 JPEG retains half-size decoding in both dimensions and rejects progressive images.
-GIF decoding remains unsupported.
+The GIF decoder limits input from the start of the file through the end of the first image data
+and the 32-bit output buffer to 64 MiB each.
+A [metadata query](extk-1.2/docs/refdoc/en/api/ExImage.md#load) checks the logical screen size,
+the first image rectangle, the active color table, and the minimum LZW code size.
+The decoder checks pixels only on a full load and skips all later frames.
+It does not play animations or write GIF files.
+
+For Classic TIFF, the decoder checks the tags in the first image file directory (IFD) and the
+byte ranges of the strips.
+It supports 1-, 2-, 4-, and 8-bit grayscale and palette images and 8-bit channels for RGB and RGBA.
+It reads single or multiple strips with contiguous channels per pixel and handles orientations 1–4.
+It multiplies straight colors by alpha once and preserves premultiplied colors.
+The input file and the 32-bit output buffer each have a 64 MiB limit.
+Each uncompressed source row is limited to 1 MiB.
+The decoder accepts up to 1,024 entries in the first IFD and 65,536 strips.
+It does not support page selection or TIFF output.
 
 We compared [S01051.PNG](extk-1.2/appdemo/res/img/S01051.PNG) with the image loaded directly by
 Cairo 1.18.0 on WSL Linux x86-64 with libpng 1.6.43.
@@ -737,17 +765,24 @@ If loading fails, it frees all buffers allocated for that load.
 
 | Option | EXGL Default | Rationale |
 | --- | --- | --- |
-| `CONF_IMAGE_PACK` | `y` | Reads two backgrounds in `.images` next to the executable. |
-| `CONF_IMAGE_BMP` | `y` | Can be used without external decoder. |
-| `CONF_IMAGE_PNG` | `y` | When turned off, both PNG reading and saving will fail. |
-| `CONF_IMAGE_JPEG` | `y` | You can disable this decoder because the default resources contain no JPEG images. |
+| `CONF_IMM_PACK` | `y` | Reads two backgrounds in `.images` next to the executable. |
+| `CONF_IMM_BMP` | `y` | Can be used without external decoder. |
+| `CONF_IMM_PNG` | `y` | When turned off, both PNG reading and saving will fail. |
+| `CONF_IMM_JPEG` | `y` | You can disable this decoder because the default resources contain no JPEG images. |
+| `CONF_IMM_GIF` | `y` | EXGL and Cairo use the same built-in GIF decoder. |
+| `CONF_IMM_TIFF` | `y` | EXGL and Cairo read `.tif` and `.tiff` files with the built-in TIFF decoder. |
 
-Build with `CONF_IMAGE_PACK=n` to load the original files.
+Build with `CONF_IMM_PACK=n` to load the original files.
 In this mode appdemo requires both BMP and PNG decoders.
-GIF has a [stub that returns failure](extk-1.2/libex2/extk/exim-io-gif.cpp).
-TIFF has only a [format constant](extk-1.2/libex2/extk/eximage.h).
-[loadFd()](extk-1.2/libex2/extk/eximage.cpp) cannot decode either format.
-The Windows build retains the external libtiff project as a dependency.
+`CONF_IMM_GIF=n` and `CONF_IMM_TIFF=n` exclude their respective decoders on the target.
+The host tool `exgl_bake` can store the first GIF frame and the first TIFF page in `XGI1`
+regardless of these settings.
+The default pack contains just the original BMP and PNG images.
+
+In Visual Studio 2022 and 2026, [exgl_bake](extk-1.2/mkcore/msvc/exgl-project.props) and
+libcairo ([VS2022](extk-1.2/build-vs2022/libcairo/libcairo.vcxproj) and
+[VS2026](extk-1.2/build-vs2026/libcairo/libcairo.vcxproj)) reference the `libpng` project directly
+so the PNG headers are ready before compilation.
 
 The fb0 release build on WSL Linux x86-64 linked `libex2` statically.
 Excluding the loader and virtual DSO, `ldd` listed four shared libraries for the default executable
@@ -759,21 +794,33 @@ on the device.
 With decoders enabled, the [pack test](extk-1.2/appdemo/tests/image_pack.cpp) compares every pixel
 of both backgrounds, rejects a damaged pack, then reuses the same image objects.
 
-### 3.4. Renderer support in libextk
+### 3.4. Renderer support in libexux
 
-[libextk](extk-1.2/libex2/exux/Makefile) now builds with EXGL regardless of `CONF_CAIRO`.
+[libexux](extk-1.2/libex2/exux/Makefile) now builds with EXGL regardless of `CONF_CAIRO`.
 [ExBasic](extk-1.2/libex2/exux/exbasic.h) provides properties, events, and the drawing entry point.
 `ExLabel` handles image placement and text, which [ExButton](extk-1.2/libex2/exux/exbutton.h)
 inherits.
 The XML `<Button>` tag uses `ExXmlButton`, a direct subclass of `ExBasic`.
-[AppGl](extk-1.2/appcommon/appgl.h) wraps Cairo when the app selects it and aliases `Exgl` in
+[AppGl](extk-1.2/appcommon/appgl.h) wraps Cairo when the app selects it and aliases `ExglCtx` in
 an EXGL build.
+
+[ExTextLayout](extk-1.2/libex2/exux/extextlayout.cpp) and
+[appdemo2’s Cairo renderer](extk-1.2/appdemo2/src/view/drawing.cpp) use
+[HanShape](extk-1.2/libex2/exux/exhanshape.cpp) inside `libexux` to lay out modern Hangul,
+Latin letters, and digits from left to right.
+[Paragraph layout](extk-1.2/libex2/exux/extextblock.cpp) uses ICU to identify break opportunities
+and paragraph direction.
+It maps the glyphs in each directional run to the original byte positions in visual line order.
+Both map the NFC text used for display to the original grapheme boundaries that ICU identifies
+when calculating caret and selection positions.
+Supported FreeType fonts use glyph indices and positions.
+EXGL font packs use Unicode code points to look up bitmaps.
 
 The following design decisions and measurements date from the separate Cairo and EXGL builds.
 
 In the initial EXGL build, 18 of 27 source files failed to compile.
 Separate build rules and public headers allowed products with fixed labels to select EXGL.
-The Cairo configuration retained FreeType, HarfBuzz, and ICU for text input and editing.
+The Cairo configuration retained FreeType and ICU for text input and editing.
 
 | Component | Decision at the time |
 | --- | --- |
@@ -819,7 +866,7 @@ board-level costs.
 
 #### 3.4.2. Standard widgets and generated screen code
 
-The [class hierarchy](extk-1.2/docs/refdoc/en/api/ClassHierarchy.md#libextk) describes inheritance.
+The [class hierarchy](extk-1.2/docs/refdoc/en/api/ClassHierarchy.md#libexux) describes inheritance.
 Runtime parent links determine containment.
 `ExContainer` lays out child widgets when its size changes.
 Detaching a button from a panel preserves its image and text properties inherited from `ExLabel`.
@@ -835,7 +882,7 @@ Detaching a button from a panel preserves its image and text properties inherite
 Each file replacement is atomic.
 A group of replacements can fail partway through.
 [appkodi](extk-1.2/appkodi/src/settings.cpp) builds the full settings string before
-calling `exWriteTextFile()` to replace one file.
+calling [`exWriteTextFile()`](extk-1.2/libex2/exux/exproject.h) to replace one file.
 The [builder tests](extk-1.2/extkbldr/test/run.sh) also check that a failed build of a generated
 app does not launch an older executable.
 
@@ -877,11 +924,12 @@ Check other code pages and APIs returning string objects separately for allocati
 
 ### 3.6. Matching drawing and input coordinates
 
-`CONF_X11` selects the Linux output path, and `CONF_CAIRO` selects how appdemo draws.
-The library renderer option and the top-level dual-build target were removed.
+`CONF_X11` selects the Linux output path, and `CONF_CAIRO` controls Cairo use in each app.
+See [Cairo settings by app](README.en.md#cairo-settings-by-app) for defaults and scope.
 Use `make -C appdemo both` from Section 3.1 to compare the two appdemo builds.
-[appdemo2](extk-1.2/appdemo2/Makefile) uses Cairo in the app.
-Both apps update widget state outside drawing callbacks regardless of their output path.
+[appdemo2](extk-1.2/appdemo2/Makefile) draws with Cairo by default (`y`).
+With `n`, EXGL draws the screen and `ExglPresenter` transfers updated regions on Linux.
+Both apps update widget state outside drawing callbacks.
 
 | Boundary | Behavior | Implementation or test |
 | --- | --- | --- |
@@ -891,42 +939,55 @@ Both apps update widget state outside drawing callbacks regardless of their outp
 | Text input | The appdemo2 user editor shares `NameLayout` for drawing the name, hit testing, and positioning the input method cursor. The output stage updates the input method position. | [User editor](extk-1.2/appdemo2/src/view/wgtuseredit.cpp) · [Output stage](extk-1.2/appdemo2/src/lcdout.cpp) |
 | X11 display and input | Check pending input even when the damage region is empty and no pixels need transfer. The editor tests resizing, presentation, and queued input separately. | [Editor X11 tests](extk-1.2/extkbldr/Makefile) · [Queued input tests](extk-1.2/extkbldr/test/x11_queued.cpp) |
 
-## 4. Moving bitmap operations to ExImage
+## 4. ExImage and EXGL bitmap operations
 
 ### 4.1. Responsibilities and implementation
 
-[ExImage](extk-1.2/libex2/extk/eximage.h) keeps its public API and manages
-image ownership, file loading and surfaces.
-The pixel operations moved from `exim-draw.cpp`
-to [exglbitmap.cpp](extk-1.2/libex2/exgl/exglbitmap.cpp).
-Disabling copy and move prevents the same buffer or surface from being freed twice.
+[ExImage](extk-1.2/libex2/extk/eximage.h) manages pixel buffers and file I/O.
+`ExglCtx::Surface` is an alias for `ExImage`. EXGL uses the image address as a surface.
+[ExglSurface](extk-1.2/libex2/exgl/exglsurface.h) creates surfaces and manages references.
+Use `ExImage::fill()` to initialize every pixel.
+The [EXGL box and transfer functions](extk-1.2/libex2/exgl/exgl.h) take image references and
+process pixels directly in [exglbitmap.cpp](extk-1.2/libex2/exgl/exglbitmap.cpp).
+Disabling copy and move preserves buffer ownership and the image address.
 [Bitmap views](extk-1.2/libex2/exgl/exglbitmap.h) distinguish read-only sources from writable
 destinations.
 
-A view stores only the pixel address, width, height and stride.
-It borrows the source for the duration of the call without changing `ExImage` size or ownership.
-Always compute row addresses using `bpl`. Shrinking an EXGL back buffer preserves its stride.
+A bitmap view provides the pixel address, width, height, and stride.
+The view borrows the buffer for the duration of the call without taking ownership.
+Always compute row addresses using `bpl`.
+Shrinking an EXGL back buffer preserves its stride.
 The [EXGL renderer](extk-1.2/libex2/exgl/exglraster.cpp) handles damage regions, origin shifts and
 half-pixel interpolation.
 
 | Operation | Implementation | Preserved behavior |
 | --- | --- | --- |
-| `Blit()`, `BlitRgb()` | Compute the intersection and call `memcpy()` per row. | Both copy alpha as well as RGB. Source and destination must be distinct images. |
-| `BlitAlpha()` | Copy only the alpha channel. | Preserve destination RGB. |
-| `fillBox*()`, `drawBox()` | Share clipping logic and apply separate write rules. | `fillBox()` uses a bitwise OR of the existing alpha and input color. `solid()` uses compositing. |
-| `fillBox*Ex()` | Process the inside and outside separately. | A valid box entirely outside the image fills the whole image with the outside color. |
+| `exglBitmapBlit()` · `Copy` | Clip the transfer to both images and call `memcpy()` per row. | The default mode copies all four channels. All modes skip overlapping buffers. |
+| `exglBitmapBlit()` · `Alpha` | Copy the alpha channel. | Preserve destination RGB. |
+| `exglBitmapBlit()` · `Over` | Use [exglBlendComposite()](extk-1.2/libex2/exgl/exglblend.h) for general compositing. | Use premultiplied ARGB32 and handle transparent, opaque, and binary alpha separately. |
+| `ExglCtx::drawImage()` | Use the `Over` row routine at integer coordinates and the original size. | Apply the canvas origin, clip, and damage region. Use nearest-neighbor sampling when scaling. |
+| `exglBitmapFill()` | Clip the box to the destination. | `Replace` writes all four channels by default. `Rgb` preserves alpha, and `Alpha` preserves RGB. `AlphaOr` replaces RGB and combines the two alpha values with a bitwise OR. |
+| `exglBitmapFill()` with two values | Write the inside and outside in one pass. | An empty box or one entirely outside the image applies the outside value to the entire image. |
+| `exglBitmapDrawBox()` | Draw a one-pixel border inside the clipped box. | Replace all four channels. A 1×1 box draws one pixel. A single row or column draws a line. |
 | `preMultiply()` | Scale RGB with [exglScale()](extk-1.2/libex2/exgl/exglpixel.h). | Restore the original alpha to avoid multiplying it by itself. |
-| `BlitAlphaOver()` | Share the scalar path with [ExglBlend::composite()](extk-1.2/libex2/exgl/exglblend.h). | Keep rounding and transparent pixel handling consistent for premultiplied ARGB32. |
+
+An empty box selects the entire image for single-value fills and the image border for outlines.
+A valid box entirely outside the image leaves the pixels unchanged in both cases.
+
+`exglBitmapBlit()`, `ExglCtx::drawImage()`, and EXGL image compositing check both buffers.
+They skip transfers when the buffers overlap, including row padding.
+`Ex_IMAGE_DIRECT_555` and `Ex_IMAGE_DIRECT_444` use 16 bits per pixel for stride calculations.
 
 Changing only alpha can leave color components larger than alpha.
-Clamp each component sum to 255 even in this case.
+Compositing caps each component sum at 255.
+Use `applyOpacity()` to scale alpha and RGB together when reducing the opacity of an entire image.
 The scalar path skips transparent pixels and copies opaque pixels directly.
 Only read-only resources cache classifications for transparent, opaque or binary alpha.
-`ExImage` writes invalidate this information.
+Writes by `ExImage` and the EXGL functions invalidate this classification on the destination.
 Keep images writable if external code modifies `bits` directly.
 
-`EXGL_OPERATOR_CLEAR` retains a fraction of the original pixel according to the global alpha.
-Both `exgl_paint()` and `exgl_paint_with_alpha()` support linear gradients with up to eight stops.
+`ExglOperator::Clear` retains a fraction of the original pixel according to the global alpha.
+Both `ExglCtx::paint()` and `ExglCtx::paintWithAlpha()` support linear gradients with up to eight stops.
 
 ### 4.2. Comparing prototype implementations
 
@@ -950,13 +1011,14 @@ The final implementation kept row copies and the scalar branches for transparent
 When the source is opaque and the global alpha is 255, the renderer can use `memcpy()`.
 
 These isolated operations were measured outside the repository.
-[appdemo background rendering](extk-1.2/appdemo/src/view/wndmain.cpp) uses `blitRgb()` and
-`exgl_paint_with_alpha()`, so full-screen performance needs a separate measurement.
+[appdemo background rendering](extk-1.2/appdemo/src/view/wndmain.cpp) uses `exglBitmapBlit()` and
+`ExglCtx::paintWithAlpha()`, so full-screen performance needs a separate measurement.
 
 ### 4.3. appdemo after the migration
 
 We used GCC 13.3 and pinned both fb0 release builds to CPU 8 on a Ryzen 7 5700G running WSL Linux
-x86-64. Both EXGL configurations used the same decoder and `EXGL_SIMD=auto`.
+x86-64.
+Both EXGL configurations used the same decoder and `EXGL_SIMD=auto`.
 The [benchmark](extk-1.2/appdemo/tests/render_bench.sh) drew each scene 96 times per run on an
 800×480 in-memory canvas.
 The table reports the median of the five run medians.
@@ -979,7 +1041,7 @@ Run the decoder, renderer and watch regression tests from `extk-1.2/` on Linux x
 ```bash
 out="$PWD/out/rel"
 make -j6 -C appdemo both CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" \
-    CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+    CONF_IMM_PNG=y CONF_IMM_JPEG=y
 bash appdemo/tests/image_test.sh "$out" cairo
 bash appdemo/tests/render_test.sh "$out"
 for mode in epoll ppoll timerfd; do
@@ -988,7 +1050,8 @@ done
 ```
 
 The [decoder test](extk-1.2/appdemo/tests/image_decode.cpp) uses real backgrounds and generated
-samples. The [renderer test](extk-1.2/appdemo/tests/render_test.sh) also checks EXGL image output.
+samples.
+The [renderer test](extk-1.2/appdemo/tests/render_test.sh) also checks EXGL image output.
 Both configurations built for fb0 and X11 on WSL.
 The decoder passed ASan and UBSan checks.
 
@@ -1084,7 +1147,7 @@ The Visual Studio 2022 and 2026 projects for `libex2` and `appdemo` use `Unicode
 The [entry point](extk-1.2/appdemo/src/appdemo.cpp) converts the `wWinMain` command line to UTF-8.
 It preserves the public argument types of `ExApp::init()` and keeps the strings alive until exit.
 
-The [module path code](extk-1.2/libex2/excu/exthread.cpp) calls `GetModuleFileNameW()`.
+The [module path code](extk-1.2/libex2/excu/exmodule.cpp) calls `GetModuleFileNameW()`.
 The application does not truncate [resource](extk-1.2/appdemo/src/res.cpp) or configuration
 file paths to a fixed length.
 Conversions for GDI font names, shared memory names, and debug output use fixed buffers.
@@ -1119,6 +1182,10 @@ The caller owns the file.
 even after a query or a failure.
 Do not pass a pipe or use the file concurrently with another thread that shares its position.
 The JPEG decoder reads from the same handle using `jpeg_source_mgr` and a 4,096-byte input buffer.
+For GIF, pass `Ex_IMM_GIF`.
+The decoder uses a 4,096-byte input buffer to read small data blocks together.
+For TIFF, pass `Ex_IMM_TIFF`.
+The decoder locates each strip relative to the beginning of the file.
 Load images during initialization because pixel storage and external decoders allocate memory.
 
 The [image tests](extk-1.2/appdemo/tests/image_decode.cpp) compared pixels loaded by path and
@@ -1136,9 +1203,9 @@ describe input, memory layout, compositing paths, and measurement conditions.
 Both builds share the [basic operations](extk-1.2/libex2/exgl/exglbitmap.cpp).
 
 - Pixel reads, writes, and `fill()` use the stored premultiplied 32-bit ARGB values directly.
-  The alpha blending rules for `fillBox()` are unchanged.
+  `exglBitmapFill()` combines the existing and input alpha with a bitwise OR only in `AlphaOr` mode.
 - `makeTrans()` accounts for the original alpha when comparing RGB color keys.
-  `makeGhost()` is equivalent to `applyOpacity(128)`.
+  `applyOpacity(128)` multiplies each of the four channels by 128/255.
   Grayscale conversion, color inversion, and flipping operate in place.
 - `scaleFrom()` fills the destination using nearest-neighbor sampling of the source region.
   `rotateFrom()` rotates in multiples of 90 degrees.
@@ -1171,7 +1238,7 @@ The destructor does not wait automatically.
 
 | State | Entry condition | Return to `Idle` |
 | --- | --- | --- |
-| `Borrowed` | `ExInitProcess()` registers the Main Watch. | `ExFiniProcess()` unregisters it. |
+| `Borrowed` | `ExModule::init()` registers the Main Watch. | `ExModule::fini()` unregisters it. |
 | `Joinable` | The owner creates a joinable worker thread. | The owner's `join()` succeeds. |
 | `Detached` | The owner creates a detached thread. | The worker finishes its last access to the object. |
 
@@ -1198,15 +1265,30 @@ If the worker tries to join itself, `fini()` returns `false` and the owner must 
   Use `ExGetTickCount()` to measure elapsed time.
   The library no longer provides `ExIsValidAddress()`, which always succeeded on Linux.
 
-Module paths use the C++17
-[preferred_separator](https://en.cppreference.com/cpp/filesystem/path/make_preferred).
+[ExModule](extk-1.2/libex2/excu/exmodule.h) stores the executable’s full path in a fixed buffer
+on the first successful lookup.
+`ExModule::max_path` sets the buffer size to 512 bytes including the terminating NUL.
+The lookup fails if the original path on Linux or the UTF-8 path on Windows exceeds 511 bytes.
+The cache stores no partial path.
+The next call retries the lookup.
+All threads share the same buffer.
+`getName()`, `getPath()`, and `getFullPath()` return `std::string_view` values for the filename,
+directory, and full path.
+All three views remain valid after `fini()`.
+The directory view has no terminating NUL.
+All three functions return an empty view on failure.
+Path joins use [ExPath::separator](extk-1.2/libex2/excu/explat.h).
 After conversion to UTF-8,
 [Windows paths](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)
 use backslashes and retain the separator at the drive root.
 Linux treats only forward slashes as separators and preserves backslashes in filenames.
-Registration and deregistration logs use the same function to join the path and filename.
+Registration and deregistration logs use the same path.
+On Linux, `init()` rejects a `std::string_view` containing an embedded NUL.
+It copies a nonempty path for logging and keeps the copy until `fini()`.
+The `max_path` limit does not apply to this path.
+On Linux with an empty view and on Windows, the logs use the executable’s full path.
 
-`ExInitProcess()` returns `false` on failure.
+`ExModule::init()` returns `false` on failure.
 `ExApp::init()` has no return value and terminates the process if registration fails.
 Rebuild the libraries and applications together because the thread and watch object layouts changed.
 The [regression tests](extk-1.2/appdemo/tests/thread_runtime.cpp) check thread states, retries,
@@ -1237,13 +1319,14 @@ Rebuild the libraries and applications together because object sizes and symbols
   Destroy the mutex only when no thread is using it or waiting for it.
   [ExMsgFifo](extk-1.2/libex2/extk/exmessage.cpp) uses a scope guard and releases the queue lock
   before processing Windows messages.
-- [ExMsgFifo](extk-1.2/libex2/extk/exmessage.h) now copies messages.
+-  [ExMsgFifo](extk-1.2/libex2/extk/exmessage.h) now copies messages.
   `post()`, `seekMessage()`, and `getMessage()` return a `bool` indicating success.
   A successful lookup or removal copies the message into the caller’s `ExMsg&` before unlocking.
   The `u64[2]` array holds 16 bytes of additional data.
   A full queue reclaims slots with expired receivers and preserves the order of remaining messages.
   `ExPostMessage()` coalesces wakeups while a wake request for the queue is pending.
-  The copy survives slot reuse. The owner manages the lifetime of external pointers in the message.
+  The copy survives slot reuse.
+  The owner manages the lifetime of external pointers in the message.
   [Regression tests](extk-1.2/libex2/exux/tests/connection.cpp) cover wraparound and receiver
   expiry.
 
@@ -1490,13 +1573,13 @@ and GUI changes.
   Compare the 99th percentile and maximum delay from deadline to callback entry under different
   display and I/O loads.
 
-- **16 · Repeatable Windows tests**
-  In the [text test](extk-1.2/libex2/exux/tests/win32/text.cpp), MSVC reported C3493 for
-  `iterations` inside a lambda with `/std:c++17`. Adding `/Zc:lambda` fixed that build.
+-  **16 · Repeatable Windows tests** In the [text test](extk-1.2/libex2/exux/tests/win32/text.cpp),
+  MSVC reported C3493 for `iterations` inside a lambda with `/std:c++17`.
+  Adding `/Zc:lambda` fixed that build.
   The [JPEG test](extk-1.2/appdemo/tests/image_decode.cpp) encountered Windows error 80 in
   `copy_file()` on a second run because `short.jpg` still existed.
-  Specify the lambda setting and font directory, give each image test an empty directory,
-  and run both tests twice to check reproducibility.
+  Specify the lambda setting and font directory, give each image test an empty directory, and run
+  both tests twice to check reproducibility.
 
 - **17 · Conversion and string duplication warnings on x64**
   [Region merging](extk-1.2/libex2/extk/exregion.cpp) produced C4244 when assigning a pointer
@@ -1524,7 +1607,7 @@ For migration, follow the
 | 12-28 | `22b7f8b6` | Regions, names, images, and canvases accept caller storage. Apps can prepare fonts and conversion buffers in advance. Widget reclamation waits for destruction callbacks to finish. The console source SDK includes build rules and tests. | [GUI storage tests](extk-1.2/appdemo/tests/gui_storage.cpp) · [SDK contents](extk-1.2/libex2/core_sdk.py) |
 | 12-28 | `b64aeb92` | Bilingual guides and API indexes document capacity, lifetime, and rejection rules for the core and GUI. Historical results identify the implementation measured. | [Core guide](extk-1.2/libex2/CORE.en.md) · [API index](extk-1.2/docs/refdoc/en/api/README.md) |
 | 12-29 | `53c02304` | The queue copies messages under the lock, reclaims expired or filtered slots, and preserves the order of remaining messages. Consecutive posts share a wakeup. | [Queue](extk-1.2/libex2/extk/exmessage.cpp) · [Receiver tests](extk-1.2/libex2/exux/tests/connection.cpp) |
-| 12-29 | `9d8a82d4` | Four directories separate the common core, graphics, GUI foundation, and shared widgets. Region handling is shared, and GUI callbacks have a dedicated header. `ExMsg::u64` now has two elements. Widgets draw with EXGL. | [Library layout](extk-1.2/docs/devnote/en/21_ExTk_Library_Layout.md) · [GUI callbacks](extk-1.2/libex2/extk/excbfunc.h) |
+| 12-29 | `9d8a82d4` | Four directories separate the common core, graphics, GUI foundation, and common widgets. Region handling is shared, and GUI callbacks have a dedicated header. `ExMsg::u64` now has two elements. Widgets draw with EXGL. | [Library layout](extk-1.2/docs/devnote/en/21_ExTk_Library_Layout.md) · [GUI callbacks](extk-1.2/libex2/extk/excbfunc.h) |
 | 12-29 | `f1619b2d` | `Exgl` groups drawing types. Context, path, and raster operations have separate implementations. The canvas borrows an app drawing object, and Cairo can draw into the same image pixels. | [EXGL](extk-1.2/libex2/exgl/) · [Canvas](extk-1.2/libex2/extk/excanvas.h) |
 | 12-29 | `2472d359` | Modal types and the modal loop moved to the GUI. Console watches run without window messages or a modal stack. | [Modal loop](extk-1.2/libex2/extk/exmodal.cpp) · [Console tests](extk-1.2/appdemo/tests/core_runtime.cpp) |
 | 12-29 | `cbb32ed3` | Drawing selection moved to the app, with `AppGl` and shared EXGL build rules. Widget changes moved outside draw callbacks. Fixes cover input, focus, stream reentry, rotation, strokes, resizing, file saves, and generated event bindings. | [Rendering tests](extk-1.2/appdemo/tests/render_test.sh) · [Builder tests](extk-1.2/extkbldr/test/run.sh) |
@@ -1533,10 +1616,10 @@ For migration, follow the
 
 | Scope | Current design | Changes for consumers |
 | --- | --- | --- |
-| Headers and linking | Use [excu2.h](extk-1.2/libex2/excu/excu2.h) for the console, [extk2.h](extk-1.2/libex2/extk/extk2.h) for the GUI, [exux2.h](extk-1.2/libex2/exux/exux2.h) for shared widgets, and [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h) for the builder. | Link each executable with one core, either `libec2` or `libex2`. For a static GUI link, put `libextk` before `libex2` when needed. |
-| Sources and distribution | [exux](extk-1.2/libex2/exux/) now holds the `libextk` build rules, tests, guides, and change log. Library output names stay the same. | Update search paths, source lists, and dependencies together in GNU Make, MSYS2, Visual Studio projects, and the SDK. |
+| Headers and linking | Use [excu2.h](extk-1.2/libex2/excu/excu2.h) for the console, [extk2.h](extk-1.2/libex2/extk/extk2.h) for the GUI, [exux2.h](extk-1.2/libex2/exux/exux2.h) for common widgets, and [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h) for the builder. | Link each executable with one core, either `libec2` or `libex2`. For a static GUI link, put `libexux` before `libex2` when needed. |
+| Sources and distribution | [exux](extk-1.2/libex2/exux/) contains the source files, build rules, tests, and guides for `libexux`. | Keep include paths, source lists, and dependencies consistent across GNU Make, MSYS2, Visual Studio, and the SDK. Deploy dynamically linked widget apps with the matching `libexux` and `libex2` shared libraries. |
 | Synchronization and events | [exthread.h](extk-1.2/libex2/excu/exthread.h) groups `ExEvCnt`, `ExMutex`, and `ExAutoLock`. The separate thread mutex and nested mutex types were removed. | Use `ExEvCnt` to accumulate signals, [ExEvent](extk-1.2/libex2/exux/excore.h) for widget events, and [EX_TIMEDOUT](extk-1.2/libex2/excu/exstream.h) for stream timeout errors. |
-| Names and external settings | Classes and types use `Ex`. Source files and standalone functions for shared widgets use `ex`. The font path variable is `EX_FONT`. | Update apps, generated code, test tools, scripts, and calls to [platform functions](extk-1.2/libex2/exux/explat.h) together. |
+| Names and external settings | Classes and types use `Ex`. Source files and standalone functions for common widgets use `ex`. The font path variable is `EX_FONT`. | Update apps, generated code, test tools, scripts, and calls to [platform functions](extk-1.2/libex2/excu/explat.h) together. |
 | Widget hierarchy | `ExBasic` is the common base. Image support moved to `ExLabel`. `ExButton` derives from `ExLabel`, and `ExXmlButton` derives from `ExBasic`. | Compare the [widget hierarchy](extk-1.2/docs/devnote/en/img/22-01-widget-hierarchy.svg) with the [XML tags](extk-1.2/extkbldr/WIDGETS.md). Regenerate screen code and check user handler parameters. |
 | Documentation and examples | Development notes, bilingual API and app walkthroughs, introductory articles, source links, diagrams, and screenshots track the same version. | Build examples from the [four console and six GUI articles](extk-1.2/docs/extk.api/intro/en/README.md) with the current headers. The [widget tree example](extk-1.2/docs/extk.api/intro/en/libex2-05.md#11-widget-inheritance) checks inheritance and runtime parent links separately. |
 
@@ -1552,7 +1635,7 @@ Values are in bytes and exclude separate storage referenced by pointers.
 | Callbacks | `ExCallback` 80, `ExDrawFunc` 48, `ExHookProc` 32, `ExFlushFunc` 32 |
 | GUI messages and watch | `ExMsg` 96, `ExMsgFifo` 30,800, `ExWatch` 704, `ExModalCtrl` 40 |
 | Widget foundation | `ExWgtRes` 512, `ExWidget` 672, `ExWindow` 976 |
-| Shared widgets | `ExBasic` 1,040, `ExLabel` 1,136, `ExButton` 1,152 |
+| Common widgets | `ExBasic` 1,040, `ExLabel` 1,136, `ExButton` 1,152 |
 
 The 592 bytes in Section 2.1.1 describe `ExWidget` when callback invocation was standardized.
 The [tree traversal benchmark](extk-1.2/docs/extk.api/intro/en/libex2-05.md#6-benchmark-setup)
@@ -1572,9 +1655,9 @@ from `extk-1.2/`.
 | Area | Checks and results |
 | --- | --- |
 | Core and communication | `make test-core` and `make test-appcore` passed. Watch regression tests passed with `epoll`, `ppoll`, and `timerfd`. |
-| Source SDK | Generating the [SDK](extk-1.2/libex2/SDK.en.md) in two directories produced byte-identical ZIP files containing 47 files and `REVIEW.json`. The standalone release build and tests passed in the extracted `libec2/` directory. |
-| Graphics and shared widgets | Image and rendering tests passed for both fb0 release configurations of appdemo. The `libextk` widget tests, XML and generated code tests in extkbldr, and apptetris model and UI tests passed for fb0 and X11. |
-| Input and output | The appdemo2 fb0 input test passed. X11 tests for appdemo2, shared widgets, and the editor passed under Xvfb. The appcai environment and view tests and the appkodi snapshot, self-test, and command-line checks also passed. |
+| Source SDK | Generating the [SDK](extk-1.2/libex2/SDK.en.md) in two directories produced byte-identical ZIP files containing 53 files and `REVIEW.json`. The standalone release build and tests passed in the extracted `libec2/` directory. |
+| Graphics and common widgets | Image and rendering tests passed for both fb0 release configurations of appdemo. The `libexux` widget tests, XML and generated code tests in extkbldr, and apptetris model and UI tests passed for fb0 and X11. |
+| Input and output | The appdemo2 fb0 input test passed. X11 tests for appdemo2, common widgets, and the editor passed under Xvfb. The appcai environment and view tests and the appkodi snapshot, self-test, and command-line checks also passed. |
 | Documentation | We built and ran 40 examples and checked the syntax of 40 snippets in the Korean and English `libec2` and `libex2` articles. All 20 previews displayed their diagrams and supported section navigation at browser widths of 390 and 1,240 px. |
 
 The fb0 tests used memory canvases and simulated input.

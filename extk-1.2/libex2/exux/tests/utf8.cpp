@@ -149,7 +149,7 @@ fs::path nativePath(const fs::path& path)
 {
 #ifdef WIN32
     std::wstring wide;
-    if (!exWin32Path(path.u8string(), wide)) std::abort();
+    if (!ExPath::toWin32(path.u8string(), wide)) std::abort();
     return fs::path(wide);
 #else
     return path;
@@ -169,7 +169,7 @@ void testResourcePaths()
     assert(fs::create_directory(nativePath(dir)));
 
     const auto font = dir / fs::u8path(u8"나눔 고딕.ttf");
-    const auto source = exJoinPath(exDirName(__FILE__), "../../../appdemo/res/font/NanumGothic.ttf");
+    const auto source = ExPath::join(ExPath::dirName(__FILE__), "../../../appdemo/res/font/NanumGothic.ttf");
     assert(fs::copy_file(fs::u8path(source), nativePath(font)));
     auto fonts = ExRes::makeIsolated();
     std::string fontError;
@@ -180,10 +180,10 @@ void testResourcePaths()
 
     const auto png = dir / fs::u8path(u8"작은 그림.png");
     uint32 pixels[] = {0xff123456U, 0xffabcdefU};
-    auto* surface = exgl_image_surface_create_for_data(
-        reinterpret_cast<uint8*>(pixels), EXGL_FORMAT_ARGB32, 2, 1, sizeof(pixels));
-    assert(exgl_surface_write_to_png(surface, png.u8string().c_str()) == EXGL_STATUS_SUCCESS);
-    exgl_surface_destroy(surface);
+    auto* surface = ExglSurface::createForData(
+        reinterpret_cast<uint8*>(pixels), ExglFormat::Argb32, 2, 1, sizeof(pixels));
+    assert(surface && surface->savePng(png.u8string().c_str()));
+    ExglSurface::release(surface);
     ExImage image;
     assert(image.load(png.u8string().c_str()));
     assert(image.width == 2 && image.height == 1 && image.bits);

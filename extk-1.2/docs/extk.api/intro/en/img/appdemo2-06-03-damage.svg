@@ -8,7 +8,7 @@
   <text x="82" y="51.04" font-size="14.4" font-weight="700" fill="white" text-anchor="middle">06 · 03</text>
   <text x="144" y="52.61" font-size="21.6" font-weight="700" fill="#172E48" text-anchor="start">Updating the clock and status together</text>
   <polyline points="38,88 882,88" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="240" y="133.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">Cairo damage</text>
+  <text x="240" y="133.04" font-size="14.4" font-weight="700" fill="#006553" text-anchor="middle">Damage</text>
   <rect x="39" y="165" width="402" height="218.95" rx="0" fill="#F3F7FB" stroke="#9EB1C6" stroke-width="1.5"/>
   <rect x="39" y="165" width="402" height="15.49" rx="0" fill="#CFDDEB" stroke="none" stroke-width="1.5"/>
   <rect x="39" y="373.39" width="402" height="10.56" rx="0" fill="#CFDDEB" stroke="none" stroke-width="1.5"/>

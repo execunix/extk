@@ -11,7 +11,7 @@ flags=(-std=c++17 -O2 -Wall -Wextra -fno-rtti -fno-exceptions
     -D_DEBUG -DDPRINT -D_FORTIFY_SOURCE=2 -DLINUX -DEX_IMAGE_PACK
     -DEX_NO_PNG -DEX_NO_JPEG -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -I"$dest")
 make -s -C libex2/target-ar OUTDIR="$dest/out" RELEASE_BUILD=y CONF_X11=n \
-    CONF_IMAGE_PACK=y CONF_IMAGE_PNG=n CONF_IMAGE_JPEG=n -j4 all &
+    CONF_IMM_PACK=y CONF_IMM_PNG=n CONF_IMM_JPEG=n -j4 all &
 pids=("$!")
 for pair in dense:1 skew:4 sparse:257 bound:1; do
     route=${pair%:*}

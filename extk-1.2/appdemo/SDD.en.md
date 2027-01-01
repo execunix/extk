@@ -13,7 +13,7 @@
 ## 1. Purpose and scope
 
 appdemo shows how a `libex2` interface responds to user input.
-Use the widgets and menus to explore focus navigation, modal dialogs, and partial redraws.
+Use the widgets and menus to see how focus moves, how modal dialogs work, and which regions redraw.
 To show the right panel, select `Right Panel`, the second button at the bottom of the main window.
 Hold `Move Left` or `Move Right` to move the panel.
 Select `Draw Trace` on the left panel to highlight drawing regions.
@@ -158,9 +158,10 @@ The body contains the bottom, left, and right panels and a `toy` widget that ani
 The right panel starts hidden.
 You can drag the background, bottom panel, and backbuffer viewer.
 The bottom panel has its own canvas.
-The EXGL build reserves space for the largest [bottom panel](src/view/wndmain.cpp) layout and
-calls `resize()` to adjust the logical size when the layout changes.
-The Cairo build calls `ensureSize()` when the panel exceeds the canvas width or height.
+Both builds reserve a buffer based on the initial [bottom panel](src/view/wndmain.cpp) size and
+the screen dimensions.
+On layout changes, EXGL calls `resize()` to adjust the logical size within the reserved dimensions.
+Cairo calls `ensureSize()` to reuse the buffer and allocates a new one if the panel outgrows it.
 Both paths stop the panel layout with `Ex_Break` if resizing fails.
 
 On Windows and X11, drag the title widget with the left mouse button to move the main window.
@@ -175,7 +176,7 @@ Neither gesture is available on fb0.
 `Ex_FocusRender` on each button in the [ExWidget arrays](src/view/wndmain.h).
 It copies the `Ex_CbActivate` listener into the GUI thread’s `cbpool`.
 The [widget hierarchy](../docs/extk.api/intro/en/libex2-05.md#11-widget-inheritance) includes
-`ExButton` from `libextk`.
+`ExButton` from `libexux`.
 This app implements its buttons with `libex2` alone.
 
 [WndMain::onDrawBtns()](src/view/wndmain.cpp) labels each button according to its function.
@@ -491,13 +492,13 @@ Register only one event-reading callback per X11 connection.
 
 | X11 event | Message and handling rules |
 | --- | --- |
-| `KeyPress`, `KeyRelease` | Send letters, digits, navigation keys, function keys, symbols, and keypad input as `WM_KEYDOWN` and `WM_KEYUP`. `lParam` carries Shift, Ctrl, Alt, repeat, and release states. |
+| `KeyPress`, `KeyRelease` | Send letters, digits, navigation keys, function keys, symbols, and keypad input as `WM_KEYDOWN` and `WM_KEYUP`. `lParam` records the state of Shift, Ctrl, and Alt and indicates whether the key repeats or has been released. |
 | XIM text commit | After `XFilterEvent()`, read the UTF-8 text committed by the input method. If the buffer is too small, enlarge it and read again. Post `WM_CHAR` for each printable Unicode character. [ExTextInput](../docs/refdoc/en/api/ExTextInput.md) displays text being composed in an editor. |
 | `MappingNotify` | Reload the keyboard mapping. |
 | `ButtonPress`, `ButtonRelease` | Buttons 1, 2, and 3 correspond to the left, middle, and right buttons. `pt` and `lParam` hold window-relative coordinates. |
 | Wheel buttons 4–7 | Handle presses only. Use `WM_MOUSEWHEEL` for vertical motion and `WM_MOUSEHWHEEL` for horizontal motion. The upper 16 bits of `wParam` carry +120 per notch up or right and −120 per notch down or left. |
 | `MotionNotify`, `EnterNotify`, `LeaveNotify` | Movement and entry produce `WM_MOUSEMOVE`. Exit produces `WM_MOUSELEAVE`. Coalesce consecutive moves only when the window, buttons, and modifier states match. |
-| `FocusIn`, `FocusOut` | Deliver `WM_SETFOCUS` and `WM_KILLFOCUS`. When a window loses focus or becomes hidden, release capture and send a release with `Ex_PtrCancelled` to the pressed button to prevent unintended activation. |
+| `FocusIn`, `FocusOut` | Deliver `WM_SETFOCUS` and `WM_KILLFOCUS`. When a window loses focus or becomes hidden, release pointer capture and send the pressed button a release event marked `Ex_PtrCancelled` to prevent activation. |
 | `Expose`, `GraphicsExpose` | Post `WM_PAINT` once on the last notification. Redraw the window to restore the exposed area. |
 | `ConfigureNotify` | The main window lets the server handle resize requests. It receives the position and size applied by the server in `pt` of `WM_MOVE` and `sz` of `WM_SIZE`. After the first notification, it receives only changed values. Consecutive configuration notifications for the same window collapse into the last one. |
 | `MapNotify`, `UnmapNotify` | Update visibility with `WM_SHOWWINDOW`. Skip image transfers while the window is hidden. |
@@ -547,8 +548,9 @@ It reads one nonblocking event only when the queue has space and holds the queue
 When the queue fills, reading resumes on `EPOLLIN` after the next message dispatch.
 
 A `SYN_DROPPED` event or end of input cancels a press already sent to the GUI.
-A release marked `Ex_PtrCancelled` stops the repeat timer without activating the button.
-After input loss, the reader ignores events through the next `SYN_REPORT` and queries both axes.
+A release event marked `Ex_PtrCancelled` stops the repeat timer without activating the button.
+After input loss, the reader discards events up to and including the next `SYN_REPORT`, then reads
+both axes again.
 If an axis query fails, the reader waits for a new value for that axis.
 End of input or a permanent read error unregisters and closes the device.
 
@@ -598,7 +600,7 @@ The demo continues running if it cannot open the device.
 
 ## 7. Rendering and the AppGl
 
-In the default EXGL build, `AppGl` aliases `Exgl`.
+In the default EXGL build, `AppGl` aliases `ExglCtx`.
 With `CONF_CAIRO=y`, the app manages a Cairo context that draws into the same pixel buffer.
 Draw callbacks read widget state and paint only within the supplied region.
 Create or delete widgets, change layout, visibility, or focus, and call `damage()` outside these

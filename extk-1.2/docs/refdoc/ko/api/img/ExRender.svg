@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="314" viewBox="0 0 760 314" role="img" aria-labelledby="title desc">
   <title id="title">위젯 이동 후 갱신 영역</title>
-  <desc id="desc">8 × 6 위젯이 이동하면 이전 위치와 새 위치를 모두 갱신한다. 다음 프레임에는 변경이 없다.</desc>
+  <desc id="desc">8 × 6 위젯이 이동하면 이전 위치와 새 위치를 모두 갱신합니다. 다음 프레임에는 변경이 없습니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="312" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">위젯 이동 후 갱신 영역</text>
@@ -22,6 +22,6 @@
     <rect x="396" y="206" width="333" height="58" rx="6" fill="#f1f5f9" stroke="#9bafc1" stroke-width="1.4"/>
     <text x="562.5" y="229.4" fill="#405368" font-size="16" font-weight="bold">다음 프레임</text>
     <text x="562.5" y="252.8" fill="#405368" font-size="14">painted.n_boxes = 0</text>
-    <text x="380" y="295.1" fill="#405368" font-size="15">점은 8 × 6 영역의 왼쪽 위 모서리를 표시한다.</text>
+    <text x="380" y="295.1" fill="#405368" font-size="15">점은 8 × 6 영역의 왼쪽 위 모서리를 표시합니다.</text>
   </g>
 </svg>

@@ -45,9 +45,12 @@ protected:
     ExWidget track;
     ExButton btn_up, btn_down;
     ExRect thumbRect() const noexcept;
+    virtual void clearRowCache() noexcept;
 
 private:
     friend class ExXmlListView;
+    struct RowCache;
+    std::shared_ptr<RowCache> rowCache;
     struct RowStyle {
         std::string font;
         int32 size = 0;

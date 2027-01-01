@@ -11,17 +11,17 @@
 extkbldr에서는 XML 화면을 설계하고 소스 파일을 편집합니다.
 편집기에는 VS Code와 비슷한 어두운 테마를 적용했습니다.
 왼쪽 도구 모음에서 **파일**, **검색**, **위젯**, **설정**, **미리보기** 중 하나를 선택하면
-그 옆에 선택한 뷰가 열립니다.
+도구 모음 옆에 선택한 뷰가 열립니다.
 위젯을 배치하고 콜백을 연결한 뒤 C++ 코드를 생성하면 됩니다.
 명령줄에서도 같은 XML을 검증하고 화면을 PNG로 저장할 수 있습니다.
-하나의 프로젝트에서 시작 화면과 그 화면에서 여는 대화상자를 함께 편집할 수 있습니다.
+시작 화면과 여기서 여는 대화상자를 한 프로젝트에서 함께 편집할 수 있습니다.
 Linux X11에서는 생성한 앱을 빌드해 별도 윈도우에서 실행할 수 있습니다.
-위젯과 프로퍼티 리플렉션은 [libextk](../libex2/exux/README.md)에 있습니다.
+위젯과 프로퍼티 리플렉션은 [libexux](../libex2/exux/README.md)에 있습니다.
 
 ![왼쪽 세로 도구 모음과 위젯 팔레트, 가운데 설계 캔버스, 오른쪽 속성 편집 패널](img/editor.png)
 
 [위젯 갤러리](ui/widgets.xml)를 열면 800 × 680 화면에서 루트 `Screen`과
-[팔레트 위젯 19종](#표준-위젯)을 확인할 수 있습니다.
+[팔레트 위젯 20종](#표준-위젯)을 확인할 수 있습니다.
 아래쪽의 리스트뷰에서 카메라를 선택하고 영상 표시 영역과 대화상자를 앱에 연결하는 방법은
 [카메라 선택 예제](#카메라-선택-예제)를 참고하면 됩니다.
 
@@ -31,14 +31,16 @@ Windows 빌드 방법은 [Visual Studio와 MSYS2 빌드 안내](#windows)에서 
 
 ### Linux
 
-편집기는 Cairo를 링크하고, 공용 위젯과 XML 화면은 EXGL로 그립니다.
-Linux에서는 Cairo와 FreeType 외에 ICU와 HarfBuzz 개발 패키지도 설치해주세요.
+편집기는 로고와 윈도우 아이콘을 기본값 `CONF_CAIRO=y`에서 Cairo로 그립니다.
+`extk-1.2/`에서 `make CONF_CAIRO=n extkbldr`로 빌드하면 EXGL로 그립니다.
+공용 위젯, XML 화면과 생성한 앱은 두 구성 모두 EXGL을 사용합니다.
+Linux에서는 FreeType과 ICU 개발 패키지를 준비하고 `y`일 때 Cairo도 설치해주세요.
 소스 편집기는 [나눔고딕코딩](../appdemo/res/font/NanumGothicCoding.ttf)을 우선 사용합니다.
 이 파일이 없으면 등록된 기본 글꼴로 표시합니다.
 
 저장소 루트에서 아래 명령을 실행합니다.
 Linux 데스크톱에서 편집기는 X11을 기본으로 사용합니다.
-`extk-1.2/`에서 `make extkbldr`를 실행하면 편집기와 같은 구성으로 `libex2`와 `libextk`의
+`extk-1.2/`에서 `make extkbldr`를 실행하면 편집기와 같은 구성으로 `libex2`와 `libexux`의
 정적 라이브러리도 빌드합니다.
 `make -C extkbldr`와 `make -C libex2/exux extkbldr`도 같은 [편집기 Makefile](Makefile)을 사용합니다.
 기본 장치 빌드와 설치에는 편집기 실행 파일이 포함되지 않습니다.
@@ -83,15 +85,17 @@ xvfb-run -a -s '-screen 0 1600x1200x24' make -C extkbldr test-x11
 
 Visual Studio에서 `F5`를 누르면 편집기에 [예제 화면](ui/demo.xml)이 열립니다.
 
-1. [Visual Studio 2022](../build-vs2022/extk-1.2-x64.sln) 또는
+1. [Visual Studio 2022](../build-vs2022/extk-1.2-vs2022.sln) 또는
    [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) 솔루션을 열어주세요.
 2. `extkbldr`를 시작 프로젝트로 지정하고 `Debug | x64` 또는 `Release | x64`를 선택해주세요.
    `F5`로 실행하면 작업 디렉터리는 `extk-1.2/`, 인자는 `edit extkbldr/ui/demo.xml`입니다.
 
 기본 구성은 Windows 10 버전 1903 이상에서 내장 ICU와 Cairo를 사용합니다.
-[공통 빌드 설정](../mkcore/extk-text.props)에서 `ExtkUseHarfBuzz=true`를 선택하면
-[appdemo2와 같은 방법](../appdemo2/README.md#windows에서-빌드하기)으로 HarfBuzz와 ICU의
-x64 설치 경로를 지정해주세요.
+EXGL 구성은 MSBuild에 `/p:CONF_CAIRO=n`을 전달하거나 MSYS2의 `extk-1.2/`에서
+`make -C extkbldr -f win32.mk CONF_CAIRO=n`으로 빌드합니다.
+[공통 빌드 설정](../mkcore/msvc/extk-text.props)에서 `ExtkUseExternalIcu=true`를 선택하면
+[appdemo2와 같은 방법](../appdemo2/README.md#windows에서-빌드하기)으로 외부 ICU의 x64 설치 경로를
+지정해주세요.
 편집기의 [글자 배치](src/texteditor.cpp)는 두 설정에서 모두 `ExTextLayout`을 사용합니다.
 
 Visual Studio 2022의 디버그 실행 파일은 `build-vs2022/extkbldr/x64/Debug/extkbldr.exe`입니다.
@@ -109,6 +113,12 @@ C++에서 `<exux2.h>`를 포함하면 `ExBasic`을 상속한 `ExLabel`, `ExSlide
 두 태그 모두 `src`로 이미지 리소스를 선택하고 `fit`으로 배치합니다.
 `<Image>`는 이미지가 없으면 빈 이미지 표식을 표시합니다.
 `<Label>`은 이미지 위에 텍스트를 표시하며 `src`를 생략하면 텍스트만 표시합니다.
+`<Resources>`에 `<Image id="logo" file="logo.gif"/>`를 등록하고 위젯에 `src="logo"`를
+지정하면 미리보기와 생성 앱에서 첫 프레임을 정지 이미지로 표시합니다.
+두 환경 모두 [ExRes::loadImage()](../docs/refdoc/ko/api/ExRes.md#loadimage)를 사용하므로
+각각의 `libex2`에 GIF 디코더가 필요합니다(`CONF_IMM_GIF=y`, 기본값).
+`file="logo.tiff"`를 지정하면 Classic TIFF의 첫 페이지를 표시합니다.
+미리보기와 생성 앱 모두 `CONF_IMM_TIFF=y`(기본값)로 빌드한 `libex2`를 사용합니다.
 XML의 `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`으로 생성됩니다.
 C++에서 버튼에 이미지와 텍스트를 함께 표시하려면 `ExLabel`을 상속한
 [ExButton](../libex2/exux/exbutton.h)을 사용합니다.
@@ -116,8 +126,11 @@ C++에서 버튼에 이미지와 텍스트를 함께 표시하려면 `ExLabel`�
 [exbuilder.h](../libex2/exux/exbuilder.h)는 `exux2.h`를 포함하고 `libex2/exux/`의
 [XML 문서 모델](../libex2/exux/exdoc.h), [화면 프로젝트](../libex2/exux/exproject.h),
 [코드 생성](../libex2/exux/excodegen.h)과 [윈도우 관리](../libex2/exux/exhost.h)를 제공합니다.
-경로·파일·프로세스 함수를 사용하려면 [explat.h](../libex2/exux/explat.h) 또는
-`<exbuilder.h>`를 포함해주세요.
+경로·파일·환경 변수 함수는 콘솔과 GUI 앱이 공유하는
+[explat.h](../libex2/excu/explat.h)에 선언합니다.
+`ExHost(argc, argv)`는 [ExHost::init()](../libex2/exux/exhost.h)을 호출한 뒤 Main Watch를
+초기화합니다.
+파일 하나를 저장할 때는 [exWriteTextFile()](../libex2/exux/exproject.h)을 사용합니다.
 편집기와 미리보기는 [ExHost::runGui()](../docs/refdoc/ko/api/ExHost.md#rungui)가 시작한 GUI
 스레드에서 윈도우를 엽니다.
 단일 화면과 프로젝트의 `render`, 편집기의 `--snapshot`은 메인 스레드에서
@@ -141,7 +154,7 @@ bin=out/dbg/extkbldr_x11_x64_a.bin
 
 열린 뷰의 아이콘을 다시 누르면 뷰가 접혀 편집 공간이 넓어집니다.
 시작할 때 표시할 뷰는 `--view`로 고를 수 있습니다.
-[EditorView](src/editwin.h)가 설계 탭 한 개와 텍스트 탭 한 개를 관리합니다.
+[EditorView](src/editwin.h)가 설계 탭 한 개와 여러 텍스트 탭을 관리합니다.
 각 탭에 문서와 실행 취소 기록이 따로 있습니다.
 [편집기 색상](src/editorstyle.h)은 설계하는 화면의 테마에 영향을 주지 않습니다.
 [ExTk 아이콘](src/editoricon.cpp)은 상단 메뉴 왼쪽에 한 줄로, 윈도우 아이콘에는 두 줄로 표시합니다.
@@ -167,7 +180,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 ### 파일 열기와 폴더 검색
 
 1. **파일**에서 폴더를 열고 파일 이름을 클릭해주세요.
-   `<Screen>`과 `<Project>` XML은 설계 탭에, 다른 UTF-8 파일은 텍스트 탭에 열립니다.
+   `<Screen>`과 `<Project>` XML은 설계 탭에, 다른 텍스트 파일은 텍스트 탭에 열립니다.
    설계한 화면을 저장한 뒤 **파일 → XML 소스 편집**을 선택하면 원문을 열 수 있습니다.
 2. `Ctrl+O`로도 파일을 열 수 있습니다.
    [Linux 파일 대화상자](src/filedlg_posix.cpp)에서 `Ctrl+L`을 누르고 경로를 입력한 뒤
@@ -177,7 +190,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
    [Windows](src/filedlg_w32.cpp)에서는 시스템 파일 대화상자를 사용합니다.
    기존 파일을 선택한 뒤 덮어쓰기 확인에서 **예**를 눌러야 교체합니다.
    **아니요**를 누르면 파일 이름을 다시 선택할 수 있습니다.
-3. `Ctrl+F`를 누르고 검색어를 입력한 뒤 `Enter` 또는 **검색**을 눌러주세요.
+3. `Ctrl+Shift+F`를 누르고 검색어를 입력한 뒤 `Enter` 또는 **검색**을 눌러주세요.
    예를 들어 `extkbldr/src`에서 `struct PropOverride`를 찾고 `builder.h` 결과를 클릭하면 선언으로
    이동합니다.
    키보드로는 결과 목록에서 방향키로 행을 고르고 `Enter`를 눌러주세요.
@@ -192,6 +205,42 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 
 ### 텍스트 편집
 
+**텍스트** 메뉴에서 자동 줄바꿈, 줄 번호, 공백 표시, 구문 강조와 읽기 전용을
+선택합니다.
+탭 너비는 4칸이며 **탭 너비 2칸**을 켜면 2칸으로 바뀝니다.
+자동 줄바꿈은 원문과 줄 번호에 영향을 주지 않습니다.
+괄호 옆에 커서를 놓으면 구문 강조가 같은 종류의 괄호 쌍을 표시합니다.
+UTF-8 단어 목록을 열면 한 줄에 한 단어씩 읽어 **다음 미등록 단어**로 이동할 수 있습니다.
+NFC로 비교하며 영문 ASCII 대소문자를 구분하지 않습니다.
+이 기능은 사전에 없는 단어를 선택하며 문법이나 활용형을 판정하지 않습니다.
+
+텍스트 탭에서 `Ctrl+F`를 누르면 저장 전 내용까지 검색합니다.
+`Ctrl+H`로 바꿀 내용을 입력하고 **바꾸기** 또는 **모두 바꾸기**를 선택해주세요.
+**대소문자**, **단어**, **정규식**을 함께 설정할 수 있습니다.
+일반 검색은 NFC로 비교하고 정규식은 원문에서 찾습니다.
+정규식 그룹은 바꿀 내용에서 `$1`처럼 참조할 수 있습니다.
+모두 바꾼 내용은 `Ctrl+Z` 한 번으로 되돌립니다.
+`Ctrl+Shift+F`는 디스크에서 파일당 2 MiB 이하인 UTF-8 파일을 검색합니다.
+
+**인코딩** 메뉴에서 CP949 파일을 열거나 UTF-8, BOM을 포함한 UTF-8, UTF-16LE,
+UTF-16BE 또는 CP949로 저장할 수 있습니다.
+기본 열기는 BOM을 읽어 UTF-8과 UTF-16을 구분하고 BOM이 없으면 UTF-8로 읽습니다.
+설계에 연결한 XML은 UTF-8로 저장합니다.
+`Ctrl+P`는 저장 전 내용을 A4 크기의 회색조 이미지로 나눠 PDF 파일에 저장합니다.
+PDF에서 글자를 선택하거나 검색할 수 없습니다.
+
+화면을 표시하는 빌더는 5초마다 파일의 수정 시각과 크기를 확인합니다.
+변경된 파일은 탭에 편집 내용이 없으면 다시 읽고, 편집 중이면 상태 줄에 알립니다.
+저장 전에는 디스크의 원문 전체를 비교합니다.
+**최근** 메뉴에는 파일 경로와 인코딩을 최대 10건 보관합니다.
+**텍스트 → 세션 복원**은 중단된 세션을 우선 복원하며, 없으면 마지막 정상 종료 때
+열려 있던 파일을 다시 엽니다.
+저장 전 원문은 5초마다 별도 파일에 평문으로 기록하며 이름 없는 탭으로 복원합니다.
+Linux에서는 `$XDG_STATE_HOME/extkbldr/sessions`를 사용합니다.
+기본 경로는 `$HOME/.local/state/extkbldr/sessions`입니다.
+Windows에서는 `%LOCALAPPDATA%\extkbldr\sessions`를 사용합니다.
+
+[ExTextEditor](../docs/refdoc/ko/api/ExTextEditor.md)를 상속한
 [TextEditor](src/texteditor.h)는 줄 번호와 현재 줄을 표시하고 C++ 키워드, XML 태그, 문자열과 주석을
 줄 단위로 구분해 표시합니다.
 [공용 입력기](../docs/refdoc/ko/api/ExTextInput.md)는 X11에서 XIM을, Windows에서 IME를 사용합니다.
@@ -205,10 +254,11 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 파일명과 본문은 원래 형태를 유지합니다.
 호환 자모 `ㅎㅏㄴ`은 별개로 취급합니다.
 
-텍스트 탭의 [파일 읽기](src/workfiles.h)는 2 MiB 이하의 UTF-8 파일을 지원합니다.
-잘못된 UTF-8이나 탭·줄바꿈 이외의 제어 문자가 들어 있으면 열지 않습니다.
+텍스트 탭에서 [문서](../libex2/exux/extextdocument.h)의 원본과 UTF-8 변환 결과는 각각
+8 MiB까지 허용합니다.
+지정한 인코딩으로 읽을 수 없거나 탭·줄바꿈 이외의 제어 문자가 있으면 열지 않습니다.
 프로젝트 링크를 검증할 때 읽는 다른 모듈의 XML에는 이 크기 제한이 없습니다.
-기존 UTF-8 BOM과 줄바꿈을 유지하며, 새 줄은 파일의 첫 줄바꿈에 맞춰 LF 또는 CRLF로 입력합니다.
+기존 BOM과 줄바꿈을 유지하며 새 줄에는 파일의 첫 줄바꿈 형식을 적용합니다.
 행과 열은 1부터 세며 탭 하나와 한글 한 글자는 각각 한 열을 차지합니다.
 설계 탭과 텍스트 탭에서 같은 XML을 다룰 때는 먼저 현재 탭을 저장해주세요.
 설계 중인 문서의 원문을 저장하면 문서를 검증한 뒤 설계 탭의 화면도 갱신합니다.
@@ -221,10 +271,14 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 
 | 입력 | 텍스트 탭에서의 동작 |
 | --- | --- |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab` | 다음 또는 이전 텍스트 탭으로 이동합니다. 탭마다 선택과 스크롤 위치를 유지합니다. |
+| `Ctrl+F`, `Ctrl+H` | 텍스트 탭에서 찾기 또는 바꾸기를 엽니다. 설계 탭에서 `Ctrl+F`는 폴더를 검색합니다. |
+| `Ctrl+G`, `Ctrl+Shift+G` | 텍스트 탭에서 다음 또는 이전 일치를 선택합니다. |
+| `Ctrl+P` | 현재 텍스트를 PDF로 인쇄합니다. |
 | `Ctrl+Shift+N`, `Ctrl+W` | 새 텍스트 파일을 만들거나 텍스트 탭을 닫습니다. |
 | Linux 파일 대화상자에서 `Ctrl+U` | 현재 입력 중인 경로나 파일 이름을 지웁니다. 새 파일을 저장할 때 기본 이름인 `untitled.txt`를 지우고 원하는 이름을 입력해주세요. |
 | 마우스 드래그, `Shift`+방향키, `Ctrl+A` | 범위를 선택하거나 문서 전체를 선택합니다. |
-| `Ctrl+X`, `Ctrl+C`, `Ctrl+V` | 선택한 텍스트를 잘라내거나 복사한 뒤 편집기 내부 클립보드에서 붙여 넣습니다. |
+| `Ctrl+X`, `Ctrl+C`, `Ctrl+V` | 선택한 텍스트를 잘라내거나 복사한 뒤 시스템 클립보드에서 붙여 넣습니다. |
 | `Tab`, `Shift+Tab`, `Enter` | 들여쓰기를 늘리거나 줄입니다. 새 줄은 앞줄의 들여쓰기를 따릅니다. |
 | `Home`, `End`, `Ctrl+Home`, `Ctrl+End` | 현재 줄 또는 문서의 처음과 끝으로 이동합니다. |
 | `Ctrl+Z`, `Ctrl+Y` | 실행을 취소하거나 다시 적용합니다. |
@@ -253,7 +307,7 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 |---|---|
 | 메뉴가 열린 상태에서 `↑` `↓` `←` `→` / `Enter` / `Esc` | 항목 또는 메뉴 사이 이동 / 선택한 명령 실행 / 메뉴 닫기 |
 | `+ Screen` 또는 `Ctrl+N` | 새 화면을 만듭니다. 저장하지 않은 변경이 있으면 상태 줄의 안내를 확인해주세요. 변경을 버리려면 같은 명령을 한 번 더 실행해주세요. |
-| 파일·검색 결과·모듈 목록에서 미저장 경고가 표시될 때 | `Esc`로 전환을 취소한 뒤 작업 중이던 탭을 저장해주세요. 변경을 버리고 선택한 항목을 열려면 `Enter`를 눌러주세요. |
+| 검색 결과를 열 때 미저장 경고 | `Esc`로 취소하거나 `Enter`로 열어주세요. 다른 탭의 편집 내용은 유지됩니다. |
 | 팔레트의 `<`, `>` 또는 팔레트 위에서 마우스 휠 | 윈도우 높이가 부족하면 페이지 번호와 이동 버튼이 나타납니다. 휠을 위로 굴리면 이전 페이지, 아래로 굴리면 다음 페이지를 표시합니다. |
 | 위젯 선택 후 캔버스 드래그 | 누른 지점에서 보이는 가장 안쪽 컨테이너(`Screen`, `Panel`, `Group`, `Dialog`)에 드래그한 크기로 배치합니다. 클릭만 하면 기본 크기를 사용합니다. |
 | 위젯 클릭 / Shift·Ctrl+클릭 (X11) | 다른 위젯을 클릭하면 그 위젯만 선택합니다. Shift나 Ctrl을 누른 채 클릭하면 같은 부모를 둔 위젯을 선택에 추가하거나 선택에서 뺍니다. |
@@ -273,9 +327,9 @@ X11에서는 한글 파일명과 프로젝트 제목을 UTF-8로 전달합니다
 | 콤보 목록에서 `↑` `↓`, `Esc` | 항목을 탐색하거나 목록을 닫습니다. 설계 화면의 선택 위젯은 그대로 유지됩니다. |
 | `Ctrl+Z` / `Ctrl+Y` | 실행 취소 / 다시 실행 |
 | `Ctrl+S` / `Ctrl+Shift+S` | 활성 탭을 저장하거나 다른 이름으로 저장합니다. 프로젝트의 화면은 지정된 경로에 `Ctrl+S`로 저장해주세요. |
-| `Ctrl+O` / `Ctrl+F` | 파일 대화상자 또는 폴더 검색 뷰를 엽니다. |
+| `Ctrl+O` / `Ctrl+Shift+F` | 파일 대화상자 또는 폴더 검색 뷰를 엽니다. |
 | `Ctrl+D` | 복제 |
-| `Ctrl+G` | 코드 생성 |
+| `Ctrl+G` | 설계 탭에서 코드 생성 |
 | `Ctrl+T` | 설계 화면의 미리보기를 시작하거나 편집으로 돌아갑니다. |
 | 속성 패널이나 위젯 트리 위에서 마우스 휠 | 포인터가 있는 영역을 스크롤합니다. |
 
@@ -404,6 +458,9 @@ out/dbg/extkbldr_x11_x64_a.bin edit "$proj"
 ```
 
 `gen`을 실행할 때마다 프로젝트와 화면 XML을 담은 `<이름>_project.h/.cpp`를 새로 만듭니다.
+생성한 `load()`는 [ExPath::join()](../libex2/excu/explat.h)으로 리소스 디렉터리와
+프로젝트 파일명을 결합합니다.
+기존 프로젝트의 로더를 갱신하려면 같은 프로젝트 XML로 `gen`을 다시 실행해주세요.
 `--name`을 생략하면 확장자를 뺀 프로젝트 파일명의 한글, 이름 안의 공백과 마침표를 유지합니다.
 출력 이름으로 쓸 수 없는 파일명은 원래 이름을 구별할 수 있게 변환합니다.
 프로젝트의 `--name`에는 영문자, 숫자, 밑줄과 하이픈을 쓸 수 있습니다.
@@ -559,11 +616,11 @@ out/dbg/extkbldr_x11_x64_a.bin build-run "$proj" -o out/settings-demo --build-on
 | 컨테이너 | Panel, Group, Dialog |
 | 표시 | Label, Image, ProgressBar, Gauge, Surface |
 | 버튼/선택 | Button, CheckBox, RadioButton, Switch, TabBar |
-| 값 입력 | TextField, Slider, SpinBox |
+| 값 입력 | TextField, TextEditor, Slider, SpinBox |
 | 목록 | ListBox, ListView, ComboBox |
 
-[등록된 20종](WIDGETS.md) 중 `Screen`은 문서마다 하나씩 있는 루트입니다.
-[팔레트](src/editwin.cpp)에는 나머지 19종을 배치 도구로 표시합니다.
+[등록된 21종](WIDGETS.md) 중 `Screen`은 문서마다 하나씩 있는 루트입니다.
+[팔레트](src/editwin.cpp)에는 나머지 20종을 배치 도구로 표시합니다.
 예를 들어 `edit --arm ListView`를 사용하면 리스트뷰가 있는 페이지를 열어 바로 배치할 수 있습니다.
 `--arm Screen`은 오류로 처리합니다.
 새 화면은 `+ Screen`으로 만들어주세요.
@@ -572,7 +629,7 @@ out/dbg/extkbldr_x11_x64_a.bin build-run "$proj" -o out/settings-demo --build-on
 
 [갤러리](ui/widgets.xml)에서 미리보기 크기를 바꾸면 상단 `Panel`의 너비가 바뀝니다.
 탭을 담은 `Group`은 오른쪽 여백을 유지합니다.
-[클래스 계층도](../docs/refdoc/ko/api/ClassHierarchy.md#libextk)에서 XML 태그별 생성 클래스와 C++
+[클래스 계층도](../docs/refdoc/ko/api/ClassHierarchy.md#libexux)에서 XML 태그별 생성 클래스와 C++
 위젯의 관계를 확인할 수 있습니다.
 
 위젯의 속성이나 이벤트를 수정한 뒤에는 편집기를 다시 빌드하고 레퍼런스를 갱신합니다.
@@ -609,6 +666,7 @@ out/dbg/extkbldr_x11_x64_a.bin classes --md > extkbldr/WIDGETS.md
 | --- | --- | --- |
 | `ListView viewFiles` | `items`에 세로줄로 구분한 카메라 9개가 있습니다. `selected="1"`은 두 번째 항목이고 `-1`은 선택 해제입니다. 사용자가 선택을 바꾸면 `onChange`가 0부터 시작하는 인덱스를 전달합니다. | [ExXmlListView](../libex2/exux/exxmllistview.h)의 `getSelected()`로 선택 인덱스를 읽고 `view()`로 내부 [ExListView](../libex2/exux/exlistview.h)에 접근합니다. |
 | `Surface previewSurface` | 첫 프레임을 표시할 때까지 `placeholder`의 문구 **프레임 대기 중**이 보입니다. | GUI에서 [ExXmlSurface](../libex2/exux/exxmlsurface.h)의 `producer()`로 핸들을 얻어주세요. 작업자는 핸들 사본의 `publish()`로 ARGB32 이미지를 채우고 GUI는 `present()`로 최신 완성본을 채택합니다. [프레임 전달 예제](../docs/refdoc/ko/api/ExSurface.md#examples)를 참고하면 됩니다. |
+| `TextEditor txtNotes` | `wrap="true"`로 긴 줄을 자동으로 나눕니다. 편집할 때마다 `notesChanged`를 호출합니다. | [ExTextEditor::text()](../docs/refdoc/ko/api/ExTextEditor.md#setdocument)로 문서 내용을 읽습니다. |
 | `Dialog sampleDialog` | `title`은 **카메라 설정**입니다. 화면 안에 자식 위젯과 함께 표시됩니다. `btnApply`의 `onClick`에는 `applyClicked`가 지정되어 있습니다. | [ExXmlDialog](../libex2/exux/exxmldialog.h)의 `open()`으로 모달 세션을 시작해주세요. `accept()`는 1, `reject()`는 0을 `onChange`의 `dialogFinished`에 전달합니다. |
 
 `ExDoc::load("extkbldr/ui/widgets.xml", parent)`가 성공하면 GUI 스레드에서 아래 코드를
@@ -657,13 +715,16 @@ bool connectGallery(ExDoc& doc) {
 | 콤보 목록에서 `Enter`, `Esc` | 선택을 확정하거나 취소합니다. |
 | 대화상자에서 `Esc` | 위젯이 먼저 처리하지 않은 경우 대화상자를 닫고 이전 포커스를 복원합니다. |
 
-한 줄 입력에는 [ExTextField](../libex2/exux/extextfield.h)를 사용합니다.
+[ExTextField](../libex2/exux/extextfield.h)는 기본적으로 한 줄을 편집합니다.
+여러 줄을 편집하려면 `<TextField multiline="true">`로 지정합니다.
+안내 문구는 `<Label wrap="true">`로 지정하면 너비에 맞춰 줄을 바꿉니다.
 
 ```xml
 <TextField id="txtName" x="20" y="60" w="208" h="36" placeholder="이름 입력" onChange="nameChanged"/>
 ```
 
-`Enter`를 누르거나 포커스를 옮기면 변경된 텍스트를 확정합니다.
+한 줄 입력란에서는 `Enter`를 누르거나 포커스를 옮기면 변경된 텍스트를 확정합니다.
+여러 줄 입력란에서는 `Enter`로 줄을 바꾸고 포커스를 옮기면 확정합니다.
 `Esc`는 마지막 확정값을 복원합니다.
 C++에서 `onCommit`이 `false`를 반환하면 변경을 거부합니다.
 확정 후 `onChange`의 정수 인자는 0이며 문자열은 `txtName->getText()`로 읽습니다.
@@ -738,7 +799,9 @@ void Demo::applyClicked(ExBasic&, int32) {
 헤더가 바뀌면 참조한 소스만 다시 컴파일하고, 링크 옵션만 바뀌면 다시 링크합니다.
 설정과 입력 파일이 그대로이면 `make -q -f demo.mk`는 종료 코드 `0`을 반환합니다.
 
-생성한 Makefile은 GNU Make 4.2 이상에서 정적 라이브러리 옆의 `.a.abi` 파일을 읽습니다.
+생성한 Makefile은 `EXTK_LIB`에 `$(OUTDIR)/libexux$(SUFFIX).a`를,
+`EX2_LIB`에 `$(OUTDIR)/libex2$(SUFFIX).a`를 지정합니다.
+GNU Make 4.2 이상에서는 정적 라이브러리 옆의 `.a.abi` 파일을 읽습니다.
 두 파일의 화면 구성, 아키텍처, 디버그·릴리스, PPOLL과 RTTI 설정을 비교합니다.
 앱에서 PPOLL과 RTTI를 지정하지 않으면 라이브러리 설정을 따릅니다.
 설정이 충돌하거나 설정 파일이 한쪽에만 있으면 빌드를 중단합니다.
@@ -750,7 +813,7 @@ void Demo::applyClicked(ExBasic&, int32) {
 Linux에서 생성한 C++17 코드를 `extk-1.2/`에서 직접 컴파일할 때는
 `-Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux`를 지정합니다.
 X11 빌드에는 `-DCONF_X11`을 추가합니다.
-[생성한 Makefile](src/projectgen.cpp)에 맞춰 같은 구성의 `libextk`, `libex2` 정적
+[생성한 Makefile](src/projectgen.cpp)에 맞춰 같은 구성의 `libexux`, `libex2` 정적
 라이브러리와 시스템 라이브러리를 순서대로 링크합니다.
 실제 예시는 [test/gen_main.cpp](test/gen_main.cpp)에 있습니다.
 런타임 로드와 위젯 입력 처리 예시는 [test/widgets_main.cpp](test/widgets_main.cpp)에 있습니다.
@@ -818,8 +881,6 @@ bool loadDemo(ExDoc& doc, ExWidget* parent) {
   Group은 자식 위젯을 담는 컨테이너이며 자식 위젯을 자동으로 배치하지 않습니다.
 - **스타일:** 위젯별 색과 테마(`ExTheme`)만 있습니다.
   스타일 클래스나 상태별 스타일은 없습니다.
-- XML의 `TextField` 위젯은 한 줄을 입력받습니다.
-  빌더의 [텍스트 편집기](#텍스트-편집)에서는 여러 줄을 편집할 수 있습니다.
 - **enabled 상속:** 컨테이너에 `enabled="false"`를 주면 자식 위젯의 입력은 막히지만, 자식은 흐리게
   표시되지 않습니다.
 - **GUI 빌더:** X11에서 같은 부모의 위젯끼리 다중 선택할 수 있습니다.

@@ -29,6 +29,8 @@ Linux X11에서 `extk-1.2/`의 [실행 절차](appdemo-01.md)를 따라 윈도�
 
 [Menu 구조](../../../../appdemo/src/view/wgtmenu.h)의 `parent`와 `child`는 계층을, `next`와 `prev`는 형제 순서를 나타냅니다. `view`는 항목을 그리는 위젯을 가리킵니다. 메뉴바와 팝업 항목은 `setData()`에 메뉴 포인터를 보관하므로 `findMenu()`가 포인터 위치에서 항목을 역으로 찾을 수 있습니다. `WgtMenu::popup()`이 [WndMain::startFade()](../../../../appdemo/src/view/wndmain.cpp)로 팝업마다 타이머를 시작합니다. 메인 스레드가 33 ms 간격으로 [경과 시간에 따른 불투명도](../../../../appdemo/src/view/wndmain.h)를 계산하면 GUI 스레드가 팝업에 적용합니다. 660 ms 뒤 불투명도가 75%에 이르거나 팝업을 닫으면 갱신이 끝납니다. 팝업을 다시 열면 새 번호를 부여해 이전 팝업의 값을 걸러 냅니다.
 
+메뉴 항목을 배치할 때 [`Menu::measure()`](../../../../appdemo/src/view/wgtmenu.cpp)가 문구를 측정해 `extents`에 저장합니다. 그릴 때는 [`ExglText::align()`](../api/ExglText.md#align)에 이 값을 전달하므로 포인터가 다른 항목으로 이동해도 정렬을 위해 문구를 다시 측정하지 않습니다.
+
 팝업은 [`gWatchGui`의 고정 풀](../../../../appdemo/src/watch.h) 212슬롯을 다른 등록과 공유합니다. 팝업 하나의 [등록 묶음](../api/ExCallback.md#excallbackpool)은 리스너 48개까지 받습니다. 항목마다 리스너가 세 개이므로 빈 슬롯이 충분해도 팝업 하나에 최대 16개 항목을 등록할 수 있습니다. 팝업과 항목 위젯은 별도로 동적 할당합니다. 묶음의 한도를 넘거나 풀의 빈 슬롯이 부족하면 새 팝업의 등록을 모두 취소하고 이전 메뉴에서 계속 탐색합니다.
 
 ```text

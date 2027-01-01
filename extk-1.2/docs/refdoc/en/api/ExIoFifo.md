@@ -151,7 +151,7 @@ A name without `/` or `\` maps to `/tmp/<name>` on Linux and `\\.\pipe\<name>` o
 
 **Returns**
 
-The path, or an empty string for a null or empty name.
+`path()` returns the FIFO path, or an empty string if `name` is `nullptr` or points to an empty string.
 
 **Classification**
 
@@ -233,9 +233,9 @@ struct Logger {
 
 int main() {
     ExWatch loop("fifo");
-    ExInitProcess(&loop, "./fifo");
+    if (!ExModule::init(&loop, "./fifo")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -264,7 +264,7 @@ int main() {
     } // closing the server removes the FIFO file
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

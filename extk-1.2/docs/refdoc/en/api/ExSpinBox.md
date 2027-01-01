@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -40,7 +40,7 @@ Use [setGeometry()](ExBasic.md#setgeometry) to position and size the widget retu
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -65,7 +65,7 @@ Pass the lower limit to `setMin()` and the upper limit to `setMax()`. The defaul
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -77,7 +77,7 @@ The setters store the limits independently and preserve the current value. When 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -100,7 +100,7 @@ int32 getStep() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -112,7 +112,7 @@ The XML property `step` accepts values from 1 to 1,000,000. In C++, `setStep()` 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -135,7 +135,7 @@ int32 getValue() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -149,7 +149,7 @@ When the spin box has focus, Left and Down decrease the value by one step, and R
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -172,7 +172,7 @@ const std::string& getSuffix() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -184,7 +184,7 @@ The control appends the suffix directly to the number. Include a leading space, 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -206,7 +206,7 @@ Pass `-1` for `dir` to decrease the value by one step or `1` to increase it by o
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -218,7 +218,7 @@ Returns `true` if the value changes. If `dir` is zero, the maximum is below the 
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

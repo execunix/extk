@@ -34,8 +34,8 @@ Windows에서는 [WndMain::normalizeInput()](../../../appdemo2/src/view/wndmain.
 
 세 경로 모두 `WM_APP_LIST_WHEEL`의 `pt`와 `lParam`을 사용합니다.
 
-새 입력을 연결할 때는 이미 윈도우 메시지로 구분할 수 있는지 먼저 확인해주세요.
-원시 이벤트에서 정보가 사라진다면 `ioAdd()`로 등록한 장치 콜백에서 변환합니다.
+입력 장치를 추가할 때는 윈도우 메시지만으로 이벤트를 구별할 수 있는지 먼저 확인해주세요.
+윈도우 메시지로 변환하면서 필요한 정보가 사라진다면 `ioAdd()`로 등록한 장치 콜백에서 변환합니다.
 윈도우 메시지에 필요한 정보가 남아 있으면 필터에서 검사할 수 있습니다.
 
 ## 2. Linux X11에서 휠을 별도 메시지로 만들기
@@ -98,7 +98,7 @@ if (em->message == WM_APP_LIST_WHEEL) {
 
 [리스트뷰 데모](../../../appdemo2/src/view/wgtlistpopup.cpp)는 [WgtList::onWheel()](../../../appdemo2/src/view/wgtlist.cpp)에서 `calcRect().contain(message.pt)`로 포인터 위치를 검사합니다.
 [사용자 리스트뷰](../../../appdemo2/src/view/wgtuserlistpopup.cpp)는 자신이 표시 중이고 활성 상태인지도 확인합니다.
-두 팝업 모두 [ExListView::scrollBy()](../../../libex2/exux/exlistview.cpp)로 목록을 움직입니다.
+두 팝업 모두 [ExListView::scrollBy()](../../../libex2/exux/exlistview.cpp)로 리스트뷰를 스크롤합니다.
 
 아래 표는 `WM_APP_LIST_WHEEL`이 윈도우 필터에 도착했을 때의 결과입니다. Windows에서 실제 휠을 리스트뷰 밖에서 굴리면 `normalizeInput()`이 이 메시지로 변환하지 않으므로 모달의 `onWheel()`도 호출되지 않습니다.
 
@@ -241,17 +241,17 @@ em.flag = PTR_CANCELLED;
 return queue_pointer_event(em, false);
 ```
 
-[기본 버튼 처리](../../../libex2/extk/exwproc.cpp)는 반복 타이머와 누름 상태를 정리하고, `PTR_CANCELLED`에 해당하는 `Ex_PtrCancelled` 플래그가 있으면 최종 클릭 콜백을 호출하지 않습니다.
+[기본 버튼 처리](../../../libex2/extk/exwproc.cpp)는 반복 타이머를 멈추고 누름 상태를 해제합니다. `PTR_CANCELLED`에 해당하는 `Ex_PtrCancelled` 플래그가 있으면 최종 클릭 콜백을 호출하지 않습니다.
 [팝업 드래그](../../../appdemo2/src/view/popupdrag.cpp)는 `PTR_CANCELLED`를 보고 패널을 그 좌표로 옮기지 않고 캡처를 해제합니다.
 장치 읽기가 끊겼을 때는 [진행 중인 터치를 취소](../../../appdemo2/src/watch.cpp)한 뒤 그 장치를 감시 목록에서 제거합니다.
 
 ## 8. 합성 Tab과 Space를 구분하는 이유
 
-명령으로 `key shift+tab`을 보낼 때 실제 Shift 키는 눌려 있지 않을 수 있습니다.
-앱은 [합성 키 발행](../../../appdemo2/src/appdemo2.cpp)과 [윈도우 키 필터](../../../appdemo2/src/view/wndmain.cpp)에서
-물리 키와 스크립트의 보조키 상태를 구별합니다.
-Linux에서는 합성 키를 `WM_KEYDOWN`으로 보냅니다. Windows에서는 `WM_APP_KEYDOWN`으로 보낸 뒤
-우선순위 0의 `normalizeInput()`에서 `WM_KEYDOWN`으로 바꿉니다. 이때 스크립트가 지정한 Shift 상태를 유지합니다.
+실제 Shift 키를 누르지 않아도 `key shift+tab`으로 Shift+Tab을 보낼 수 있습니다.
+[`key` 명령 처리기](../../../appdemo2/src/appdemo2.cpp#L336-L345)는 스크립트가 지정한 Shift 상태를 `lParam`에 담습니다.
+Linux에서는 `WM_KEYDOWN`을, Windows에서는 `WM_APP_KEYDOWN`을 보냅니다.
+Windows에서는 앱이 `normalizeInput()` 필터를 [우선순위 0으로 등록합니다](../../../appdemo2/src/view/wndmain.cpp#L774-L776).
+[이 필터](../../../appdemo2/src/view/wndmain.cpp#L363-L370)는 `WM_APP_KEYDOWN`을 `WM_KEYDOWN`으로 바꾸면서 `lParam`의 Shift 상태를 유지합니다.
 
 | 입력 | 메시지 |
 | --- | --- |

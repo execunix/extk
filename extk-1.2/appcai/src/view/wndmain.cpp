@@ -6,7 +6,6 @@
 #include "../../../appcommon/appgl.h"
 #include "wndmain.h"
 
-#include <cairo.h>
 #include <algorithm>
 #include <utility>
 
@@ -26,26 +25,6 @@ const char* statusText(State state) noexcept
         case State::Error: return "Unavailable";
     }
     return "";
-}
-
-void paintVideo(cairo_t* cr, const Frame& frame, const AppGl::Rect& rc)
-{
-    // Cairo accepts a mutable pointer even for a read-only source surface.
-    // Restore the previous source before releasing the frame's backing storage.
-    auto* surface = cairo_image_surface_create_for_data(
-        const_cast<unsigned char*>(frame.pixels.data()), CAIRO_FORMAT_RGB24,
-        frame.width, frame.height, frame.stride);
-    const double scale = std::min(rc.w / frame.width, rc.h / frame.height);
-    cairo_save(cr);
-    cairo_translate(cr, rc.x + (rc.w - frame.width * scale) / 2.,
-                        rc.y + (rc.h - frame.height * scale) / 2.);
-    cairo_scale(cr, scale, scale);
-    cairo_set_source_surface(cr, surface, 0., 0.);
-    cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
-    cairo_rectangle(cr, 0., 0., frame.width, frame.height);
-    cairo_fill(cr);
-    cairo_restore(cr);
-    cairo_surface_destroy(surface);
 }
 
 } // namespace
@@ -72,32 +51,55 @@ public:
     }
 
 private:
-    void paint(Exgl& canvas, const AppGl::Rect& rc) override
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override
     {
-        auto* const cr = canvas.cr();
-        paintFrame(canvas, rc);
+        auto* const gc = &gl;
+        paintFrame(gl, rc);
         if (rc.w < 6. || rc.h < 6.) return;
-        const AppGl::Rect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
+        const ExglCtx::Rect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
         if (frame) {
-            fillRoundRect(cr, body, 0., 0xFF05080DU);
-            AppGl painter(canvas);
-            paintVideo(painter.cr(), *frame, body);
+            fillRoundRect(gc, body, 0., 0xFF05080DU);
+            ExImage image;
+            const ExImage::Buffer buffer{const_cast<unsigned char*>(frame->pixels.data()),
+                                         frame->pixels.size(), frame->stride};
+            if (image.init(frame->width, frame->height, Ex_IMAGE_DIRECT_8888, buffer)) {
+                const double scale = std::min(body.w / frame->width, body.h / frame->height);
+                const double w = frame->width * scale, h = frame->height * scale;
+                const double x = body.x + (body.w - w) / 2., y = body.y + (body.h - h) / 2.;
+#if CONF_CAIRO
+                auto* const canvas = gl.getCanvas();
+                if (canvas && canvas->prepare<AppGl>() && canvas->gc<AppGl>().saveDraw()) {
+                    AppGl& cr = canvas->gc<AppGl>();
+                    cr.identityMatrix();
+                    cr.clip(gl.damage);
+                    cairo_translate(cr, x, y);
+                    cairo_scale(cr, scale, scale);
+                    cr.set_source_surface(&image, 0., 0.);
+                    cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
+                    cr.rectangle(0., 0., frame->width, frame->height);
+                    cr.fill();
+                    cr.restoreDraw();
+                }
+#else
+                gl.drawImage(image, x, y, w, h);
+#endif
+            }
         }
         const uint32 color = active ? Accent : Border;
-        strokeRoundRect(cr, rc, 0., 2., color);
+        strokeRoundRect(gc, rc, 0., 2., color);
         if (rc.w < 76. || rc.h < 30.) return;
-        const AppGl::Rect badge(rc.x + 7., rc.y + 7., 62., 19.);
-        fillRoundRect(cr, badge, 4., active ? Accent : 0xD70B111BU);
-        drawText(canvas, getText(), badge, ExAlignCenter, ExAlignMiddle, active ? Background : Ink, 11.);
+        const ExglCtx::Rect badge(rc.x + 7., rc.y + 7., 62., 19.);
+        fillRoundRect(gc, badge, 4., active ? Accent : 0xD70B111BU);
+        drawText(gl, getText(), badge, ExAlignCenter, ExAlignMiddle, active ? Background : Ink, 11.);
         if (rc.w < 100. || rc.h < 64.) return;
         const uint32 tone = status == State::Error ? 0xFFFFA998U : Muted;
         if (!frame) {
-            drawText(canvas, statusText(status), {body.x, body.y + 11., body.w, body.h - 11.},
+            drawText(gl, statusText(status), {body.x, body.y + 11., body.w, body.h - 11.},
                      ExAlignCenter, ExAlignMiddle, tone, 13.);
         } else if (status == State::Ended || status == State::Error) {
-            const AppGl::Rect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
-            fillRoundRect(cr, notice, 4., 0xE00B111BU);
-            drawText(canvas, statusText(status), notice, ExAlignCenter, ExAlignMiddle, tone, 12.);
+            const ExglCtx::Rect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
+            fillRoundRect(gc, notice, 4., 0xE00B111BU);
+            drawText(gl, statusText(status), notice, ExAlignCenter, ExAlignMiddle, tone, 12.);
         }
     }
 

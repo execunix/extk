@@ -26,16 +26,16 @@ include $(TOPDIR)/mkcore/config.mk
 include $(TOPDIR)/libex2/exgl.mk
 ifeq ($(CONF_CAIRO),n)
 RENDER_SUFFIX := _exgl
-CONF_IMAGE_PACK ?= y
-ifeq ($(CONF_IMAGE_PACK),y)
+CONF_IMM_PACK ?= y
+ifeq ($(CONF_IMM_PACK),y)
 DFLAG += -DEX_IMAGE_PACK
-else ifneq ($(CONF_IMAGE_PACK),n)
-$(error CONF_IMAGE_PACK must be y or n)
+else ifneq ($(CONF_IMM_PACK),n)
+$(error CONF_IMM_PACK must be y or n)
 endif
 endif
 ifneq ($(MAKECMDGOALS),clean)
-ifneq ($(CONF_CAIRO)$(CONF_IMAGE_PACK),ny)
-ifneq ($(CONF_IMAGE_BMP)$(CONF_IMAGE_PNG),yy)
+ifneq ($(CONF_CAIRO)$(CONF_IMM_PACK),ny)
+ifneq ($(CONF_IMM_BMP)$(CONF_IMM_PNG),yy)
 $(error appdemo requires BMP and PNG for Cairo or EXGL without an image pack)
 endif
 endif
@@ -127,11 +127,12 @@ FONT_TOOL := $(OBJDIR)/tools/exgl_bake
 FONT_PACK := $(OBJDIR).fonts
 BAKE_SOURCES := tools/exgl_bake.cpp
 BAKE_PACKAGES := freetype2
-ifeq ($(CONF_IMAGE_PACK),y)
+ifeq ($(CONF_IMM_PACK),y)
 IMAGE_PACK := $(OBJDIR).images
 BAKE_SOURCES += tools/exgl_images.cpp $(addprefix ../libex2/extk/,eximage.cpp exim-io-bmp.cpp \
-    exim-io-png.cpp exim-io-jpg.cpp exgeomet.cpp) ../libex2/exgl/exglbitmap.cpp \
-    $(addprefix ../libex2/excu/,extools.cpp exiconv.cpp exobject.cpp)
+    exim-io-png.cpp exim-io-jpg.cpp exim-io-gif.cpp exim-io-tiff.cpp exgeomet.cpp) \
+    ../libex2/exgl/exglbitmap.cpp \
+    $(addprefix ../libex2/excu/,exiconv.cpp exobject.cpp explat.cpp explat_w32.cpp)
 BAKE_FLAGS := -DEX_BAKE_IMAGES -DEX_NO_JPEG
 BAKE_PACKAGES += libpng
 $(TARGET): $(IMAGE_PACK)
@@ -183,8 +184,14 @@ clean:
 release: all strip
 
 install: all strip
-	@mkdir -p $(PKGDIR)
-	cp -v $(TARGET) $(FONT_PACK) $(IMAGE_PACK) $(PKGDIR)/
+	@mkdir -p "$(PKGDIR)"
+	cp -v $(TARGET) $(FONT_PACK) $(IMAGE_PACK) "$(PKGDIR)/"
+ifeq ($(CONF_CAIRO),y)
+	install -d "$(PKGDIR)/res/font" "$(PKGDIR)/res/img"
+	install -m 0644 res/font/NanumGothic.ttf res/font/NanumGothicBold.ttf \
+		res/font/NanumSquareB.ttf res/font/NanumSquareEB.ttf "$(PKGDIR)/res/font/"
+	install -m 0644 res/img/S01090.bmp res/img/S01051.PNG "$(PKGDIR)/res/img/"
+endif
 
 GUI_TARGETS := $(TARGET)
 include $(TOPDIR)/mkcore/depend.mk

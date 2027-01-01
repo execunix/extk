@@ -568,9 +568,9 @@ struct Printer {
 
 int main() {
     ExWatch loop("io");
-    ExInitProcess(&loop, "./io");
+    if (!ExModule::init(&loop, "./io")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -590,7 +590,7 @@ int main() {
     }
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

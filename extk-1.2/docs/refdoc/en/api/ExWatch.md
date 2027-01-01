@@ -58,7 +58,7 @@ The watch links each active [ExTimer](ExTimer.md#start) into an intrusive red-bl
 
 GUI applications register the original thread with `ExApp::init()`, call `init(16U, 0U)` on the Main Watch, and pass a separate watch to [`ExApp::runGui()`](ExApp.md#rungui). On Windows, `process()` uses `WaitForMultipleObjects()` and the GUI loop waits for messages and handles with `MsgWaitForMultipleObjectsEx()`.
 
-For a headless Main Watch, register the current thread with `ExInitProcess()`, then call `init(16UL, 0UL)`, `enter()`, and `process()`. When `process()` returns after a stop request, call `leave()`, `fini()`, and `ExFiniProcess()` in order. See [core_runtime.cpp](../../../../appdemo/tests/core_runtime.cpp) for a complete example.
+For a headless Main Watch, register the current thread with [`ExModule::init()`](ExModule.md#init), then call `init(16UL, 0UL)`, `enter()`, and `process()`. When `process()` returns after a stop request, call `leave()`, `fini()`, and [`ExModule::fini()`](ExModule.md#fini) in order. See [core_runtime.cpp](../../../../appdemo/tests/core_runtime.cpp) for a complete example.
 
 With the default arguments, a worker thread takes the lock and calls `hookStartup`, `hookProcess`, and `hookCleanup` in order. The default value of `hookProcess` is `ExWatch::process`. Once `hookProcess` returns, the watch stops accepting posts and assignments from the watch group. The worker can still call [ioDel()](#iodel) in `hookCleanup`. Assign hooks for opening and closing devices before `init()`. Call `fini()` before initializing the same object again.
 
@@ -773,7 +773,7 @@ struct DeviceWatch : ExWatch {
 
 int main() {
     ExWatch mainWatch("main");
-    ExInitProcess(&mainWatch, "./device");
+    if (!ExModule::init(&mainWatch, "./device")) return 1;
     ExWatch::Storage<8, 4> storage;
     DeviceWatch worker;
     const bool started = worker.evcnt.init() && worker.evcnt.setEvent(3) && worker.init(storage);
@@ -783,7 +783,7 @@ int main() {
     const bool ok = started && worker.join();
 #endif
     worker.fini();
-    ExFiniProcess();
+    ExModule::fini();
     if (!ok) return 1;
     std::printf("count=%llu\n", static_cast<unsigned long long>(worker.count));
     return worker.count == 3 ? 0 : 1;

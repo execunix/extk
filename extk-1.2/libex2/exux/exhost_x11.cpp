@@ -6,6 +6,7 @@
 // ExHost backend: X11 (Linux, CONF_X11).
 
 #include "exhost_p.h"
+#include "exclipboard_p.h"
 
 #if defined(CONF_X11) && !defined(WIN32)
 
@@ -69,8 +70,8 @@ struct ExHost::Platform {
         destroyImage();
         ExHostWindow* w = host->win;
         ximg = XCreateImage(x11.display, x11.visual, static_cast<uint32>(x11.depth), ZPixmap, 0,
-                            reinterpret_cast<char*>(w->canvas->gc.bits), static_cast<uint32>(w->canvas->gc.width),
-                            static_cast<uint32>(w->canvas->gc.height), 32, w->canvas->gc.bpl);
+                            reinterpret_cast<char*>(w->canvas->fbo.bits), static_cast<uint32>(w->canvas->fbo.width),
+                            static_cast<uint32>(w->canvas->fbo.height), 32, w->canvas->fbo.bpl);
         if (ximg != nullptr) {
             const Window wnd = w->getHwnd();
             backing = XCreatePixmap(x11.display, wnd, static_cast<uint32>(w->width()),
@@ -180,6 +181,7 @@ void ExHost::Platform::pump() {
             continue;
         }
         if (alive.expired()) return;
+        if (exClipboardEvent(e)) continue;
         if (host->inputMethod.filterX11(&e)) {
             continue; // consumed by the input method
         }
@@ -203,9 +205,9 @@ void ExHost::Platform::pump() {
                         if (!host->onPointerDown.invoke(host, &point) || alive.expired()) return;
                     }
                     if (!postPointer(WM_LBUTTONDOWN, e.xbutton.x, e.xbutton.y, e.xbutton.state, e.xbutton.time)) return;
-                } else if (host->onButton.linked()) {
+                } else {
                     ExHostButton button{static_cast<int>(e.xbutton.button), e.xbutton.x, e.xbutton.y};
-                    if (!host->onButton.invoke(host, &button)) return; // host destroyed
+                    if (!host->dispatchButton(button)) return; // host destroyed
                 }
                 break;
             case ButtonRelease:
@@ -294,6 +296,7 @@ bool ExHost::platOpen() {
 }
 
 void ExHost::platClose() {
+    exClipboardClose(win->getHwnd());
     if (plat->xfd >= 0) {
         (void)plat->watch->ioDel(plat->xfd);
     }
@@ -355,7 +358,6 @@ void ExHost::platPresent(const ExRegion* updateRgn) {
     Display* dpy = ExApp::x11.display;
     // Keep unchanged pixels in the pixmap. Transfer only the dirty rectangles
     // over X11, then expose the complete result with one server-side copy.
-    win->canvas->gc.flushSurface();
     for (int32 i = 0; i < painted.n_boxes; ++i) {
         const ExBox& box = painted.boxes[i];
         XPutImage(dpy, plat->backing, plat->gc, plat->ximg, box.l, box.t, box.l, box.t,

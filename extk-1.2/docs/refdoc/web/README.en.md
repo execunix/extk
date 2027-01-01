@@ -21,7 +21,7 @@ The generator uses the API rename list in `docs/refdoc/web/redirects.py` to crea
 old addresses.
 
 - Permanent links open in Korean. The language switcher at the upper right takes you to the corresponding section in the other language. Switching between API and APP preserves your language choice.
-- In the API menu, `libec2 / libex2` groups the API documents shared by console and UX apps. In these documents, check each entry’s **Library** field for UX-only features such as the `ExWatch` modal loop. The `libex2 · UX` group covers UX features such as widgets and display handling, and `libextk` covers shared widgets and the toolkit.
+- In the API menu, `libec2 / libex2` groups the API documents shared by console and UX apps. In these documents, check each entry’s **Library** field for UX-only features such as the `ExWatch` modal loop. The `libex2 · UX` group covers UX features such as widgets and display handling, and `libexux` covers common widgets and the builder runtime.
 - The arrows above and below the text open adjacent documents in the same category. Use **Bottom** and **Top** to jump between the ends of a long document.
 - On desktop, the navigation and search field occupy the left 20% and the article occupies the middle 60%. The right 20% is reserved for advertising in `#extk-ad-right`.
 - At 849 px or narrower, use the menu button on the left to open the navigation links. The ad column disappears and the article fills the screen. Long code blocks and tables scroll horizontally.

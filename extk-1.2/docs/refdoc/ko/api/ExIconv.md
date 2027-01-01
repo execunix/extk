@@ -8,7 +8,7 @@ UTF-8 텍스트가 유효한지 검사하고 UTF-8과 `std::wstring` 또는 `std
 
 [libex2/excu/exiconv.h](../../../../libex2/excu/exiconv.h) · [libex2/excu/exiconv.cpp](../../../../libex2/excu/exiconv.cpp)
 
-[`exValidUtf8`](#exvalidutf8) · [`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [`exUtf8ToU32`](#exutf8tou32) · [`exU32ToUtf8`](#exu32toutf8) · [`exWin32Path`](#exwin32path) · [`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [`wcs2utf8`](#wcs2utf8) · [`ExCPUTF8`](#excputf8) · [`ExCPACP0`](#excputf8) · [`strsplit`](#strsplit) · [`strtrim`](#strtrim) · [`strltrim`](#strtrim) · [`strrtrim`](#strtrim)
+[`exValidUtf8`](#exvalidutf8) · [`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [`exUtf8ToU32`](#exutf8tou32) · [`exU32ToUtf8`](#exu32toutf8) · [`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [`wcs2utf8`](#wcs2utf8) · [`ExCPUTF8`](#excputf8) · [`ExCPACP0`](#excputf8) · [`strsplit`](#strsplit) · [`strtrim`](#strtrim) · [`strltrim`](#strtrim) · [`strrtrim`](#strtrim)
 
 ## exValidUtf8
 
@@ -81,7 +81,7 @@ Windows에서는 UTF-16을 사용합니다. U+10000 이상의 문자는 서로�
 
 **See also**
 
-[`exWideToUtf8`](#exwidetoutf8) · [`exWin32Path`](#exwin32path) · [`ExWindow::setTitle`](ExWindow.md#settitle) · [예제](#examples)
+[`exWideToUtf8`](#exwidetoutf8) · [`ExPath::toWin32`](ExPath.md#towin32) · [`ExWindow::setTitle`](ExWindow.md#settitle) · [예제](#examples)
 
 ## exWideToUtf8
 
@@ -193,45 +193,6 @@ U+D800부터 U+DFFF까지의 서로게이트 값과 U+10FFFF를 초과하는 값
 **See also**
 
 [`exUtf8ToU32`](#exutf8tou32) · [`exWideToUtf8`](#exwidetoutf8) · [예제](#examples)
-
-## exWin32Path
-
-UTF-8 파일 경로를 Windows의 와이드 문자 API에 전달할 형태로 변환합니다.
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-#ifdef WIN32
-bool exWin32Path(std::string_view src, std::wstring& out);
-#endif
-```
-
-**Arguments**
-
-- `src` — NUL이 없는 비어 있지 않은 UTF-8 경로입니다.
-- `out` — 네이티브 경로를 받을 문자열입니다.
-
-**Library**
-
-`libec2` / `libex2`
-
-**Description**
-
-구분자를 역슬래시로 바꿉니다. 절대 경로와 종료 문자를 합쳐 `MAX_PATH`를 초과하면 절대 경로에 확장 경로 접두어를 붙입니다. UNC 경로와 이미 접두어가 있는 경로도 처리합니다. 파일의 존재 여부는 검사하지 않습니다.
-
-**Returns**
-
-성공하면 `true`를 반환합니다. 입력 또는 경로 해석에 문제가 있으면 `false`를 반환하고 `out`을 유지합니다.
-
-**Classification**
-
-Windows 전용 경로 변환.
-
-**See also**
-
-[`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [예제](#examples)
 
 ## mbs2wcs
 

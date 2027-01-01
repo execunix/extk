@@ -21,15 +21,15 @@
   <text x="165" y="139" text-anchor="middle" class="label">Validate cached glyph pack</text>
   <rect x="325" y="88" width="270" height="76" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="460" y="116" text-anchor="middle" class="b">ExImage::load()</text>
-  <text x="460" y="139" text-anchor="middle" class="label">Decode → exglMarkReadOnly()</text>
+  <text x="460" y="139" text-anchor="middle" class="label">Decode → image.markReadOnly()</text>
   <rect x="620" y="88" width="270" height="76" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="755" y="116" text-anchor="middle" class="b">ExCanvas::init()</text>
-  <text x="755" y="139" text-anchor="middle" class="label">Size gc buffer for maximum</text>
+  <text x="755" y="139" text-anchor="middle" class="label">Size fbo buffer for maximum</text>
   <path d="M460 164V206" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="30" y="196" text-anchor="start" class="label">Draw callback  /  No heap allocation</text>
   <rect x="30" y="212" width="860" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="460" y="240" text-anchor="middle" class="b">Exgl cr(canvas, damage)</text>
-  <text x="460" y="263" text-anchor="middle" class="label">Create ExglCtx on the stack. Use exgl_* calls to set color, image, path, and font state.</text>
+  <text x="460" y="240" text-anchor="middle" class="b">canvas-&gt;gc()</text>
+  <text x="460" y="263" text-anchor="middle" class="label">Borrow ExglCtx from the canvas. Use its methods to set color, image, path, and font state.</text>
   <path d="M460 288V318" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="30" y="324" width="860" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
   <text x="460" y="352" text-anchor="middle" class="b">clipped()</text>
@@ -37,12 +37,12 @@
   <rect x="30" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
   <text x="130" y="464" text-anchor="middle" class="b">Image</text>
   <text x="130" y="487" text-anchor="middle" class="label">imageOver()</text>
-  <text x="130" y="508" text-anchor="middle" class="label">Blend with ExglBlend</text>
+  <text x="130" y="508" text-anchor="middle" class="label">exglBlendComposite()</text>
   <path d="M130 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M130 533V552" fill="none" stroke="#4b677f" stroke-width="2"/>
   <rect x="250" y="436" width="200" height="97" rx="10" fill="#fff" stroke="#b6cbd9"/>
   <text x="350" y="464" text-anchor="middle" class="b">Solid fill</text>
-  <text x="350" y="487" text-anchor="middle" class="label">ExglBlend::solid()</text>
+  <text x="350" y="487" text-anchor="middle" class="label">exglBlendSolid()</text>
   <text x="350" y="508" text-anchor="middle" class="label">Rect · polygon · line</text>
   <path d="M350 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M350 533V552" fill="none" stroke="#4b677f" stroke-width="2"/>
@@ -59,7 +59,7 @@
   <path d="M790 400V430" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M790 533V552H130V566" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <rect x="30" y="572" width="250" height="76" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="155" y="600" text-anchor="middle" class="b">ExCanvas::gc</text>
+  <text x="155" y="600" text-anchor="middle" class="b">ExCanvas::fbo</text>
   <text x="155" y="623" text-anchor="middle" class="label">Final ARGB32 pixels</text>
   <rect x="335" y="572" width="250" height="76" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
   <text x="460" y="600" text-anchor="middle" class="b">ExglPresenter::present()</text>

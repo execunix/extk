@@ -45,7 +45,7 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
   → wgtBackViewer.damage() → onDrawBackBuf()
 ```
 
-`wndBackBuf` uses a separate `ExWindow` and a 360 × 240 `ExCanvas`. The main thread calculates the button position and background offset. The GUI thread moves the button and draws into the back buffer. If rendering succeeds, the viewer in the main window calls `cairo_paint_with_alpha(cr, .75)` to composite the result at 75% opacity. It skips a failed frame. During a drag, `onBackViewMove()` captures the pointer and moves the viewer by the difference between the previous and current coordinates.
+`wndBackBuf` uses a separate `ExWindow` and a 360 × 240 `ExCanvas`. The main thread calculates the button position and background offset. The GUI thread moves the button and draws into the back buffer. If rendering succeeds, the viewer in the main window calls `gl.paint_with_alpha(.75)` to composite the result at 75% opacity. It skips a failed frame. During a drag, `onBackViewMove()` captures the pointer and moves the viewer by the difference between the previous and current coordinates.
 
 ## Compare the outlines with the transfer area
 

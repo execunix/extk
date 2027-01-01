@@ -558,9 +558,9 @@ struct Countdown : ExWidget {
 
 int main() {
     ExWatch loop("countdown");
-    ExInitProcess(&loop, "./countdown");
+    if (!ExModule::init(&loop, "./countdown")) return 1;
     if (!loop.init(8, 0)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 1;
     }
     loop.enter();
@@ -572,7 +572,7 @@ int main() {
     counter.destroy();
     loop.leave();
     loop.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return result;
 }
 ```

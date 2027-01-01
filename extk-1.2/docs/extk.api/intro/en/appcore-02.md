@@ -37,12 +37,12 @@ The program prints one `PASS tcp` line and one `PASS batch` line. Even in the sa
 
 | Step | Source and function | State and lifetime |
 | --- | --- | --- |
-| Startup | [main() in appcore.cpp](../../../../appcore/src/appcore.cpp) | Creates `ExWatch mainWatch` and registers it with `ExInitProcess()`. The object lives until the process exits. |
+| Startup | [main() in appcore.cpp](../../../../appcore/src/appcore.cpp) | Creates `ExWatch mainWatch` and registers it with `ExModule::init()`. The object lives until the process exits. |
 | Parse commands | [parse() in command.cpp](../../../../appcore/src/command.cpp) | Stores arguments and defaults in [Options](../../../../appcore/src/testcase.h). A full self-test creates one set of options per test. |
 | Start test | [execute() in runner.cpp](../../../../appcore/src/runner.cpp) | Calls `main.init(mainStorage, 0)` and `main.enter()`, then creates fresh `Stats` and `Run` objects. |
 | Process events | [network.cpp](../../../../appcore/src/test/network.cpp) · [watch.cpp](../../../../appcore/src/test/watch.cpp) | Each test prepares sockets, timers, or storage for posted work. The default TCP self-test runs `Run::process()` on the Main Watch. The `tcp listen` command runs it on `WatchNet`. |
 | Report results | [execute() and summary() in runner.cpp](../../../../appcore/src/runner.cpp) | Waits for any workers to exit. After `leave()` and `fini()` on the Main Watch, prints the verdict and statistics. |
-| Shutdown | [main() in appcore.cpp](../../../../appcore/src/appcore.cpp) | The `halt` command ends input. `ExFiniProcess()` releases the process registration. |
+| Shutdown | [main() in appcore.cpp](../../../../appcore/src/appcore.cpp) | The `halt` command ends input. `ExModule::fini()` releases the process registration. |
 
 Command-line arguments, interactive input, and `--batch FILE` use the same parser. For example, `post batch 64 129` expands to `--selftest batch --window 64 --count 129`. The word `batch` in `--batch FILE` describes how the program reads commands in sequence. In `--selftest batch`, `batch` names the test that checks `postBatch()`.
 
@@ -58,16 +58,16 @@ The first line shows `READY tcp` followed by the port assigned by the operating 
 
 ### 2.1. How the Main Watch differs from worker watches
 
-When `appcore` starts, the main thread is already running `main()`. [ExInitProcess()](../../../../libex2/excu/exthread.cpp) records the thread ID in `mainWatch` and stores the address of `mainWatch` in thread-local storage. From then on, `ExThread::self()` on the main thread points to the Main Watch.
+When `appcore` starts, the main thread is already running `main()`. [ExModule::init()](../../../../libex2/excu/exmodule.cpp) records the thread ID in `mainWatch` and stores the address of `mainWatch` in thread-local storage. From then on, `ExThread::self()` on the main thread points to the Main Watch.
 
 The second argument to [ExWatch::init()](../../../../libex2/excu/exwatch.cpp) specifies the stack size for a new thread. The table compares how `appcore` initializes the Main Watch and the worker watches it creates later.
 
 | Step | Main Watch | Network worker `WatchNet` |
 | --- | --- | --- |
-| Thread association | `ExInitProcess(&mainWatch, …)` attaches the watch to the existing main thread. | [execute()](../../../../appcore/src/runner.cpp) creates a [WatchNet](../../../../appcore/src/testcase.h) instance. |
+| Thread association | `ExModule::init(&mainWatch, …)` attaches the watch to the existing main thread. | [execute()](../../../../appcore/src/runner.cpp) creates a [WatchNet](../../../../appcore/src/testcase.h) instance. |
 | Initialization | `main.init(mainStorage, 0)` prepares I/O and timers on the main thread. | `worker->init(workerStorage, 4U * 1024U * 1024U)` starts a new thread with a 4 MiB stack. |
 | Execution | The main thread takes the lock with `main.enter()` and runs the event loop. | The new thread enters `ExWatch::proc()`, takes the lock, and calls `IoWorker::process()`. |
-| Shutdown | `leave()` and `fini()` clean up after each test. `ExFiniProcess()` detaches the watch from the main thread. | `worker->fini()` waits for the thread to exit before releasing I/O resources. |
+| Shutdown | `leave()` and `fini()` clean up after each test. `ExModule::fini()` detaches the watch from the main thread. | `worker->fini()` waits for the thread to exit before releasing I/O resources. |
 
 `mainStorage` and `workerStorage` are separate `ExWatch::Storage<WatchNet::IoCapacity>` objects. The main thread reuses its static storage between tests. The worker releases its storage before `execute()` returns.
 

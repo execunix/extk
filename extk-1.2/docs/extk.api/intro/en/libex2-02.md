@@ -33,29 +33,29 @@ Suppose you want a button to gain focus on press and trigger an action only if t
 
 ### Ideas from QNX Photon
 
-Photon’s widget callback is in `int cb(PtWidget_t* widget, void* client_data, PtCallbackInfo_t* cbinfo)` form, and registers with **Widgets by callback type** like `PtAddCallback(widget, Pt_CB_ACTIVATE, cb, data)`. The return value of callback(`Pt_CONTINUE`, `Pt_END`, `Pt_HALT`) will continue to pass the event. The callback information structure contains the reasons (`reason`), the details (`reason_subtype`), the original event (`event`), and the data by callback (`cbdata`).
+Photon widget callbacks have the signature `int cb(PtWidget_t* widget, void* client_data, PtCallbackInfo_t* cbinfo)`. A call such as `PtAddCallback(widget, Pt_CB_ACTIVATE, cb, data)` registers a callback in a **per-widget list for that callback type**. The return code (`Pt_CONTINUE`, `Pt_END`, or `Pt_HALT`) determines whether processing continues or stops. The callback information includes the reason (`reason`), subtype (`reason_subtype`), original event (`event`), and callback-specific data (`cbdata`).
 
-libex2 corresponds to:
+The same ideas appear in libex2.
 
-- Type in the widget's listener list and register as `widget->addListener(f, data, Ex_CbActivate)`.
-- Chain control with return code: `Ex_Continue`, `Ex_Break`, `Ex_Halt` etc
-- callback information structure: `ExCbInfo{type, subtype, exmsg, data}`
-- The name and meaning of the filters and handlers, modal loops (`ExWatch::runModal`), and widget flags (`Ex_Selectable`, `Ex_AutoHighlight`, `Ex_Ghost`, `Ex_Blocked`) that deal with the original event
+- Register a listener by type with `widget->addListener(f, data, Ex_CbActivate)`.
+- Use return codes such as `Ex_Continue`, `Ex_Break`, and `Ex_Halt` to control the callback chain.
+- Read the callback details from `ExCbInfo{type, subtype, exmsg, data}`.
+- Filters and handlers process the original event. Modal loops (`ExWatch::runModal`) and widget flags (`Ex_Selectable`, `Ex_AutoHighlight`, `Ex_Ghost`, and `Ex_Blocked`) also draw on Photon’s terminology and behavior.
 
 ### Ideas from Qt signals and slots
 
-Qt makes **Connect the member function of the object as it is** like `connect(sender, &Sender::clicked, receiver, &Receiver::onClicked)`, and **The compiler checks the type** when connecting. Between threads, the slot can be executed on the receiving side of the thread with a QueuedConnection.
+Qt can **connect a member function directly** with `connect(sender, &Sender::clicked, receiver, &Receiver::onClicked)`. The **compiler checks the types** at the point of connection. Across threads, a QueuedConnection can run the slot on the receiver’s thread.
 
-The libex2 is next.
+The following examples show how libex2 uses these ideas.
 
-- Member Function Connection: `widget->addListener(this, &MyWnd::onClick, Ex_CbActivate)`. You don't need to create a static function that takes and casts `void*` like Photon.
-- Check compile time type: Check argument type with template constructor and `static_assert`.
+- Connect a member function with `widget->addListener(this, &MyWnd::onClick, Ex_CbActivate)`. This avoids the separate static function that receives and casts a `void*` in Photon.
+- Template constructors and `static_assert` check argument types at compile time.
 - `widget->link(this, &MyWnd::onClick, Ex_CbActivate)` and `ExTimer::initBound()` also track the receiver’s lifetime.
-- Sends a task to the GUI event loop, such as `ExPostMessage()` between threads.
+- To send work to the GUI event loop from another thread, use a function such as `ExPostMessage()`.
 
 ### Features left out
 
-libex2 connects functions with templates without the meta object compiler(moc) of Qt. `ExCallback` does not own a receiver. You can connect callbacks prepared by the caller directly to the list. Enrollment methods that pass functions and receivers assign nodes from the list, and require separate memory for life-tracking status and managed connections.
+libex2 uses templates to connect functions without Qt’s meta-object compiler (moc). `ExCallback` does not own its receiver. Callers can link their own callback objects directly into a list. When callers supply a function and receiver instead, the list allocates a node. Lifetime tracking and managed connections also require memory.
 
 ## 2. Comparison at a glance
 
@@ -89,10 +89,10 @@ The [window message dispatcher](../../../../libex2/extk/exwproc.cpp) passes ordi
 
 | Filter's return value | Next processing of the same message | this filter in the following message |
 | --- | --- | --- |
-| `Ex_Continue` | Pass to the next filter. Once all the filters have passed, the default processing begins. | Re-call. |
-| `Ex_Break` | Skip remaining filters, default handling, and handlers. | Re-call. |
-| `Ex_Remove` | Pass to the next filter. | Registration is unlocked. |
-| `Ex_End` | Stop forwarding with `Ex_Break`. | Registration is unlocked. |
+| `Ex_Continue` | Run the next filter. Default processing begins after the last filter. | The filter stays registered. |
+| `Ex_Break` | Skip the remaining filters, default processing, and handlers. | The filter stays registered. |
+| `Ex_Remove` | Run the next filter. | Remove the filter. |
+| `Ex_End` | Stop processing as with `Ex_Break`. | Remove the filter. |
 
 If a button listener returns `Ex_Break`, the remaining listeners in that list do not run. The [press handler](../../../../libex2/extk/exwproc.cpp) checks whether the pressed widget is still valid after calling the listeners. See [Callback return codes](libec2-02.md#5-return-codes) for flag combinations and the scope of `Ex_Halt`.
 
@@ -109,7 +109,7 @@ struct ExCbInfo {
 };
 ```
 
-A chain call syntax is also available to easily fill in temporary objects.
+You can also chain calls to populate a temporary object.
 
 ```cpp
 ExCbInfo ci(0);
@@ -117,22 +117,22 @@ widget->invokeListener(Ex_CbActivate, &ci(Ex_CbActivate, 0, msg));   // Fill wit
 cb(obj, ci.set(Ex_CbUser + 1));                                      // set() returns a pointer
 ```
 
-[`set(type)` and `set(type, subtype)`](../../../../libex2/excu/excallback.h) only replaces the specified field. To delete the previous message and data, specify a third argument like `ci.set(type, 0U, nullptr)`.
+[`set(type)` and `set(type, subtype)`](../../../../libex2/excu/excallback.h) update only the specified fields. To clear both the message and data pointers, pass a third argument as in `ci.set(type, 0U, nullptr)`.
 
-When timer expires, `exmsg` is empty. In [An example of distinguishing two timers](#87-timers), look for the timer that has expired with `info->timer()`.
+When a timer expires, `exmsg` is null. The [example with two timers](#87-timers) uses `info->timer()` to identify which timer expired.
 
 ## 6. Where to use callbacks
 
 | Location | Register / Remove | Call Terms |
 | --- | --- | --- |
 | The widget listener | `link(…)`/`unlink()` or `addListener(…)`/`removeListener(type, prio)` | When calling the listener list with the specified type |
-| Window Filters | `addFilter(…, prio)` / `removeFilter(cb)` | Basic handling of generic window messages **I'm...** (for event filters in Qt) |
-| Window Handler | `addHandler(…, prio)` / `removeHandler(cb)` | When the `ExWindow` and handle are valid without interrupting the filter and default handling |
-| timer | `init()` or `initBound()` after `start()`/`stop()` | Run on expiry of the specified watch |
+| Window filters | `addFilter(…, prio)` / `removeFilter(cb)` | **Before** default processing of ordinary window messages, much like an event filter in Qt |
+| Window handlers | `addHandler(…, prio)` / `removeHandler(cb)` | After filters and default processing complete without interruption, if the `ExWindow` and its handle remain valid |
+| Timer | `init()` or `initBound()`, then `start()` / `stop()` | When the timer expires on its assigned watch |
 | I/O Notifications | `ExWatch::ioAdd(…, fd, events)` / `ioDel(fd)` | Linux fd event or Windows HANDLE signal |
 | Watch hooks | `hookStartup`, `hookProcess`, `hookCleanup` | Watch thread startup, event loop, and shutdown |
-| Independent list | `ExCallbackList::add` / `remove` / `invoke` | When the app directly `invoke()` (self event bus) |
-| Independent list by type | `ExListenerList::add(…, type)` / `invoke(type, …)` | The app calls directly. Just like the widget listener |
+| Standalone list | `ExCallbackList::add` / `remove` / `invoke` | When the app calls `invoke()` directly |
+| Standalone list by type | `ExListenerList::add(…, type)` / `invoke(type, …)` | When the app invokes the list directly. The structure matches a widget listener list. |
 
 [Callback list](../../../../libex2/excu/excallback.h) connects nodes to the pointer in `ExCallback`. Independent callback lists and window filters and handlers each use a bucket. The widget listener selects one of four buckets depending on the type and compares the whole type within it.
 
@@ -208,7 +208,7 @@ A listener registered for `Ex_CbActivate` receives press, move, release, and act
 
 **C++ buttons and XML events**
 
-In `libextk`, the C++ [ExButton](../../../../libex2/exux/exbutton.h) derives from `ExLabel` and accepts the same `Ex_CbActivate` listeners. The XML `<Button>` tag creates an [ExXmlButton](../../../../libex2/exux/exbasic.cpp). Its `onInput()` maps `Ex_CbButPress`, `Ex_CbButRelease`, and `Ex_CbActivate` to [`ExEvent`](../../../../libex2/exux/excore.h) values `Press`, `Release`, and `Click`, respectively.
+In `libexux`, the C++ [ExButton](../../../../libex2/exux/exbutton.h) derives from `ExLabel` and accepts the same `Ex_CbActivate` listeners. The XML `<Button>` tag creates an [ExXmlButton](../../../../libex2/exux/exbasic.cpp). Its `onInput()` maps `Ex_CbButPress`, `Ex_CbButRelease`, and `Ex_CbActivate` to [`ExEvent`](../../../../libex2/exux/excore.h) values `Press`, `Release`, and `Click`, respectively.
 
 In [widgets.xml](../../../../extkbldr/ui/widgets.xml), `btnOk` specifies `onClick="okClicked"`. The [generated code](../../../../libex2/exux/excodegen.cpp) uses `on(ExEvent::Click, …)` to call `void okClicked(ExBasic& sender, int32 value)`. A click sets `value` to `0`. For `spnTemp`, `onChange` maps to `ExEvent::Change` and passes the new temperature. [ExBasic::on()](../../../../libex2/exux/exbasic.h) keeps one handler per event on each widget. Registering another handler for the same event replaces the previous one.
 
@@ -314,16 +314,16 @@ struct Feedback {
     }
 };
 
-int main(int, char* argv[])
+int main(int argc, char* argv[])
 {
-    if (!ExInitProcess(&mainWatch, argv[0])) return 1;
+    if (!ExModule::init(&mainWatch, argc > 0 ? argv[0] : "")) return 1;
     bool ok = false;
     if (mainWatch.init(16U, 0U) && mainWatch.enter()) {
         ok = Feedback().run();
         mainWatch.leave();
     }
     mainWatch.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return ok ? 0 : 1;
 }
 ```

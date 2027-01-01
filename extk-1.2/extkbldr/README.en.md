@@ -11,17 +11,17 @@
 Use extkbldr to design screens in XML and edit source files.
 The editor uses a dark theme similar to VS Code.
 Select **Files**, **Search**, **Widgets**, **Settings**, or **Preview** on the left toolbar to open
-the corresponding view.
+the corresponding view next to the toolbar.
 Place widgets on the screen, connect callbacks, and generate C++ code.
 The command-line tools can validate the same XML and save the screen as a PNG.
 Edit the start screen and the dialogs it opens in the same project.
 On Linux with X11, build the generated application and run it in a separate window.
-[libextk](../libex2/exux/README.en.md) provides widget and property reflection.
+[libexux](../libex2/exux/README.en.md) provides widget and property reflection.
 
 ![Left vertical toolbar and widget palette, center design canvas, right property editing panel](img/editor.png)
 
 The [widget gallery](ui/widgets.xml) shows the root `Screen` and
-[19 palette widgets](#standard-widgets) on an 800×680 screen.
+[20 palette widgets](#standard-widgets) on an 800×680 screen.
 See the [camera selection example](#camera-selection-example) to connect the list view, video area,
 and dialog to the application.
 
@@ -31,15 +31,16 @@ For Windows, see [Visual Studio and MSYS2 builds](#windows).
 
 ### Linux
 
-The editor links against Cairo.
-Shared widgets and XML screens use EXGL for drawing.
-On Linux, install the ICU and HarfBuzz development packages in addition to Cairo and FreeType.
+The editor draws the logo and window icons with Cairo by default (`CONF_CAIRO=y`).
+From `extk-1.2/`, run `make CONF_CAIRO=n extkbldr` to draw them with EXGL.
+Common widgets, XML screens, and generated apps use EXGL in both builds.
+On Linux, install the FreeType and ICU development packages and add Cairo for `y`.
 The source editor first looks for [NanumGothicCoding](../appdemo/res/font/NanumGothicCoding.ttf).
 If the file is missing, the editor uses the registered default font.
 
 Run these commands from the repository root.
 On Linux desktops, the editor uses X11 by default.
-Running `make extkbldr` in `extk-1.2/` builds the static libraries `libex2` and `libextk` with
+Running `make extkbldr` in `extk-1.2/` builds the static libraries `libex2` and `libexux` with
 the same settings as the editor.
 `make -C extkbldr` and `make -C libex2/exux extkbldr` use the same [editor Makefile](Makefile).
 The default device build and installation omit the editor executable.
@@ -85,7 +86,7 @@ The app handles framebuffer output and connects the input devices.
 
 Press `F5` in Visual Studio to open the [sample screen](ui/demo.xml) in the editor.
 
-1. Open the [Visual Studio 2022](../build-vs2022/extk-1.2-x64.sln) or
+1. Open the [Visual Studio 2022](../build-vs2022/extk-1.2-vs2022.sln) or
    [Visual Studio 2026](../build-vs2026/extk-1.2-vs2026.sln) solution.
 2. Specify `extkbldr` as your startup project and select `Debug | x64` or `Release | x64`.
    When running with `F5`, the working directory is `extk-1.2/`, and the argument is
@@ -93,8 +94,10 @@ Press `F5` in Visual Studio to open the [sample screen](ui/demo.xml) in the edit
 
 The default configuration uses Cairo and the ICU library included with Windows 10 version 1903 and
 later.
-If you set `ExtkUseHarfBuzz=true` in the [shared build settings](../mkcore/extk-text.props),
-specify the x64 paths for HarfBuzz and ICU as described for
+For EXGL, pass `/p:CONF_CAIRO=n` to MSBuild or run
+`make -C extkbldr -f win32.mk CONF_CAIRO=n` from `extk-1.2/` in MSYS2.
+If you set `ExtkUseExternalIcu=true` in the [shared build settings](../mkcore/msvc/extk-text.props),
+specify the x64 installation directory for ICU as described for
 [appdemo2](../appdemo2/README.en.md#building-on-windows).
 The [editor](src/texteditor.cpp) uses `ExTextLayout` in both configurations.
 
@@ -115,6 +118,12 @@ Both tags use `src` to select an image resource and `fit` to position it.
 `<Image>` displays a placeholder if the image is missing.
 `<Label>` displays text over the image.
 Omit `src` to display only the text.
+Register `<Image id="logo" file="logo.gif"/>` in `<Resources>` and set `src="logo"` on the widget
+to display the first frame as a still image in the preview and the generated app.
+Both use [ExRes::loadImage()](../docs/refdoc/en/api/ExRes.md#loadimage), so each build of
+`libex2` needs the GIF decoder (`CONF_IMM_GIF=y` by default).
+Use `file="logo.tiff"` to display the first page of a Classic TIFF file.
+Both the preview and the generated app need `libex2` built with `CONF_IMM_TIFF=y` (the default).
 The builder generates an `ExXmlButton`, a direct subclass of `ExBasic`, for `<Button>`.
 To display an image and text together on a button in C++, use
 [ExButton](../libex2/exux/exbutton.h), which derives from `ExLabel`.
@@ -123,8 +132,11 @@ To display an image and text together on a button in C++, use
 [XML document model](../libex2/exux/exdoc.h), [screen projects](../libex2/exux/exproject.h),
 [code generation](../libex2/exux/excodegen.h), and [window management](../libex2/exux/exhost.h)
 from `libex2/exux/`.
-To use the path, file, and process functions, include [explat.h](../libex2/exux/explat.h)
-or `<exbuilder.h>`.
+Console and GUI apps share the path, file, and environment functions declared in
+[explat.h](../libex2/excu/explat.h).
+`ExHost(argc, argv)` calls [ExHost::init()](../libex2/exux/exhost.h) and then initializes
+the Main Watch.
+Use [exWriteTextFile()](../libex2/exux/exproject.h) to save a single file.
 The editor and preview open their windows on the GUI thread that
 [ExHost::runGui()](../docs/refdoc/en/api/ExHost.md#rungui) starts.
 For screens and projects, `render` draws on the main thread, as does `--snapshot` in the editor.
@@ -150,7 +162,7 @@ bin=out/dbg/extkbldr_x11_x64_a.bin
 
 Click the active view’s icon again to collapse the view and expand the editing area.
 Use `--view` to choose the initial view.
-[EditorView](src/editwin.h) manages one design tab and one text tab.
+[EditorView](src/editwin.h) manages one design tab and multiple text tabs.
 Each tab has a separate document and undo history.
 The [editor colors](src/editorstyle.h) do not affect the theme of the screen you design.
 The [ExTk icon](src/editoricon.cpp) displays the name on one line to the left of the menu bar and
@@ -177,7 +189,7 @@ On X11, the editor passes Korean file names and project titles as UTF-8.
 ### Opening files and searching folders
 
 1. Open a folder in **Files** and click a file name.
-   `<Screen>` and `<Project>` XML open on the Design tab, while other UTF-8 files open on the Text
+   `<Screen>` and `<Project>` XML open on the Design tab, while other text files open on the Text
    tab.
    After saving the screen, choose **File → Edit XML Source** to open the XML as text.
 2. To open a file, you can also press `Ctrl+O`.
@@ -189,7 +201,7 @@ On X11, the editor passes Korean file names and project titles as UTF-8.
    [Windows](src/filedlg_w32.cpp) uses the system file dialog.
    After selecting an existing file, click **Yes** to replace it.
    Click **No** to choose another name.
-3. Press `Ctrl+F`, type the search term, and then press `Enter` or **Search**.
+3. Press `Ctrl+Shift+F`, type the search term, and then press `Enter` or **Search**.
    For example, search for `struct PropOverride` in `extkbldr/src` and click the result in
    `builder.h` to jump to the declaration.
    To use the keyboard, select a result with the arrow keys and press `Enter`.
@@ -205,6 +217,43 @@ To narrow the search, open a subfolder in **Files** and search again.
 
 ### Editing text
 
+In **Text** (텍스트), choose wrapping, line numbers, whitespace marks, syntax highlighting,
+and read-only mode.
+Tabs occupy four cells, or two when **Two-cell tabs** is on.
+Wrapping preserves the source and its line numbers.
+With highlighting on, place the caret beside a bracket to see the matching pair of its kind.
+Open a UTF-8 list with one word per line and choose **Next unknown word**.
+The lookup compares NFC forms and ignores ASCII case.
+It selects words missing from the list and does not check grammar or inflections.
+
+On a Text tab, `Ctrl+F` searches the current document including unsaved edits.
+Press `Ctrl+H`, enter a replacement, and choose **Replace** or **Replace all**.
+Combine case sensitivity, whole words, and regular expressions as needed.
+Literal searches compare NFC forms.
+Regular expressions match the original text.
+Use `$1` in a replacement to refer to a captured group.
+Press `Ctrl+Z` once to undo a batch replacement.
+`Ctrl+Shift+F` searches UTF-8 files of up to 2 MiB each on disk.
+
+Use **Encoding** (인코딩) to open CP949 files or save as UTF-8, UTF-8 with a BOM, UTF-16LE,
+UTF-16BE, or CP949.
+The default open command detects UTF-8 and UTF-16 by their BOM and assumes UTF-8 without one.
+Save XML used by the designer as UTF-8.
+`Ctrl+P` exports the current buffer to grayscale A4 page images in a PDF file.
+Text in the PDF cannot be selected or searched.
+
+In an interactive session, the builder checks file sizes and modification times every five seconds.
+It reloads changed files in clean tabs and reports conflicts with unsaved edits in the status bar.
+Before saving, the editor compares the entire file with the original bytes.
+**Recent** (최근) keeps up to ten paths with their encodings.
+**Text → Restore session** first checks for an interrupted session.
+Otherwise it reopens files from the last normal exit.
+The builder saves unsaved text separately in plain text every five seconds.
+Recovered drafts open in unnamed tabs.
+Linux uses `$XDG_STATE_HOME/extkbldr/sessions` or `$HOME/.local/state/extkbldr/sessions` by default.
+Windows uses `%LOCALAPPDATA%\extkbldr\sessions`.
+
+The builder subclasses [ExTextEditor](../docs/refdoc/en/api/ExTextEditor.md).
 [TextEditor](src/texteditor.h) shows line numbers and highlights the current line.
 It distinguishes C++ keywords, XML tags, strings, and comments on each line.
 The [shared text input component](../docs/refdoc/en/api/ExTextInput.md) uses XIM on X11 and IME
@@ -221,11 +270,12 @@ It then jumps to the match in the original text.
 The file name and contents retain their original forms.
 The compatibility jamo `ㅎㅏㄴ` are distinct.
 
-The [file reader](src/workfiles.h) on the Text tab accepts UTF-8 files up to 2 MiB.
-It rejects invalid UTF-8 and control characters other than tabs and line breaks.
+The [document](../libex2/exux/extextdocument.h) limits the original file and its decoded UTF-8
+contents to 8 MiB each.
+It rejects invalid input for the encoding and control characters other than tabs and line breaks.
 The size limit does not apply to other modules’ XML files read to validate project links.
-The editor preserves any existing UTF-8 BOM and line endings.
-New lines use LF or CRLF to match the first line ending in the file.
+The editor preserves the BOM and line endings.
+New lines match the first line ending in the file.
 Line and column numbers start at 1.
 Each tab or Korean character counts as one column.
 Save the current tab before switching between the Design and Text tabs for the same XML file.
@@ -241,10 +291,14 @@ The editor reloads changed content and keeps the text undo history when the cont
 
 | Input | Action in the Text tab |
 | --- | --- |
+| `Ctrl+Tab`, `Ctrl+Shift+Tab` | Switch to the next or previous text tab. Tabs keep their selections and scroll positions. |
+| `Ctrl+F`, `Ctrl+H` | Find or replace in a text tab. On the Design tab, `Ctrl+F` opens folder search. |
+| `Ctrl+G`, `Ctrl+Shift+G` | Select the next or previous match on a text tab. |
+| `Ctrl+P` | Print the current text to PDF. |
 | `Ctrl+Shift+N`, `Ctrl+W` | Create a new text file or close the Text tab. |
 | `Ctrl+U` in the Linux file dialog | Clear the path or file name you are entering. When saving a new file, clear the default name, `untitled.txt`, and enter a name. |
 | Drag the mouse, `Shift`+arrow key, `Ctrl+A` | Select a range or the entire document. |
-| `Ctrl+X`, `Ctrl+C`, `Ctrl+V` | Cut or copy the selected text and paste it from the editor's internal clipboard. |
+| `Ctrl+X`, `Ctrl+C`, `Ctrl+V` | Cut or copy the selected text and paste it from the system clipboard. |
 | `Tab`, `Shift+Tab`, `Enter` | Indent, outdent, or start a new line with the previous line’s indentation. |
 | `Home`, `End`, `Ctrl+Home`, `Ctrl+End` | Move to the start or end of the current line or document. |
 | `Ctrl+Z`, `Ctrl+Y` | Undo or redo. |
@@ -273,7 +327,7 @@ Clicking outside closes the menu without activating a tool or clicking the canva
 |---|---|
 | `↑` `↓` `←` `→` / `Enter` / `Esc` with menu open | Move between items or menus / Run the selected command / Close menu |
 | `+ Screen` or `Ctrl+N` | Create a new screen. If you have not saved any changes, check the status line for instructions. Run the same command again to discard the change. |
-| Unsaved changes warning in the file, search results, or module list | Press `Esc` to cancel the switch and save the active tab. Press `Enter` to discard the changes and open the selected item. |
+| Unsaved edits when opening a search result | Press `Esc` to cancel or `Enter` to open. Other tabs keep their edits. |
 | Palette `<` and `>` buttons or mouse wheel over the palette | Page numbers and navigation buttons appear when the window is too short to show all the tools. Scroll up for the previous page or down for the next. |
 | Select a widget and drag on the canvas | Place the widget in the innermost visible container (`Screen`, `Panel`, `Group`, or `Dialog`) at the starting point. Drag to set the size or click to use the default size. |
 | Click a widget or hold Shift or Ctrl while clicking (X11) | Click another widget to select it alone. Hold Shift or Ctrl to add a sibling to the selection or remove it. |
@@ -293,9 +347,9 @@ Clicking outside closes the menu without activating a tool or clicking the canva
 | `↑` `↓`, `Esc` in a combo box list | Browse items or close the list. The widget selection on the canvas stays the same. |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / Redo |
 | `Ctrl+S` / `Ctrl+Shift+S` | Save the active tab or save it under another name. For a screen in a project, use `Ctrl+S` to save it at the specified path. |
-| `Ctrl+O` / `Ctrl+F` | Open the file dialog or folder search view. |
+| `Ctrl+O` / `Ctrl+Shift+F` | Open the file dialog or folder search view. |
 | `Ctrl+D` | Duplicate |
-| `Ctrl+G` | Generate code. |
+| `Ctrl+G` | Generate code on the Design tab. |
 | `Ctrl+T` | Start a preview of the design screen or return to editing. |
 | Mouse wheel over property panel or widget tree | Scroll the area with the pointer. |
 
@@ -439,6 +493,9 @@ out/dbg/extkbldr_x11_x64_a.bin edit "$proj"
 
 Each time you run `gen` on a project, it rewrites `<name>_project.h/.cpp` with the embedded
 project and screen XML.
+The generated `load()` uses [ExPath::join()](../libex2/excu/explat.h) to join the resource
+directory and the project file name.
+To update an existing project loader, rerun `gen` on the same project XML.
 Without `--name`, the builder preserves Korean characters, internal spaces, and periods in the
 project file name after removing its extension.
 For unsupported file names, the builder derives a distinct output name from the original name.
@@ -605,11 +662,11 @@ Each press of `Esc` cancels input, closes the dialog, or exits the preview, in t
 | Container | Panel, Group, Dialog |
 | Display | Label, Image, ProgressBar, Gauge, Surface |
 | Buttons and selection | Button, CheckBox, RadioButton, Switch, TabBar |
-| Value input | TextField, Slider, SpinBox |
+| Value input | TextField, TextEditor, Slider, SpinBox |
 | List | ListBox, ListView, ComboBox |
 
-Of the [20 registered types](WIDGETS.md), `Screen` serves as the root of each document.
-The [palette](src/editwin.cpp) offers placement tools for the other 19 types.
+Of the [21 registered types](WIDGETS.md), `Screen` serves as the root of each document.
+The [palette](src/editwin.cpp) offers placement tools for the other 20 types.
 For example, `edit --arm ListView` opens the palette page containing ListView and activates
 its placement tool.
 The editor rejects `--arm Screen`.
@@ -619,7 +676,7 @@ accessible after you shrink the window.
 
 Resizing the preview in the [gallery](ui/widgets.xml) changes the width of the top `Panel`.
 The `Group` containing the tabs keeps its right margin.
-The [class hierarchy](../docs/refdoc/en/api/ClassHierarchy.md#libextk) relates each XML tag’s
+The [class hierarchy](../docs/refdoc/en/api/ClassHierarchy.md#libexux) relates each XML tag’s
 generated class to the C++ widgets.
 
 After modifying the widget's properties or events, rebuild the editor and update the reference.
@@ -657,6 +714,7 @@ The scroll buttons and track keep their appearance.
 | --- | --- | --- |
 | `ListView viewFiles` | In `items`, vertical bars separate nine camera names. `selected="1"` selects the second camera, and `-1` clears the selection. When the user changes the selection, `onChange` receives a zero-based index. | Read the selected index with `getSelected()` on [ExXmlListView](../libex2/exux/exxmllistview.h). Use `view()` to access the underlying [ExListView](../libex2/exux/exlistview.h). |
 | `Surface previewSurface` | The `placeholder` text **프레임 대기 중** (Waiting for a frame) appears until the first frame arrives. | On the GUI thread, call `producer()` on [ExXmlSurface](../libex2/exux/exxmlsurface.h). The worker calls `publish()` on a copy of the handle to fill the ARGB32 image. The GUI calls `present()` to display the latest completed frame. See the [frame delivery example](../docs/refdoc/en/api/ExSurface.md#examples). |
+| `TextEditor txtNotes` | `wrap="true"` wraps long lines. Each edit calls `notesChanged`. | Read the current document with [ExTextEditor::text()](../docs/refdoc/en/api/ExTextEditor.md#setdocument). |
 | `Dialog sampleDialog` | The dialog displays its `title`, **카메라 설정** (Camera Settings), and its child widgets. The `onClick` handler for `btnApply` is `applyClicked`. | Call `open()` on [ExXmlDialog](../libex2/exux/exxmldialog.h) to start a modal session. The `onChange` handler `dialogFinished` receives 1 from `accept()` or 0 from `reject()`. |
 
 Run the following code once on the GUI thread after a successful call to
@@ -706,13 +764,16 @@ Otherwise, `ExFocusScope` passes the key from the focused widget up the parent c
 | `Enter`, `Esc` from the combo list | Confirm or cancel your choice. |
 | `Esc` in a dialog | Close the dialog and restore the previous focus unless a widget handles the key first. |
 
-Use [ExTextField](../libex2/exux/extextfield.h) for single-line input.
+[ExTextField](../libex2/exux/extextfield.h) edits one line by default.
+Use `<TextField multiline="true">` to edit multiple lines.
+Use `<Label wrap="true">` to wrap a message to the available width.
 
 ```xml
 <TextField id="txtName" x="20" y="60" w="208" h="36" placeholder="이름 입력" onChange="nameChanged"/>
 ```
 
-Press `Enter` or move focus to confirm the changed text.
+In a single-line field, press `Enter` or move focus to commit the text.
+In a multiline field, `Enter` inserts a line break and moving focus commits the text.
 Press `Esc` to restore the last committed value.
 In C++, returning `false` from `onCommit` rejects the change.
 After a commit, `onChange` receives 0 as its integer argument.
@@ -792,7 +853,9 @@ Changing a header recompiles only affected sources.
 Changing only the linker options relinks the executable.
 With unchanged settings and inputs, `make -q -f demo.mk` returns exit status `0`.
 
-With GNU Make 4.2 or later, the generated Makefile reads the `.a.abi` files beside the archives.
+The generated Makefile sets `EXTK_LIB` to `$(OUTDIR)/libexux$(SUFFIX).a`
+and `EX2_LIB` to `$(OUTDIR)/libex2$(SUFFIX).a`.
+With GNU Make 4.2 or later, it reads the `.a.abi` files beside the archives.
 It compares the display backend, architecture, debug or release mode, PPOLL, and RTTI settings.
 The app inherits PPOLL and RTTI settings from the libraries unless explicitly specified.
 Conflicting settings or a missing file in a pair stop the build.
@@ -805,7 +868,7 @@ To compile the generated C++17 code directly on Linux from `extk-1.2/`, specify
 `-Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk -Ilibex2/exux`.
 Add `-DCONF_X11` for X11 builds.
 Follow the [generated Makefile](src/projectgen.cpp) and link the matching static archives
-`libextk` and `libex2` in that order, followed by the system libraries.
+`libexux` and `libex2` in that order, followed by the system libraries.
 See [test/gen_main.cpp](test/gen_main.cpp) for a complete example.
 For examples of loading screens at runtime and handling widget input, see
 [test/widgets_main.cpp](test/widgets_main.cpp).
@@ -876,8 +939,6 @@ The `check`, `preview`, `render`, `gen`, and `classes` commands now recognize th
   It does not arrange them automatically.
 - **Styling** supports per-widget colors and themes (`ExTheme`) only.
   Style classes and state-specific styles are unavailable.
-- The XML `TextField` widget accepts a single line.
-  The builder’s [text editor](#editing-text) supports multiple lines.
 - **Input inheritance** blocks input to child widgets when you set `enabled="false"` on their
   container.
   The children retain their normal brightness.

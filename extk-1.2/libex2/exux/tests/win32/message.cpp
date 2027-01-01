@@ -112,10 +112,10 @@ int32 run(void* data) {
 
 int main(int, char** argv) {
     ExWatch app("App"), gui("Gui");
-    assert(ExInitProcess(&app, argv[0]) && app.init(8, 0));
+    assert(ExModule::init(&app, argv[0]) && app.init(8, 0));
     assert(app.enter() && run(&app) == 0 && app.leave());
     assert(ExApp::runGui(gui, run, &gui, 8) == 0);
     assert(app.fini());
-    ExFiniProcess();
+    ExModule::fini();
     std::puts("Win32 message locks and dialog reentry passed");
 }

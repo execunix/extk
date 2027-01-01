@@ -13,24 +13,29 @@
 namespace {
 void blue(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage)
 {
-    Exgl cr(canvas, damage);
-    exgl_set_source_rgb(cr, 0., 0., 1.);
-    exgl_paint(cr);
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    gl.set_source_rgb(0., 0., 1.);
+    gl.paint();
+    gl.restoreDraw();
 }
 
-bool green(exgl_surface_t* image)
+bool green(ExImage* image)
 {
-    exgl_t* cr = exgl_create(image);
-    exgl_set_source_rgb(cr, 0., 1., 0.);
-    exgl_paint(cr);
-    const bool ok = exgl_status(cr) == EXGL_STATUS_SUCCESS;
-    exgl_destroy(cr);
+    ExglCtx* const gc = ExglCtx::create(image);
+    if (!gc) return false;
+    gc->setSourceRgb(0., 1., 0.);
+    gc->paint();
+    const bool ok = ExglCtx::statusOf(gc) == ExglStatus::Ok;
+    ExglCtx::destroy(gc);
     return ok;
 }
 
-uint32& pixel(exgl_surface_t* image, int32 x, int32 y)
+uint32& pixel(ExImage* image, int32 x, int32 y)
 {
-    uint8* row = exgl_image_surface_get_data(image) + y * exgl_image_surface_get_stride(image);
+    uint8* row = image->bits + y * image->bpl;
     return reinterpret_cast<uint32*>(row)[x];
 }
 }
@@ -43,12 +48,9 @@ void testSurface()
     assert(window.canvas->init(&window));
     window.drawFunc = ExDrawFunc(blue, static_cast<void*>(nullptr));
     window.setOpaque(true);
-    exgl_surface_t* output = window.canvas->gc.crs;
+    auto* const output = &window.canvas->fbo;
     ExRegion painted;
-    auto render = [&] {
-        window.render(painted);
-        exgl_surface_flush(output);
-    };
+    auto render = [&] { window.render(painted); };
 
     const ExRect area(2, 1, 6, 4);
     ExSurface surface;
@@ -66,12 +68,12 @@ void testSurface()
     auto release = finish.get_future();
     std::thread worker([producer, &started, &release] {
         assert(producer.publish(6, 4, green));
-        assert(producer.publish(1, 1, [](exgl_surface_t* image) {
+        assert(producer.publish(1, 1, [](ExImage* image) {
             assert(image->bpp == 32);
             pixel(image, 0, 0) = 0x80800000U;
             return true;
         }));
-        assert(producer.publish(3, 2, [&](exgl_surface_t* image) {
+        assert(producer.publish(3, 2, [&](ExImage* image) {
             pixel(image, 0, 0) = 0U;
             started.set_value();
             release.wait();
@@ -94,21 +96,21 @@ void testSurface()
     worker.join();
 
     // A failed paint or allocation must not displace the completed frame.
-    assert(!producer.publish(1, 1, [](exgl_surface_t*) { return false; }));
+    assert(!producer.publish(1, 1, [](ExImage*) { return false; }));
     assert(!producer.publish(0x7fffffff, 2, green));
     assert(surface.present());
     surface.setSize(ExSize(8, 6));
     render();
     assert(pixel(output, 2, 1) == 0xff00ff00U && pixel(output, 9, 6) == 0xff00ff00U);
     pixel(output, 3, 2) = 0xffffffffU;
-    exgl_surface_mark_dirty(output);
+    ExglSurface::markDirty(output);
     window.damage(ExBox(2, 1, 3, 2));
     render();
     assert(pixel(output, 3, 2) == 0xffffffffU); // outside the damage clip
 
     // Reusing both spare images cannot change a repaint of the current front.
     for (int i = 1; i <= 6; ++i) {
-        assert(producer.publish(1, 1, [i](exgl_surface_t* image) {
+        assert(producer.publish(1, 1, [i](ExImage* image) {
             pixel(image, 0, 0) = 0xff000000U | i;
             return true;
         }));
@@ -125,7 +127,7 @@ void testSurface()
     std::promise<void> painting, resume;
     auto resumed = resume.get_future();
     std::thread late([producer, &painting, &resumed] {
-        assert(!producer.publish(2, 2, [&](exgl_surface_t* image) {
+        assert(!producer.publish(2, 2, [&](ExImage* image) {
             painting.set_value();
             resumed.wait();
             return green(image);

@@ -14,10 +14,10 @@ When the server and client run separately, the same checks apply to frames excha
 processes.
 Results include a verdict for each test, send and receive counts, latency, and error counts.
 
-The [application Makefile](Makefile) links the static library built with the
+The [application Makefile](Makefile) links `libec2` statically using the archive built with the
 [core build rules](../libex2/core.mk).
-Visual Studio 2022 and 2026 use the [shared build settings](../mkcore/core-project.props) to build
-`appcore.exe` as a console application and link `libec2.lib` and Winsock.
+Visual Studio 2022 and 2026 use the [shared build settings](../mkcore/msvc/core-project.props)
+to build `appcore.exe` as a console application and link `libec2.lib` and Winsock.
 All modules define `EX_CORE_ONLY` and include [excu2.h](../libex2/excu/excu2.h).
 Build options that affect the memory layout of `ExWatch` must match across the application and
 library.

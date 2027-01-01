@@ -16,15 +16,16 @@ PLATFORM := $(if $(findstring mingw,$(shell $(CXX) -dumpmachine)),win32,linux)
 OBJDIR := $(OUTDIR)/libex2/target-core_$(PLATFORM)$(MACH)
 TARGET := $(OUTDIR)/libec2_$(PLATFORM)$(MACH).a
 CXXSRCS := excallback.cpp exdebug.cpp exiconv.cpp exlink.cpp \
-           exmemory.cpp exobject.cpp exoverlap.cpp exserial.cpp exsocket.cpp \
+           exmemory.cpp exmodule.cpp exobject.cpp exoverlap.cpp explat.cpp exserial.cpp exsocket.cpp \
            exstream.cpp exthread.cpp extimer.cpp extools.cpp exwatch.cpp
 CORE_FLAGS := -std=c++17 -Wall -Iexcu -DEX_CORE_ONLY -pthread
 ifeq ($(PLATFORM),win32)
-CXXSRCS += exwatch_w32.cpp
+CXXSRCS += explat_w32.cpp exwatch_w32.cpp
 CORE_FLAGS += -DWIN32
 LDLIBS += -lws2_32
 EXE := .exe
 else
+CXXSRCS += explat_posix.cpp
 CORE_FLAGS += $(if $(filter _a64 _arm,$(MACH)),-DSTDCPP_EABI,)
 endif
 ifeq ($(RELEASE_BUILD),y)

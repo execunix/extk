@@ -4,7 +4,7 @@
 
 [개발 노트 목록](README.md) · [OwnGC 적용과 진단](05_ExRender_Advanced_Guide.md) · [개선 후보와 검증 기준](06_ExRender_Performance_Code_Recommendations.md)
 
-전용 캔버스(OwnGC)에 그린 패널을 옮길 때는 패널 내용을 다시 그리지 않고 저장한 픽셀을 부모에 합성할 수 있습니다. 패널을 덜 그리면 화면 갱신 시간도 줄어들까요? 이 실험에서는 **내용 그리기 횟수, 부모 합성 횟수, 렌더링 시간, 추가 픽셀 버퍼 크기**를 함께 측정합니다. 단색으로 빠르게 채울 수 있는 패널은 저장한 이미지를 합성하는 데 오히려 시간이 더 걸릴 수 있습니다.
+전용 캔버스(OwnGC)에 그린 패널을 옮길 때는 패널 내용을 다시 그리지 않고 저장한 픽셀을 부모에 합성할 수 있습니다. 패널을 다시 그리는 횟수가 줄면 화면 갱신 시간도 짧아질까요? 이 실험에서는 **내용 그리기 횟수, 부모 합성 횟수, 렌더링 시간, 추가 픽셀 버퍼 크기**를 함께 측정합니다. 단색으로 빠르게 채울 수 있는 패널은 저장한 이미지를 합성하는 데 오히려 시간이 더 걸릴 수 있습니다.
 
 ---
 ## 1. 어떤 개선을 측정하나요?
@@ -81,18 +81,23 @@ struct Scene {
     ~Scene() { window.destroy(); }
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppGl cr(target, damage);
+        if (!target->prepare<AppGl>()) return;
+        AppGl& gl = target->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
         if (w == &window) {
-            cairo_set_source_rgb(cr, 0, 0, 0);
+            cairo_set_source_rgb(gl, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {
             ++copies;
             const auto r = panel.calcRect();
-            cr.set_source_surface(&panel.canvas->gc, r.x, r.y);
+            gl.set_source_surface(&panel.canvas->fbo, r.x, r.y);
         } else {
             ++fills;
-            cairo_set_source_rgb(cr, panel.value, 1 - panel.value, 0);
+            cairo_set_source_rgb(gl, panel.value, 1 - panel.value, 0);
         }
-        cairo_paint(cr);
+        cairo_paint(gl);
+        gl.restoreDraw();
     }
 
     bool init(bool own) {
@@ -115,8 +120,7 @@ struct Scene {
     }
 
     bool check() const {
-        const auto& image = window.canvas->gc;
-        exgl_surface_flush(image.crs);
+        const auto& image = window.canvas->fbo;
         const ExBox box(panel.area);
         const uint32 color = panel.value ? 0xffff0000U : 0xff00ff00U;
         for (int y = 0; y < image.height; ++y) {
@@ -172,7 +176,7 @@ bool run(bool own, const Scenario& action) {
     std::printf("%s %s p50=%lld p95=%lld ns fills=%d copies=%d extra=%zu B\n",
                 own ? "own" : "plain", action.name,
                 ns[(count * 50 + 99) / 100 - 1], ns[(count * 95 + 99) / 100 - 1],
-                s.fills, s.copies, gc ? gc->gc.getBitsSize() : size_t{0});
+                s.fills, s.copies, gc ? gc->fbo.getBitsSize() : size_t{0});
     return true;
 }
 

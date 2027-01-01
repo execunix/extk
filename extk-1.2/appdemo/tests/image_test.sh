@@ -9,6 +9,10 @@ trap 'rm -rf -- "$tmp"' EXIT
 cxx=(g++ -std=c++17 -O2 -Wall -Wextra -Werror -Wno-deprecated-copy -Ilibex2/excu -Ilibex2/exgl -Ilibex2/extk)
 if [[ ${CONF_RTTI:-y} == n ]]; then cxx+=(-fno-rtti); fi
 if [[ ${CONF_EXCEPTIONS:-y} == n ]]; then cxx+=(-fno-exceptions); fi
+profile="$out/libex2/target-ar_fb0_x64/_/.cxx-profile"
+if [[ -f $profile ]]; then read -r _ _ _ _ _ gif tiff _ < "$profile"; fi
+if [[ ${CONF_IMM_GIF:-${gif:-y}} == n ]]; then cxx+=(-DEX_NO_GIF); fi
+if [[ ${CONF_IMM_TIFF:-${tiff:-y}} == n ]]; then cxx+=(-DEX_NO_TIFF); fi
 libs=(-lpng16 -ljpeg -lz -pthread)
 core="$out/libex2_fb0_x64.a"
 case "$2" in

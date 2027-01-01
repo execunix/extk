@@ -36,6 +36,7 @@ struct ExWindowMap : public std::map<const HWND, const ExWindow*> {
 
 extern ExWindowMap exWndProcMap;
 
+bool exPrepareFullScreenCanvas(ExCanvas& canvas, const ExSize& size);
 uint32 ProcWndEvent(ExWindow* window, ExCbInfo* cbinfo);
 
 int64 DefWndProc(ExMsg& em);

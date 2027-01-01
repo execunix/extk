@@ -12,6 +12,7 @@
 //
 
 #include "builder.h"
+#include <explat.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -104,10 +105,8 @@ uint32 PreviewWindow::keyOffered(ExHost*, ExHostKey* offer) {
 }
 
 bool PreviewWindow::handleKey(const ExKey& key) {
-    auto* focused = window()->getFocused();
-    if (key.code == ExKeyCode::Char && !key.text.empty() &&
-        ExFocusScope::available(*window(), focused) && ExIsBase<ExTextField>(focused)) {
-        return false; // plain 'o' and 'r' belong to the text field
+    if (key.code == ExKeyCode::Char && !key.text.empty() && ExTextInputTarget::focused(*window())) {
+        return false; // plain 'o' and 'r' belong to the focused editor
     }
     if (key.code == ExKeyCode::Escape) {
         if (!dispatchKeyTo(*window(), key)) quit();

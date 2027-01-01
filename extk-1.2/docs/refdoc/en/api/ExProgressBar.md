@@ -26,7 +26,7 @@ const ExClass* uiClass() const override;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -40,7 +40,7 @@ Use [setGeometry()](ExBasic.md#setgeometry) to position and size the widget retu
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -65,7 +65,7 @@ Pass the lower limit to `setMin()` and the upper limit to `setMax()`. The defaul
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -77,7 +77,7 @@ The setters store the limits independently and preserve the current value. The b
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 
@@ -100,7 +100,7 @@ int32 getValue() const noexcept;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -114,7 +114,7 @@ When the maximum exceeds the minimum, the fill fraction is `(value - min) / (max
 
 **Classification**
 
-Shared widgets. Use on the GUI thread.
+Common widgets. Use on the GUI thread.
 
 **See also**
 

@@ -41,9 +41,9 @@ When determining whether a script is successful, check the **capture Whether to 
 
 ## 2. Send commands to a running app
 
-`stdin` is convenient for passing scripts to newly launched apps. Apps already running
-Control `/tmp/appdemo2.fifo` on Linux and `\\.\pipe\appdemo2` on Windows.
-Recorded in **Response is the standard output on the side of the app launcher**.
+Use `stdin` to pass a script to the app at startup. To control a running app,
+send commands to `/tmp/appdemo2.fifo` on Linux or `\\.\pipe\appdemo2` on Windows.
+The app reports successful captures on **standard output** (`stdout`) and capture failures and widget path errors on **standard error** (`stderr`).
 
 | Input Method | Reading Mode |
 | --- | --- |
@@ -163,7 +163,7 @@ For example, the first two callbacks return `Ex_Continue` for `capture`. The app
 | `user` | Opens the user list view to add, edit, or delete users. | `WM_APP_SHOW` → `POPUP_USER_EDIT` |
 | `settings` | Opens the skin and language settings. | `WM_APP_SHOW` → `POPUP_SETTINGS` |
 | `enum` | Prints each widget’s name, visibility flag, position relative to its parent, and size. | `enumBackToFront()` |
-| `capture <경로>` | Saves the current window canvas as a new PNG file. | `WM_APP_CAPTURE` → `capturePng()` |
+| `capture <path>` | Saves the current window canvas as a new PNG file. | `WM_APP_CAPTURE` → `capturePng()` |
 | `quit` | Requests that the GUI loop exit. | `ExQuitMainLoop()` |
 | `halt` | Sets the GUI loop’s stop flag directly. | `gWatchGui.setHalt()` |
 
@@ -171,45 +171,45 @@ For example, the first two callbacks return `Ex_Continue` for `capture`. The app
 If a modal dialog is already open, [openPopup()](../../../../appdemo2/src/view/wndmain.cpp) consumes additional popup requests.
 To open a new popup, close the existing popup first.
 
-[Convert App Commands](../../../../appdemo2/src/appdemo2.cpp) · [App messages and identifiers](../../../../appdemo2/src/message.h) · [Window Handler](../../../../appdemo2/src/view/wndmain.cpp)
+[Command conversion](../../../../appdemo2/src/appdemo2.cpp) · [App messages and identifiers](../../../../appdemo2/src/message.h) · [Window handler](../../../../appdemo2/src/view/wndmain.cpp)
 
 ### Widgets and input
 
-| Command | Example | Checked Actions |
+| Command | Example | Expected behavior |
 | --- | --- | --- |
-| `widget <경로>` | `widget menu/menu_6` | Call the activation callback in the menu. |
-| `widget activate <경로>` | `widget activate PageWidgets/btn_inc` | Activate the increment button on the Widgets page. |
-| `widget focus <경로>` | `widget focus PageWidgets/btn_reset` | Give the Reset button focus if it is enabled. |
-| `key <이름 또는 숫자>` | `key shift+tab` | Pass to the current screen's key handler. |
+| `widget <path>` | `widget menu/menu_6` | Invoke the menu item’s activation callback. |
+| `widget activate <path>` | `widget activate PageWidgets/btn_inc` | Activate the increment button on the Widgets page. |
+| `widget focus <path>` | `widget focus PageWidgets/btn_reset` | Give the Reset button focus if it is enabled. |
+| `key <name or number>` | `key shift+tab` | Send the key to the current screen’s key handler. |
 | `click <x> <y>` | `click 400 210` | Sends a press and release at the specified window coordinates. |
 | `drag <x1> <y1> <x2> <y2>` | `drag 362 280 362 100` | Create a gesture that moves from start to end. |
 
 [Supported key names](../../../../appdemo2/src/appdemo2.cpp) include `up`, `down`, `left`, `right`, `tab`, `shift+tab`, `home`, `end`,
 `pgup`, `pgdn`, `backspace`, `delete`, `enter`, `space`, `esc`, `f1`, `f2`, `f3`, `f4`, `f6`.
-[atoi32()](../../../../libex2/excu/extools.h) interprets numeric arguments as decimal values. To send F4, use `key 115`.
+The [`key` command handler](../../../../appdemo2/src/appdemo2.cpp#L318-L335) uses `std::from_chars` to parse key codes. It reads codes starting with `0x` or `0X` as hexadecimal and all other numeric codes as decimal. `key f4`, `key 115`, and `key 0x73` all send F4. The handler rejects `0` and codes with invalid trailing characters such as `115g`.
 
 ### Log settings
 
-| Command | Purpose | Application Scope |
+| Command | Purpose | Scope |
 | --- | --- | --- |
-| `dp` | View the full detailed view and each log level. | Debug·Release |
-| `dp <level>` | Change the entire `dprint_verbose`. | Applies only to current execution |
-| `dp evt [level]` | Check the device input and the change in the offset of the list according to the wheel. | Debug |
+| `dp` | Show the global verbosity and the level for each log category. | Debug and Release |
+| `dp <level>` | Set the global verbosity, `dprint_verbose`. | Current run only |
+| `dp evt [level]` | Check device input and changes to the list view offset as you turn the wheel. | Debug |
 | `dp fps [level]` | Log the rectangles sent on each screen update. | Debug |
-| `dp msg [level]` | Track `WM_COMMAND` and app-defined messages. | Debug·Release |
-| `dp cbtrk [level]` | Check the view callback name, destination widget, and call type. | Debug·Release |
+| `dp msg [level]` | Trace `WM_COMMAND` and app-defined messages. | Debug and Release |
+| `dp cbtrk [level]` | Show the view callback name, target widget, and call type. | Debug and Release |
 
-`dprint` is the same as `dp`. If you omit the level by type, you apply 0. If the absolute value of the level is less than the total detail
-Logs are displayed. Defaults to Debug 3, Release 0, and the default level for each type is 9.
-The level of each category is reflected in the INI at [Save Settings](../../../../appdemo2/src/env.cpp), so check the value with `dp` before practice and return it to the existing value when you finish.
+`dprint` is another name for `dp`. Omitting the level for a category sets it to 0. A log entry appears
+when the absolute value of its level is at most the global verbosity. Global verbosity defaults to 3 in Debug and 0 in Release. Each category defaults to level 9.
+The app writes category levels to the INI file when it [saves the settings](../../../../appdemo2/src/env.cpp). Check the original values with `dp` before the exercise and restore them afterward.
 
 When you hold down a button, check the `subtype` of the [repeat callback](appdemo2-05.md) for the repeat count.
 
-[Log·Help Processing](../../../../appdemo2/src/appdemo2.cpp) · [Message Tracking Conditions](../../../../appdemo2/src/message.cpp) · [Command list and usage examples](../../../../appdemo2/README.en.md#fifo-and-standard-input-commands)
+[Logging and help](../../../../appdemo2/src/appdemo2.cpp) · [Message tracing conditions](../../../../appdemo2/src/message.cpp) · [Command list and examples](../../../../appdemo2/README.en.md#fifo-and-standard-input-commands)
 
 ## 5. Choose between coordinate input and named actions
 
-Use **Coordinates** to test the touch determination area or drag, or **The widget name** to run the same button even if the window size and display language are different.
+Use **coordinates** to test hit areas and dragging. Use the **widget name** to activate the same button across different window sizes and display languages.
 
 ### Trace input from coordinates and keys
 
@@ -217,7 +217,7 @@ The origin of `click` and `drag` is `(0, 0)` in the upper left corner of the win
 [EmitPtrEvent()](../../../../appdemo2/src/message.cpp) uses window coordinates directly. A synthetic drag posts all eight moves at once,
 so each sample uses `throttle=false`. The calibration for physical touch input does not apply here.
 
-[Key Commands](../../../../appdemo2/src/appdemo2.cpp) calls `post_command()` to `ExPostMessage(event, window.lifetime())`.
+For [key commands](../../../../appdemo2/src/appdemo2.cpp), `post_command()` calls `ExPostMessage(event, window.lifetime())`.
 Destroying the window discards pending key messages. After queuing the key press, `key space` also sends a `WM_CHAR` message for the space character.
 If the name field in the user editor has focus, the key inserts a space.
 In [Special event handlers](appdemo2-10.md), you can look at the wheel of the X11 and the synthetic Tab·Space treatment.
@@ -285,9 +285,9 @@ The image below is a separate capture screen after playback.
 | List view | F4 → End → Enter selects item 36. | The app receives the same three keys in order. |
 | File and exit | `capture` saves a PNG and `quit` closes the app. | The app stays open without creating a new PNG. |
 
-In Terminal `compare.inputs`, check the `key_down` row that corresponds to three keys, then close the app with Esc.
-`quit` is not recorded, but if you record the Esc key you used to exit from the normal screen, the app will close even while playing.
-If the counter must be 0 when playing, you can click the Reset button directly in the first step and play it in the same size and layout.
+In the terminal, check `compare.inputs` for the three `key_down` entries, then press Esc to close the app.
+The recorder skips `quit`. If you record Esc on the main screen, replaying it also closes the app.
+To start playback with the counter at 0, click Reset in the first step and replay the recording with the same window size and layout.
 
 ### Read a line of the recording
 
@@ -301,10 +301,10 @@ appdemo2-input-v1
 
 | Columns | Meaning | Example |
 | --- | --- | --- |
-| 1 | Elapsed time from first recording target input, milliseconds | `0` |
+| 1 | Elapsed time since the first recorded input, in milliseconds | `0` |
 | 2 | [Type of Event](../../../../appdemo2/src/inputrecording.cpp) | `move`, `down`, `up`, `wheel`, `key_down`, `key_up`, `char` |
-| 3~4 | `wParam` and `lParam` | F4 is `115 0`, down one scale is `0 3` |
-| 5~6 | Window standard `pt.x` and `pt.y` | the `0 0` Key Input |
+| 3–4 | `wParam` and `lParam` | `115 0` for F4, `0 3` for one wheel notch down |
+| 5–6 | Window coordinates `pt.x` and `pt.y` | `0 0` for keyboard input |
 | 7 | `flag` | `0` for ordinary input, `1` for a canceled `up` |
 
 The [file validator](../../../../appdemo2/src/inputrecording.cpp) checks the version, column count, event types, and flags. It rejects timestamps that go backward.
@@ -342,8 +342,8 @@ The window handler extracts the path from the ID in `WM_APP_CAPTURE`'s `wParam`.
 In either case, if the message fails to publish, remove the path you just copied. `lifetime()` ensures that the message is delivered only while the incoming window is valid.
 
 [LcdOut::capturePng()](../../../../appdemo2/src/lcdout.cpp) opens a new file and calls `window.flush()` to draw pending changes.
-If rendering succeeds, the app saves the Cairo surface as a PNG at the current canvas size. Even if the fb0 output is rotated, the PNG contains the unrotated image.
-If [Robot Screen](appdemo2-07.md), the worker thread saves the current position without waiting for the next frame being prepared.
+If rendering succeeds, the app saves the canvas as a PNG at its current size. The Cairo build saves the Cairo surface, and the EXGL build calls `ExImage::savePngFd()`. Even if the fb0 output is rotated, the PNG contains the unrotated image.
+On the [robot animation page](appdemo2-07.md), the app captures the current position without waiting for the worker thread to prepare the next frame.
 If rendering, writing, or closing the file fails, the app tries to delete the file it created for this request.
 
 [Copy message](../../../../libex2/extk/exmessage.cpp) · [GUI thread wake up](../../../../libex2/extk/exmessage.cpp) · [Capture request processing](../../../../appdemo2/src/view/wndmain.cpp)

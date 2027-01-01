@@ -87,11 +87,11 @@ void bindMoveLeft(ExWidget& button, ExWidget& panel) {
 }
 ```
 
-Press and hold the button to move the panel each time `Ex_CbButRepeat` appears. If you press it briefly, go to `Ex_CbActivate` once. Check if `subtype` is 0 and do not move again when you leave your hands. The original common handler also calls `Ex_CbButPress` to `giveFocus()`.
+Holding the button moves the panel on each `Ex_CbButRepeat`. A quick press and release moves it once on `Ex_CbActivate`. Checking that `subtype` is zero prevents an extra move when you release the button after repeats. The original shared handler also calls `giveFocus()` on `Ex_CbButPress`.
 
 ## 2. Layout callbacks
 
-The first batch filter registered by [WndMain::start()](../../../../appdemo/src/view/wndmain.cpp) only processes `WM_CREATE` once. Linux uses the size you read in the settings, and Windows uses the size obtained with `GetClientRect()`. Below is an example of moving the lambda text from the Linux path. `env.h` is in [extk-1.2/appdemo/src/](../../../../appdemo/src/env.h). `Ex_Break` finishes processing the current message and `Ex_Remove` removes the filter.
+The initial layout filter registered by [WndMain::start()](../../../../appdemo/src/view/wndmain.cpp) handles `WM_CREATE` once. Linux uses the size in the settings. Windows obtains the size with `GetClientRect()`. The example extracts the body of the Linux lambda into a separate function. The header `env.h` is in [extk-1.2/appdemo/src/](../../../../appdemo/src/env.h). `Ex_Break` stops processing the current message, and `Ex_Remove` removes the filter.
 
 ```cpp
 #include <extk2.h>
@@ -107,7 +107,7 @@ uint32 firstLayout(void*, ExWindow* window, ExCbInfo* info) {
 }
 ```
 
-The windows and panels each have a `Ex_CbLayout` listener. If you call `panes[0].layout()` from the `onLayout()` window, excluding the title area and margins, the panel side listener will place five buttons below. After the deployment, set `cbinfo->subtype` to `Ex_LayoutDone`.
+The window and panel each have an `Ex_CbLayout` listener. The window’s `onLayout()` excludes the title and margins, then calls `panes[0].layout()` with the remaining rectangle. The panel’s listener arranges the five buttons at the bottom and sets `cbinfo->subtype` to `Ex_LayoutDone` when finished.
 
 ### Opaque regions and dedicated canvases
 
@@ -147,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-The main thread calculates the button’s horizontal position and the background offset every 25 ms. On the GUI thread, [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. In `onFlushBackBuf()`, only a successful `wndBackBuf.render()` triggers `wgtBackViewer.damage()`. When drawing the main window, `onDrawBackBuf()` positions the surface at the viewer’s current location and composites it with `AppGl::paint_with_alpha(.75)`. [AppGl](../../../../appcommon/appgl.h) aliases `Exgl` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
+The main thread calculates the button’s horizontal position and the background offset every 25 ms. On the GUI thread, [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. In `onFlushBackBuf()`, only a successful `wndBackBuf.render()` triggers `wgtBackViewer.damage()`. When drawing the main window, `onDrawBackBuf()` positions the surface at the viewer’s current location and composites it with `AppGl::paint_with_alpha(.75)`. [AppGl](../../../../appcommon/appgl.h) aliases `ExglCtx` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
 
 The 20 Hz of the character animation and 40 Hz of the back buffer are the frequency of calls calculated in the timer setting. The actual number of screen updates per second depends on the cost of drawing and the time it takes to process the event.
 
@@ -169,7 +169,7 @@ Filters, handlers, and layout listeners are registered in the parent window even
 
 Check `WM_KEYDOWN` and `VK_*` in [WndMain::onFilter()](../../../../appdemo/src/view/wndmain.cpp). The arrow keys and Tab move focus to `moveFocus()`, which references the app's navigation table, and Enter and Space send `Ex_CbActivate` to `invokeListener()` to the widget that received focus. If the configuration dialog is open, the filter in the dialog handles the key first. While [appcore Test Results](appdemo-01.md#button-actions) is displayed, close the resulting widget with Esc. If the exam is in progress, stop first. Press Esc on the main screen to call `ExQuitMainLoop()` and return `Ex_Halt`.
 
-Filters and handlers are separate lists. In `onFilter()`'s test code, if the filter is called 20 times, it releases the handler with `mainHandler.unbind()`. On the 40th call, re-register with `tryAddHandlerCopy()` and return the number to 0. In this process, the list of filters currently circulating will not change.
+Filters and handlers have separate lists. On its 20th call, the test code in `onFilter()` removes the handler with `mainHandler.unbind()`. On its 40th call, it registers the handler again with `tryAddHandlerCopy()` and resets the count to zero. These changes leave the filter list being traversed intact.
 
 ## 8. Display output with LcdOut
 
@@ -191,19 +191,16 @@ In a debug build, press `Draw Trace` to outline each redrawn region in a changin
 
 ```cpp
 #include <extk2.h>
-#include <appgl.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
-    exgl_surface_flush(canvas->gc.crs);
     static int id = 0;
     static const uint32 color[] = { 0xff, 0xff00, 0xff0000, 0xffff,
                                     0xff00ff, 0xffff00, 0xffffff };
     for (int i = 0; i < damage->n_boxes; ++i) {
         ExBox box = damage->boxes[i];
         box.move(-canvas->origin.x, -canvas->origin.y);
-        canvas->gc.drawBox(&box, color[id]);
+        exglBitmapDrawBox(canvas->fbo, box, color[id]);
     }
-    exgl_surface_mark_dirty(canvas->gc.crs);
     id = (id + 1) % 7;
 }
 
@@ -279,8 +276,8 @@ This example adds a callback outside the `gWatchGui.cbcmdline` array. When you e
 
 ## 10. Starting your own app
 
-1. On Linux, run `cp -R appdemo myapp` from `extk-1.2/` to copy the example. Append `myapp` to `SUBDIRS := libex2 libextk appdemo` in the [top-level Makefile](../../../../Makefile).
-2. Change the first line of the rule that runs `make` in each subdirectory to `libex2 libextk appdemo appdemo2 apptetris appkodi appcai myapp:`. Add `myapp: libex2` on the line after `libextk: libex2` so the core builds first even in parallel builds.
+1. On Linux, run `cp -R appdemo myapp` from `extk-1.2/` to copy the example. Append `myapp` to `SUBDIRS := libex2 libexux appdemo` in the [top-level Makefile](../../../../Makefile).
+2. Change the first line of the rule that runs `make` in each subdirectory to `libex2 libexux appdemo appdemo2 apptetris appkodi appcai myapp:`. Add `myapp: libex2` on the line after `libexux: libex2` so the core builds first even in parallel builds.
 3. Check that `make -n CONF_X11=y myapp` prints `make -C myapp all`, then run `make CONF_X11=y myapp`. On x86-64 Linux, the default EXGL debug build produces `out/dbg/myapp_x11_x64_exgl_a.bin`.
 4. Clean up the example calls in `appdemo.cpp` and specify the configuration file name, FIFO path, screen and input device and resources to use.
 5. Configure the widget and layout you need while maintaining the initialization order of `gWndMain->start(gWatchApp)` and the connection to `flushFunc`.
@@ -290,7 +287,7 @@ This example adds a callback outside the `gWatchGui.cbcmdline` array. When you e
 
 The buttons, panels, back buffer, and command handlers all use `libex2` widgets and callbacks. To keep the two-thread design, copy the patterns you need and preserve the initialization order in `gWndMain->start(gWatchApp)`.
 
-This concludes the appdemo series. The next 11 articles explore appdemo2, which also uses widgets from libextk. Thank you for reading.
+This concludes the appdemo series. The next 11 articles explore appdemo2, which also uses widgets from libexux. Thank you for reading.
 
 ## References
 

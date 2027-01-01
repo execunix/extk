@@ -6,18 +6,41 @@
 
 Python 3.8 이상을 설치한 환경에서 `extk-1.2/`로 이동합니다.
 
-`make sdk-core`를 실행하면 `out/libec2.zip`을 만듭니다.
-같은 경로에 ZIP이 있으면 새 묶음으로 교체합니다.
-`OUTDIR`로 출력 디렉터리를 지정할 수 있습니다.
-파일명까지 바꾸려면 아래 스크립트를 직접 실행합니다.
+`make install`과 별도로 다음 명령을 실행해 `pkg/sdk/libec2.zip`을 만듭니다.
 
 ```sh
-python3 libex2/core_sdk.py --output out/libec2.zip
+make sdk-core
 ```
+
+같은 경로에 파일이 있으면 덮어씁니다.
+`OUTDIR`를 지정하면 그 디렉터리에 `libec2.zip`을 만듭니다.
+파일명까지 바꾸려면 `libex2/core_sdk.py`의 `--output`에 원하는 ZIP 경로를 지정합니다.
 
 Linux와 Windows용 코어 소스, 빌드 규칙, 헤드리스 시험, 이 안내서와 영문판,
 저장소의 `LICENSE`와 `LICENSE-MIT`를 담습니다.
 GUI와 사전 빌드한 바이너리는 제외합니다.
+
+`<excu2.h>`는 `<exmodule.h>`와 `<explat.h>`를 포함합니다.
+`ExModule::init()`은 Main Watch를 등록하고 `ExModule::fini()`는 등록을 해제합니다.
+Linux에서 `init()`은 비어 있지 않은 `pathname`을 로그용으로 복사해 `fini()`까지 보관합니다.
+이 경로에는 `max_path` 제한을 적용하지 않으며 널 문자가 들어 있으면 등록에 실패합니다.
+Linux에서 빈 뷰를 넘기거나 Windows에서 호출하면 실행 파일의 전체 경로를 사용합니다.
+
+`ExModule::getName()`은 확장자를 포함한 실행 파일명을 반환합니다.
+`ExModule::getPath()`는 실행 파일이 있는 디렉터리를 반환합니다.
+`ExModule::getFullPath()`는 파일명을 포함한 전체 경로를 반환합니다.
+세 함수는 모두 `std::string_view`를 값으로 반환하며 등록 전에도 호출할 수 있습니다.
+처음 조회에 성공하면 전체 경로를 캐시에 저장합니다.
+반환한 뷰는 등록 해제 뒤에도 유효합니다.
+디렉터리 뷰의 끝에는 널 문자가 없으므로 길이를 함께 사용합니다.
+
+`ExModule::max_path`는 종료 널 문자를 포함한 경로 버퍼의 크기로 512바이트입니다.
+Linux의 원본 경로나 Windows에서 UTF-8로 변환한 경로가 511바이트를 넘으면 조회에 실패합니다.
+조회에 실패하면 세 함수 모두 빈 뷰를 반환하고 다음 호출에서 다시 조회합니다.
+
+`ExPath::currentDirectory()`는 현재 작업 디렉터리를 조회합니다.
+`ExPath::join()`은 플랫폼의 경로 구분자에 맞춰 경로를 결합합니다.
+
 배포 전에 `REVIEW.json`에서 파일별 SHA-256과 소스의 SPDX 표시를 대조하고,
 저작권과 기여 권한, 실제로 링크한 라이브러리의 배포 조건을 검토해주세요.
 SPDX 목록이 비어 있으면 파일의 고지와 적용 조건을 별도로 확인합니다.

@@ -93,6 +93,8 @@ public:
         Headless  = 2U, // canvas only, no display (rendering to files, tests)
     };
 
+    // Initialize ExApp for callers that manage their own Main Watch.
+    static void init(ExWatch* watch, int argc, char* argv[]);
     ExHost(int argc, char* argv[]); // initializes ExApp; run()/finish() end the process
     ExHost();                       // ExApp already initialized by the caller; run() returns
     virtual ~ExHost();              // owning host not finished yet: finish(1)
@@ -157,6 +159,7 @@ protected:
     virtual bool onX11Event(const void* event) { (void)event; return false; }
 
 private:
+    bool dispatchButton(ExHostButton& event);
     bool resizeTo(int32 w, int32 h);
     // backend
     bool platOpen();

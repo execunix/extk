@@ -32,7 +32,7 @@ cp -R "$src/libex2" "$src/mkcore" "$work/current/"
     uname -srmo
     g++ -dumpfullversion
     (cd "$work/current/libex2/excu" && sha256sum ex{stream,socket,watch}.{cpp,h})
-    (cd "$kit" && sha256sum stream_bench.cpp watch_alloc.h)
+    (cd "$kit" && sha256sum stream_bench.cpp watch_alloc.h watch_binding.h)
 } >"$work/conditions.txt"
 echo 'variant,test,phase,operations,allocations,releases,requested_bytes' >"$work/alloc.csv"
 echo 'variant,round,test,operations,cpu_ns_per_op' >"$work/times.csv"
@@ -58,7 +58,7 @@ for v in old new; do
         flags+=(-DEX_IMAGE_PACK -DEX_NO_PNG -DEX_NO_JPEG)
         if [[ -z $archive ]]; then
             make -s -C "$tree/libex2/target-ar" -j"${JOBS:-4}" CONF_X11=n RELEASE_BUILD=y \
-                CONF_RTTI=n CONF_EXCEPTIONS=n CONF_IMAGE_PNG=n CONF_IMAGE_JPEG=n OUTDIR="$work/$v" all
+                CONF_RTTI=n CONF_EXCEPTIONS=n CONF_IMM_PNG=n CONF_IMM_JPEG=n OUTDIR="$work/$v" all
             archive="$work/$v/libex2_fb0_x64.a"
             # Older EXGL baselines, including 8f6c6bb, used a separate archive.
             if [[ $v == old && -f $work/$v/libex2_fb0_x64_exgl.a ]]; then

@@ -766,11 +766,11 @@ void testWindowMessageFilter() {
 
 void testMainWatch() {
     ExWatch watch("main-test");
-    assert(ExInitProcess(&watch, "./connection"));
+    assert(ExModule::init(&watch, "./connection"));
     assert(watch.init(4, 0));
     assert(watch.fini());
     assert(ExThread::self() == &watch);
-    ExFiniProcess();
+    ExModule::fini();
     assert(!ExThread::self());
 }
 

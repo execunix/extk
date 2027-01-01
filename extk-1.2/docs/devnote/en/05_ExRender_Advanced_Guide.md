@@ -57,9 +57,9 @@ In the drawing callback, make the following three distinctions: [Executable `Sce
 | --- | --- |
 | The panel has no dedicated canvas. | Draw the panel contents on the target passed to the callback. |
 | The target is `panel.canvas`. | Draw the panel itself into the dedicated image. The renderer traverses the children. |
-| The target differs from the panel’s dedicated canvas. | Get the position with `const ExRect r = panel.calcRect()`. Composite the image, including its children, with `cr.set_source_surface(&panel.canvas->gc, r.x, r.y)` and `cr.paint()`. |
+| The target differs from the panel’s dedicated canvas. | Get the position with `const ExRect r = panel.calcRect()`. Composite the image, including its children, with `gl.set_source_surface(&panel.canvas->fbo, r.x, r.y)` and `gl.paint()`. |
 
-In all three cases, start with `AppGl cr(target, damage)`. [`AppGl`](../../../appcommon/appgl.cpp) reflects the canvas origin and restricts the drawing to the received area. Subtract the panel origin from the window coordinates of `calcRect()` again, and the composite position is incompatible.
+In all three cases, call `gl.clip(damage)` after `gl.saveDraw()` and `gl.identityMatrix()`. [`AppGl`](../../../appcommon/appgl.cpp) reflects the canvas origin and restricts the drawing to the received area. Subtract the panel origin from the window coordinates of `calcRect()` again, and the composite position is incompatible.
 
 **Copy the child’s pixels to the parent as well.** [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) uses `visualRgn` for the panel background and `canvas->copyRgn` for compositing onto the parent. An opaque button’s pixels remain in the compositing region even though the panel skips them when drawing its background. An opaque widget in front of the panel excludes the pixels it covers from the compositing region. When compositing, use the `damage` passed to the callback. Clipping it again to `visualRgn` leaves a gap where the button belongs.
 
@@ -84,18 +84,18 @@ Hiding and detaching a widget report the area to restore in different ways. `set
 
 | Symptom | Location and action to confirm |
 | --- | --- |
-| The panel or a child is missing. | Compare the target pointer with `panel.canvas` in the callback. Check that `canvas->cr` is valid and that the branch for compositing onto the parent runs. |
-| The panel stays blank after its dedicated canvas is resized. | When reallocation fails, the renderer clears `copyRgn`, `update`, and `opaque` on the dedicated canvas and skips compositing. After fixing the cause, call `damage()` again on the visible panel. [`testResizeRetry()`](../../../libex2/exux/tests/render.cpp) checks `cr` and the new image width on the next render. |
-| Translucent edges darken or the background disappears. | [`Drawing4ST::drawRecurs()`](../../../libex2/extk/exrender.cpp) clears the region to redraw in the dedicated image with `EXGL_OPERATOR_CLEAR`. Set `setOpaque(false)` on the panel and pass only the fully opaque interior to `setOpaqueRegion()` in panel coordinates. [`testTranslucent()`](../../../libex2/exux/tests/render.cpp) checks that edge and interior colors remain stable across three updates. |
+| The panel or a child is missing. | Compare the target pointer with `panel.canvas` in the callback. Check that `canvas->isReady()` is valid and that the branch for compositing onto the parent runs. |
+| The panel stays blank after its dedicated canvas is resized. | When reallocation fails, the renderer clears `copyRgn`, `update`, and `opaque` on the dedicated canvas and skips compositing. After fixing the cause, call `damage()` again on the visible panel. [`testResizeRetry()`](../../../libex2/exux/tests/render.cpp) checks `isReady()` and the new image width on the next render. |
+| Translucent edges darken or the background disappears. | [`Drawing4ST::drawRecurs()`](../../../libex2/extk/exrender.cpp) clears the region to redraw in the dedicated image with `ExglOperator::Clear`. Set `setOpaque(false)` on the panel and pass only the fully opaque interior to `setOpaqueRegion()` in panel coordinates. [`testTranslucent()`](../../../libex2/exux/tests/render.cpp) checks that edge and interior colors remain stable across three updates. |
 | The window canvas looks correct but stale pixels remain on screen. | Use a separate `ExRegion painted` and verify that the output covers every updated rectangle after `render(painted)`. Drawing clears `canvas->update`. Compare [how the two apps handle output](06_ExRender_Performance_Code_Recommendations.md#32-batching-changes-in-one-frame). |
-| Memory is more than expected. | Add `ExWindow` and `gc.getBitsSize()` of each dedicated canvas separately. Record the number of widgets, number of images byte, and process memory after opening and closing different screens. |
+| Memory is more than expected. | Add `ExWindow` and `fbo.getBitsSize()` of each dedicated canvas separately. Record the number of widgets, number of images byte, and process memory after opening and closing different screens. |
 
 ---
 ## 4. Producing images on a worker thread
 
 [`ExRender::render4MT()`](../../../libex2/extk/exrender.cpp) executes `render()` on the calling thread. Widget callbacks run serially. Keep widget state, `damage()`, and rendering on the GUI thread.
 
-Use [`ExSurface`](../../../libex2/exux/exsurface.h) for images that a worker can generate independently. The [`libextk` implementation](../../../libex2/exux/exsurface.cpp) keeps three slots. The worker writes to `back`, `middle` holds a frame awaiting delivery, and the GUI displays `front`. These slots are separate from the OwnGC panel's canvas.
+Use [`ExSurface`](../../../libex2/exux/exsurface.h) for images that a worker can generate independently. The [`libexux` implementation](../../../libex2/exux/exsurface.cpp) keeps three slots. The worker writes to `back`, `middle` holds a frame awaiting delivery, and the GUI displays `front`. These slots are separate from the OwnGC panel's canvas.
 
 1. Initialize the widget in the GUI and pass a copy of the handle obtained with `producer()` to the worker thread.
 2. On the worker thread, fill the entire borrowed ARGB32 image inside the `publish(width, height, paint)` callback. Do not retain its address after the callback returns.
@@ -113,7 +113,7 @@ make -C libex2/exux -j4 CONF_X11=n test
 make -C libex2/exux -j4 CONF_X11=y test
 ```
 
-[`extk-1.2/libex2/exux/Makefile`](../../../libex2/exux/Makefile) builds and runs `out/dbg/libextk_fb0_x64/tests.bin` and `out/dbg/libextk_x11_x64/tests.bin`, respectively. Check that both print `libex2 + libextk tests passed`. The [test entry point](../../../libex2/exux/tests/test.cpp) runs `testRender()` and `testSurface()`.
+[`extk-1.2/libex2/exux/Makefile`](../../../libex2/exux/Makefile) builds and runs `out/dbg/libexux_fb0_x64/tests.bin` and `out/dbg/libexux_x11_x64/tests.bin`, respectively. Check that both print `libex2 + libexux tests passed`. The [test entry point](../../../libex2/exux/tests/test.cpp) runs `testRender()` and `testSurface()`.
 
 In [`testRender()`](../../../libex2/exux/tests/render.cpp), `Scene::check()` compares expected colors, actual canvas pixels, and a simulated screen updated by copying only the pixels in `painted` for a 64 × 40 pixel `ExWindow`. It applies the same operations to ordinary panels, dedicated canvases, and nested dedicated canvases. It also runs 300 frames with three changes per frame using seed 42. This catches missed updates that a full-screen copy can hide.
 

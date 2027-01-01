@@ -17,14 +17,14 @@ When using `Ex_HasOwnGC`, **count the draws inside the panel separately from the
 
 In [appdemo's WndMain](../../../appdemo/src/view/wndmain.cpp), compare the initialization of `panes[0]` with `onLayout()`.
 All three panels register the same `onDrawPane()` callback. Only the first panel sets `Ex_HasOwnGC`.
-With Cairo enabled, `appdemo` creates an `ExCanvas` when laying out the first panel and calls `ensureSize()` if the current width or height is too small. The default EXGL build reserves the maximum size at initialization and calls `resize()` within that capacity during layout.
+Both the EXGL and Cairo builds of `appdemo` reserve a buffer at startup based on the initial bottom panel size and the screen dimensions. During layout, EXGL calls `resize()` within the reserved dimensions. Cairo calls `ensureSize()` to reuse the buffer and allocates a new one only when the panel exceeds those dimensions.
 The [standalone example](#3-standalone-example) below starts with `init(&pane)` because the size is known in advance.
 
 1. Size the panel after attaching it to the parent, then initialize its dedicated `ExCanvas`. `init(&pane)` uses the current size of `area`.
 2. Give the panel's `drawFunc` two paths, **drawing its own background and compositing onto the parent**.
    If `w->canvas` exists and differs from the callback target, paint the completed surface onto the parent.
    If the panel has no dedicated canvas or the target is its own canvas, draw the panel itself.
-3. Set the clip with `AppGl cr(target, damage)`. The [AppGl constructor](../../../appcommon/appgl.cpp) translates by the negative
+3. Set the clip with `gl.clip(damage)`. The [AppGl::clip()](../../../appcommon/appgl.cpp) translates by the negative
    of the target canvas's `origin`. Position the surface at the window coordinates returned by [calcRect()](../../../libex2/extk/exwidget.cpp).
    This also works for nested panels. Subtracting the parent's position again would apply the offset twice.
 
@@ -51,7 +51,7 @@ After a move, [layer()](../../../libex2/extk/exrender.cpp) determines whether th
 | Occlusion in `ExWindow` | `Culling4ST::startCull()` runs when `Ex_Rebuild` is set on `ExWindow`. | `visit()` subtracts the areas hidden by opaque widgets in front from the old and new regions to identify the pixels to restore. |
 | Dedicated canvas boundary | `visit()` calls `layer()` when the panel has `Ex_HasOwnGC` set and its canvas differs from the current target. | `copyRgn` excludes externally occluded areas from the panel’s `extent`. A separate `opaqueAcc` tracks occlusion within the panel, preserving child pixels behind external overlays. |
 | Reuse Decisions | Move the old `extent` by the origin to compare it to the new `extent`. | If the previous area you moved contains a new area and does not have its own recalculation request and pending update, the panel surface will be left blank. |
-| Drawing and compositing | When `ExWindow` has damage, `Drawing4ST::drawRecurs()` checks the child canvas’s `update`. | It clears only the damaged area with `EXGL_OPERATOR_CLEAR` and redraws it. On the parent it composites the intersection of `copyRgn` and the parent’s `update`. |
+| Drawing and compositing | When `ExWindow` has damage, `Drawing4ST::drawRecurs()` checks the child canvas’s `update`. | It clears only the damaged area with `ExglOperator::Clear` and redraws it. On the parent it composites the intersection of `copyRgn` and the parent’s `update`. |
 
 ### 2.1. Did the panel or the overlay move?
 
@@ -63,7 +63,7 @@ Compare the three areas in [Calculation of pixels per clip](04_ExRender_Visual_A
 | Change from the initial scene | Region computed inside the panel | Region composited onto the parent |
 | --- | --- | --- |
 | Move only the panel to `(8, 5)`. | `local.contents()` recalculates the child’s origin and occlusion. The renderer reuses the cached pixels without redrawing the layer. | The cover hides `17 × 14` pixels, leaving 62 pixels to composite. |
-| Move only the overlay to `(48, 3)`. | If the panel’s `Ex_Rebuild` flag is clear and its surface is valid, the renderer skips the inner traversal and reuses `gc->opaque`. | `copyRgn` grows to 300 pixels. The renderer composites only the 100 pixels that overlap the parent’s `update`. |
+| Move only the overlay to `(48, 3)`. | If the panel’s `Ex_Rebuild` flag is clear and its surface is valid, the renderer skips the inner traversal and reuses `layerCanvas->opaque`. | `copyRgn` grows to 300 pixels. The renderer composites only the 100 pixels that overlap the parent’s `update`. |
 | Only children are moved inside the panel. | Combine the `local.exposeAcc` with the internal `update` and cut it into the `extent` of the panel. | Only parts of the area that are created by child movement in `copyRgn` are added to the parent's restore area. |
 
 The third case can be checked across two frames. Move the child to the panel standard `(10, 5)` once and
@@ -93,23 +93,33 @@ struct PanelPainter {
     int copies = 0;
 
     void draw(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
-        AppGl cr(target, damage);
+        if (!target->prepare<AppGl>()) return;
+        AppGl& gl = target->gc<AppGl>();
+        if (!gl.saveDraw()) return;
+        gl.identityMatrix();
+        gl.clip(damage);
         if (target == w->canvas) {
             ++paints;
-            cairo_set_source_rgb(cr, 0., 1., 0.);
+            cairo_set_source_rgb(gl, 0., 1., 0.);
         } else {
             ++copies;
             const ExRect r = w->calcRect();
-            cr.set_source_surface(&w->canvas->gc, r.x, r.y);
+            gl.set_source_surface(&w->canvas->fbo, r.x, r.y);
         }
-        cairo_paint(cr);
+        cairo_paint(gl);
+        gl.restoreDraw();
     }
 };
 
 void background(void*, ExCanvas* target, const ExWgtRes*, const ExRegion* damage) {
-    AppGl cr(target, damage);
-    cairo_set_source_rgb(cr, 0., 0., 0.);
-    cairo_paint(cr);
+    if (!target->prepare<AppGl>()) return;
+    AppGl& gl = target->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
+    cairo_set_source_rgb(gl, 0., 0., 0.);
+    cairo_paint(gl);
+    gl.restoreDraw();
 }
 
 int main() {
@@ -211,4 +221,4 @@ The test also covers the private canvas of a nested child.
 Drawing widgets on a worker thread with two alternating dedicated canvases requires a separate design.
 First define the immutable drawing data to pass to the worker and decide who owns the buffers. If the widget changes size or is destroyed
 while the worker is drawing, specify when to discard the completed frame. The [core](../../refdoc/en/api/ClassHierarchy.md#libex2) currently renders widgets,
-and the [toolkit](../../refdoc/en/api/ClassHierarchy.md#libextk) delivers completed frames.
+and the [toolkit](../../refdoc/en/api/ClassHierarchy.md#libexux) delivers completed frames.

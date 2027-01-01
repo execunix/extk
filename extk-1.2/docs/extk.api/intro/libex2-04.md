@@ -8,7 +8,7 @@
 
 앞에 있는 패널이 투명할 때 그 뒤의 버튼을 바꾸면 윈도우 배경과 버튼, 패널을 차례로 다시 그립니다. 패널이 버튼을 완전히 덮고 그 부분을 불투명으로 등록했다면 같은 요청에도 그리기 함수가 한 번도 호출되지 않습니다.
 
-libex2의 [ExRender](../../../libex2/extk/exrender.cpp)는 바뀐 영역(**damage**)에서 앞쪽의 불투명한 위젯이 가린 부분을 제외하고(**occlusion culling**), 남은 부분을 뒤에서 앞 순서로 그립니다(**painter's algorithm**). 이 글에서는 같은 위치에 겹친 위젯의 불투명 영역을 바꿔 가며 다시 그리는 범위와 호출 횟수를 확인합니다.
+libex2의 [ExRender](../../../libex2/extk/exrender.cpp)는 바뀐 영역(**damage**)에서 앞쪽의 불투명한 위젯이 가린 부분을 제외합니다(**occlusion culling**). 남은 부분은 뒤에서 앞으로 그립니다(**painter's algorithm**). 이 글에서는 같은 위치에 겹친 위젯의 불투명 영역을 바꿔 가며 다시 그리는 범위와 호출 횟수를 확인합니다.
 
 **핵심 요약**
 
@@ -33,7 +33,7 @@ libex2의 [ExRender](../../../libex2/extk/exrender.cpp)는 바뀐 영역(**damag
 
 [`ExRender`](../../../libex2/extk/exrender.h)는 위젯 트리를 검사해 다시 칠할 영역을 정하고 캔버스에 그립니다. `Ex_Rebuild`가 있으면 `Culling4ST`가 한 번의 순회로 노출 영역과 불투명 영역을 계산합니다. 내용만 바뀌었다면 기존에 계산해 둔 가시 영역을 사용할 수 있습니다.
 
-이 글의 예제는 [`<extk2.h>`](../../../libex2/extk/extk2.h)와 `libex2`를 사용합니다. `libex2`가 제공하는 [`Exgl`](../../../libex2/exgl/exglapi.cpp)은 캔버스와 그릴 영역을 인자로 받습니다. `libex2`와 `libextk`는 모두 EXGL로 그립니다. Cairo를 쓰는 앱은 [appgl.cpp](../../../appcommon/appgl.cpp)를 추가로 컴파일하고 Cairo를 링크합니다.
+이 글의 예제는 [`<extk2.h>`](../../../libex2/extk/extk2.h)와 `libex2`를 사용합니다. `libex2`가 제공하는 [`ExglCtx`](../../../libex2/exgl/exgl.cpp)은 캔버스와 그릴 영역을 인자로 받습니다. `libex2`와 `libexux`는 모두 EXGL로 그립니다. Cairo를 쓰는 앱은 [appgl.cpp](../../../appcommon/appgl.cpp)를 추가로 컴파일하고 Cairo를 링크합니다.
 
 출력 함수는 [`render(painted)`](../../../libex2/extk/exwindow.cpp)에 **별도의 영역 객체**를 넘겨 이번에 갱신한 부분을 받습니다. 아래 예제의 `send`는 캔버스에서 그 사각형을 출력 장치로 보내는 앱 함수입니다.
 
@@ -80,7 +80,7 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 | 멤버 | 의미 |
 | --- | --- |
 | `origin` | 윈도우 좌표로 나타낸 캔버스 왼쪽 위의 위치 |
-| `gc` | 픽셀을 저장하는 [`ExImage`](../../../libex2/extk/eximage.h)입니다. 크기를 바꾸면 버퍼가 교체될 수 있으므로 그릴 때마다 `gc.bits`와 한 행의 바이트 수 `gc.bpl`을 다시 읽습니다. |
+| `fbo` | 픽셀을 저장하는 [`ExImage`](../../../libex2/extk/eximage.h)입니다. 크기를 바꾸면 버퍼가 교체될 수 있으므로 그릴 때마다 `fbo.bits`와 한 행의 바이트 수 `fbo.bpl`을 다시 읽습니다. |
 | `dc` | 앱이 소유하는 그리기 객체를 가리키는 포인터(`ExAppGl*`)입니다. 필요할 때만 지정합니다. |
 | `update` | 이번에 다시 그릴 영역. 그리기 전에 `painted`에 복사하고 그린 뒤 비웁니다. |
 | `opaque` | 마지막 컬링에서 누적된 불투명 영역 |
@@ -132,7 +132,7 @@ void present(ExWindow& window, void (*send)(ExCanvas*, const ExBox&)) {
 
 [`ExDrawFunc`](../../../libex2/extk/excbfunc.h) 콜백이 받는 `damage`가 바로 이 교집합입니다. `Ex_Exposed`나 `Ex_Damaged`가 있어도 같은 계산을 합니다. 일반 위젯에서는 `visualRgn`을, 레이어를 부모에 복사할 때는 `copyRgn`을 가시 영역으로 사용합니다.
 
-[표준 위젯](libex2-05.md#1-트리-구조)에서는 [`ExBasic::onDraw()`](../../../libex2/exux/exbasic.cpp)가 `Exgl cr(canvas, damage)`를 만들고 위젯의 가상 함수 `paint()`를 호출합니다. 예를 들어 [`ExButton::paint()`](../../../libex2/exux/exbutton.cpp)는 버튼 상태에 맞춰 배경을 칠한 뒤 `ExLabel::paintContent()`로 이미지와 텍스트를 그립니다.
+[표준 위젯](libex2-05.md#1-트리-구조)에서는 [`ExBasic::onDraw()`](../../../libex2/exux/exbasic.cpp)가 `canvas->gc()`로 컨텍스트를 빌려 위젯의 가상 함수 `paint()`를 호출합니다. 예를 들어 [`ExButton::paint()`](../../../libex2/exux/exbutton.cpp)는 버튼 상태에 맞춰 배경을 칠한 뒤 `ExLabel::paintContent()`로 이미지와 텍스트를 그립니다.
 
 **Draw 콜백과 `paint()`에서는 현재 위젯과 다른 위젯 모두 조작할 수 없습니다.** 위젯 상태를 읽고 `damage` 안에만 그립니다. 위젯 생성·삭제, 배치·표시·포커스 변경과 `damage()` 호출은 입력 처리기나 타이머에서 합니다.
 
@@ -232,7 +232,7 @@ int main() {
 
 ### 8.3 불투명일 때는 빠른 경로로 그리기
 
-[`ExImage::blitRgb()`](../../../libex2/extk/eximage.h)는 알파 바이트를 포함한 32비트 픽셀을 그대로 복사합니다. 배경 이미지가 완전히 불투명하고 원래 크기로 그릴 때 사용합니다. 원본과 대상 버퍼는 서로 겹치면 안 됩니다. 아래 예제는 이미지 왼쪽 위를 윈도우 좌표 `origin`에 놓고 이미지가 `damage` 전체를 덮는 경우입니다.
+[`exglBitmapBlit()`](../../../libex2/exgl/exgl.h)의 기본 모드 `ExglBlitMode::Copy`는 알파 바이트를 포함한 32비트 픽셀을 그대로 복사합니다. 배경 이미지가 완전히 불투명하고 원래 크기로 그릴 때 사용합니다. 원본과 대상 버퍼는 서로 겹치면 안 됩니다. 아래 예제는 이미지 왼쪽 위를 윈도우 좌표 `origin`에 놓고 이미지가 `damage` 전체를 덮는 경우입니다.
 
 ```cpp
 #include <extk2.h>
@@ -241,20 +241,20 @@ void copyBackground(ExCanvas& canvas, const ExRegion& damage,
                     const ExImage& image, ExPoint origin) {
     for (int i = 0; i < damage.n_boxes; ++i) {
         const ExBox& b = damage.boxes[i];
-        canvas.gc.blitRgb(b.l - canvas.origin.x, b.t - canvas.origin.y,
-                          b.width(), b.height(), &image,
-                          b.l - origin.x, b.t - origin.y);
+        const ExRect area(b.l - canvas.origin.x, b.t - canvas.origin.y,
+                          b.width(), b.height());
+        exglBitmapBlit(canvas.fbo, area, image, {b.l - origin.x, b.t - origin.y});
     }
 }
 ```
 
-[EXGL](../../../libex2/exgl/exglctx.cpp)은 동기식으로 픽셀을 쓰고, `blitRgb()`는 대상에 저장된 알파 정보를 무효화합니다. `gc.bits`에 직접 쓴 경우에는 `gc.dirtySurface()`를 호출해 이 정보를 무효화합니다. Cairo를 쓰는 앱에서는 픽셀에 직접 접근하기 전에 [`AppGl`](../../../appcommon/appgl.h)의 수명을 끝냅니다.
+[EXGL](../../../libex2/exgl/exglsurface.cpp)은 동기식으로 픽셀을 쓰고, `exglBitmapBlit()`은 대상에 저장된 알파 정보를 무효화합니다. `fbo.bits`에 직접 쓴 경우에는 `ExglSurface::markDirty(&fbo)`를 호출해 이 정보를 무효화합니다. Cairo를 쓰는 앱에서는 픽셀에 직접 접근하기 전에 [`AppGl`](../../../appcommon/appgl.h)의 수명을 끝냅니다.
 
 ### 8.4 damage 박스 단위로 그리기
 
 `damage->boxes`에는 윈도우 좌표로 표현한 사각형이 `damage->n_boxes`개 있습니다. 사각형별로 복사하면 사각형 사이의 빈 부분을 건너뜁니다. 사각형 왼쪽 위에서 `canvas.origin`을 빼면 복사할 대상 좌표가 되고 이미지 원점을 빼면 원본 좌표가 됩니다.
 
-예를 들어 이미지와 단색 여백을 함께 그릴 때는 `ExRegion margin(*damage)`에서 이미지가 덮는 `ExBox`를 `subtract()`로 빼주세요. `margin.boxes`에 남은 사각형만 단색으로 채우고, 원래 `damage`와 이미지의 교집합만 위 예제처럼 복사합니다. `fillBox()`는 기존 알파 비트와 입력 색을 OR하므로 불투명 여백의 알파는 0xff로 지정합니다.
+예를 들어 이미지와 단색 여백을 함께 그릴 때는 `ExRegion margin(*damage)`에서 이미지가 덮는 `ExBox`를 `subtract()`로 빼주세요. `margin.boxes`에 남은 사각형만 단색으로 채우고, 원래 `damage`와 이미지의 교집합만 위 예제처럼 복사합니다. 불투명한 여백을 그릴 때는 각 상자를 캔버스 좌표로 바꾼 뒤 `exglBitmapFill(canvas.fbo, box, color)`에 알파가 `0xff`인 색을 넘겨주세요. 바깥색까지 지정하면 손상 영역 밖의 픽셀도 덮어씁니다.
 
 계산이 무거운 그리기(차트, 지도 등)는 `damage->extent`로 그릴 범위를 먼저 좁히는 것도 효과가 큽니다.
 
@@ -292,17 +292,21 @@ void copyBackground(ExCanvas& canvas, const ExRegion& damage,
 
 위젯에 `Ex_HasOwnGC`를 설정하고 별도 `ExCanvas`를 연결하면 렌더러가 위젯 크기에 맞춰 버퍼를 준비합니다. `Culling4ST::layer()`는 레이어 밖의 불투명 영역을 `extent`에서 빼서 `copyRgn`을 구합니다. 레이어 안에서는 별도로 컬링하므로 자식이 가린 부분까지 부모로 복사할 수 있습니다.
 
-레이어에 갱신할 부분이 있으면 `EXGL_OPERATOR_CLEAR`로 그 부분을 지우고 자손까지 다시 그립니다. 이어서 부모 캔버스에서 레이어의 그리기 함수를 호출합니다. 다음 함수는 이때 복사를 마치면 참을 돌려줍니다. 거짓이면 호출한 쪽에서 레이어 내용을 그립니다.
+레이어에 갱신할 부분이 있으면 `ExglOperator::Clear`로 그 부분을 지우고 자손까지 다시 그립니다. 이어서 부모 캔버스에서 레이어의 그리기 함수를 호출합니다. 다음 함수는 이때 복사를 마치면 참을 돌려줍니다. 거짓이면 호출한 쪽에서 레이어 내용을 그립니다.
 
 ```cpp
 #include <extk2.h>
 
 bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
     if (!w->canvas || w->canvas == target) return false;
-    Exgl cr(target, damage);
-    const Exgl::Rect rc(w->calcRect());
-    cr.set_source_surface(&w->canvas->gc, rc.x, rc.y);
-    cr.paint();
+    ExglCtx& gl = target->gc();
+    if (!gl.saveDraw()) return false;
+    gl.identityMatrix();
+    gl.clip(damage);
+    const ExglCtx::Rect rc(w->calcRect());
+    gl.set_source_surface(&w->canvas->fbo, rc.x, rc.y);
+    gl.paint();
+    gl.restoreDraw();
     return true;
 }
 ```
@@ -318,7 +322,7 @@ bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
 | 항목 | 내용 |
 | --- | --- |
 | 불투명 영역 지정 오류 | 불투명 영역 안에 그리지 않거나 반투명으로 그린 픽셀이 있으면 이전 프레임이 남습니다. 모든 픽셀을 불투명하게 그릴지 확실하지 않으면 불투명 영역으로 지정하지 않습니다. |
-| 그리기 함수 안에서의 범위 | `Exgl cr(canvas, damage)`는 그릴 범위를 `damage`로 제한합니다. `canvas->gc`에 직접 쓸 때는 `damage->boxes` 안에서만 써주세요. |
+| 그리기 함수 안에서의 범위 | `gl.clip(damage)`는 그릴 범위를 `damage`로 제한합니다. `canvas->fbo`에 직접 쓸 때는 `damage->boxes` 안에서만 써주세요. |
 | `damage()`의 반환 | 숨김 플래그가 있으면 `uint32(-1)`, 이미 갱신 예정이거나 `visualRgn`이 비면 1, 새로 등록하면 0입니다. 이동 중인 자체 캔버스는 1을 반환해도 재계산을 요청할 수 있습니다. |
 | 좌표계 | `area`는 부모 기준, `extent`, `visualRgn`, `damage`는 윈도우 기준, `opaqueRgn`은 위젯 기준입니다. 캔버스 메모리를 직접 다룰 때는 `canvas->origin`을 빼주세요. |
 | 출력 범위 | `painted.boxes`의 각 사각형을 보내면 출력할 픽셀이 줄어듭니다. `painted.extent`를 한 번 보내면 사각형 사이의 빈 부분까지 전송하지만 호출 횟수를 줄일 수 있습니다. |

@@ -34,7 +34,7 @@
   <text x="700" y="422" font-size="15.2" font-weight="700" fill="#334D65" text-anchor="middle">초기 위치 (80, 40)</text>
   <polyline points="404,333 568,333" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <text x="460" y="316" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">합성</text>
-  <text x="460" y="506" font-size="15.2" font-weight="700" fill="#172E48" text-anchor="middle">메인 윈도우의 onDrawBackBuf() → cairo_set_source_surface() → cairo_paint_with_alpha(cr, .75)</text>
+  <text x="460" y="506" font-size="15.2" font-weight="700" fill="#172E48" text-anchor="middle">메인 윈도우의 onDrawBackBuf() → gl.set_source_surface() → gl.paint_with_alpha(.75)</text>
   <polyline points="38,537 882,537" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="460" y="574" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">뷰어를 끌면 합성 위치가 바뀝니다. 백버퍼는 별도의 윈도우로 화면에 표시하지 않습니다.</text>
   </g>

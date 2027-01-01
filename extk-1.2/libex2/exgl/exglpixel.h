@@ -30,21 +30,21 @@ inline uint32 exglScale(uint32 p, uint32 a) noexcept {
     return ((rb >> 8) & mask) | (ag & 0xff00ff00U);
 }
 
-// Both pixels are premultiplied native ARGB32.
-inline uint32 exglOver(uint32 src, uint32 dst) noexcept {
-    return src + exglScale(dst, 255U - (src >> 24));
-}
-
-// Channels may exceed alpha after an independent alpha-channel write.
-inline uint32 exglOverSaturated(uint32 src, uint32 dst) noexcept {
-    const uint32 rest = exglScale(dst, 255U - (src >> 24));
-    const auto pair = [](uint32 a, uint32 b) {
-        constexpr uint32 mask = 0x00ff00ffU;
-        const uint32 sum = (a & mask) + (b & mask);
-        const uint32 carry = (sum >> 8) & 0x00010001U;
+// An independent alpha write can leave RGB above alpha. Saturate each
+// channel so that an overflowing color never carries into the next byte.
+template<class Word>
+inline Word exglAddSaturated(Word a, Word b) noexcept {
+    const auto pair = [](Word x, Word y) {
+        constexpr Word mask = Word(0x00ff00ff00ff00ffULL);
+        const Word sum = (x & mask) + (y & mask);
+        const Word carry = (sum >> 8) & Word(0x0001000100010001ULL);
         return (sum & mask) | (carry * 255U);
     };
-    return pair(src, rest) | (pair(src >> 8, rest >> 8) << 8);
+    return pair(a, b) | (pair(a >> 8, b >> 8) << 8);
+}
+
+inline uint32 exglOver(uint32 src, uint32 dst) noexcept {
+    return exglAddSaturated(src, exglScale(dst, 255U - (src >> 24)));
 }
 
 #endif//__exglpixel_h__

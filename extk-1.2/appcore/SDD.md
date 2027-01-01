@@ -12,9 +12,9 @@ appcore는 [libec2](../libex2/CORE.md)의 이벤트 처리와 통신 동작을 �
 서버와 클라이언트를 따로 실행하면 두 프로세스가 주고받는 프레임을 같은 방식으로 검증합니다.
 시험 결과에는 항목별 판정, 송수신 건수, 지연 시간, 오류 건수가 표시됩니다.
 
-[앱 Makefile](Makefile)은 [코어 빌드 규칙](../libex2/core.mk)으로 만든 정적 라이브러리를
-연결합니다.
-Visual Studio 2022·2026에서도 [공통 빌드 설정](../mkcore/core-project.props)을 사용해
+[앱 Makefile](Makefile)은 [코어 빌드 규칙](../libex2/core.mk)으로 만든 `libec2`를 정적으로
+링크합니다.
+Visual Studio 2022·2026에서도 [공통 빌드 설정](../mkcore/msvc/core-project.props)을 사용해
 `appcore.exe`를 콘솔 앱으로 만들고 `libec2.lib`와 Winsock을 링크합니다.
 모든 모듈은 `EX_CORE_ONLY`를 정의하고 [excu2.h](../libex2/excu/excu2.h)를 사용합니다.
 앱과 라이브러리의 `ExWatch` 메모리 배치에 영향을 주는 빌드 옵션은 같아야 합니다.

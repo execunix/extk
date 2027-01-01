@@ -2,15 +2,17 @@
 
 [English](README.en.md)
 
-`appcai`는 [libex2](../libex2/extk/extk2.h)와 [libextk](../libex2/exux/exux2.h)로 만든
+`appcai`는 [libex2](../libex2/extk/extk2.h)와 [libexux](../libex2/exux/exux2.h)로 만든
 다채널 영상 모니터입니다.
 최대 25개의 영상을 격자에 표시하고 선택한 채널의 소리만 재생합니다.
 윈도우를 열지 않고 격자 전체를 PNG로 저장할 수도 있습니다.
 
 각 채널을 표시하는 [CameraTile](src/view/wndmain.cpp)은 `ExXmlButton`을 상속합니다.
-`ExEvent::Click`으로 채널을 선택하고 `update()`에서 영상이나 상태가 바뀌면 `damage()`를
-호출합니다.
-`paint()`는 상태를 읽어 EXGL로 테두리와 채널 이름을 그리고 `AppGl`로 영상을 합성합니다.
+`ExEvent::Click` 처리기가 채널을 선택합니다.
+영상이나 상태가 바뀌면 `update()`가 `damage()`를 호출합니다.
+`paint()`는 EXGL로 테두리와 채널 이름을 그립니다.
+영상은 기본값 `CONF_CAIRO=y`에서 Cairo로, `CONF_CAIRO=n`에서 EXGL로 합성합니다.
+두 구성 모두 영상의 비율을 유지하고 타일 가운데에 표시합니다.
 
 [한국어 설명서](../docs/refdoc/ko/app/appcai.md) ·
 [English manual](../docs/refdoc/en/app/appcai.md) ·
@@ -42,6 +44,12 @@ Windows에서는 `make -C appcai -f win32.mk`로도 빌드할 수 있습니다.
 다른 칸을 클릭하거나 방향키, Tab, Shift+Tab, Home, End로 채널을 바꿔보면 됩니다.
 Esc를 누르거나 윈도우를 닫으면 종료합니다.
 
+Linux에서는 `make CONF_CAIRO=n appcai`로 EXGL을 선택합니다.
+MSYS2에서는 `make -C appcai -f win32.mk CONF_CAIRO=n`을 실행합니다.
+Visual Studio에서는 MSBuild에 `/p:CONF_CAIRO=n`을 전달합니다.
+영상 합성 방식과 재생 기능은 따로 선택합니다.
+EXGL 구성도 FFmpeg 등 외부 라이브러리를 통해 Cairo를 간접적으로 불러올 수 있습니다.
+
 ## 재생 기능
 
 ### Linux와 MSYS2에서 GNU Make로 빌드하기
@@ -61,7 +69,7 @@ Windows의 MSYS2 MINGW64에서 공용 그래픽 패키지와 재생 패키지를
 이 구성에서는 `sdl2-compat`이 SDL2 API를 제공합니다.
 
 ```sh
-pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,harfbuzz,icu} \
+pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,icu} \
     mingw-w64-x86_64-{ffmpeg,sdl2-compat}
 ```
 
@@ -71,12 +79,15 @@ pacman -S --needed mingw-w64-x86_64-{cairo,freetype,libjpeg-turbo,libpng,harfbuz
 | `APPCAI_MEDIA=y` | 재생 패키지가 빠져 있으면 빌드를 중단합니다. |
 | `APPCAI_MEDIA=n` | 재생 기능을 끕니다. |
 
+재생 기능을 켜면 EXGL에서도 FFmpeg가 librsvg와 Pango를 거쳐 HarfBuzz를 불러올 수 있습니다.
+대상 패키지의 [배포 의존성](../docs/TEXT-DEPLOY.md)을 확인해주세요.
+
 재생 기능을 꺼도 빈 격자를 표시하고 PNG로 저장할 수 있습니다.
 이때 표시할 채널에 비어 있지 않은 `URL`을 지정하면 오류로 종료합니다.
 
 ### Visual Studio에서 빌드하기
 
-[VS2022 솔루션](../build-vs2022/extk-1.2-x64.sln)이나
+[VS2022 솔루션](../build-vs2022/extk-1.2-vs2022.sln)이나
 [VS2026 솔루션](../build-vs2026/extk-1.2-vs2026.sln)에서 `appcai`를 시작 프로젝트로
 지정하고 x64로 빌드해주세요.
 필요한 라이브러리도 함께 빌드합니다.
@@ -84,15 +95,21 @@ MSVC 빌드는 FFmpeg로 영상을 디코딩하고 Windows의 WinMM으로 소리
 SDL2는 필요하지 않습니다.
 
 저장소와 같은 상위 디렉터리에 `external/`을 둡니다.
-`extk-1.2/` 기준으로는 `../../external/`입니다.
-패키지 빌드 방법은 `../../external/envconf.txt`에서 확인하면 됩니다.
+[MSBuild 설정](../mkcore/msvc/appcai-media.props)은 아래 두 경로 중 하나라도 있으면
+재생 기능을 켭니다.
+빌드에는 선택한 구성의 패키지만 사용합니다.
+아래 경로는 `extk-1.2/` 기준입니다.
 
 | 구성 | 자동으로 찾는 x64 MSVC 패키지 |
 | --- | --- |
-| Debug | `../../external/ffmpeg-d/` |
-| Release | `../../external/ffmpeg/`가 없으면 `../../external/ffmpeg-r/` 사용 |
+| Debug | `../../external/ffmpeg-110526/bin/ffmpeg-d/` |
+| Release | `../../external/ffmpeg-110526/bin/ffmpeg/` |
 
 각 패키지의 `include/`에는 FFmpeg 헤더를, `bin/`에는 임포트 라이브러리(`.lib`)와 DLL을 둡니다.
+예를 들어 Debug 빌드에서는 `ffmpeg-d/include/libavformat/avformat.h`와
+`ffmpeg-d/bin/avformat.lib`를 사용합니다.
+`avformat`, `avcodec`, `avutil`, `swscale`, `swresample`마다 버전 번호가 붙은 DLL을 하나씩
+준비합니다.
 빌드할 때 필요한 DLL을 `appcai.exe`와 같은 디렉터리에 복사합니다.
 
 Visual Studio 2026 개발자 명령 프롬프트의 `extk-1.2/`에서 빌드하고 격자를 PNG로 저장합니다.
@@ -102,14 +119,14 @@ msbuild build-vs2026\extk-1.2-vs2026.sln /t:appcai /p:Configuration=Debug /p:Pla
 build-vs2026\appcai\x64\Debug\appcai.exe --snapshot grid.png
 ```
 
-VS2022에서는 `build-vs2022\extk-1.2-x64.sln`을 빌드하고
+VS2022에서는 `build-vs2022\extk-1.2-vs2022.sln`을 빌드하고
 `build-vs2022\appcai\x64\Debug\appcai.exe`를 실행합니다.
 릴리스 빌드는 명령과 실행 경로의 `Debug`를 `Release`로 바꾸면 됩니다.
 
 다른 패키지를 사용하려면 빌드 명령에 `/p:AppcaiMediaDir=C:\sdk\ffmpeg`처럼
 `include/`와 `bin/`을 담은 디렉터리를 지정합니다.
-외부 패키지가 하나도 없으면 빈 격자 표시와 PNG 저장만 지원합니다.
-필요한 패키지 파일이 일부만 있으면 빌드를 중단합니다.
+패키지를 자동으로 찾지 못하고 경로도 지정하지 않으면 빈 격자 표시와 PNG 저장만 지원합니다.
+재생 기능이 켜져 있을 때 선택한 구성의 패키지나 필수 파일이 없으면 빌드를 중단합니다.
 재생 기능을 명시적으로 끄려면 `/p:AppcaiMedia=false`를 추가합니다.
 
 ## 두 채널 설정

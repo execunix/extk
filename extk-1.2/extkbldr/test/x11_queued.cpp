@@ -141,7 +141,7 @@ int runWindow() {
     }
 
     ExHost host;
-    if (!host.open("libextk X11 queued event test", width, height)) {
+    if (!host.open("libexux X11 queued event test", width, height)) {
         return host.finish(EXIT_FAILURE);
     }
     ExWindow* window = host.window();

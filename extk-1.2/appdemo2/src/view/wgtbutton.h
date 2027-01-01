@@ -7,6 +7,7 @@
 #define __wgtbutton_h__
 
 #include <exbutton.h>
+#include "drawing.h"
 
 namespace demo2 {
 
@@ -31,6 +32,7 @@ namespace demo2 {
 //   Ex_CbActivate   - released inside the widget, this is the click
 // Event pointers are only valid for the duration of the callback.
 class WgtButton : public ExButton {
+    std::unique_ptr<AppTextCache> caption;
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage);
 public:
     uint32 init(ExWidget* parent, const char* name, const char* text, int32 id);

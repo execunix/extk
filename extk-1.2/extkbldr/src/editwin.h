@@ -9,12 +9,14 @@
 #include "editor.h"
 #include "filedlg.h"
 #include "texteditor.h"
+#include "textsession.h"
 #include "workfiles.h"
 #include "exproject.h"
 #include "extextfield.h"
 
 #include <array>
 #include <map>
+#include <unordered_set>
 
 class EditorView;
 class EditorMenuBar;
@@ -35,7 +37,7 @@ public:
 protected:
     EdField() noexcept;
     float64 textWidth() const override;
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
 
     EditorView* view;
@@ -49,15 +51,15 @@ public:
     static DesignOverlay* create(ExWidget* parent, EditorView* view);
     void refresh() { changed(); }
     // paint helpers for EditorView::paintOverlay
-    void textAt(Exgl& cr, const std::string& s, const Exgl::Rect& r, ExHAlign ha, ExVAlign va, uint32 argb) const {
-        drawText(cr, s, r, ha, va, argb);
+    void textAt(ExglCtx& gl, const std::string& s, const ExglCtx::Rect& r, ExHAlign ha, ExVAlign va, uint32 argb) const {
+        drawText(gl, s, r, ha, va, argb);
     }
-    void fill(exgl_t* c, const Exgl::Rect& r, float64 rad, uint32 argb) const { fillRoundRect(c, r, rad, argb); }
+    void fill(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, uint32 argb) const { fillRoundRect(gc, r, rad, argb); }
     Ex_DECLARE_TYPEINFO(DesignOverlay, ExBasic);
 
 protected:
     DesignOverlay() noexcept;
-    void paint(Exgl& cr, const Exgl::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     EditorView* view;
 };
@@ -170,7 +172,7 @@ public:
     bool dialogAvailable() const { return fileDlg.available(); }
     bool dialogOpen() const noexcept { return fileDlg.isOpen(); }
     void status(const std::string& msg, bool error = false);
-    void paintOverlay(Exgl& cr, const Exgl::Rect& rc);
+    void paintOverlay(ExglCtx& gl, const ExglCtx::Rect& rc);
 
 private:
     uint32 onKey(ExHost*, ExHostKey* e);
@@ -197,9 +199,24 @@ private:
     void changeFontSize(int32 step);
     void openSideItem(ExListBox* list, int32 index, bool enter = false);
     void activateText();
+    void addTextTab(TextSession::Tab tab);
+    bool selectTextTab(size_t index);
+    bool dirtyTabs() const;
+    void checkpointText();
+    void restoreText();
+    void printText();
+    void openEncoded();
+    void openDictionary();
+    void nextUnknownWord();
+    void setTextSearch(bool active, bool replace = false);
+    void findText(bool previous, bool replace, bool all = false);
+    void watchText();
+    uint32 pollText(ExTimer*, ExCbInfo*);
+    size_t tabFor(const std::string& file) const;
+    bool openEncodedText(const std::string& file, int32 line, int32 column, const std::string& encoding);
     bool chooseFile(const std::string& path);
-    bool saveText(const std::string& path, bool overwrite = false);
-    void saveTextAs();
+    bool saveText(const std::string& path, bool overwrite = false, const std::string& encoding = "");
+    void saveTextAs(const std::string& encoding = "");
     bool replaceText(const std::string& next);
     bool ownsDesignPath(const std::string& path) const;
     bool canSaveDesign(const std::string& path);
@@ -315,6 +332,20 @@ private:
     TextEditor* textEditor = nullptr;
     ExXmlButton* designTab = nullptr;
     ExXmlButton* textTab = nullptr;
+    std::vector<TextSession::Tab> tabs;
+    size_t currentTab = 0;
+    std::vector<ExXmlButton*> tabButtons;
+    std::vector<size_t> tabIndices;
+    TextSession session;
+    bool recentChanged = false;
+    std::unordered_set<std::string> dictionary;
+    ExTimer textTimer;
+    std::map<std::string, std::pair<int64, uint64>> fileStamps;
+    bool textSearch = false;
+    ExTextDocument::Search searchOptions;
+    ExLabel* searchHeading = nullptr;
+    ExPanel* replacePanel = nullptr;
+    EdField* replacement = nullptr;
     ExLabel* lblPosition = nullptr;
     ExLabel* folderLabel = nullptr;
     ExLabel* searchScope = nullptr;

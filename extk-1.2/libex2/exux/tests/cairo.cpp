@@ -7,6 +7,11 @@
 #undef NDEBUG
 #include <cassert>
 #include <cstring>
+#include <type_traits>
+
+static_assert(std::is_same_v<decltype(&AppGl::gc), cairo_t* (AppGl::*)() const noexcept>);
+
+static_assert(std::is_same_v<AppGl::Pattern, ExglPattern>);
 
 namespace {
 struct Png {
@@ -81,6 +86,26 @@ void testRecording()
     png.size = sizeof(png.bytes);
     assert(cairo_surface_write_to_png_stream(image, Png::write, &png) == CAIRO_STATUS_WRITE_ERROR);
     cairo_surface_destroy(image);
+}
+
+void testPatternLifetime()
+{
+    ExCanvas canvas;
+    assert(canvas.init(2, 1));
+    {
+        AppGl gl(&canvas, nullptr);
+        {
+            AppGl::Pattern pattern(.5, 0., 1.5, 0.);
+            pattern.addColorStop(1., 0., 0., 1.);
+            pattern.addColorStop(0., 1., 0., 0.);
+            gl.set_source(pattern);
+        }
+        gl.paint();
+        assert(cairo_status(gl.gc()) == CAIRO_STATUS_SUCCESS);
+    }
+    uint32 pixel = 0;
+    assert(canvas.fbo.getPixel(0, 0, pixel) && pixel == 0xffff0000U);
+    assert(canvas.fbo.getPixel(1, 0, pixel) && pixel == 0xff0000ffU);
 }
 
 void testPatterns()
@@ -176,6 +201,17 @@ void testGlyphs()
     cairo_text_cluster_flags_t flags{};
     int32 count = 0, groups = 0;
     const char text[] = u8"A한";
+    cairo_font_extents_t fe{};
+    cairo_text_extents_t te{};
+    cairo_font_extents(cr, &fe);
+    cairo_text_extents(cr, text, &te);
+    const auto metrics = ExglTextMetrics::from(fe, te);
+    const ExglFontExtents exgl{fe.ascent, fe.descent, fe.height, fe.max_x_advance, fe.max_y_advance};
+    const auto mixed = ExglTextMetrics::from(exgl, te);
+    assert(metrics.xBearing == te.x_bearing && metrics.width == te.width);
+    assert(metrics.height == fe.height && metrics.descent == fe.descent);
+    assert(mixed.xBearing == metrics.xBearing && mixed.width == metrics.width);
+    assert(mixed.height == metrics.height && mixed.descent == metrics.descent);
     auto* scaled = cairo_get_scaled_font(cr);
     assert(cairo_scaled_font_text_to_glyphs(scaled, 0, 8, text, -1, &glyphs, &count,
                                          &clusters, &groups, &flags) == CAIRO_STATUS_SUCCESS);
@@ -206,6 +242,7 @@ int main()
     assert(cairo_version() >= CAIRO_VERSION_ENCODE(1, 16, 0) && *cairo_version_string());
     testDrawCallbacks();
     testRecording();
+    testPatternLifetime();
     testPatterns();
     testObserver();
     testGlyphs();

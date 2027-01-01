@@ -242,7 +242,7 @@ public:
     template <typename A, typename B, typename D>
     ExLink link(const ExWeakLife& life, A* receiver, uint32 (A::*method)(B*, D*));
     template <typename F>
-    ExLink link(const ExWeakLife& life, F&& function);
+    ExLink link(const ExWeakLife& life, F&& next);
     bool invoke(S* source, C* argument);
 };
 ```
@@ -252,7 +252,7 @@ public:
 - `S` — Sender type that `invoke()` passes first.
 - `C` — Argument type that `invoke()` passes second.
 - `life` — Token that ends the link when it expires. An `ExLife` passed here is converted to its token.
-- `function` — Function object, such as a lambda or a plain function, called with `S*` and `C*`. Move-only function objects are accepted.
+- `next` — Function object, such as a lambda or a plain function, called with `S*` and `C*`. Move-only function objects are accepted.
 
 **Library**
 

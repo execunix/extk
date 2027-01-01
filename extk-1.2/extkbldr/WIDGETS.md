@@ -45,7 +45,8 @@ Events: -.
 ## Label (`ExLabel`)
 
 static text over an optional image.
-Container: no. Events: -.
+Container: no.
+Events: -.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -54,11 +55,13 @@ Container: no. Events: -.
 | `text` | string |  | text |
 | `align` | enum (left\|center\|right) | left | horizontal alignment |
 | `valign` | enum (top\|middle\|bottom) | middle | vertical alignment |
+| `wrap` | bool | false | wrap text inside the label |
 
 ## Button (`ExXmlButton`)
 
 push button.
-Container: no. Events: onClick, onPress, onRelease.
+Container: no.
+Events: onClick, onPress, onRelease.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -67,7 +70,8 @@ Container: no. Events: onClick, onPress, onRelease.
 ## Image (`ExLabel`)
 
 bitmap image.
-Container: no. Events: -.
+Container: no.
+Events: -.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -77,7 +81,8 @@ Container: no. Events: -.
 ## CheckBox (`ExCheckBox`)
 
 check box with label; onChange value is 0 or 1.
-Container: no. Events: onClick, onChange.
+Container: no.
+Events: onClick, onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -87,7 +92,8 @@ Container: no. Events: onClick, onChange.
 ## Switch (`ExSwitch`)
 
 on/off toggle; onChange value is 0 or 1.
-Container: no. Events: onChange.
+Container: no.
+Events: onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -96,7 +102,8 @@ Container: no. Events: onChange.
 ## Slider (`ExSlider`)
 
 horizontal slider; onChange value is the new value.
-Container: no. Events: onChange.
+Container: no.
+Events: onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -107,7 +114,8 @@ Container: no. Events: onChange.
 ## ProgressBar (`ExProgressBar`)
 
 read-only progress bar.
-Container: no. Events: -.
+Container: no.
+Events: -.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -118,7 +126,8 @@ Container: no. Events: -.
 ## RadioButton (`ExRadioButton`)
 
 one choice of a group; onChange value is 1 for the newly checked button.
-Container: no. Events: onClick, onChange.
+Container: no.
+Events: onClick, onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -129,7 +138,8 @@ Container: no. Events: onClick, onChange.
 ## SpinBox (`ExSpinBox`)
 
 number with -/+ buttons; onChange value is the new value.
-Container: no. Events: onChange.
+Container: no.
+Events: onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -142,7 +152,8 @@ Container: no. Events: onChange.
 ## ListBox (`ExListBox`)
 
 scrollable list; drag to scroll; onClick value is the tapped row, onChange the new selection.
-Container: no. Events: onClick, onChange.
+Container: no.
+Events: onClick, onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -153,7 +164,8 @@ Container: no. Events: onClick, onChange.
 ## ComboBox (`ExComboBox`)
 
 drop-down selector; onChange value is the new index.
-Container: no. Events: onChange.
+Container: no.
+Events: onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -165,7 +177,8 @@ Container: no. Events: onChange.
 ## TabBar (`ExTabBar`)
 
 row of equal-width tabs (segmented control); onChange value is the new index.
-Container: no. Events: onChange.
+Container: no.
+Events: onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -175,7 +188,8 @@ Container: no. Events: onChange.
 ## Gauge (`ExGauge`)
 
 read-only arc gauge with the value in the center; fg colors the arc.
-Container: no. Events: -.
+Container: no.
+Events: -.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -187,18 +201,38 @@ Container: no. Events: -.
 
 ## TextField (`ExTextField`)
 
-single-line UTF-8 editor; onChange fires on commit, read the text with getText().
-Container: no. Events: onChange.
+UTF-8 editor; onChange fires on commit, read the text with getText().
+Container: no.
+Events: onChange.
+
+| property | type | default | description |
+|---|---|---|---|
+| `multiline` | bool | false | wrap text and accept line breaks |
+| `text` | string |  | initial text |
+| `placeholder` | string |  | hint displayed when the field is empty |
+
+## TextEditor (`ExTextEditor`)
+
+UTF-8 document editor with selection and undo.
+Container: no.
+Events: onChange.
 
 | property | type | default | description |
 |---|---|---|---|
 | `text` | string |  | initial text |
-| `placeholder` | string |  | hint displayed when the field is empty |
+| `wrap` | bool | false | wrap long lines |
+| `readOnly` | bool | false | disable editing |
+| `lineNumbers` | bool | true | show line numbers |
+| `highlight` | bool | false | highlight source code |
+| `whitespace` | bool | false | mark spaces and tabs |
+| `tabWidth` | int [1..32] | 4 | tab width in cells |
 
 ## ListView (`ExXmlListView`)
 
-scrollable ExListView with seven reusable rows. onChange receives the selected index.
-Container: no. Events: onChange.
+scrollable ExListView with seven reusable rows.
+onChange receives the selected index.
+Container: no.
+Events: onChange.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -209,7 +243,8 @@ Container: no. Events: onChange.
 
 ExSurface frame display.
 Publish through producer() and call present() on the GUI thread.
-Container: no. Events: -.
+Container: no.
+Events: -.
 
 | property | type | default | description |
 |---|---|---|---|
@@ -217,8 +252,9 @@ Container: no. Events: -.
 
 ## Dialog (`ExXmlDialog`)
 
-editable dialog content. open() starts a modal session. onChange receives 1 for accept and 0 for
-cancel.
+editable dialog content.
+open() starts a modal session.
+onChange receives 1 for accept and 0 for cancel.
 Container: yes.
 Events: onChange.
 

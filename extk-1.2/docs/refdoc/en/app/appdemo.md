@@ -62,7 +62,7 @@ On Linux, run `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n` from `extk-1.2/` to d
 
 ### EXGL
 
-Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl/exglapi.cpp). On Linux, the EXGL executable uses the `_exgl` suffix. The EXGL and Cairo builds of `appdemo` use the same `libex2`. On Linux, `make -C appdemo both` builds the two versions in sequence. In MSBuild, pass `/p:CONF_CAIRO=y` to select Cairo. EXGL draws pixels on the CPU and uses [Exgl](../api/AppGl.md#exgl) and its `exgl_*` drawing functions. Line joins and text positions may differ from Cairo.
+Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl/exgl.cpp). On Linux, the EXGL executable uses the `_exgl` suffix. The EXGL and Cairo builds of `appdemo` use the same `libex2`. On Linux, `make -C appdemo both` builds the two versions in sequence. In MSBuild, pass `/p:CONF_CAIRO=y` to select Cairo. EXGL draws pixels on the CPU and uses [ExglCtx](../api/AppGl.md#exglctx). Line joins and text positions may differ from Cairo.
 
 On the build host, [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp) uses FreeType to generate glyph bitmaps. When you cross-compile with an SDK that sets `PKG_CONFIG_SYSROOT_DIR`, the build uses the host's `/usr/bin/pkg-config` without the SDK search paths. To select the host tools explicitly, set `HOSTCXX` and `HOST_PKG_CONFIG`. The default pack includes 95 printable ASCII characters and the seven Hangul syllables in “세계로한글콜백”. Missing glyphs appear as `?`.
 
@@ -112,8 +112,10 @@ An empty line repeats the previous command.
 | `DISPLAY` | Selects the X server for [X11 initialization](../../../../libex2/extk/exapp.cpp). If unset, the application tries `:0.0`. The default screen must use 24-bit or 32-bit `TrueColor`. |
 | `CONF_X11` | Pass `CONF_X11=y` to `make` when [building](../../../../appdemo/Makefile) for X11. The default backend is fb0. |
 | `CONF_CAIRO` | In GNU Make and MSBuild, `n` (default) selects EXGL. With `y`, `appdemo` compiles [appgl.cpp](../../../../appcommon/appgl.cpp) and links Cairo. |
-| `CONF_IMAGE_PACK` | Defaults to `y` for EXGL. EXGL with `n` and all Cairo builds need the original BMP and PNG files and both decoders. GNU Make stops these builds if either decoder is disabled. |
-| `CONF_IMAGE_BMP`, `CONF_IMAGE_PNG`, `CONF_IMAGE_JPEG` | All three decoders default to `y`. The PNG option also controls saving. |
+| `CONF_IMM_PACK` | Defaults to `y` for EXGL. EXGL with `n` and all Cairo builds need the original BMP and PNG files and both decoders. GNU Make stops these builds if either decoder is disabled. |
+| `CONF_IMM_BMP`, `CONF_IMM_PNG`, `CONF_IMM_JPEG` | Each option defaults to `y`. The PNG option also controls saving. |
+| `CONF_IMM_GIF` | Defaults to `y`. Set it to `n` to disable GIF decoding in the app. With either setting, the host tool `exgl_bake` can pack the [first frame of a GIF](../api/ExImage.md#load). |
+| `CONF_IMM_TIFF` | Defaults to `y`. Set it to `n` to disable TIFF decoding in the app. With either setting, the host tool `exgl_bake` can pack the [first page of a Classic TIFF file](../api/ExImage.md#load). |
 | `EXGL_IMAGES` | Set the path to an alternative `.images` file at runtime. |
 | `EXGL_SIMD` | Select the shared bitmap and EXGL image blending implementations at build time. `auto` (default) selects ARM NEON, x86 SSE2, or portable C++ based on the compiler target. `scalar` disables explicit SIMD code. `packed` processes pixel pairs on 64-bit targets and uses `scalar` on 32-bit targets. `neon` requires an ARM NEON target and a device that supports NEON. |
 | `APPDEMO_BG_ALPHA` | Set the Linux background widget opacity at startup as a decimal integer from 0 to 255. The default is 75%. An invalid value keeps the default. |
@@ -135,7 +137,7 @@ An empty line repeats the previous command.
 ## Exit status
 
 After successful cleanup, the [entry point](../../../../appdemo/src/appdemo.cpp) returns the result of [ExMainLoop()](../api/Global.md#exmainloop). If any callback registrations remain, the application returns `EXIT_FAILURE`.
-The app returns `0` on normal exit. It returns `EXIT_FAILURE` if it cannot initialize the Main Watch, X11 connection, output surface, or main window, or if it catches a runtime exception.
+The app returns `0` on normal exit and `EXIT_FAILURE` if it cannot initialize the Main Watch, X11 connection, output surface, or main window, or if it catches a runtime exception.
 With either renderer, the app returns `EXIT_FAILURE` before entering the main loop if it cannot load the required fonts or background images or start the GUI thread. Builds with exceptions disabled omit `catch` from the entry point. A failure to save settings does not affect the exit status.
 
 ## Examples
@@ -171,7 +173,7 @@ make CONF_X11=y appdemo
 (cd appdemo && ../out/dbg/appdemo_x11_x64_exgl_a.bin)
 ```
 
-Both buttons use the same [executable lookup function](../../../../appdemo/src/coretest.cpp). It uses the path in `APPDEMO_APPCORE` if set. Otherwise, it searches the following locations.
+Both buttons use the same [executable lookup function](../../../../appdemo/src/coretest.cpp). If `APPDEMO_APPCORE` is set, the function uses that path. Otherwise, the function searches the following locations.
 
 | Build environment | Default locations |
 | --- | --- |

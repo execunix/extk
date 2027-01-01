@@ -41,10 +41,10 @@
 | --- | --- | --- |
 | 콘솔 앱의 콜백, 워치, 타이머 | [excu2.h](../../../libex2/excu/excu2.h) | `libec2` |
 | GUI 앱의 이벤트 루프, EXGL, `ExWidget`, `ExWindow` | [extk2.h](../../../libex2/extk/extk2.h) | `libex2` |
-| `ExLabel`, `ExButton`, 리스트뷰와 레이아웃 | [exux2.h](../../../libex2/exux/exux2.h) | `libextk`, `libex2` 순서 |
-| XML 문서 로딩, 코드 생성과 윈도우 호스트 | [exbuilder.h](../../../libex2/exux/exbuilder.h) | `libextk`, `libex2` 순서 |
+| `ExLabel`, `ExButton`, 리스트뷰와 레이아웃 | [exux2.h](../../../libex2/exux/exux2.h) | `libexux`, `libex2` 순서 |
+| XML 문서 로딩, 코드 생성과 윈도우 호스트 | [exbuilder.h](../../../libex2/exux/exbuilder.h) | `libexux`, `libex2` 순서 |
 
-`libex2`는 `extk-1.2/libex2/`의 `excu/`, `exgl/`, `extk/` 소스를 함께 빌드합니다. GUI 앱에서는 콘솔 코어도 `libex2`에 들어 있으므로 `libec2`를 따로 링크하지 않습니다. `exux/`의 공용 위젯과 빌더 런타임은 `libextk`로 빌드합니다.
+`libex2`는 `extk-1.2/libex2/`의 `excu/`, `exgl/`, `extk/` 소스를 함께 빌드합니다. GUI 앱에서는 콘솔 코어도 `libex2`에 들어 있으므로 `libec2`를 따로 링크하지 않습니다. `exux/`의 공용 위젯과 빌더 런타임은 `libexux`로 빌드합니다.
 
 아래 예제의 밝은 사각형은 `ExWidget`에 `Ex_Selectable`을 설정하고 `Ex_CbActivate` 리스너를 연결해 만듭니다. `<extk2.h>`에서 위젯 API를 가져오고, Cairo로 그리기 위해 앱에서 [appgl.h](../../../appcommon/appgl.h)를 포함하고 [appgl.cpp](../../../appcommon/appgl.cpp)를 함께 컴파일합니다.
 
@@ -66,11 +66,11 @@ static void flushX11(void*, ExWindow* window, const ExRegion*) {
     window->render(painted);
     auto& x = ExApp::x11;
     if (!painted.empty()) {
-        auto& gc = window->canvas->gc;
+        auto& fbo = window->canvas->fbo;
         XImage* image = XCreateImage(x.display, x.visual, x.depth, ZPixmap, 0,
-            reinterpret_cast<char*>(gc.bits), gc.width, gc.height, 32, gc.bpl);
+            reinterpret_cast<char*>(fbo.bits), fbo.width, fbo.height, 32, fbo.bpl);
         if (image) {
-            if (image->bits_per_pixel == 32 && image->bytes_per_line == gc.bpl) {
+            if (image->bits_per_pixel == 32 && image->bytes_per_line == fbo.bpl) {
                 const ExBox& b = painted.extent;
                 XPutImage(x.display, window->getHwnd(), DefaultGC(x.display, x.screen),
                           image, b.l, b.t, b.l, b.t, b.width(), b.height());
@@ -92,9 +92,14 @@ static uint32 onActivate(void*, ExWidget*, ExCbInfo* cbinfo) {
 }
 
 static void drawBkgd(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     const double shade = wgt == ExApp::mainWnd ? .2 : .8;
-    cr.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+    gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+    gl.restoreDraw();
 }
 
 static int runWindow() {
@@ -302,7 +307,7 @@ struct ExCbInfo {
 
 `realize()`와 `unrealize()`는 시작 위젯이 이미 요청한 상태이면 1, 순회를 마치면 0을 반환합니다. 파기와 표시 여부는 별도 상태입니다. `destroy()` 후 `Ex_FreeMemory` 객체는 `ExApp::collect()`에서 해제됩니다. `init()`으로 직접 초기화한 객체는 소유자가 관리합니다.
 
-콜백이 대상을 파기할 수 있다면 호출 **전에** `auto life = widget->lifetime();`으로 토큰을 얻고, 호출 뒤에는 `life.expired()`부터 확인해주세요. 같은 주소로 객체를 다시 초기화해도 예전 토큰은 만료된 채로 남습니다.
+콜백이 대상을 파기할 수 있다면 호출 **전에** `auto life = widget->lifetime();`으로 토큰을 얻어주세요. 호출 뒤에는 `life.expired()`부터 확인해주세요. 같은 주소로 객체를 다시 초기화해도 예전 토큰은 만료된 채로 남습니다.
 
 ### 공개 리소스 (ExWgtRes)
 
@@ -352,7 +357,7 @@ void printChildren(ExWidget& parent) {
 | `getRect()` / `getBox()` | 현재 `area`와 조상 위치로 윈도우 좌표를 계산. 다음 렌더링 전에도 사용 가능 |
 | `setVisible(bool)`, `isVisible()` | 표시 상태 변경 / 조상을 포함한 표시 여부 확인. 숨길 때 입력 상태도 정리 |
 | `setOpaque(bool)`, `setOpaqueRegion(rgn)` | 전체 불투명 플래그와 위젯 기준 부분 불투명 영역을 각각 지정. 둘 다 해제하려면 `setOpaque(false)`와 `setOpaqueRegion(ExRegion())` 호출 |
-| `damage()` / `damage(clip)` | 가시 영역 / 윈도우 좌표의 유효한 사각형을 갱신 요청. 사각형은 호출자가 필요한 범위로 제한 |
+| `damage()` / `damage(clip)` | 인자가 없으면 가시 영역을, `clip`을 지정하면 윈도우 좌표의 유효한 사각형을 다시 그리도록 요청합니다. 호출자가 필요한 범위만 지정합니다. |
 | `setSelect(box)` | 선택(터치) 영역을 extent보다 넓게 지정 |
 
 ### 위젯 플래그
@@ -385,11 +390,11 @@ void printChildren(ExWidget& parent) {
 | `removeListener(type, prio = 5)` | 타입과 우선순위가 같은 첫 리스너 제거 |
 | `invokeListener(type [, cbinfo])` | `type`의 리스너를 직접 호출 |
 
-연결과 해제, 수신자 파기는 같은 이벤트 루프에서 처리합니다. [콜백 예제](libex2-02.md)에서 수명에 따른 해제와 수동 해제를 비교할 수 있습니다.
+리스너를 연결하고 해제하는 작업과 수신자를 파기하는 작업은 같은 이벤트 루프에서 처리합니다. [콜백 예제](libex2-02.md)에서 수명에 따른 해제와 수동 해제를 비교할 수 있습니다.
 
 ## 6. ExWindow: 최상위 윈도우
 
-`ExWidget`을 상속하며, 운영체제 윈도우(`HWND`, X11에서는 Window)과 연결됩니다. 포커스, 캡처, 메시지 필터를 관리합니다.
+`ExWindow`는 `ExWidget`을 상속합니다. Windows에서는 `HWND`로, X11에서는 `Window`로 운영체제 윈도우와 연결됩니다. fb0에서는 내부 핸들을 사용합니다. 포커스, 캡처, 메시지 필터를 관리합니다.
 
 | API | 설명 |
 | --- | --- |
@@ -446,10 +451,10 @@ void bindEscape(ExWindow& window) {
 | `ensureSize(w, h)` | 필요하면 직접 소유한 버퍼를 새로 할당합니다. 외부 버퍼는 확장하지 않습니다. |
 | `init(w, h, buffer)` | `ExImage::Buffer`에서 픽셀을 빌립니다. 처음 지정한 크기 안에서만 크기를 바꿀 수 있습니다. |
 | `init(ExWidget*)` | 위젯 크기로 생성 |
-| `gc` (`ExImage`) | 픽셀 버퍼 |
-| `cr` (`exgl_t*`) | 앱의 Cairo 설정과 관계없이 [캔버스](../../../libex2/extk/excanvas.h)가 관리하는 EXGL 컨텍스트입니다. |
+| `fbo` (`ExImage`) | 픽셀 버퍼 |
+| `gc` (`ExglCtx*`) | 앱의 Cairo 설정과 관계없이 [캔버스](../../../libex2/extk/excanvas.h)가 관리하는 EXGL 컨텍스트입니다. |
 | `update`, `opaque` (`ExRegion`) | 갱신 영역, 불투명 영역 |
-| `dc` (`ExAppGl*`) | 앱이 제공하고 관리하는 선택적 그리기 객체입니다. 그릴 때마다 `gc.bits`와 `gc.bpl`을 다시 읽습니다. |
+| `dc` (`ExAppGl*`) | 앱이 제공하고 관리하는 선택적 그리기 객체입니다. 그릴 때마다 `fbo.bits`와 `fbo.bpl`을 다시 읽습니다. |
 
 ### ExDrawFunc 작성
 
@@ -460,11 +465,17 @@ void bindEscape(ExWindow& window) {
 #include <appgl.h>
 
 static void drawLabel(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-    AppGl cr(canvas, damage);
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(damage);
     AppGl::Rect rc(wgt->calcRect());
-    cr.fill_rect_rgba(rc, AppGl::Color(.5, .5, .5, .8));
-    cairo_set_font_size(cr, 12.);
-    cr.show_text(wgt->getName(), AppGl::Color(1.), rc);   // 기본 정렬: 가운데
+    gl.fill_rect_rgba(rc, AppGl::Color(.5, .5, .5, .8));
+    cairo_set_font_size(gl, 12.);
+    const auto flags = ExglText::Center | ExglText::VCenter;
+    exDrawText(gl, wgt->getName(), AppGl::Color(1.), rc, flags);
+    gl.restoreDraw();
 }
 
 void bindLabel(ExWidget& label) {
@@ -474,22 +485,26 @@ void bindLabel(ExWidget& label) {
 
 ### AppGl
 
-기본 EXGL 구성에서 [`AppGl`](../../../appcommon/appgl.h)은 `Exgl`의 별칭입니다. 위 예제의 Cairo 구성에서는 [`AppGl`](../../../appcommon/appgl.cpp)이 캔버스의 픽셀 버퍼를 빌려 별도의 Cairo 컨텍스트를 만들고 소멸할 때 해제합니다. 이 구성에서 `AppGl`은 `cairo_t*`로 암시적 변환되므로 `cairo_set_font_size()` 같은 Cairo 함수를 호출할 수 있습니다. 다음 표는 Cairo 구성을 기준으로 합니다.
+기본 EXGL 구성에서 [`AppGl`](../../../appcommon/appgl.h)은 `ExglCtx`의 별칭입니다. 위 예제의 Cairo 구성에서는 [`AppGl`](../../../appcommon/appgl.cpp)이 캔버스의 픽셀 버퍼를 빌려 별도의 Cairo 컨텍스트를 만들고 소멸할 때 해제합니다. 이 구성에서 `AppGl`은 `cairo_t*`로 암시적 변환되므로 `cairo_set_font_size()` 같은 Cairo 함수를 호출할 수 있습니다. 다음 표는 Cairo 구성을 기준으로 합니다.
 
 | API | 설명 |
 | --- | --- |
-| `AppGl(canvas, damage)` | 클리핑을 설정한 Cairo 컨텍스트 |
+| `canvas->gc<AppGl>()` | 준비한 Cairo 컨텍스트 |
 | `fill_rect_rgba(rect, color)` | 사각형 채우기 |
 | `set_font(cairo_font_face_t*, size)` | 글꼴 지정 |
-| `show_text(utf8, color, rect, align)` | 사각형 안에 정렬해 텍스트 출력 |
-| `show_text(utf8, color, point)` | 지정 위치에 텍스트 출력 |
-| `text_align(utf8, rect, align)` | 정렬 위치 계산 |
-| 정렬 상수 | `Left`, `Right`, `Center`, `Top`, `Bottom`, `VCenter` (OR 조합, 기본값 0 = 가운데) |
+| `exDrawText(gl, text, color, box, flags)` | 사각형 안에 정렬해 텍스트 출력 |
+| `exDrawText(gl, text, color, point)` | 지정한 기준선 시작점에 텍스트 출력 |
+| `gl.textMetrics(text)` | 현재 글꼴로 정렬에 필요한 값 측정 |
+| [`ExglText::align(metrics, rect, flags)`](../../../libex2/exgl/exgltypes.h) | 측정값으로 기준선 시작점 계산 |
+| 가로 정렬 | `ExglText::Left`, `ExglText::Center`, `ExglText::Right` |
+| 세로 정렬 | `ExglText::Top`, `ExglText::VCenter`, `ExglText::Bottom` |
+
+독립 함수 `exDrawText()`와 정적 함수 `ExglText::align()`의 `flags`에는 가로와 세로 정렬 상수를 하나씩 골라 비트 OR로 조합합니다. 위 예제의 `ExglText::Center | ExglText::VCenter`는 기본값 0과 같으므로 마지막 인자를 생략해도 가운데에 정렬합니다.
 
 보조 타입:
 
 - `AppGl::Color(r, g, b [, a])`: 0~1 실수. `setv(0xRRGGBB)` 또는 `setv(r, g, b)`로 0~255 정수를 받습니다.
-- `AppGl::Rect`, `Box`, `Point`, `Size`: `ExRect`와 `ExBox`에서 바로 변환됩니다.
+- `AppGl::Rect`와 `AppGl::Box`는 각각 `ExRect`와 `ExBox`에서 바로 변환됩니다. `AppGl::Point`에는 좌표를, `AppGl::Size`에는 너비와 높이를 전달합니다.
 - `AppGl::Face`: FreeType 글꼴. `load(path, name)`으로 읽고 `crf`를 `set_font`에 넘깁니다.
 
 ## 8. ExTimer: 타이머
@@ -520,7 +535,7 @@ public:
 
 [ExWatch](../../../libex2/excu/exwatch.h)는 스레드 하나에서 타이머와 입출력을 처리합니다. GUI 루프에서는 윈도우 메시지를 전달하고 화면도 갱신합니다. Windows의 GUI 루프는 이벤트 핸들과 윈도우 메시지를 함께 기다립니다. 장치 입력이나 통신은 별도 워치로 분리할 수 있습니다.
 
-[ExInitProcess()](../../../libex2/excu/exthread.cpp)는 `exWatchMain`, `exWatchDisp`, `exWatchLast`를 모두 **Main Watch**로 설정합니다. `ExApp::runGui()` 실행 중에는 `exWatchMain`이 메인 스레드에 남고 `exWatchDisp`와 `exWatchLast`는 GUI 스레드의 워치를 가리킵니다. `ExPostMessage()`는 큐가 빌 때까지 `exWatchDisp` 깨우기 알림을 공유하고 `ExTimer::init(nullptr, …)`은 `exWatchLast`에 타이머를 등록합니다.
+[ExModule::init()](../../../libex2/excu/exmodule.cpp)은 `exWatchMain`, `exWatchDisp`, `exWatchLast`를 모두 **Main Watch**로 설정합니다. `ExApp::runGui()` 실행 중에는 `exWatchMain`이 메인 스레드에 남고 `exWatchDisp`와 `exWatchLast`는 GUI 스레드의 워치를 가리킵니다. `ExPostMessage()`는 큐가 빌 때까지 `exWatchDisp` 깨우기 알림을 공유하고 `ExTimer::init(nullptr, …)`은 `exWatchLast`에 타이머를 등록합니다.
 
 | 확인할 내용 | 글 |
 | --- | --- |
@@ -630,29 +645,33 @@ int main() {
 | --- | --- |
 | `static create(w, h, type)` / `init(w, h, type)` | 픽셀 메모리 할당. 초기 색은 별도로 설정 |
 | `init(w, h, type, buffer)` | 쓰기 가능한 픽셀 버퍼를 빌립니다. 행 간격을 0으로 지정하면 최소 행 크기를 씁니다. |
-| `load(fname, query = false)` | BMP, JPG, PNG 읽기. 정보 조회(`query = true`)에서는 `bits`와 `crs`가 비어 있음. GIF 미구현 |
-| `getBitsSize()` / `clear()` | 행 간격 × 높이 반환 / 표면과 직접 소유한 픽셀 메모리 해제. 외부 버퍼는 호출자가 관리합니다. |
-| `fillBox`, `fillBoxRgb`, `fillBoxAlpha`, `drawBox` | 채우기와 테두리. `fillBox`는 ARGB 네 성분을 모두 교체합니다. |
-| `blit`, `blitRgb`, `blitAlpha`, `blitAlphaOver` | 픽셀 복사, 알파 복사와 합성. `blitRgb`도 알파 바이트까지 복사 |
-| 멤버 | `width`, `height`, `bpp`, `bpl`, `bits`, `crs`(EXGL 표면) |
+| `load(fname, query = false)` | 지원하는 BMP·GIF·JPEG·PNG·TIFF 파일을 읽습니다. 정보 조회(`query = true`)에서는 `bits`가 `nullptr`입니다. |
+| `loadFd(file, imageFormat, query = false)` | 호출자가 연 파일을 처음부터 읽고 위치를 복원합니다. GIF는 `Ex_IMM_GIF`, TIFF는 `Ex_IMM_TIFF`로 지정합니다. |
+| `getBitsSize()` / `clear()` | 행 간격 × 높이 반환 / 직접 소유한 픽셀 메모리 해제. 외부 버퍼는 호출자가 관리합니다. |
+| `ExImage::fill()`, `exglBitmapFill()` | 이미지 전체 또는 상자를 채웁니다. `exglBitmapFill()`에 상자 안팎의 값을 함께 넘기면 한 번의 순회로 이미지 전체를 채웁니다. |
+| `exglBitmapDrawBox()` | 잘린 상자 안쪽에 1픽셀 테두리를 그립니다. 1×1이면 점 하나를 찍습니다. |
+| `exglBitmapBlit()` | 네 채널을 모두 복사하거나(기본값 `Copy`) 알파만 복사합니다(`Alpha`). `Over`는 알파를 미리 곱한 픽셀을 합성합니다. |
+| [`ExglCtx::drawImage()`](../../refdoc/ko/api/ExImage.md#exglctxdrawimage) | 원점, 클립과 변경 영역을 적용해 지정한 크기로 이미지를 합성합니다. |
+| 멤버 | `width`, `height`, `bpp`, `bpl`, `bits` |
+
+[GIF 읽기](../../refdoc/ko/api/ExImage.md#load)는 EXGL과 Cairo 구성에서 기본으로 켜져 있습니다(`CONF_IMM_GIF=y`). GIF87a·GIF89a의 첫 프레임을 논리 화면 크기의 정지 이미지로 읽습니다. 투명 인덱스와 인터레이스를 지원하며 애니메이션 재생과 GIF 저장은 지원하지 않습니다.
+
+Classic TIFF(`.tif`, `.tiff`)는 첫 페이지만 읽습니다. 기본값 `CONF_IMM_TIFF=y`이면 EXGL과 Cairo에서 같은 내장 디코더를 사용합니다. 무압축·PackBits·LZW 형식을 지원하며 자세한 [지원 범위와 크기 제한](../../refdoc/ko/api/ExImage.md#load)은 파일을 준비할 때 확인하면 됩니다.
 
 JPEG는 현재 1/2 배율로 읽으며 정보 조회도 출력 크기를 돌려줍니다. 프로그레시브 JPEG는 지원하지 않습니다. 32비트 PNG는 읽을 때 알파를 색에 미리 곱합니다. `preMultiply()`는 보호 멤버입니다. PNG 쓰기를 지원하는 구성에서는 공개 함수 [`savePng()`](../../refdoc/ko/api/ExImage.md#savepng)로 이미지를 저장할 수 있습니다. 이 함수는 저장에 성공하면 `true`를 반환합니다.
 
-아래 예제는 새 이미지의 픽셀 메모리를 먼저 0으로 지운 뒤 반투명 빨강을 채웁니다. `ExImage::init()`만 사용했으므로 `crs`가 없는 상태에서 메모리를 직접 다룹니다.
+아래 예제는 `fill(0)`으로 이미지를 투명한 검정으로 초기화한 뒤 작은 상자를 반투명 빨강으로 채웁니다. [`exglBitmapFill()`](../../../libex2/exgl/exgl.h)의 기본 모드는 `ExglFillMode::Replace`이므로 네 채널을 모두 지정한 값으로 바꿉니다. `getPixel()`로 상자의 첫 픽셀을 확인합니다.
 
 ```cpp
 #include <extk2.h>
-#include <cstring>
 
 int main() {
     ExImage image;
-    if (!image.init(32, 16, Ex_IMAGE_DIRECT_8888)) return 1;
-    std::memset(image.bits, 0, image.getBitsSize());
-    ExBox box(0, 0, image.width, image.height);
-    image.fillBox(&box, 0x80800000U);
+    if (!image.init(32, 16, Ex_IMAGE_DIRECT_8888) || !image.fill(0)) return 1;
+    const ExBox box(4, 2, 28, 14);
+    if (!exglBitmapFill(image, box, 0x80800000U)) return 1;
     uint32 pixel = 0;
-    std::memcpy(&pixel, image.bits, sizeof(pixel));
-    return pixel == 0x80800000U ? 0 : 1;
+    return image.getPixel(box.l, box.t, pixel) && pixel == 0x80800000U ? 0 : 1;
 }
 ```
 

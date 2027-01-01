@@ -82,7 +82,7 @@ int main(int argc, char* argv[]) {
 namespace {
 
 int runGame(ExHost& host, std::optional<uint32_t> seed, const char* snapshot) {
-    if (!host.open("libextk Tetris", GameView::Size, GameView::Size,
+    if (!host.open("libexux Tetris", GameView::Size, GameView::Size,
                    snapshot ? ExHost::Headless : ExHost::Resizable)) {
 #ifdef WIN32
         std::fputs("apptetris: cannot open the Win32 window or canvas.\n", stderr);

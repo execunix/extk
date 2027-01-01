@@ -8,6 +8,7 @@
 //
 
 #include "widgets_ui.h" // generated from the gallery by test/run.sh
+#include <explat.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -66,7 +67,7 @@ static void testBackbuffer(const std::string& path) {
     screen->setGeometry(0, 0, 600, 100);
     expect(host.resizeHeadless(500, 80) && win->area.w == 500 && win->area.h == 80 &&
            screen->getW() == 500 && screen->getH() == 80 &&
-           win->canvas->gc.width == 600 && win->canvas->gc.height == 100,
+           win->canvas->fbo.width == 600 && win->canvas->fbo.height == 100,
            "a smaller client reuses the existing canvas");
     expect(!host.resizeHeadless(0, 100) && host.resizeHeadless(500, 80) && resized == 1,
            "invalid and unchanged sizes do not trigger resize callbacks");
@@ -89,8 +90,8 @@ static void testBackbuffer(const std::string& path) {
            restored.getPixel(4, 4, pixel) && pixel == 0xff33cc22U,
            "retry reconstructs all pixels, including those outside the last damage");
     expect(host.resizeHeadless(100, 600) && win->area.w == 100 && win->area.h == 600 &&
-           screen->getW() == 100 && screen->getH() == 600 && win->canvas->cr != nullptr &&
-           win->canvas->gc.width == 100 && win->canvas->gc.height == 600,
+           screen->getW() == 100 && screen->getH() == 600 && win->canvas->isReady() &&
+           win->canvas->fbo.width == 100 && win->canvas->fbo.height == 600,
            "aspect reversal allocates only the requested canvas size");
     host.close();
     expect(!host.renderPng(path) && !host.resizeHeadless(200, 100), "closed host rejects canvas operations");
@@ -152,7 +153,7 @@ static void testListText(ExWindow* win, ExXmlListView& view, const std::string& 
     auto& list = view.view();
     const auto checkStyle = [&](bool different, const char* what) {
         expect(win->render() == 0U, "render list style");
-        const auto& image = win->canvas->gc;
+        const auto& image = win->canvas->fbo;
         const auto* const row = list.getChildHead();
         expect(row && pixelsDiffer(original, image, row->getRect()) == different, what);
         for (auto* child = list.getChildHead(); child; child = child->getBroNext()) {
@@ -179,7 +180,7 @@ static void testListText(ExWindow* win, ExXmlListView& view, const std::string& 
     (void)win->render();
     int rows = 0, buttons = 0;
     for (const auto* child = list.getChildHead(); child; child = child->getBroNext()) {
-        if (!pixelsDiffer(original, win->canvas->gc, child->getRect())) continue;
+        if (!pixelsDiffer(original, win->canvas->fbo, child->getRect())) continue;
         if (ExIsBase<ExButton>(child)) ++buttons;
         else if (std::string(child->getName()).compare(0, 4, "row_") == 0) ++rows;
     }
@@ -200,7 +201,7 @@ int main(int argc, char* argv[]) {
     ExWindow* win = host.window();
     WidgetsUi generated;
     const std::string gallery = std::string(argv[2]) + ".generated.png";
-    const bool rendered = generated.build(win, exDirName(argv[1])) && host.renderPng(gallery);
+    const bool rendered = generated.build(win, std::string(ExPath::dirName(argv[1]))) && host.renderPng(gallery);
     expect(rendered, "render the generated gallery");
     if (rendered) testListText(win, *generated.viewFiles, gallery);
     generated.galleryScreen->destroy();
@@ -235,11 +236,12 @@ int main(int argc, char* argv[]) {
     expect(surface && surface->getPlaceholder() == "프레임 대기 중" && !surface->present(),
            "Surface shows the XML placeholder until the first frame");
     const auto producer = surface ? surface->producer() : ExSurface::Producer{};
-    const auto paint = [](exgl_surface_t* image) {
-        exgl_t* cr = exgl_create(image);
-        exgl_set_source_rgb(cr, 0., 1., 0.);
-        exgl_paint(cr);
-        exgl_destroy(cr);
+    const auto paint = [](ExImage* image) {
+        ExglCtx* const gc = ExglCtx::create(image);
+        if (!gc) return false;
+        gc->setSourceRgb(0., 1., 0.);
+        gc->paint();
+        ExglCtx::destroy(gc);
         return true;
     };
     if (surface) {
@@ -247,10 +249,8 @@ int main(int argc, char* argv[]) {
                "Surface presents each completed frame once");
         (void)win->render();
         const ExPoint center = surface->getRect().center();
-        auto* output = win->canvas->gc.crs;
-        exgl_surface_flush(output);
-        const auto* row = exgl_image_surface_get_data(output) + center.y * exgl_image_surface_get_stride(output);
-        expect(reinterpret_cast<const uint32*>(row)[center.x] == 0xff00ff00U,
+        uint32 color = 0;
+        expect(win->canvas->fbo.getPixel(center.x, center.y, color) && color == 0xff00ff00U,
                "Surface draws the published frame over the placeholder");
     }
 
@@ -285,6 +285,15 @@ int main(int argc, char* argv[]) {
         dialog->setVisible(true);
         ExApp::collect();
         (void)win->render();
+    }
+
+    auto* notes = doc.get<ExTextEditor>("txtNotes");
+    expect(notes && notes->getWrap() && notes->getTabWidth() == 2 && notes->text() == "Camera 01\nReady",
+           "XML document editor reads multiline text and display settings");
+    if (notes) {
+        notes->setSelection(10, notes->text().size());
+        expect(notes->textInput({ExTextInput::Commit, "OK"}) && notes->text() == "Camera 01\nOK" &&
+               count["notesChanged"] == 1, "document edit notifies the XML handler once");
     }
 
     auto* field = doc.get<ExTextField>("txtName");

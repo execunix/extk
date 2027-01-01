@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="246" viewBox="0 0 760 246" role="img" aria-labelledby="title desc">
   <title id="title">데이터 변경 후 선택 조정</title>
-  <desc id="desc">압력 행을 숨기고 목록을 새로 고치면 선택이 인덱스 1에서 남아 있는 인덱스 0으로 이동한다.</desc>
+  <desc id="desc">압력 행을 숨기고 목록을 새로 고치면 선택이 인덱스 1에서 남은 행의 인덱스 0으로 이동합니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="244" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">데이터 변경 후 선택 조정</text>

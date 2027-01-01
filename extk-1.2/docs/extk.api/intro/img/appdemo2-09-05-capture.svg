@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="624" viewBox="0 0 920 624" role="img" aria-labelledby="title desc" xml:lang="ko">
   <title id="title">파일 이름과 캡처 요청을 함께 관리하는 방법</title>
-  <desc id="desc">요청 ID로 파일 경로를 저장합니다. 메시지 발행이 실패하면 해당 경로를 지우고, 성공하면 윈도우 핸들러가 같은 ID로 경로를 찾아 Cairo 캔버스를 PNG로 저장합니다.</desc>
+  <desc id="desc">요청 ID로 파일 경로를 저장합니다. 메시지 발행이 실패하면 해당 경로를 지우고, 성공하면 윈도우 핸들러가 같은 ID로 경로를 찾아 캔버스를 PNG로 저장합니다.</desc>
   <defs><marker id="tip" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L10 5 L0 10 Z" fill="#647B92"/></marker></defs>
   <g font-family="Noto Sans CJK KR, Noto Sans KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
   <rect x="1" y="1" width="918" height="622" rx="15" fill="#fff" stroke="#D2E0EC" stroke-width="2"/>
@@ -41,6 +41,6 @@
   <text x="753.33" y="497.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">PNG 기록</text>
   <text x="753.33" y="525.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">파일을 닫고 결과 확인</text>
   <polyline points="38,556 882,556" fill="none" stroke="#D7E1EC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="460" y="593.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">저장하는 대상은 윈도우의 Cairo 캔버스입니다. fb0의 화면 회전은 PNG에 적용되지 않습니다.</text>
+  <text x="460" y="593.27" font-size="15.2" font-weight="400" fill="#445B72" text-anchor="middle">저장하는 대상은 윈도우의 캔버스입니다. fb0의 화면 회전은 PNG에 적용되지 않습니다.</text>
   </g>
 </svg>

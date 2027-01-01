@@ -31,7 +31,7 @@ An intrusive queue stores its links in the timer itself. Both the circular list 
 
 [Input playback in appdemo2](../../../appdemo2/src/inputrecording.cpp#L188-L246) calls `start()` with the time remaining until the next input. If the queue is full, the callback schedules a retry with `start(1U)`. The [drop handler in apptetris](../../../apptetris/src/gameview.cpp#L185-L207) checks that `isActive()` is false on entry, then schedules the next drop at the current game speed.
 
-![timer Initialization and the order in which you decide to restart, stop, and auto-repeat directly after expiration from the first timer entry](img/18-01-timer-dispatch.svg)
+![Timer initialization and first scheduling, then the choice between explicit restart, stop, and automatic repetition after expiry](img/18-01-timer-dispatch.svg)
 
 [Figure 18-01 · View original](img/18-01-timer-dispatch.svg)
 
@@ -161,7 +161,7 @@ The median of the list was 128. From 256, the tree was faster in all measured ro
 
 ### 4.4. Mixing periodic timers with a shared deadline and a distant one-shot timer
 
-[`repeatBatch()`](../../../appdemo/tests/watch_bench.cpp) sets the same initial deadline for all timers and advances virtual time in 10 ms steps. `repeat_same` schedules only timers with the same period. `repeat_far` adds one one-shot timer due 4,000 seconds after the first expiration. The timer counts below exclude this additional timer.
+[`repeatBatch()`](../../../appdemo/tests/watch_bench.cpp) sets the same initial deadline for all timers and advances virtual time in 10 ms steps. `repeat_same` schedules only timers with the same period. `repeat_far` adds a single nonrepeating timer due 4,000 seconds after the first expiration. The timer counts below exclude this additional timer.
 
 | Repeat timer number | Load | `multiset`(ns/gun) | Round Roll (ns/gun) | Current tree (ns/gun) |
 | ---: | --- | ---: | ---: | ---: |
@@ -183,7 +183,7 @@ This test calls `TimerSet::invoke()` directly to process an entire batch. It exc
 
 ### 5.1. Performance measurement
 
-Run in `extk-1.2/` on a repository with two base commits. Get Git, Bash, Python 3, GNU Make, C++17 compiler and [Development package required for app build](../../../../README.en.md#build-linux) on a Linux x86-64 host that doesn't have the SDK configured. The numbers below are the logical CPUs of the measured thread and the two worker threads, respectively. You can also change the number that the host can use.
+Run the commands from `extk-1.2/` in a repository containing both reference commits. Use an x86-64 Linux host with no SDK configured. Install Git, Bash, Python 3, GNU Make, a C++17 compiler, and the [development packages needed to build the apps](../../../../README.en.md#build-linux). The numbers below select logical CPUs for the measured thread and two worker threads, respectively. Choose CPU numbers available on your host.
 
 ```sh
 ROUNDS=9 JOBS=6 bash appdemo/tests/watch_bench.sh 8f6c6bb 4 6 8
@@ -212,7 +212,7 @@ done
 | [Timer ordering and wraparound](../../../appdemo/tests/watch_timer.cpp) | A timer rescheduled at `UINT64_MAX - 1` with a 2 µs period ran after the timer already scheduled for 0. |
 | [Scheduling, stopping and expiring timers](../../../appdemo/tests/watch_timer.cpp) | The test ran 4,096 operations on 96 timers. Callback order, wait times and active states matched an array-based reference ordered by deadline and registration sequence. |
 | [Nested modal loops](../../../appdemo/tests/watch_runtime.cpp) and [receiver lifetime](../../../libex2/exux/tests/connection.cpp) | Cancelling a modal loop from a callback preserved pending timers. The tests also covered restarting and destroying timers and handling expired receivers. |
-| Linux host | The epoll, timerfd, ppoll, ASan and UBSan checks passed, as did the fb0 and X11 memory canvas tests. Window tests for `libextk`, `appdemo2` and `extkbldr` passed under Xvfb. |
+| Linux host | The epoll, timerfd, ppoll, ASan and UBSan checks passed, as did the fb0 and X11 memory canvas tests. Window tests for `libexux`, `appdemo2` and `extkbldr` passed under Xvfb. |
 | Windows x64 | We rebuilt `libex2` and `watch_timer.cpp` with MSVC 19.52 in Visual Studio 2026. All four runs on native Windows passed, including the modal event test. |
 
 A separate test build executed 100,000 operations in each of three cases, covering ordinary timestamps, the sign boundary, and 64-bit counter wraparound. Each operation checked the root color, children of red nodes, black height of each path, parent links, in-order traversal, and both endpoint caches. All 300,000 operations matched the reference. This extra check is separate from the regression scripts above.

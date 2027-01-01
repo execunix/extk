@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="694" viewBox="0 0 960 694" role="img" aria-labelledby="title desc" xml:lang="en">
   <title id="title">From a GUI message to a frame</title>
-  <desc id="desc">ExPostMessage copies a message. The GUI watch processes messages and due timers before drawing and collecting widgets. Posted callbacks use a separate queue.</desc>
+  <desc id="desc">ExPostMessage copies a message. exWatchDisp processes messages and due timers before drawing and collecting widgets. Posted callbacks use a separate queue.</desc>
   <rect width="960" height="694" fill="#fff"/>
   <g font-family="Liberation Sans, Noto Sans CJK KR, Malgun Gothic, sans-serif">
     <text x="26" y="40" fill="#12344e" font-size="25" font-weight="700" text-anchor="start">From a GUI message to a frame</text>
@@ -18,7 +18,7 @@
     <text x="480" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Skip expired receivers</text>
     <rect x="663" y="111" width="270" height="108" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
     <text x="798" y="141" fill="#174870" font-size="19" font-weight="700" text-anchor="middle">exWatchDisp</text>
-    <text x="798" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Signal the GUI watch</text>
+    <text x="798" y="172" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Wake when needed</text>
     <text x="798" y="197" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Reuse a pending wakeup</text>
     <path d="M297 165H336" fill="none" stroke="#6989a3" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M345 165l-9 -5v10Z" fill="#6989a3"/>

@@ -32,7 +32,7 @@ Running the appcore self-tests from appdemo
     On Windows, build appcore in the same Visual Studio configuration as appdemo.
     Select Right Panel at the bottom, then Run appcore at the top right.
     appdemo starts appcore without arguments and writes selftest and a newline to its stdin.
-    It closes the write end of the pipe to signal EOF and reads the results from stdout.
+    appdemo closes the write end of the pipe to signal EOF and reads the results from stdout.
     The results widget shows the verdict for each of the 12 tests and the totals.
     Duplicate or missing test names and inconsistent totals invalidate the report.
     Select Stop or press Esc to cancel a run and close the widget.
@@ -78,7 +78,7 @@ Stress testing
     Choose 1 to 64 outstanding requests per channel, 30/60/120 FPS, and 0 to 32 blend layers.
     Leave the channels disconnected to test rendering alone.
     For traffic, select Right Panel > Connect 4 and use F1 in Setup to change TCP settings.
-    Target rate adds 2000, 5000, 10000 packets/s and Unlimited.
+    Target rate adds 2000, 5000, and 10000 packets/s, plus Unlimited.
     Packet size extends to 65536 payload bytes.
     The stress command is set <pps> <payload_bytes> <window>, with 0 pps for Unlimited.
     The server confirms all three values before the four clients resume.
@@ -97,10 +97,14 @@ CPU rendering on Linux (see appdemo/EXGL.en.md)
     The host tools require a C++17 compiler, pkg-config, FreeType, and libpng.
     EXGL uses the matching .fonts and .images files beside the executable by default.
     Cairo requires the original BMP and PNG files and both decoders.
+    Both renderers read the first frame of a GIF and the first page of a Classic TIFF file.
+    CONF_IMM_GIF=n and CONF_IMM_TIFF=n disable their respective runtime decoders.
+    The host tool can still pack both formats.
+    Run make -C appdemo install CONF_CAIRO=y to install the Cairo executable, four fonts in
+    res/font/, and both images in res/img/ under the installation directory.
     For caller-owned font packs, pixels, and regions, see Caller-owned storage in EXGL.en.md.
-    With CONF_IMAGE_PACK=n, install the .fonts file and copy S01090.bmp and S01051.PNG
-    to res/img/ under the working directory.
-    The install target omits these two images.
+    For EXGL with CONF_IMM_PACK=n, the install target copies the executable and .fonts file.
+    Copy S01090.bmp and S01051.PNG to res/img/ under the working directory.
     Use EXGL_SIMD=scalar for portable C++ or neon to require ARM NEON.
     Test EXGL_SIMD=packed on 64-bit CPUs without effective vectorization.
     APPDEMO_BG_ALPHA=173 selects a background opacity of 173/255 at startup.
@@ -113,7 +117,8 @@ Linux without compiler RTTI or C++ exceptions
 Windows with Visual Studio 2022 or 2026
     Build the Unicode appdemo project.
     The library API uses UTF-8 strings.
-    Use appdemo.exe with appdemo.fonts and appdemo.images or pass /p:CONF_CAIRO=y.
+    For the default EXGL build, keep appdemo.fonts and appdemo.images next to appdemo.exe.
+    To build with Cairo, pass /p:CONF_CAIRO=y to MSBuild.
     WatchApp::initIomux() in src/watch.cpp starts the Win32 I/O sample.
     In a Debug build, the Visual Studio Output window shows hWakeupNoti signaled...
     about every five seconds and hStorageNoti root fs changed... on directory changes.

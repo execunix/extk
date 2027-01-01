@@ -6,7 +6,7 @@
 
 [libex2/exux/exproject.h](../../../../libex2/exux/exproject.h) · [libex2/exux/exproject.cpp](../../../../libex2/exux/exproject.cpp)
 
-[`load`](#load) · [`parse`](#parse) · [`module`](#module) · [`link`](#module) · [`replaceScreen`](#replacescreen) · [`setLink`](#setlink) · [`toXml`](#toxml) · [`save`](#save)
+[`load`](#load) · [`parse`](#parse) · [`module`](#module) · [`link`](#module) · [`replaceScreen`](#replacescreen) · [`setLink`](#setlink) · [`toXml`](#toxml) · [`save`](#save) · [`exWriteTextFile`](#exwritetextfile)
 
 ## load
 
@@ -28,7 +28,7 @@ static bool load(const std::string& file, ExProject& out, std::string& err);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -68,7 +68,7 @@ static bool parse(const std::string& manifest, const std::string& projectFile,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -106,7 +106,7 @@ const ExProjectLink* link(const std::string& module, const std::string& widget) 
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -143,7 +143,7 @@ bool replaceScreen(const std::string& module, const std::string& xml, std::strin
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -182,7 +182,7 @@ bool setLink(const std::string& module, const std::string& widget,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -214,7 +214,7 @@ std::string toXml() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -250,7 +250,7 @@ bool save(std::string& err) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -266,7 +266,45 @@ bool save(std::string& err) const;
 
 **See also**
 
-[`ExProject::replaceScreen`](ExProject.md#replacescreen) · [`ExCodegen::write`](ExCodegen.md#write) · [예제](#examples)
+[`ExProject::replaceScreen`](ExProject.md#replacescreen) · [`ExCodegen::write`](ExCodegen.md#write) · [`exWriteTextFile`](#exwritetextfile) · [예제](#examples)
+
+## exWriteTextFile
+
+**Synopsis**
+
+```cpp
+#include <exproject.h>
+
+bool exWriteTextFile(const std::string& file, const std::string& text, std::string& err);
+```
+
+**Arguments**
+
+- `file` — 저장할 파일의 UTF-8 경로입니다. 빈 문자열이나 널 문자가 포함된 경로는 사용할 수 없습니다.
+- `text` — 저장할 내용입니다. 인코딩과 줄바꿈을 변환하지 않습니다.
+- `err` — 실패 원인을 받을 문자열입니다.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+대상 디렉터리 안에 임시 파일을 만들어 내용을 모두 씁니다. 대상이 일반 파일이면 원본의 권한을 임시 파일에 복사합니다. 준비가 끝나면 임시 파일의 이름을 바꿔 대상 파일을 만들거나 교체합니다. 심볼릭 링크로 지정한 파일은 링크를 유지하고 실제 대상만 교체합니다. 대상이 없는 심볼릭 링크는 거부합니다.
+
+여러 화면과 프로젝트 파일을 함께 저장할 때는 각 파일의 백업과 복구를 처리하는 [`ExProject::save()`](#save)를 사용합니다.
+
+**Returns**
+
+성공하면 `err`를 비우고 `true`를 반환합니다. 경로 확인, 임시 파일 작성, 권한 복사 또는 파일 교체에 실패하면 `err`에 원인을 기록하고 `false`를 반환합니다.
+
+**Classification**
+
+`<exproject.h>`에 선언한 독립 함수입니다. `ExProject` 객체를 만들지 않아도 호출할 수 있습니다.
+
+**See also**
+
+[`ExProject::save`](#save) · [`ExCodegen::write`](ExCodegen.md#write) · [예제](#examples)
 
 ## Examples
 

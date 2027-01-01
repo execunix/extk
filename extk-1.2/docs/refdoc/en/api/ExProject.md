@@ -6,7 +6,7 @@ A `<Project>` combines one startup screen with dialog modules. Each module holds
 
 [libex2/exux/exproject.h](../../../../libex2/exux/exproject.h) · [libex2/exux/exproject.cpp](../../../../libex2/exux/exproject.cpp)
 
-[`load`](#load) · [`parse`](#parse) · [`module`](#module) · [`link`](#module) · [`replaceScreen`](#replacescreen) · [`setLink`](#setlink) · [`toXml`](#toxml) · [`save`](#save)
+[`load`](#load) · [`parse`](#parse) · [`module`](#module) · [`link`](#module) · [`replaceScreen`](#replacescreen) · [`setLink`](#setlink) · [`toXml`](#toxml) · [`save`](#save) · [`exWriteTextFile`](#exwritetextfile)
 
 ## load
 
@@ -28,7 +28,7 @@ static bool load(const std::string& file, ExProject& out, std::string& err);
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -68,7 +68,7 @@ static bool parse(const std::string& manifest, const std::string& projectFile,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -106,7 +106,7 @@ const ExProjectLink* link(const std::string& module, const std::string& widget) 
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -143,7 +143,7 @@ bool replaceScreen(const std::string& module, const std::string& xml, std::strin
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -182,7 +182,7 @@ bool setLink(const std::string& module, const std::string& widget,
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -214,7 +214,7 @@ std::string toXml() const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -250,7 +250,7 @@ bool save(std::string& err) const;
 
 **Library**
 
-`libextk` → `libex2`
+`libexux` → `libex2`
 
 **Description**
 
@@ -266,7 +266,45 @@ Screen project management.
 
 **See also**
 
-[`ExProject::replaceScreen`](ExProject.md#replacescreen) · [`ExCodegen::write`](ExCodegen.md#write) · [Examples](#examples)
+[`ExProject::replaceScreen`](ExProject.md#replacescreen) · [`ExCodegen::write`](ExCodegen.md#write) · [`exWriteTextFile`](#exwritetextfile) · [Examples](#examples)
+
+## exWriteTextFile
+
+**Synopsis**
+
+```cpp
+#include <exproject.h>
+
+bool exWriteTextFile(const std::string& file, const std::string& text, std::string& err);
+```
+
+**Arguments**
+
+- `file` — UTF-8 destination path. The path must be nonempty and contain no embedded NUL.
+- `text` — Contents to save. The function preserves the encoding and line endings.
+- `err` — Receives a diagnostic on failure.
+
+**Library**
+
+`libexux` → `libex2`
+
+**Description**
+
+The function writes all the contents to a temporary file under the destination directory. If the destination is a regular file, the function copies its permissions to the temporary file. A final rename creates or replaces the destination. For a symbolic link, the function preserves the link and replaces its target. It rejects dangling symbolic links.
+
+To save several screens together with a project file, use [`ExProject::save()`](#save) to handle backups and recovery for each file.
+
+**Returns**
+
+Clears `err` and returns `true` on success. If path resolution, writing the temporary file, copying permissions, or replacing the destination fails, the function sets `err` and returns `false`.
+
+**Classification**
+
+Free function declared in `<exproject.h>`. No `ExProject` instance is required.
+
+**See also**
+
+[`ExProject::save`](#save) · [`ExCodegen::write`](ExCodegen.md#write) · [Examples](#examples)
 
 ## Examples
 

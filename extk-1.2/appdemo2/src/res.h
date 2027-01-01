@@ -8,6 +8,10 @@
 
 #include "../../appcommon/appgl.h"
 #include <extk2.h>
+#if !CONF_CAIRO
+#include <memory>
+class ExRes;
+#endif
 
 namespace demo2 {
 
@@ -15,16 +19,17 @@ struct UiSettings;
 
 // Res - every static resource of the application.
 //
-// The faces stay null when the font files are not found; cairo then falls
-// back to its own default face, so a missing res directory never crashes a
-// draw function. Images keep bits and crs null for the same reason, every
-// user must check them.
+// Missing fonts use the backend default when available. Check image
+// storage before drawing because the resource directory is optional.
 /** @brief 화면 그리기에 사용하는 공용 폰트, 색상, 이미지, 문구를 모은다. */
 struct Res {
     char path[512];     // the found resource directory, "" when none
 
-    /** @brief 일반체와 굵은체를 그리는 데 재사용하는 Cairo 글꼴 자원. */
+    /** @brief 일반체와 굵은체를 그리는 데 재사용하는 글꼴 자원. */
     struct Fonts {
+#if !CONF_CAIRO
+        std::shared_ptr<ExRes> resources;
+#endif
         AppGl::Face gothic;       // NanumGothic.ttf
         AppGl::Face gothic_B;     // NanumGothicBold.ttf
     } f;

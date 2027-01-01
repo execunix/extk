@@ -18,10 +18,19 @@ public:
     void reset();
     bool active() const noexcept { return target != 0; }
     unsigned refresh(unsigned fps, unsigned layers, const Totals& totals);
-    void drawTitle(AppGl& cr, const AppGl::Rect& box);
-    void drawLayers(ExCanvas* canvas, const ExRegion* damage, const ExRect& box) const;
+    unsigned layerCount() const noexcept { return passes; }
+    double layerPhase() const noexcept { return phase; }
+    struct Title {
+        static constexpr const char* labels[] = {"APP CPU", "FPS", "RX pps", "RX MiB/s", "RTT ms", "ERR"};
+        ExglTextMetrics badge{}, label[6]{};
+        bool hasErrors = false;
+    };
+    const Title& measureTitle(AppGl& gl, char (&values)[6][32]);
 
 private:
+    const AppGl::FontFace* badgeFace = nullptr;
+    const AppGl::FontFace* labelFace = nullptr;
+    Title title;
     Totals previous;
     uint64 lastTime = 0, lastCpu = 0, due = 0, errors = 0;
     unsigned target = 0, passes = 0, frames = 0;

@@ -26,6 +26,7 @@ private:
         bool textInput(const ExTextInput& input) override;
         ExRect textCursorRect() const override;
         WgtUserEdit& editor;
+        std::unique_ptr<AppTextCache> line;
         std::string preview;
         size_t preview_cursor = 0;
     };

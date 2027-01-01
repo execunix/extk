@@ -117,9 +117,9 @@
 같은 Wine 환경에서 `SC_SIZE`를 약 800 ms 동안 유지하고 두 방식을 각각 3회 비교했습니다. Main Watch에서 25 ms 타이머를 먼저 시작했습니다. Window Thread가 진입 알림을 게시하고 I/O 이벤트를 설정한 다음 `WM_GETMINMAXINFO`로 최소 너비를 질의했습니다. 대조군에서도 조절이 끝나도록 시험용 스레드가 Esc를 게시했습니다.
 
 - **공유값만 복사한 경우** — 최소 너비를 읽을 때만 잠근 뒤 원본에 317을 썼습니다. 조절 중 타이머가 32~33회 실행됐고 진입 알림은 0 ms, I/O는 0~1 ms에 처리됐습니다.
-- **기본 처리 전체를 잠근 경우** — `DefWindowProcW()` 전후로 잠근 상태에서 같은 질의에 317을 반환했습니다. 조절 중 타이머는 0회였습니다. 진입 알림은 803~807 ms, I/O는 803~806 ms 뒤에 처리됐습니다. [재귀 잠금](../../libex2/excu/exthread.cpp#L123-L199)이라 안쪽 질의가 `leave()`해도 바깥 잠금이 남았습니다.
+- **기본 처리 전체를 잠근 경우** — `DefWindowProcW()` 전후로 잠근 상태에서 같은 질의에 317을 반환했습니다. 조절 중 타이머는 0회였습니다. 진입 알림은 803~807 ms, I/O는 803~806 ms 뒤에 처리됐습니다. [재귀 잠금](../../libex2/excu/exthread.cpp#L119-L195)이라 안쪽 질의가 `leave()`해도 바깥 잠금이 남았습니다.
 
-실행 기록 6회는 `extk-1.2/`에서 `bash wip/main-watch/window_thread.sh . locks`로 얻었습니다. 시간은 조절 진입을 기준으로 `GetTickCount64()`로 측정했습니다. 0 ms는 같은 눈금에서 측정됐다는 뜻입니다. 이 시험은 잠금 범위의 영향을 비교합니다. 측정 당시에는 소유자를 일반 `DWORD`로 저장하고 커널 뮤텍스를 얻기 전에 읽어 데이터 경쟁이 생길 수 있었습니다. 현재 [ExMutex](../../libex2/excu/exthread.h#L56-L77)는 [네이티브 재귀 뮤텍스](../../libex2/excu/exthread.cpp#L123-L199)로 진입을 제어하고 소유 여부는 스레드별 식별자와 원자 변수로 확인합니다.
+실행 기록 6회는 `extk-1.2/`에서 `bash wip/main-watch/window_thread.sh . locks`로 얻었습니다. 시간은 조절 진입을 기준으로 `GetTickCount64()`로 측정했습니다. 0 ms는 같은 눈금에서 측정됐다는 뜻입니다. 이 시험은 잠금 범위의 영향을 비교합니다. 측정 당시에는 소유자를 일반 `DWORD`로 저장하고 커널 뮤텍스를 얻기 전에 읽어 데이터 경쟁이 생길 수 있었습니다. 현재 [ExMutex](../../libex2/excu/exthread.h#L56-L77)는 [네이티브 재귀 뮤텍스](../../libex2/excu/exthread.cpp#L119-L195)로 진입을 제어하고 소유 여부는 스레드별 식별자와 원자 변수로 확인합니다.
 
 ### 2.8. libex2의 API 호환 범위
 
@@ -305,13 +305,13 @@ Linux x86-64 호스트에서 MinGW-w64 GCC 14(POSIX 스레드)로 빌드하고 W
 bash wip/main-watch/aux_wait.sh
 ```
 
-**적합 판정 사유** — 대기만 보조 스레드에 두면 콜백은 지금처럼 메인 스레드에서 실행됩니다. `libex2` 콜백이 직접 호출하는 `setTitle()`, `showWindow()`, 입력기 함수처럼 윈도우를 만든 스레드에서 호출해야 하는 API를 그대로 쓸 수 있고, 윈도우 프로시저와 콜백 사이에 잠금이 필요하지 않습니다. 깨우기 메시지는 어느 메시지 루프에서든 디스패치되므로 이동·크기 조절과 중첩 모달 중에도 같은 경로로 처리합니다.
+**적합 판정 사유** — 시험에서 보조 스레드는 대기만 맡고 `libex2` 콜백은 메인 스레드에서 실행했습니다. 따라서 콜백에서 `setTitle()`, `showWindow()`와 입력기 함수를 윈도우를 만든 스레드에서 그대로 호출할 수 있었습니다. 윈도우 프로시저와 콜백 사이에 별도 잠금도 필요하지 않았습니다. 각 메시지 루프가 깨우기 메시지를 전달하므로 이동·크기 조절과 중첩 모달 중에도 같은 경로로 처리했습니다.
 
 #### 2.11.5. libex2에 적용하는 방법
 
-Windows의 [`IomuxMap::invoke()`](../../libex2/excu/exwatch_w32.cpp#L187-L210)와 [`runModal()`](../../libex2/extk/exmodal.cpp#L157-L201)의 순서를 다음처럼 나눕니다. Linux 경로는 바꾸지 않습니다.
+검토 당시에는 Windows에서 [`IomuxMap::invoke()`](../../libex2/excu/exwatch_w32.cpp#L187-L210)와 [`runModal()`](../../libex2/extk/exmodal.cpp#L157-L201)의 처리를 다음처럼 나누는 방안을 제안했습니다. Linux 경로는 그대로 두기로 했습니다.
 
-| 현재 | 변경 |
+| 검토 당시 구현 | 변경안 |
 | --- | --- |
 | `invoke()`가 `MsgWaitForMultipleObjectsEx()`로 핸들과 메시지를 함께 대기 | 메인 스레드는 메시지만 기다립니다. 핸들 대기는 보조 스레드가 맡습니다. |
 | `evWake`는 Main Watch가 기다리는 핸들 | 보조 스레드의 대기 집합에 넣습니다. 다른 스레드의 [`ExPostMessage()`](../../libex2/extk/exmessage.cpp#L209-L217)는 지금처럼 `evWake`만 설정하면 됩니다. |
@@ -345,11 +345,11 @@ Windows의 [`IomuxMap::invoke()`](../../libex2/excu/exwatch_w32.cpp#L187-L210)�
 | **[Window Thread 분리](#32-windows-대기와-공통-이벤트-처리)** (우선 검토) | Main Watch: 타이머·I/O·모달·위젯 콜백 | 윈도우 생성과 파괴, 메시지 루프, Windows에 즉시 돌려줄 응답 | 콜백에서 호출하는 `HWND` API가 스레드 간 동기 전송이 됩니다. |
 | [대기만 보조 스레드에 두기](#211-대기를-항상-보조-스레드에-두는-안) | 윈도우, 메시지 루프, Main Watch의 모든 콜백 | I/O 핸들과 타이머 기한 대기, 깨우기 메시지 게시 | 이벤트마다 스레드 간 메시지 1건이 듭니다. |
 
-Window Thread 분리를 먼저 검토하고, 콜백에서 호출하는 `HWND` API의 스레드 친화성이 문제가 되면 대기만 보조 스레드에 두는 구성과 비교해 결정합니다. [중간 취소](12_Sync_Popup_Nested_Loop_Design.md#29-중간-취소-시험과-수명-문제)는 어느 구성에서든 `libextk`에서 처리할 수 있습니다.
+Window Thread 분리를 먼저 검토하고, 콜백에서 호출하는 `HWND` API의 스레드 친화성이 문제가 되면 대기만 보조 스레드에 두는 구성과 비교해 결정합니다. [중간 취소](12_Sync_Popup_Nested_Loop_Design.md#29-중간-취소-시험과-수명-문제)는 어느 구성에서든 `libexux`에서 처리할 수 있습니다.
 
 ### 3.2. Windows 대기와 공통 이벤트 처리
 
-1. **Main Watch가 계속 대기하고 실행합니다.** [`ExInitProcess()`](../../libex2/excu/exthread.cpp#L372-L421)가 등록한 메인 스레드에서 내부 메시지와 타이머, I/O, 모달, 위젯과 레이아웃을 처리합니다. Windows에서는 IoMux가 `WaitForMultipleObjects()`로 `evWake`와 등록 핸들을 기다립니다. 다음 타이머 기한이 대기 시간의 상한입니다. 이동·크기 조절에 들어가도 대기 주체를 바꾸지 않습니다. Linux는 기존 X11·fb0 입력 경로와 I/O 대기를 유지합니다.
+1. **Main Watch가 계속 대기하고 실행합니다.** [`ExModule::init()`](../../libex2/excu/exmodule.cpp)이 등록한 메인 스레드에서 내부 메시지와 타이머, I/O, 모달, 위젯과 레이아웃을 처리합니다. Windows에서는 IoMux가 `WaitForMultipleObjects()`로 `evWake`와 등록 핸들을 기다립니다. 다음 타이머 기한이 대기 시간의 상한입니다. 이동·크기 조절에 들어가도 대기 주체를 바꾸지 않습니다. Linux는 기존 X11·fb0 입력 경로와 I/O 대기를 유지합니다.
 2. **Window Thread가 윈도우를 소유합니다.** 일반 스레드 하나가 `HWND`를 생성하고 메시지를 꺼내 디스패치합니다. 별도 Watch는 필요하지 않습니다. 크기 제한, 비클라이언트 영역 판정, 캡처와 입력기 처리는 이 스레드에서 끝냅니다. 동기 질의에는 미리 받은 최신 설정으로 답하고 필요한 기본 처리는 한 번만 실행합니다. 공유값을 읽어야 할 때만 `enter()`·`leave()`로 보호합니다. 이 안에서는 `DefWindowProcW()` 호출 전에 공유값 잠금을 풀도록 제안했습니다. 최종 구현에서 위젯과 윈도우 프로시저를 함께 보호하는 방식은 [6.2절](#62-win32-메시지-처리와-잠금)에서 확인하면 됩니다.
 3. **앱이 쓸 값만 순서대로 보냅니다.** 좌표·키·확정 문자열·변경된 크기와 윈도우의 세대 번호를 복사해 Main Watch에 알립니다. [기존 `DefWndProc(ExMsg&)`](../../libex2/extk/exwproc.cpp#L478-L491)로 원본을 재전송하면 필터나 OS 기본 처리가 다시 실행될 수 있어 위젯 전달 경로를 분리합니다. [기존 큐](../../libex2/extk/exmessage.h#L280-L296)는 256칸이므로 [게시 실패](../../libex2/extk/exmessage.cpp#L120-L162)에 대비해 누름·뗌·취소·종료는 순서대로 보관하고 재시도합니다. 같은 조건의 연속 이동만 합치고 한 번에 처리할 건수를 제한해 타이머와 I/O에 차례가 돌아오게 합니다.
 4. **표시와 종료를 따로 확인합니다.** Main Watch가 그리기를 마친 프레임을 게시하면 Window Thread가 [`WM_PAINT`에서 표시](../../appdemo2/src/lcdout.cpp#L120-L154)합니다. [크기가 바뀌어도](../../appdemo2/src/lcdout.cpp#L178-L228) 표시가 끝날 때까지 이전 프레임을 보관합니다. 종료 요청은 소유 스레드에 보내고, 그 스레드가 [윈도우를 파괴](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-destroywindow)한 뒤 `WM_QUIT`을 받으면 Main Watch에 완료를 알립니다. Main Watch는 더 이상 전달할 이벤트가 없는지 확인하고 자원을 회수합니다.

@@ -61,7 +61,7 @@ std::vector<MediaEntry> recent(const std::vector<std::string>& roots, MediaKind 
 
 std::string findCover(const std::string& dir);         // folder.jpg, cover.png, ... or ""
 int64 wavDurationMs(const std::string& path);           // -1 when unknown
-bool imageSize(const std::string& path, int32& w, int32& h); // PNG/JPEG/GIF/BMP header only
+bool imageSize(const std::string& path, int32& w, int32& h); // original dimensions, no pixel decode
 
 std::string expandHome(const std::string& path);       // "~/Music" -> "/home/u/Music"
 std::string displayPath(const std::string& path);      // "/home/u/Music" -> "~/Music"

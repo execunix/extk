@@ -14,12 +14,12 @@ extk is a C++17 toolkit for console and graphical applications on embedded Linux
 | --- | --- | --- |
 | Console | **libec2** · [`<excu2.h>`](extk-1.2/libex2/excu/excu2.h) | Run communication tests with [appcore](extk-1.2/docs/refdoc/en/app/appcore.md) and check send and receive counts and round-trip times. |
 | GUI foundation | **libex2** · [`<extk2.h>`](extk-1.2/libex2/extk/extk2.h) | Hold a button in [appdemo](extk-1.2/docs/refdoc/en/app/appdemo.md) to move a panel. |
-| Common widgets | **libextk** · [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h) | Scroll a list view and enter Korean text in [appdemo2](extk-1.2/docs/refdoc/en/app/appdemo2.md). |
-| XML screens and code generation | **libextk** · [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h) | Place widgets and generate C++ code in [extkbldr](extk-1.2/extkbldr/README.en.md). |
+| Common widgets | **libexux** · [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h) | Scroll a list view and enter Korean text in [appdemo2](extk-1.2/docs/refdoc/en/app/appdemo2.md). |
+| XML screens and code generation | **libexux** · [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h) | Place widgets and generate C++ code in [extkbldr](extk-1.2/extkbldr/README.en.md). |
 
 `libec2` and `libex2` each compile the callback, event loop, timer, and communication code.
 Link each executable with only one of the two libraries.
-For static builds of apps that use shared widgets or XML screens, link `libextk`, `libex2`, and
+For static builds of apps that use common widgets or XML screens, link `libexux`, `libex2`, and
 the system libraries in that order.
 
 [Design and migration guide](extk-1.2/docs/devnote/en/22_Integrated_Design.md) ·
@@ -42,6 +42,16 @@ the system libraries in that order.
   Change widgets and call `damage()` in input handlers or timers.
   [Caller-owned GUI storage](DESIGN.en.md#35-caller-owned-gui-storage) lets you plan memory for
   region operations, widget reclamation, and screen updates before entering the main loop.
+- **[Text layout](extk-1.2/docs/refdoc/en/api/ExTextLayout.md#shape)** uses HanShape in `libexux`
+  to position modern Hangul, Latin letters, and digits from left to right.
+  [Multiline layout](extk-1.2/docs/refdoc/en/api/ExTextLayout.md#block) uses ICU for line breaks
+  and paragraph direction and displays Hebrew and Arabic with suitable fonts.
+  ICU identifies grapheme boundaries in the original text so you can select and delete
+  decomposed Hangul one syllable at a time.
+- **[The text editor](extk-1.2/docs/refdoc/en/api/ExTextEditor.md)** reuses paragraph layouts.
+  Multiple views can share a [document](extk-1.2/docs/refdoc/en/api/ExTextDocument.md).
+  Open multiple text tabs in `extkbldr` and search or replace unsaved text.
+  [Deployment checks](extk-1.2/docs/TEXT-DEPLOY.en.md) detect indirect HarfBuzz dependencies.
 - **Per-thread event loops (`ExWatch`)** process timers and messages and monitor file descriptors
   or handles.
   On Windows and Linux, `post()` and `postBatch()` send work to another watch.
@@ -57,7 +67,7 @@ the system libraries in that order.
   `WatchGui` applies the latest values to widgets on the GUI thread.
 - **[libec2](extk-1.2/libex2/CORE.en.md)** is a console library that runs without a display.
   Run `make libec2` and `make test-core` from `extk-1.2/`.
-  Run `make sdk-core` to create the [source SDK](extk-1.2/libex2/SDK.en.md) in `out/libec2.zip`.
+  Run `make sdk-core` to create the [source SDK](extk-1.2/libex2/SDK.en.md) in `pkg/sdk/libec2.zip`.
   [appcore](extk-1.2/docs/refdoc/en/app/appcore.md) also tests communication between
   processes and between devices.
 - **Output targets** include X11 windows, the Linux framebuffer (`/dev/fb0`), and Win32 windows.
@@ -89,9 +99,9 @@ These screenshots show appdemo running on x86-64 Linux with X11.
     │   ├── exgl/        #   built-in EXGL renderer
     │   ├── extk/        #   base toolkit, extk2.h
     │   ├── exux/        #   extended widgets and builder runtime, exux2.h and exbuilder.h
-    │   │   ├── Makefile #     libextk build rules
+    │   │   ├── Makefile #     libexux build rules
     │   │   ├── tests/   #     widget and integration tests
-    │   │   └── *.md     #     libextk guides and change log
+    │   │   └── *.md     #     libexux guides and change log
     │   ├── Makefile     #   builds the two libraries together or separately
     │   ├── core.mk      #   static libec2 library for console apps
     │   ├── target-ar/   #   static libex2 library for UX
@@ -106,14 +116,21 @@ These screenshots show appdemo running on x86-64 Linux with X11.
     ├── appkodi/         # media center example (built separately with make appkodi)
     ├── docs/
     │   ├── extk.api/    #   articles for api.execunix.net (intro/ 01–30)
-    │   ├── refdoc/      #   Korean and English API references and app manuals for libec2, libex2, and libextk, and the web page generator (web/)
-    │   └── devnote/     #   development notes on design reviews, performance measurements, and test results
+    │   ├── refdoc/      #   Korean and English API references and app manuals for libec2, libex2, and libexux, and the web page generator (web/)
+    │   ├── devnote/     #   design reviews, performance measurements, and test results
+    │   └── TEXT-DEPLOY.en.md  # HarfBuzz checks and deployment (Korean in TEXT-DEPLOY.md)
     ├── mkcore/          # shared build settings (config.mk, depend.mk) and the deploy script (deploy.sh)
+    │   └── msvc/        #   shared MSBuild settings for Visual Studio 2022 and 2026
+    ├── tools/           # private FreeType and FFmpeg builds and HarfBuzz dependency checks
+    ├── dependent.md     # external dependencies by app and build configuration files (Korean)
     ├── build-vs2022/    # Visual Studio 2022 solution for Windows
     ├── build-vs2026/    # Visual Studio 2026 solution for Windows
-    ├── cairo-*/ pixman-*/ freetype-*/ libpng-*/ zlib-*/ jpeg-7/ tiff-3.8.2/ ffmpeg-110526/
-    │                    # third-party library sources (the Visual Studio builds use the newest version of each, jpeg-7, and tiff-3.8.2)
-    ├── pkg/             # make install output (bin_x11_x64/ and others)
+    ├── cairo-1.16.0/ pixman-0.40.0/ freetype-2.10.1/
+    ├── libpng-1.6.37/ zlib-1.3.1/ jpeg-7/
+    │                    # third-party library sources for Visual Studio builds
+    ├── pkg/
+    │   ├── bin_x11_x64/ #   make install output (X11 on x86-64 Linux)
+    │   └── sdk/         #   libec2.zip produced by make sdk-core
     ├── make_app.sh      # i.MX8 cross-build and install script
     ├── envldlib         # sets LD_LIBRARY_PATH to run shared-library builds (. envldlib)
     └── Makefile         # builds the libraries and the examples
@@ -121,12 +138,15 @@ These screenshots show appdemo running on x86-64 Linux with X11.
 
 ## Build (Linux)
 
-On Debian and Ubuntu, install the following development packages.
+On Debian and Ubuntu, install the following development packages for both configurations.
+Apps built only with `CONF_CAIRO=n` have no direct dependency on `libcairo2-dev`.
+Apps that use `libexux` require FreeType and ICU in both configurations.
+See [External dependencies (Korean)](extk-1.2/dependent.md) for each app’s build requirements
+and deployment files.
 
 ```sh
 sudo apt install build-essential pkg-config libx11-dev libcairo2-dev libpixman-1-dev \
-    libfreetype-dev libfontconfig1-dev libpng-dev libjpeg-dev zlib1g-dev \
-    libgtk-3-dev libharfbuzz-dev libicu-dev
+    libfreetype-dev libfontconfig1-dev libpng-dev libjpeg-dev zlib1g-dev libicu-dev
 ```
 
 Run these commands from the repository root to build the X11 apps with the host compiler.
@@ -147,13 +167,18 @@ On Linux, run these commands from `extk-1.2/` to build the libraries without the
 
 | Build | Command | Equivalent command |
 | --- | --- | --- |
-| Console and UX | `make -C libex2` | `make libec2 libex2` |
-| Console | `make libec2` | `make -C libex2 libec2` |
-| UX | `make libex2` | `make -C libex2 libex2` |
+| Console and GUI cores (`libec2`, `libex2`) | `make -C libex2` | `make libec2 libex2` |
+| Console core (`libec2`) | `make libec2` | `make -C libex2 libec2` |
+| GUI core (`libex2`) | `make libex2` | `make -C libex2 libex2` |
+| GUI core and common widgets (`libex2`, `libexux`) | `make libexux` | `make -C libex2/exux` |
 
-With `make -C libex2`, the `all`, `release`, `install`, and `clean` targets apply to both libraries.
-Add `CONF_X11=y` to build the UX library for X11.
+The `all`, `release`, `install`, and `clean` targets of `make -C libex2` apply to both `libec2` and
+`libex2`.
+For common widgets and XML screens, run `make libexux` to build both `libex2` and `libexux`.
+Add `CONF_X11=y` to build the GUI libraries for X11.
 Display settings do not affect the console library.
+
+The table lists debug outputs for X11 and console builds on x86-64 Linux.
 
 | File | Contents |
 |---|---|
@@ -163,20 +188,65 @@ Display settings do not affect the console library.
 | `out/dbg/appcore_linux_x64_a.bin` | Optional appcore executable (statically linked with libec2) |
 | `out/dbg/appdemo_x11_x64_a.bin` | Optional Cairo appdemo executable (static link) |
 | `out/dbg/appdemo_x11_x64_exgl_a.bin`, `out/dbg/appdemo_x11_x64_exgl.fonts`, `out/dbg/appdemo_x11_x64_exgl.images` | Default EXGL executable, font pack, and image pack |
-| `out/dbg/libextk_x11_x64.a`, `out/dbg/libextk_x11_x64.so` | EXGL widget libraries |
+| `out/dbg/libexux_x11_x64.a`, `out/dbg/libexux_x11_x64.so` | EXGL widget libraries |
 | `out/dbg/appdemo2_x11_x64_a.bin` | appdemo2 executable (statically linked) |
-| `out/dbg/appcai_x11_x64_a.bin` | Optional appcai executable (statically linked with libextk and libex2) |
+| `out/dbg/appcai_x11_x64_a.bin` | Optional appcai executable (statically linked with libexux and libex2) |
 
-The default [EXGL API](extk-1.2/libex2/exgl/exglapi.h) uses `exgl_*` functions.
+The default [EXGL API](extk-1.2/libex2/exgl/exgl.h) uses `ExglCtx`.
 With `CONF_CAIRO=y`, [AppGl](extk-1.2/appcommon/appgl.h) calls Cairo directly.
 Set `-DCONF_CAIRO=1` when compiling this configuration outside the project Makefiles.
 
 For Cairo builds, the executable compiles [appcommon/appgl.cpp](extk-1.2/appcommon/appgl.cpp)
 and links Cairo and FreeType with either static or shared toolkit libraries.
-Applications can reuse the same libex2 and libextk binaries whether or not they use Cairo.
+Applications can reuse the same libex2 and libexux binaries whether or not they use Cairo.
 Console apps and EXGL-only apps omit the adapter.
 
+### Cairo settings by app
+
+`CONF_CAIRO=n` selects EXGL.
+`CONF_CAIRO=y` uses Cairo for the features listed below.
+The defaults apply when you name a target and omit `CONF_CAIRO`.
+
+| Target | Default | `n` | `y` |
+| --- | --- | --- | --- |
+| appdemo | `n` | EXGL font and image packs | Cairo drawing and original resources |
+| appdemo2 | `y` | EXGL drawing and PNG output | Cairo drawing and PNG output |
+| apptetris | `n` | EXGL board background and grid | Cairo board background and grid |
+| appcai | `y` | EXGL video compositing | Cairo video compositing |
+| appkodi | `y` | Snapshots with `ExHost::renderPng()` | Snapshots with Cairo |
+| extkbldr | `y` | EXGL logo and icons | Cairo logo and icons |
+
+On Linux, name the targets in `extk-1.2/` to apply one setting to several apps.
+
+```sh
+make CONF_CAIRO=n CONF_X11=y appdemo2 apptetris appcai appkodi extkbldr
+make CONF_CAIRO=y CONF_X11=y appdemo2 apptetris appcai appkodi extkbldr
+```
+
+These five targets use the same executable names for both settings.
+Successive builds keep only the last configuration.
+Use separate `OUTDIR` values to keep both versions.
+Common widgets draw with EXGL and use FreeType, HanShape, and ICU in `libexux` in both builds.
+Projects generated by the builder use EXGL regardless of the editor setting.
+
+In Visual Studio 2022 and 2026, pass `/p:CONF_CAIRO=n` or `/p:CONF_CAIRO=y` to MSBuild.
+Windows projects cover all five apps other than appkodi.
+In MSYS2, use the same Make setting with `win32.mk` in appdemo2, appcai, and extkbldr.
+
+### Build options and default targets
+
 - Omitting `CONF_X11` from the default build selects the framebuffer (`_fb0`).
+- With `CONF_IMM_GIF=y` (the default), [ExImage](extk-1.2/docs/refdoc/en/api/ExImage.md#load)
+  reads the first frame of a GIF87a or GIF89a file as a still image.
+  EXGL and Cairo share the built-in decoder, which does not play animations or write GIF files.
+  To omit the runtime decoder, use `CONF_IMM_GIF=n` with GNU Make or `/p:CONF_IMM_GIF=n`
+  with MSBuild.
+- With `CONF_IMM_TIFF=y` (the default), the decoder reads the first page of a Classic TIFF
+  file (`.tif` or `.tiff`).
+  EXGL and Cairo share the built-in TIFF decoder, which requires no extra libraries.
+  To omit the runtime decoder, use `CONF_IMM_TIFF=n` with GNU Make or `/p:CONF_IMM_TIFF=n`
+  with MSBuild.
+  The host tool `exgl_bake` can pack TIFF images regardless of this setting.
 - Use `CONF_SDK=MX6|MX8|MX9|ZYNQ|RPI4|RPI5` to cross compile.
 - In an MSYS2 shell on Windows, `make CONF_SDK=MSYS64` selects 64-bit MinGW-w64 GCC
   and builds `libec2` and `out/dbg/appcore_win32_x64_a.exe`.
@@ -188,16 +258,16 @@ Console apps and EXGL-only apps omit the adapter.
   from `extk-1.2/`.
   Run `make -C appdemo both` to build both configurations in sequence.
   With Visual Studio, pass `/p:CONF_CAIRO=y` to MSBuild to select Cairo.
-- The default Linux build includes libex2, libextk, and appdemo with built-in EXGL.
+- The default Linux build includes libex2, libexux, and appdemo with built-in EXGL.
   [Extended widgets](extk-1.2/libex2/exux/README.en.md) use EXGL and ICU for grapheme boundaries.
   With no explicit target, `make CONF_CAIRO=y` enables Cairo in appdemo and builds appdemo2.
   Adding `CONF_X11=y` also builds apptetris.
-  Visual Studio uses the same `libextk` and `libex2` projects for all apps.
+  Visual Studio uses the same `libexux` and `libex2` projects for all apps.
 - On Linux, `CPPFLAGS=-DIOMUX_PPOLL` selects PPOLL for both apps and libraries.
   Only console builds use `EX_CORE_ONLY`.
   GNU Make recompiles objects when compiler settings change.
   Removing a source file alone updates the library without recompiling the remaining sources.
-  When copying the Linux static archives for `libex2` and `libextk`, include the settings files
+  When copying the Linux static archives for `libex2` and `libexux`, include the settings files
   with `.abi` appended to the archive names.
   The [generated Makefile](extk-1.2/extkbldr/README.en.md) checks the settings of both libraries.
   Run `bash mkcore/test-build.sh` from `extk-1.2/` on Linux to test flag changes and file removal.
@@ -207,15 +277,20 @@ Console apps and EXGL-only apps omit the adapter.
   appdemo2 and extkbldr keep exception handling enabled in their code because they catch exceptions.
   The Linux build host needs a C++17 compiler, pkg-config, FreeType, and libpng.
   The default EXGL app loads `.fonts` and `.images` next to the executable at startup.
-  With `CONF_IMAGE_PACK=n`, deploy the original BMP and PNG files separately.
+  With `CONF_IMM_PACK=n`, deploy the original BMP and PNG files separately.
   See [EXGL build and tests](extk-1.2/appdemo/EXGL.en.md) for portable C++ and ARM NEON
   options, font pack deployment, and benchmarks.
 
 The memory layouts of callbacks, widgets, watches, and streams have changed.
 Rebuild apps and libraries with matching headers even if the shared library names are unchanged.
 
-To build on Windows, open `extk-1.2/build-vs2026/extk-1.2-vs2026.sln` (Visual Studio 2026) or
-`extk-1.2/build-vs2022/extk-1.2-x64.sln` (Visual Studio 2022).
+On Windows, open the solution for your version of Visual Studio.
+
+| Visual Studio | Solution |
+| --- | --- |
+| 2022 | [`extk-1.2/build-vs2022/extk-1.2-vs2022.sln`](extk-1.2/build-vs2022/extk-1.2-vs2022.sln) |
+| 2026 | [`extk-1.2/build-vs2026/extk-1.2-vs2026.sln`](extk-1.2/build-vs2026/extk-1.2-vs2026.sln) |
+
 Both solutions include the `appcore`, `appdemo`, `appdemo2`, and `appcai` projects.
 Building `appcore` produces the static `libec2` library and the Windows console application.
 
@@ -232,13 +307,13 @@ cd extk-1.2/appdemo
 | Input | Action |
 |---|---|
 | Arrow keys, Tab, Enter | Move focus, activate a button |
-| Esc | Close the dialog or test results, or quit if neither is open. |
-| `Right Panel` | Show/hide the right pane |
+| Esc | Close the dialog or test results. Quit the app if neither is open. |
+| `Right Panel` | Show or hide the right panel |
 | `Run appcore` | Run 12 self-tests in the external appcore executable and display each result and the totals |
 | `Connect 4` / `Disconnect` | Open or close four TCP connections to one local `appcore` server |
 | `Setup` → `TCP` | Choose the target rate per channel and the payload size |
 | `Setup` → [Stress Test](extk-1.2/docs/refdoc/en/app/appdemo.md#stress-test) | Set the request window, target FPS, and number of translucent layers |
-| `Draw Trace` | Turn redrawn-region outlines on/off |
+| `Draw Trace` | Show or hide outlines of the regions being redrawn |
 | Terminal input or `echo halt > /tmp/appdemo.fifo` | Runtime commands (`halt`, `enum`, `dp <n>`) |
 
 On Linux, pressing F5 in VS Code to debug `appdemo` also builds `appcore`.
@@ -313,8 +388,12 @@ then run `out/dbg/appcai_win32_x64_a.exe`.
 GNU Make builds on Linux and MSYS2 use FFmpeg 5.1 or later and SDL2 2.0.16 or later for playback.
 
 In the Visual Studio 2022 and 2026 solutions, build the `appcai` project for x64.
-MSVC uses `ffmpeg-d` (Debug) and `ffmpeg` (Release) in `external/` next to the repository.
-Release builds use `ffmpeg-r` if `ffmpeg` is missing.
+The [MSBuild settings](extk-1.2/mkcore/msvc/appcai-media.props) select the FFmpeg package for the
+build configuration in `external/` next to the repository.
+Relative to `extk-1.2/`, Debug uses `../../external/ffmpeg-110526/bin/ffmpeg-d/`
+and Release uses `../../external/ffmpeg-110526/bin/ffmpeg/`.
+Use `/p:AppcaiMediaDir=C:\sdk\ffmpeg` to select a package or `/p:AppcaiMedia=false` to
+disable playback.
 MSVC builds use WinMM for audio output.
 The VS2026 Debug executable is `extk-1.2/build-vs2026/appcai/x64/Debug/appcai.exe`.
 
@@ -332,9 +411,10 @@ Both platforms support input recording, playback, and redirected standard input.
 [libex2 API patterns](extk-1.2/docs/extk.api/intro/en/appdemo2-02.md)
 
 On Windows, build the `appdemo2` project in the Visual Studio 2022 or 2026 solution.
-To see logs and command responses in a console, launch `appdemo2.exe` from
-`extk-1.2/build-vs2022/appdemo2/` or `extk-1.2/build-vs2026/appdemo2/`, depending on which solution
-you built.
+In a console, change to `extk-1.2/build-vs2022/appdemo2/` or `extk-1.2/build-vs2026/appdemo2/`
+for the solution you built.
+Run `.\x64\Debug\appdemo2.exe` or `.\x64\Release\appdemo2.exe` for your build configuration
+to see logs and command responses.
 [Windows console examples](extk-1.2/appdemo2/README.en.md#view-logs-in-the-windows-console)
 
 On Linux, run the X11 build of appdemo2 from the repository root with these commands.
@@ -346,13 +426,18 @@ cd extk-1.2/appdemo2
 
 Run the following commands from `extk-1.2/` to install appdemo2, its two fonts, and its About image
 in `pkg/bin_x11_x64/` and start the app from that directory.
-Use `make install CONF_X11=y CONF_CAIRO=y` to install the complete package.
 
 ```sh
 make -C appdemo2 install CONF_X11=y
 cd pkg/bin_x11_x64
 ./appdemo2_x11_x64_a.bin
 ```
+
+To install the X11 apps and libraries, run `make install CONF_X11=y CONF_CAIRO=y` from `extk-1.2/`.
+Run `make sdk-core` separately if you need the source SDK.
+The Cairo build of appdemo installs four fonts in `pkg/bin_x11_x64/res/font/` and two images
+in `pkg/bin_x11_x64/res/img/`.
+appdemo2 also uses two of these fonts and the About image.
 
 ## Test results
 
@@ -407,7 +492,7 @@ The following links open articles 09–15 on the blog in Korean.
 
 | ExTk code | License |
 | --- | --- |
-| `libex2` (including `libec2` and EXGL), `libextk`, `extkbldr`, `appcommon`, and shared build rules | [MPL-2.0](LICENSE) |
+| `libex2` (including `libec2` and EXGL), `libexux`, `extkbldr`, `appcommon`, and shared build rules | [MPL-2.0](LICENSE) |
 | `appcore`, `appdemo`, `appdemo2`, `apptetris`, `appcai`, `appkodi`, and documentation examples | [MIT](LICENSE-MIT) |
 | ExTk templates in C++ files and makefiles generated by `extkbldr` | [MIT](LICENSE-MIT) |
 

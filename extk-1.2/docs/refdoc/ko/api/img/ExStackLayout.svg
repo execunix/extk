@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="251" viewBox="0 0 760 251" role="img" aria-labelledby="title desc">
   <title id="title">같은 영역에서 페이지 전환</title>
-  <desc id="desc">인덱스 1로 바꾸면 목록 대신 상세 화면이 보인다. 잘못된 인덱스 2는 선택을 유지한다.</desc>
+  <desc id="desc">인덱스 1로 바꾸면 상세 화면이 보입니다. 범위를 벗어난 인덱스 2를 지정해도 선택은 유지됩니다.</desc>
   <g font-family="Arial, Liberation Sans, Noto Sans CJK KR, Malgun Gothic, Apple SD Gothic Neo, sans-serif" text-anchor="middle">
     <rect x="1" y="1" width="758" height="249" rx="13" fill="#fff" stroke="#d0dce5" stroke-width="1.4"/>
     <text x="24" y="33.1" fill="#19324a" font-size="18" font-weight="bold" text-anchor="start">같은 영역에서 페이지 전환</text>
@@ -26,6 +26,6 @@
     <path d="M 455 127 l -10 -5.5 v 11 Z" fill="#339481"/>
     <text x="380" y="111.8" fill="#075e54" font-size="14" font-weight="bold">setCurrentIndex(1)</text>
     <text x="380" y="153.8" fill="#075e54" font-size="14">true</text>
-    <text x="380" y="232.1" fill="#405368" font-size="15">setCurrentIndex(2) → false   ·   상세 화면이 계속 보인다.</text>
+    <text x="380" y="232.1" fill="#405368" font-size="15">setCurrentIndex(2) → false   ·   상세 화면이 계속 보입니다.</text>
   </g>
 </svg>

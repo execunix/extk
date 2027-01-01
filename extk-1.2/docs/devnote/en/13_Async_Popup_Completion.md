@@ -19,7 +19,7 @@ While editing settings, open the exit confirmation popup. Declining returns you 
 
 Currently, [`WndMain::openPopup()`](../../../appdemo2/src/view/wndmain.cpp#L593-L625) handles shutdown checks and settings synchronously. When `askModal()` returns, set the next action in the place you called it. If you switch to asynchronous, you should know which popup you opened at the time the response came.
 
-The proposed method only calls `settings.openNotify(POPUP_SETTINGS, ++serial)` when opening the configuration. `ExDialog` keeps two values in the session that it received when it opened. When closed, add the reason for completion and notify the `ExWindow` who owns the dialog. `libextk` returns the app's popup ID, so you don't need to refer to your app's `message.h`.
+The proposed method only calls `settings.openNotify(POPUP_SETTINGS, ++serial)` when opening the configuration. `ExDialog` keeps two values in the session that it received when it opened. When closed, add the reason for completion and notify the `ExWindow` who owns the dialog. `libexux` returns the app's popup ID, so you don't need to refer to your app's `message.h`.
 
 | How to Call | The value that the caller receives | Where to handle completions |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ The proposed method only calls `settings.openNotify(POPUP_SETTINGS, ++serial)` w
 | Original [`open(initialFocus, completed)`](../../../libex2/exux/exdialog.h#L51-L53) | Returns whether to start. | Each request is approved by the specified `Completion(bool)`. |
 | Proposed `openNotify(id, request, initialFocus)` | Returns whether to start. The default for `initialFocus` is `nullptr`. | Once connected to the screen, the `onPopupDone()` receives the ID, the request number, and the reason for completion. |
 
-**Why collect completed notices in one place** — `openNotify()` directly informs you of the ID and request number that `ExDialog` received when it opened popup. So every time your app calls `open()`, you don't have to write lambda to check for receiver life and convert it to a notification like [`Ex_CbPopupClose`](../../../appdemo2/src/message.h#L46-L49) in your app. Unlike `false` in `Completion(bool)`, `Result` distinguishes between user rejection and popup loss.
+**Why centralize completion notifications** — With `openNotify()`, `ExDialog` reports the ID and request number it received when the popup opened. The app no longer needs a lambda at every `open()` call to check the receiver’s lifetime and convert the result into a notification such as [`Ex_CbPopupClose`](../../../appdemo2/src/message.h#L46-L49). `Result` distinguishes rejection from a popup disappearing. `Completion(bool)` reports `false` for both.
 
 The test patch adds the following public API to `ExDialog`.
 
@@ -97,7 +97,7 @@ public:
 };
 ```
 
-Only the existing fields in [`ExCbInfo`](../../../libex2/excu/excallback.h#L22-L30) can deliver the required values. Like [Notice of Selection of `ExListView`](../../../libex2/exux/exlistview.cpp#L384-L388), the event type (`type`) is fixed and the details are passed to `subtype` and `data`.
+Only the existing fields in [`ExCbInfo`](../../../libex2/excu/excallback.h#L22-L30) can deliver the required values. Like [Notice of Selection of `ExListView`](../../../libex2/exux/exlistview.cpp#L387-L391), the event type (`type`) is fixed and the details are passed to `subtype` and `data`.
 
 | Parameters | Value passed in example | Significance of the completion function |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Only the existing fields in [`ExCbInfo`](../../../libex2/excu/excallback.h#L22-L
 | `info->data` | Pointer to `ExDialog::Reply` | `request` is the request number you specified when you opened it, and `result` is one of `Accepted`, `Rejected`, and `Cancelled`. |
 | `info->exmsg` | `nullptr` | It's also done with hiding and destruction, so you don't rely on input messages. |
 
-When **The return value is different.** `openNotify()` returns `true`, it means that the request has been initiated. Approvals are read in `reply.result`. The listener returns `Ex_Continue` for the next response. `true` is [Same as `Ex_Remove`](../../../libex2/excu/extypes.h#L58-L72) and [The listener is removed](../../../libex2/excu/excallback.cpp#L259-L279).
+**Each return value serves a different purpose.** A `true` return from `openNotify()` means the request started. Read the decision from `reply.result`. Return `Ex_Continue` from the listener to receive future responses. Returning the approval value directly would [remove the listener](../../../libex2/excu/excallback.cpp#L259-L279) because `true` has the [same value as `Ex_Remove`](../../../libex2/excu/extypes.h#L58-L72).
 
 **Copy only the required values from callback.** `info` and `info->data` `reply` are valid only while `invokeListener()` is running. In the example `answers`, the ID, the request number, and the result are left as values. If you copy only `ExCbInfo`, `data` will have the address of the local variable.
 
@@ -120,13 +120,13 @@ The nesting test opens the settings dialog first and the exit confirmation dialo
 
 [View original](img/13-02-nested-requests.svg)
 
-In the **The popup ID identifies the type of task, and the request number identifies a single open attempt.** example, every popup on the screen shares `serial`, so any failed attempt will also use a number. When an app manages a request-specific edit, it handles it in the following order.
+**The popup ID identifies the task type. The request number identifies one attempt to open a popup.** All popups on a screen share `serial` in this example, so even a failed attempt uses a number. Follow the steps below when keeping a separate draft for each request.
 
 1. Before calling `openNotify()`, assign the request number and keep the compilation with that number.
 2. If it fails at the beginning, delete only the request you have just prepared. Leave the same ID request that is already open.
 3. Find the edit with `reply.request` in the Done function and check the ID. If the request has already been invalidated, skip it. Valid requests are first pulled out of the list and saved or discarded.
 
-The reason this order is required is because it can be answered in [Passing the first focus](../../../libex2/exux/exdialog.cpp#L289-L300). The reentry test approves the first request in focus callback and reopens the same popup during completion. A second request is already in progress when the first `openNotify()` is returned. If you record your first request as pending immediately after the return, the finished request will be revived.
+A response can arrive while the dialog is [setting the initial focus](../../../libex2/exux/exdialog.cpp#L289-L300). In the reentrancy test, the focus callback accepts the first request and the completion handler reopens the same popup. The second request is already in progress when the first `openNotify()` returns. Marking the first request as pending at that point would revive a completed request.
 
 ---
 ## 4. Completion callback flow
@@ -165,7 +165,7 @@ When the user presses the **Cancel** button, the setting popup calls `reject()`.
 | Call `reject()` with Cancel button or Esc | `Rejected` | Discard the edit and return to the previous screen. |
 | Before responding popup [Hide](../../../libex2/exux/exdialog.cpp#L201-L211) or [Destroy](../../../libex2/exux/exdialog.cpp#L335-L341) | `Cancelled` if `ExWindow` is alive | Clean up requests only. Do not read values from a closed widget. |
 | Proprietary Destroy Up to `ExWindow` | Skip to content | We also organize the screen-owned edits. |
-| Failed to open | `false` return, no notice | The pager only cleans up failed requests. |
+| Failed to open | Returns `false` without sending a notification | The caller cleans up only the failed request. |
 
 If you do the same thing for rejection and cancellation, it checks the result like [2 C++17 examples](#2-a-c17-example-of-handling-completion-with-excbinfo). If each popup has different behavior after rejection, put `switch (info->subtype)` first and check `reply.result` in each quarter. In both cases, the completion function selects the following actions, and file storage or error recovery is handled by function-specific functions.
 
@@ -187,10 +187,10 @@ First decide which component should receive notifications for the user list. Des
 
 As the [flowchart in section 1](#1-how-exdialog-reports-completion-and-the-screen-chooses-the-next-action) shows, **one listener per screen** handles the results for [options B and C](12_Sync_Popup_Nested_Loop_Design.md#342-compare-improvements) from note 12. The popup still blocks input to the underlying widgets, but the caller returns without waiting for a response. `openPopup()` passes the popup ID and request number. When `ExDialog` closes, it puts both values and the result in [`ExCbInfo`](../../../libex2/excu/excallback.h#L22-L30) and notifies the `CbCompleted` listener of the owning `ExWindow`. Placing `openPopup()` next to `onPopupDone()` makes it easy to compare the two lists of IDs.
 
-Below is a sketch that changed [`WndMain::openPopup()` of `appdemo2`](../../../appdemo2/src/view/wndmain.cpp#L593-L625) this way. `openNotify()`, `CbCompleted`, `Result`, and `Reply` are only in the `libextk` test patch in this article. On the app side, we assume that the preparatory part from `askModal()` to `exec()` is separated by `prepare()`. The declaration and listener parameters are the same as [2 C++17 examples](#2-a-c17-example-of-handling-completion-with-excbinfo).
+Below is a sketch that changed [`WndMain::openPopup()` of `appdemo2`](../../../appdemo2/src/view/wndmain.cpp#L593-L625) this way. `openNotify()`, `CbCompleted`, `Result`, and `Reply` are only in the `libexux` test patch in this article. On the app side, we assume that the preparatory part from `askModal()` to `exec()` is separated by `prepare()`. The declaration and listener parameters are the same as [2 C++17 examples](#2-a-c17-example-of-handling-completion-with-excbinfo).
 
 ```cpp
-// Sketch: openNotify(), CbCompleted, Result, and Reply come from the libextk
+// Sketch: openNotify(), CbCompleted, Result, and Reply come from the libexux
 // test patch of this article. prepare() is the setup part of askModal().
 //
 // The constructor connects the listener once:
@@ -252,10 +252,10 @@ void WndMain::handlePopupDone(const uint32 id, const ExDialog::Reply& reply)
 }
 ```
 
-- If the widget that received the first focus of **The request number is assigned before opening.** is approved immediately, the [Before `openNotify()` is returned](../../../libex2/exux/exdialog.cpp#L289-L300) can be completed. If it fails at the beginning, delete only the edits you have just prepared.
-- `shared_ptr` is not required because **The editor will keep the screen with the request number.** local variable is not captured in lambda, and reopening the same popup does not mix with the previous response. After approval, storage and application are functions that have moved the code from the current [`showSettings()`](../../../appdemo2/src/view/wndmain.cpp#L709-L735) to `askModal()`.
-- If you return **The listener returns `Ex_Continue`.** approval as it is, `true` is the same value as `Ex_Remove`, and the listener will fail from the next notification.
-- The Cancel button and Esc for the **Difference between `Rejected` and `Cancelled`.** user are `Rejected`, and `Cancelled` if the program hides or destroys popup before responding. In both cases, the above example will only be edited.
+- **Assign the request number before opening the popup.** If the initial focus target accepts immediately, completion can occur [before `openNotify()` returns](../../../libex2/exux/exdialog.cpp#L289-L300). If startup fails, discard only the draft just prepared.
+- **The screen stores drafts by request number.** No lambda captures a local variable, so no `shared_ptr` is needed. Reopening the same popup keeps earlier responses separate. The function that saves and applies approved changes contains the code that follows `askModal()` in the existing [`showSettings()`](../../../appdemo2/src/view/wndmain.cpp#L709-L735).
+- **Return `Ex_Continue` from the listener.** Returning approval directly would remove the listener before the next notification because `true` equals `Ex_Remove`.
+- **Distinguish `Rejected` from `Cancelled`.** The Cancel button and Esc produce `Rejected`. Hiding or destroying the popup programmatically before a response produces `Cancelled`. In either case, this example simply discards the draft.
 
 [`exDismiss()`](../../../libex2/exux/exdialog.cpp#L138-L166) invokes the `openNotify()` listener directly, so `onPopupDone()` runs while the popup is closing. Opening another popup or closing a different one on acceptance can [nest completion callbacks](12_Sync_Popup_Nested_Loop_Design.md#26-call-depth-of-exmodalblock-and-exmodalunblock). To defer processing, have the listener copy just the values and post them with [`ExPostMessage(em, receiver)`](../../../libex2/extk/exmessage.h#L334-L335). On the GUI thread, `exWatchDisp` then calls `handlePopupDone()` when it dispatches that message. The timing matches [message-based completion (B)](12_Sync_Popup_Nested_Loop_Design.md#346-example-b-reporting-completion-with-a-message) in note 12. Add the message number `WM_APP_POPUP_DONE` to the app’s [list of `WM_APP_*` messages](../../../appdemo2/src/message.h#L27-L36).
 
@@ -299,14 +299,14 @@ The A, B, and E in the next table are the names in [Compare Improvements](12_Syn
 | While waiting for a response | A nested loop and a nested frame are left | No Remaining | No Remaining |
 | Completion point | `exec()` is back | Direct: During Closed / Delay: Next Loop | Repeat Next |
 | Editorial | Locally Variable | Keep screen by request number | Popup Owned |
-| Required changes | nested loop Reinforcement (core) | `libextk` `openNotify()`, app popup `prepare()` | dialog API and message number |
+| Required changes | nested loop Reinforcement (core) | `libexux` `openNotify()`, app popup `prepare()` | dialog API and message number |
 
-**Keep synchronous option A as the default, as [recommended in note 12](12_Sync_Popup_Nested_Loop_Design.md#344-prefer-synchronous-calls-and-use-asynchronous-completion-only-when-needed).** For popups whose callers cannot wait for a response, consider E before B. Option E adds one function with a distinct name to `libextk` and preserves the `libex2` signatures. Deferred delivery gives it the same execution order as B. [Section 8](#8-completion-notification-tests) reports the results of interacting directly with widgets in the patched fb0 and X11 builds. We did not compile or test `prepare()` or deferred delivery in the sketch above.
+**Keep synchronous option A as the default, as [recommended in note 12](12_Sync_Popup_Nested_Loop_Design.md#344-prefer-synchronous-calls-and-use-asynchronous-completion-only-when-needed).** For popups whose callers cannot wait for a response, consider E before B. Option E adds one function with a distinct name to `libexux` and preserves the `libex2` signatures. Deferred delivery gives it the same execution order as B. [Section 8](#8-completion-notification-tests) reports the results of interacting directly with widgets in the patched fb0 and X11 builds. We did not compile or test `prepare()` or deferred delivery in the sketch above.
 
 ---
 ## 8. Completion notification tests
 
-Linux x86-64 runs `libextk` test and C++17 test `dialog_notify` in two configurations: fb0 and X11 `dialog_notify` verifies how `ExDialog` informs its results directly. Both have passed the exam.
+Linux x86-64 runs `libexux` test and C++17 test `dialog_notify` in two configurations: fb0 and X11 `dialog_notify` verifies how `ExDialog` informs its results directly. Both have passed the exam.
 
 | Test of direct notification examples | Confirmed Results |
 | --- | --- |
@@ -316,7 +316,7 @@ Linux x86-64 runs `libextk` test and C++17 test `dialog_notify` in two configura
 | Destroy existing `open()` calls and receivers | No new notices have occurred in the existing `open(nullptr, {})`. When the owned `ExWindow` was destroyed on a separate screen, the external counter was checked 0 times. |
 | Accept immediately on focus and reopen the same popup | The second request opened before the first `openNotify()` returned. The listener received exactly one acceptance for the first request and one rejection for the second. |
 
-The receiver destruction test connected an external counter with `addListener()`. The listener registered with `connect()` is [Auto-disable at end of life](../../../libex2/excu/exlink.cpp#L11-L21), so it is difficult to determine if the notification itself has been omitted by the screen's response history alone. In the fb0 configuration, when the same test was run with a temporary patch minus the life test before the notification, the external counter detected the notification and the test failed as intended.
+The receiver destruction test attached an external counter with `addListener()`. A listener registered with `connect()` [disconnects automatically when the receiver expires](../../../libex2/excu/exlink.cpp#L11-L21), so the on-screen response log alone cannot show whether the dialog skipped the notification. On fb0, we temporarily removed the lifetime check just before notification. The counter detected the notification and the test failed as intended.
 
 Reproduction scripts were run with the following command in `extk-1.2/` on Linux x86-64. The script copied the source to the temporary directory and applied patches only to `extk-1.2/libex2/exux/exdialog.h` and `extk-1.2/libex2/exux/exdialog.cpp`. Test patches were used only for this test and not for storage sources.
 
@@ -333,14 +333,14 @@ The test patch and reproduction script were checked again on December 24, 2026. 
 
 1. **Let callers choose the receiver.** The test patch always calls the owning `ExWindow`’s listener from [`exDismiss()`](../../../libex2/exux/exdialog.cpp#L138-L166). When a user list opens an editor, the list should receive the edit result. Attaching its listener to the window would deliver every popup completion in that window and require filtering by ID. We propose passing the receiver to `openNotify(receiver, id, request, initialFocus)` and checking its lifetime immediately before notification. If omitted, the owning `ExWindow` would remain the default receiver. Notifying the parent widget would still require forwarding when a different component handles the result.
 2. **Keep popup IDs unique within each receiver.** If the owning `ExWindow` receives notifications, the app screen and library widgets in that window share one `CbCompleted` event. If each uses `openNotify()`, they need an ID allocation rule. The receiver argument proposed in item 1 lets each receiver assign IDs independently.
-3. **Define a reserved range for callback IDs.** The [comment on callback IDs in `appdemo2`](../../../appdemo2/src/message.h#L46-L49) says the library reserves only values below `Ex_CbUser`. However, [`ExListView::CbSelect`](../../../libex2/exux/exlistview.h#L23) already uses `Ex_CbUser + 0x21U`, and the test patch follows that convention by assigning `Ex_CbUser + 0x22U` to `CbCompleted`. We propose reserving offsets from `Ex_CbUser + 0x20U` through `0x3FU` for `libextk`, assigning other values to apps, and updating the comment.
-4. **Test interaction with synchronous `exec()` calls.** Since synchronous dialogs are the default, a completion listener might call `askModal()`. The nested loop then runs while `exDismiss()` is invoking the listener. On return, processing resumes with a check of the innermost `exec()` session. The test screen did not call `ExInitProcess()`, leaving `exWatchDisp` unset, so `exec()` could not start and the path remains untested. Assign a temporary watch as in the [`libextk` dialog test’s `ModalWatch`](../../../libex2/exux/tests/dialog.cpp#L51-L75). Test `exec()` inside a listener, `openNotify()` over `exec()`, and the reverse order.
+3. **Define a reserved range for callback IDs.** The [comment on callback IDs in `appdemo2`](../../../appdemo2/src/message.h#L46-L49) says the library reserves only values below `Ex_CbUser`. However, [`ExListView::CbSelect`](../../../libex2/exux/exlistview.h#L23) already uses `Ex_CbUser + 0x21U`, and the test patch follows that convention by assigning `Ex_CbUser + 0x22U` to `CbCompleted`. We propose reserving offsets from `Ex_CbUser + 0x20U` through `0x3FU` for `libexux`, assigning other values to apps, and updating the comment.
+4. **Test interaction with synchronous `exec()` calls.** Since synchronous dialogs are the default, a completion listener might call `askModal()`. The nested loop then runs while `exDismiss()` is invoking the listener. On return, processing resumes with a check of the innermost `exec()` session. The test screen did not call `ExModule::init()`, leaving `exWatchDisp` unset, so `exec()` could not start and the path remains untested. Assign a temporary watch as in the [`libexux` dialog test’s `ModalWatch`](../../../libex2/exux/tests/dialog.cpp#L51-L75). Test `exec()` inside a listener, `openNotify()` over `exec()`, and the reverse order.
 
 ---
 ## 10. Recommendation
 
-**For asynchronous dialogs, we propose `ExDialog::openNotify()` so `libextk` can report completion directly with `ExCbInfo`.** The app connects a `CbCompleted` listener once when initializing the screen. Each time it opens a popup, it passes an ID and a request number. One completion handler reads `info->subtype` and `info->data` to decide what to do next. No per-popup lambda is necessary.
+**For asynchronous dialogs, we propose `ExDialog::openNotify()` so `libexux` can report completion directly with `ExCbInfo`.** The app connects a `CbCompleted` listener once when initializing the screen. Each time it opens a popup, it passes an ID and a request number. One completion handler reads `info->subtype` and `info->data` to decide what to do next. No per-popup lambda is necessary.
 
 The proposal keeps the `libex2` API and `ExCbInfo` structure intact. Existing `ExDialog::exec()` and `open()` calls stay unchanged. Only requests started with `openNotify()` trigger the new notification. A distinct name keeps existing `open(nullptr, {})` calls unambiguous.
 
-The test patch temporarily set `CbCompleted` to `Ex_CbUser + 0x22U`. Before release, follow the [review recommendations](#9-review-of-completion-notifications) to reserve a range of callback IDs for `libextk`. Decide whether to always notify the owning `ExWindow` or let the caller specify the recipient. The decision to adopt the change and the choice of public API names are both pending until the next release.
+The test patch temporarily set `CbCompleted` to `Ex_CbUser + 0x22U`. Before release, follow the [review recommendations](#9-review-of-completion-notifications) to reserve a range of callback IDs for `libexux`. Decide whether to always notify the owning `ExWindow` or let the caller specify the recipient. The decision to adopt the change and the choice of public API names are both pending until the next release.

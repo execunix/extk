@@ -41,7 +41,7 @@ This note traces the addition of `ExStream`, `ExSocket`, `ExSerial`, and `ExIoOv
 
 ### 1.1. Telecommunication Layer Review
 
-We have reviewed how to combine network and other communication functions into the `ExBind` family. We decided to take advantage of the existing `ExWatch` and life management features, but first set the name and thread specific responsibilities.
+We considered how to integrate networking and other communications into the `ExBind` family. Before reusing the existing `ExWatch` and lifetime management facilities, we settled on names and divided responsibilities among threads.
 
 - **Naming** — To avoid a conflict with the socket API’s `bind(2)`, we chose `ExStream` and `ExSocket` over `ExBind`. For the same reason, we kept `exlink.h` as the filename for the lifetime management class `ExLink`.
 - **Existing facilities** — The toolkit already provided I/O readiness notifications (`ExWatch::ioAdd()`), `ExWatch` for running a dedicated thread, `ExPostMessage()` for posting to the GUI thread with a lifetime token, `ExTimer` for timeouts, and `ExLink` for subscribing and unsubscribing.
@@ -120,13 +120,13 @@ We separated the Windows-only code into `#ifdef WIN32` to support Windows as wel
 
 ### 2.6. Data loss notification and framer reentry protection
 
-There were three risks in the review after Windows implementation. A quiet loss that the receiver does not know of, a Windows code that accounts for about half of the `exstream.cpp` 1,171 line, and a Windows path that has not been executed. First, correct the loss and reentry.
+The review of the Windows implementation identified three risks. Receivers had no way to detect dropped input. Windows code accounted for roughly half of the 1,171 lines in `exstream.cpp`, and we had yet to run that code path. We addressed data loss and reentrancy first.
 
 | Change | Description |
 | --- | --- |
 | `ExIoEvent::Dropped` | When the stream discards data, `size` reports the byte count and `error` reports the cause. Oversized packets produce `EMSGSIZE`, unframed bytes at the end of a datagram produce `EBADMSG`, and datagrams without a framer produce `ENOMSG`. For a queued datagram that the OS rejects, the error is the OS errno value. |
 | Framer reentrancy | Inside the framer, `read()`, `readAll()`, and `skip()` consume no bytes and set `EBUSY`. The stream defers `close()` until the framer returns. Previously, `read()` inside the framer consumed bytes and invalidated the subsequent `skip` calculation. |
-| [ExIoFifo](../../../libex2/excu/exstream.h#L530) | We added it just after `ExStream` for hands-on use and code reference. Use `/tmp/<name>` FIFO for Linux and `\\.\pipe\<name>` named pipes for Windows. This is an example of a derived stream that uses its own procedure while opening the handle directly to the `begin()` and waiting for a connection. |
+| [ExIoFifo](../../../libex2/excu/exstream.h#L530) | We added this class after `ExStream` for practical use and as a reference. The same name identifies a FIFO at `/tmp/<name>` on Linux and a named pipe at `\\.\pipe\<name>` on Windows. This derived stream opens the handle itself, passes it to `begin()`, and uses its own procedure only while waiting for a connection. |
 
 ### 2.7. An idle timer based on data transfers
 

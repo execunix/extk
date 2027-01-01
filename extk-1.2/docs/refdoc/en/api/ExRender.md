@@ -36,6 +36,8 @@ static void render(ExCanvas* canvas, ExWidget* widget, ExRegion* painted);
 
 When layout or stacking changes set `Ex_Rebuild` on the root, the renderer recomputes occlusion from front to back. Moving a widget updates the exposed part of its old position and its new position. The renderer clips updates to the root bounds.
 
+Before drawing, the renderer [checks the target and coverage](ExCanvas.md#isready-covers) of the canvas attached to the root widget. A larger buffer can cover a smaller visible root. If the buffer is unavailable or too small, the renderer discards the frame and clears `painted`.
+
 Drawing starts at the back. Each [Draw callback](ExCallback.md#exdrawfunc) receives only the intersection of the widget’s visible region and the update region. Read widget state and draw within that region. Change widgets and call `damage()` in input handlers or timers.
 
 For a widget with `Ex_HasOwnGC`, the renderer first clears the changed pixels on its private canvas, then draws the background and children. Clearing prevents translucent pixels from blending over the previous frame. The copy to the parent canvas includes pixels drawn by opaque children. A change in position alone can reuse existing pixels when there is no new exposure or pending change.
@@ -51,7 +53,7 @@ The response to a shortage of [fixed storage](ExRegion.md#exregion) depends on t
 
 Failure to resize a private canvas also discards the frame. On discard, the renderer empties `painted` and the cached regions and marks the subtree with `Ex_Rebuild` and `Ex_Exposed`. The next call recomputes occlusion and redraws the private canvases without a separate `damage()` request. Pixels already written remain changed.
 
-The compatibility entry point `render4MT()` uses the same GUI thread path. Use [ExSurface](ExSurface.md) to receive frames from a worker. Manage the app’s [Cairo context](AppGl.md#appgl) separately.
+The compatibility entry point `render4MT()` uses the same GUI thread path. Use [ExSurface](ExSurface.md) to receive frames from a worker. In Cairo builds, call `canvas->prepare<AppGl>()` and, on success, borrow the [Cairo context](AppGl.md#appgl) with `canvas->gc<AppGl>()` inside the callback.
 
 **Returns**
 
@@ -113,13 +115,17 @@ The following example covers the two middle columns of a private canvas with an 
 #include <extk2.h>
 
 void draw(void*, ExCanvas* target, const ExWgtRes* w, const ExRegion* clip) {
-    Exgl cr(target, clip);
+    ExglCtx& gl = target->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
+    gl.clip(clip);
     if (w->canvas && w->canvas != target) {
-        exgl_set_source_surface(cr, w->canvas->gc.crs, 0, 0);
+        gl.set_source_surface(&w->canvas->fbo, 0, 0);
     } else {
-        exgl_set_source_rgb(cr, 0, 1, 0);
+        gl.set_source_rgb(0, 1, 0);
     }
-    exgl_paint(cr);
+    gl.paint();
+    gl.restoreDraw();
 }
 
 int main() {

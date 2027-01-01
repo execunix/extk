@@ -12,14 +12,14 @@
 콘솔과 GUI는 [공통 소스](extk-1.2/libex2/excu/)를 각자의 설정으로 빌드합니다.
 `libex2`는 [그래픽 연산](extk-1.2/libex2/exgl/)과 [GUI 기반](extk-1.2/libex2/extk/)을
 포함합니다.
-공용 위젯과 빌더 런타임이 필요한 앱은 [libextk](extk-1.2/libex2/exux/README.md)를 추가합니다.
+공용 위젯과 빌더 런타임이 필요한 앱은 [libexux](extk-1.2/libex2/exux/README.md)를 추가합니다.
 공개 헤더, 타입 배치나 생성 코드가 바뀌면 라이브러리와 앱을 함께 다시 빌드합니다.
 
-`a4417c7`에서 시작한 단계별 측정값은 각 절에 적힌 당시 구성의 결과입니다.
+`a4417c7`부터 단계별로 측정한 결과는 각 절에 명시한 당시 빌드 구성을 기준으로 합니다.
 `8f6c6bb`에서 기본 렌더러와 모달 API가 바뀌었습니다.
 
-콜백 전환은 `libextk`와 현재 빌드하는 다른 앱까지 확장했습니다.
-[appcai](extk-1.2/appcai/README.md)는 측정 이후 `libex2`와 `libextk`로 이식했습니다.
+콜백 전환은 `libexux`와 현재 빌드하는 다른 앱까지 확장했습니다.
+[appcai](extk-1.2/appcai/README.md)는 측정 이후 `libex2`와 `libexux`로 이식했습니다.
 
 | 항목 | 상태 | 선택과 근거 |
 | --- | --- | --- |
@@ -29,17 +29,17 @@
 | 워치 간 통신 | 적용 | 기본값은 64칸입니다. 외부 큐는 1~64 사이에서 2의 거듭제곱으로 선택합니다. 최신 상태는 별도 슬롯에서 읽습니다. |
 | [libec2](extk-1.2/libex2/CORE.md) | 콘솔 | 화면 장치 없이 입출력과 타이머를 처리합니다. appcore에서 통신 결과를 검증합니다. |
 | [libex2](extk-1.2/libex2/extk/extk2.h) | 사용자 경험(UX) | 공통 이벤트 처리에 위젯, 포커스 이동과 렌더링을 결합해 사용자 입력에 따라 화면을 갱신합니다. |
-| [libextk](extk-1.2/libex2/exux/Makefile) | 확장 위젯 | [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h)로 공용 위젯을, [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h)로 XML과 코드 생성 기능을 사용합니다. |
+| [libexux](extk-1.2/libex2/exux/Makefile) | 확장 위젯 | [`<exux2.h>`](extk-1.2/libex2/exux/exux2.h)로 공용 위젯을, [`<exbuilder.h>`](extk-1.2/libex2/exux/exbuilder.h)로 XML과 코드 생성 기능을 사용합니다. |
 | I/O와 타이머 | 적용 | 소유자가 I/O 슬롯을 제공할 수 있습니다. 타이머는 밀리초, 상대 마이크로초와 절대 시각 예약을 지원합니다. |
 | GUI 큐 | `ExMsgFifo` | 잠금 안에서 메시지를 복사하고 만료된 칸을 회수합니다. GUI 메시지와 워치 게시 작업은 서로 다른 큐를 사용합니다. |
 | 모달 루프 | GUI 전용 | 위젯을 표시하기 전에 제어 객체를 등록합니다. 첫 응답을 기록하고 가장 안쪽 호출부터 복귀합니다. |
 | 위젯과 XML | `ExBasic` | `ExLabel`이 이미지와 텍스트를 그리고 C++ 버튼이 이를 상속합니다. XML은 별도의 버튼 클래스를 사용합니다. |
-| CPU 렌더러 | EXGL 기본 | libex2와 libextk는 EXGL을 사용합니다. appdemo는 EXGL의 글꼴·이미지 팩을 사용하거나 Cairo로 그립니다. |
-| 이미지 디코더 | 적용 | PNG 색상과 알파를 보존하고 BMP와 JPEG의 임시 버퍼 사용을 줄였습니다. |
+| CPU 렌더러 | EXGL 기본 | libex2와 libexux는 EXGL을 사용합니다. appdemo는 EXGL의 글꼴·이미지 팩을 사용하거나 Cairo로 그립니다. |
+| 이미지 디코더 | 적용 | PNG 색상과 알파를 보존하고 GIF 첫 프레임과 TIFF 첫 페이지를 읽습니다. BMP와 JPEG는 출력 행을 재사용합니다. |
 | 비트맵 연산 이관 | 적용 | 두 렌더러가 픽셀 연산을 공유하며 `ExImage`의 복사와 이동을 금지합니다. |
 | C++ RTTI와 예외 | 적용 | 두 옵션의 기본값은 렌더러와 관계없이 `y`입니다. |
 | Windows 유니코드 | 적용 | 일반 문자열은 UTF-8로 유지하고 Win32 호출 경계에서 UTF-16으로 변환합니다. |
-| 이미지 파일 입력 | 적용 | 세 디코더가 `ExIoFd`를 사용하며 파일을 연 쪽에서 닫습니다. |
+| 이미지 파일 입력 | 적용 | 다섯 디코더가 `ExIoFd`를 사용하며 파일을 연 쪽에서 닫습니다. |
 
 ## 1. 초기화와 소유권
 
@@ -144,8 +144,8 @@ C++17, `-O2 -fno-rtti -fno-exceptions`로 캡처 생성, 노드 등록, 호출, 
 
 #### 2.1.1. 호출 형식과 캡처 용량
 
-[ExPolyFunc](extk-1.2/libex2/excu/excallback.h)는 `Signature`와 `Bytes`를 받습니다.
-일반 함수와 멤버 함수의 포인터 값은 바이트 단위로 저장하고 등록한 형식으로 복원합니다.
+[ExPolyFunc](extk-1.2/libex2/excu/excallback.h)는 `Signature`와 `Bytes`를 템플릿 인자로 받습니다.
+일반 함수와 멤버 함수의 포인터를 바이트 단위로 저장하고 호출할 때 등록한 형식으로 복원합니다.
 형식별 호출 함수가 `std::invoke`를 사용하므로 플랫폼별 호출 규약 분기가 필요 없습니다.
 비교할 때도 포인터 형식과 수신자를 확인한 뒤 원래 형식으로 포인터 값을 비교합니다.
 이벤트의 송신자와 인자는 호출자가 등록한 형식에 맞춰 전달합니다.
@@ -595,8 +595,9 @@ UX 예제 [appdemo](extk-1.2/appdemo/SDD.md)는 `libex2`로 입력을 처리하�
 `libex2`도 이 소스를 직접 빌드하므로 실행 파일마다 두 라이브러리 중 하나를 링크합니다.
 Linux에서 `extk-1.2/`로 이동한 뒤 `make -C libex2`를 실행하면 두 라이브러리를 함께 빌드합니다.
 같은 위치에서 `make libec2` 또는 `make libex2`를 실행하면 지정한 라이브러리만 빌드합니다.
-`appcore`는 `libec2`만 링크하고 나머지 앱은 `libex2`를 링크합니다.
-`appdemo2`와 `appcai`처럼 공용 위젯이 필요한 앱은 `libextk`도 링크합니다.
+`appcore`는 `libec2`를, GUI 앱은 `libex2`를 링크합니다.
+`appdemo2`와 `appcai`처럼 공용 위젯이 필요한 앱은 `libexux`도 링크합니다.
+`make libexux`를 실행하면 `libex2`와 `libexux`를 함께 빌드합니다.
 
 [ExStream](extk-1.2/docs/refdoc/ko/api/ExStream.md#preparebuffers)의
 바이트 링, 패킷 길이·목적지 저장소와 송신 한도가 두 구성에 같은 방식으로 적용됩니다.
@@ -667,11 +668,26 @@ OpenGL 컨텍스트는 사용하지 않습니다.
 | PNG 배경과 투명도 | `tRNS`를 알파로 확장하고 `bKGD`와 미리 합성하지 않습니다. | 실제 배경은 그리기 시점에 정해집니다. |
 | [BMP](extk-1.2/libex2/extk/exim-io-bmp.cpp) | 8·16·24·32비트 비압축 이미지를 지원하고 행 방향과 높이를 구분합니다. | 음수 높이의 이미지도 조회와 디코딩에서 같은 크기를 반환해야 합니다. |
 | [JPEG](extk-1.2/libex2/extk/exim-io-jpg.cpp) | 호출마다 오류 복구 상태를 분리하고 파일 끝이 잘리면 실패로 처리합니다. | 서로 다른 이미지의 동시 로딩에 전역 복구 버퍼를 공유할 수 없습니다. |
+| [GIF](extk-1.2/libex2/extk/exim-io-gif.cpp) | GIF87a·GIF89a의 첫 프레임을 논리 화면에 배치하고 투명 인덱스와 인터레이스를 처리합니다. | 위젯과 이미지 팩에는 정지 이미지만 필요합니다. |
+| [TIFF](extk-1.2/libex2/extk/exim-io-tiff.cpp) | Classic TIFF의 첫 페이지를 읽습니다. 무압축, PackBits, LZW와 8비트 LZW 수평 차분을 지원합니다. | EXGL과 Cairo에서 같은 픽셀을 사용하며 외부 디코더 없이 처리합니다. |
 
 BMP와 JPEG는 출력 행에 읽은 픽셀을 뒤에서부터 32비트로 확장합니다.
 PNG는 인터레이스 처리에도 출력 행을 재사용합니다.
 JPEG는 기존의 가로·세로 1/2 축소와 프로그레시브 형식 거부 정책을 유지합니다.
-GIF 지원은 추가하지 않았습니다.
+GIF는 파일 시작부터 첫 이미지 데이터 끝까지의 입력과 32비트 출력 버퍼를 각각 64 MiB로
+제한합니다.
+[정보 조회](extk-1.2/docs/refdoc/ko/api/ExImage.md#load)는 논리 화면 크기와 첫 이미지 영역,
+활성 색상표와 LZW 최소 코드 크기를 확인합니다.
+픽셀은 실제로 읽을 때만 검사하고 후속 프레임은 검사하지 않습니다.
+애니메이션 재생과 GIF 저장은 지원하지 않습니다.
+
+Classic TIFF는 첫 이미지 파일 디렉터리(IFD)의 태그와 스트립 범위를 확인합니다.
+회색조와 팔레트는 1·2·4·8비트, RGB와 RGBA는 채널당 8비트를 지원합니다.
+한 픽셀의 채널을 연속해서 저장한 단일·다중 스트립을 읽고 방향 1~4를 반영합니다.
+일반 알파는 색상에 한 번 곱하고 사전 곱한 색상은 그대로 사용합니다.
+입력 파일과 32비트 출력 버퍼는 각각 최대 64 MiB, 압축을 푼 원본 한 행은 최대 1 MiB입니다.
+첫 IFD는 1,024개 항목, 스트립은 65,536개까지 허용합니다.
+페이지 선택과 TIFF 저장은 지원하지 않습니다.
 
 WSL Linux x86-64에서 Cairo 1.18.0과 libpng 1.6.43으로
 [S01051.PNG](extk-1.2/appdemo/res/img/S01051.PNG)를 비교했습니다.
@@ -690,17 +706,24 @@ WSL Linux x86-64에서 Cairo 1.18.0과 libpng 1.6.43으로
 
 | 옵션 | EXGL 기본값 | 선택 근거 |
 | --- | --- | --- |
-| `CONF_IMAGE_PACK` | `y` | 실행 파일 옆의 `.images`에서 두 배경을 읽습니다. |
-| `CONF_IMAGE_BMP` | `y` | 외부 디코더 없이 사용할 수 있습니다. |
-| `CONF_IMAGE_PNG` | `y` | 꺼진 상태에서는 PNG 읽기와 저장이 모두 실패합니다. |
-| `CONF_IMAGE_JPEG` | `y` | 기본 리소스에 JPEG가 없어 필요에 따라 끌 수 있습니다. |
+| `CONF_IMM_PACK` | `y` | 실행 파일 옆의 `.images`에서 두 배경을 읽습니다. |
+| `CONF_IMM_BMP` | `y` | 외부 디코더 없이 사용할 수 있습니다. |
+| `CONF_IMM_PNG` | `y` | 꺼진 상태에서는 PNG 읽기와 저장이 모두 실패합니다. |
+| `CONF_IMM_JPEG` | `y` | 기본 리소스에 JPEG가 없어 필요에 따라 끌 수 있습니다. |
+| `CONF_IMM_GIF` | `y` | EXGL과 Cairo에서 같은 내장 GIF 디코더를 사용합니다. |
+| `CONF_IMM_TIFF` | `y` | EXGL과 Cairo에서 내장 TIFF 디코더로 `.tif`와 `.tiff`를 읽습니다. |
 
-원본을 쓰려면 `CONF_IMAGE_PACK=n`으로 빌드합니다.
+원본을 쓰려면 `CONF_IMM_PACK=n`으로 빌드합니다.
 이때 appdemo는 BMP와 PNG 디코더가 모두 필요합니다.
-GIF는 [실패를 반환하는 함수](extk-1.2/libex2/extk/exim-io-gif.cpp)만 있습니다.
-TIFF는 [형식 상수](extk-1.2/libex2/extk/eximage.h)만 있습니다.
-두 형식 모두 [loadFd()](extk-1.2/libex2/extk/eximage.cpp)에서 디코딩하지 않습니다.
-Windows의 libtiff 프로젝트는 외부 빌드 의존성으로 유지했습니다.
+`CONF_IMM_GIF=n`과 `CONF_IMM_TIFF=n`은 실행 대상에서 각 디코더를 제외합니다.
+호스트의 `exgl_bake`는 두 설정과 관계없이 GIF 첫 프레임과 TIFF 첫 페이지를
+`XGI1`에 저장할 수 있습니다.
+기본 팩에는 원본 BMP와 PNG 두 장만 넣습니다.
+
+Visual Studio 2022·2026에서 [exgl_bake](extk-1.2/mkcore/msvc/exgl-project.props)와
+libcairo([VS2022](extk-1.2/build-vs2022/libcairo/libcairo.vcxproj)와
+[VS2026](extk-1.2/build-vs2026/libcairo/libcairo.vcxproj))는
+`libpng` 프로젝트를 직접 참조해 PNG 헤더를 먼저 준비합니다.
 
 WSL Linux x86-64의 fb0 Release에서 `libex2`를 정적으로 링크해 확인했습니다.
 당시 기본 실행 파일에 `ldd`가 표시한 공유 라이브러리는 로더와 가상 DSO를 제외하고
@@ -710,20 +733,30 @@ WSL Linux x86-64의 fb0 Release에서 `libex2`를 정적으로 링크해 확인�
 [팩 시험](extk-1.2/appdemo/tests/image_pack.cpp)은 디코더를 켠 구성에서 두 배경의 모든
 픽셀을 대조하고 손상된 팩을 거부한 뒤 같은 이미지 객체를 재사용합니다.
 
-### 3.4. libextk 전환 범위
+### 3.4. libexux의 렌더러 지원 범위
 
-현재 [libextk](extk-1.2/libex2/exux/Makefile)는 `CONF_CAIRO`와 관계없이 EXGL로 빌드합니다.
+현재 [libexux](extk-1.2/libex2/exux/Makefile)는 `CONF_CAIRO`와 관계없이 EXGL로 빌드합니다.
 [ExBasic](extk-1.2/libex2/exux/exbasic.h)은 속성, 이벤트와 그리기 진입점을 제공합니다.
 이미지 배치와 텍스트 표시는 `ExLabel`이 맡고 [ExButton](extk-1.2/libex2/exux/exbutton.h)이
 그 기능을 상속합니다.
 XML `<Button>`은 `ExBasic`을 직접 상속한 `ExXmlButton`을 사용합니다.
 [AppGl](extk-1.2/appcommon/appgl.h)은 앱에서 Cairo를 선택할 때 사용하며,
-EXGL 구성에서는 `Exgl`의 별칭입니다.
+EXGL 구성에서는 `ExglCtx`의 별칭입니다.
+
+[ExTextLayout](extk-1.2/libex2/exux/extextlayout.cpp)과
+[appdemo2의 Cairo 경로](extk-1.2/appdemo2/src/view/drawing.cpp)는 `libexux` 내부의
+[HanShape](extk-1.2/libex2/exux/exhanshape.cpp)로 현대 한글과 라틴 문자, 숫자를 왼쪽에서
+오른쪽으로 배치합니다.
+[문단 배치](extk-1.2/libex2/exux/extextblock.cpp)는 ICU로 줄바꿈 후보와 문단 방향을 구합니다.
+각 줄을 표시 순서로 나누고 방향별로 배치한 글리프와 원문 바이트 위치를 연결합니다.
+ICU로 구한 원문 글자 경계에 표시용 NFC 문자열을 대응시켜 커서와 선택 영역을 계산합니다.
+지원하는 FreeType 글꼴은 글리프 번호와 위치를 사용하고, EXGL 글꼴 팩은 유니코드 코드 포인트로
+비트맵을 찾습니다.
 
 아래는 Cairo와 EXGL로 라이브러리를 따로 빌드하던 시기의 설계와 측정 기록입니다.
 
 전체 소스를 그대로 EXGL로 컴파일한 초기 조사에서 27개 중 18개가 실패했습니다.
-입력과 편집에 필요한 FreeType, HarfBuzz, ICU 경로를 유지하고 고정 문구를 그리는
+입력과 편집에 필요한 FreeType과 ICU 경로를 유지하고 고정 문구를 그리는
 제품에 한해 EXGL을 선택할 수 있도록 빌드와 공개 헤더를 분리했습니다.
 
 | 대상 | 당시 결정 |
@@ -769,7 +802,7 @@ EXGL은 미리 준비한 여섯 장면을 각각 100회 그리는 동안 할당�
 
 #### 3.4.2. 표준 위젯과 화면 코드 생성
 
-[상속 계층](extk-1.2/docs/refdoc/ko/api/ClassHierarchy.md#libextk)과 실행 중 부모 연결은
+[상속 계층](extk-1.2/docs/refdoc/ko/api/ClassHierarchy.md#libexux)과 실행 중 부모 연결은
 서로 다른 관계입니다.
 `ExContainer`는 크기가 바뀌면 자식 위젯을 배치합니다.
 패널에서 버튼을 분리해도 버튼이 `ExLabel`에서 물려받은 이미지와 텍스트 속성은 유지됩니다.
@@ -784,7 +817,7 @@ EXGL은 미리 준비한 여섯 장면을 각각 100회 그리는 동안 할당�
 
 파일 하나의 교체는 원자적이지만 여러 파일의 교체를 한 번에 확정할 수는 없습니다.
 [appkodi](extk-1.2/appkodi/src/settings.cpp)는 설정 문자열을 완성한 뒤
-`exWriteTextFile()`로 한 파일을 교체합니다.
+[`exWriteTextFile()`](extk-1.2/libex2/exux/exproject.h)로 한 파일을 교체합니다.
 [빌더 시험](extk-1.2/extkbldr/test/run.sh)은 생성한 앱의 컴파일이 실패했을 때
 기존 실행 파일을 시작하지 않는지도 확인합니다.
 
@@ -825,11 +858,12 @@ Linux에서 `mbs2wcs()`와 `wcs2mbs()`는 UTF-8 또는 `CP_ACP`를 지정하면
 
 ### 3.6. 그리기와 입력의 좌표 일치
 
-`CONF_X11`은 Linux 출력 경로를 선택하고 `CONF_CAIRO`는 appdemo의 그리기 방식을 선택합니다.
-라이브러리의 렌더러 선택 옵션과 최상위 이중 빌드 대상은 제거했습니다.
+`CONF_X11`은 Linux 출력 경로를 선택하고 `CONF_CAIRO`는 앱별 Cairo 사용 여부를 정합니다.
+[앱별 설정](README.md#앱별-cairo-설정)에서 대상별 기본값과 적용 범위를 확인할 수 있습니다.
 appdemo의 두 구성을 비교할 때는 3.1절의 `make -C appdemo both`를 사용합니다.
-[appdemo2](extk-1.2/appdemo2/Makefile)는 앱에서 Cairo를 사용합니다.
-두 앱의 출력 경로가 달라도 위젯을 조작하는 시점과 그리는 시점은 구분합니다.
+[appdemo2](extk-1.2/appdemo2/Makefile)는 기본값 `y`에서 Cairo로 그립니다.
+`n`에서는 EXGL로 그리며 Linux에서 `ExglPresenter`가 갱신 영역을 전송합니다.
+두 앱 모두 위젯 조작과 그리기를 구분합니다.
 
 | 경계 | 처리 기준 | 구현 또는 시험 |
 | --- | --- | --- |
@@ -839,39 +873,53 @@ appdemo의 두 구성을 비교할 때는 3.1절의 `make -C appdemo both`를 �
 | 텍스트 입력 | appdemo2 사용자 편집기의 이름 그리기, 클릭 위치 판정과 입력기 커서 위치에 같은 `NameLayout`을 사용합니다. 입력기 위치 갱신은 출력 단계에서 처리합니다. | [사용자 편집기](extk-1.2/appdemo2/src/view/wgtuseredit.cpp) · [출력 단계](extk-1.2/appdemo2/src/lcdout.cpp) |
 | X11 표시와 입력 | 갱신 영역이 비어 출력할 픽셀이 없어도 대기 중인 입력을 다시 확인합니다. 편집기는 크기 변경과 전송, 보류된 입력을 각각 시험합니다. | [편집기 X11 시험](extk-1.2/extkbldr/Makefile) · [보류 입력 시험](extk-1.2/extkbldr/test/x11_queued.cpp) |
 
-## 4. ExImage 비트맵 연산 이관
+## 4. ExImage와 EXGL의 비트맵 연산
 
 ### 4.1. 구현과 책임 범위
 
-[ExImage](extk-1.2/libex2/extk/eximage.h)에 이미지 소유권, 파일 로딩, 표면 관리와
-기존 호출 형식을 유지합니다.
-기존 `exim-draw.cpp`의 연산은 [exglbitmap.cpp](extk-1.2/libex2/exgl/exglbitmap.cpp)로 옮겼습니다.
-버퍼와 표면의 중복 해제를 방지하기 위해 `ExImage`의 복사와 이동은 금지합니다.
+[ExImage](extk-1.2/libex2/extk/eximage.h)는 픽셀 버퍼와 파일 입출력을 관리합니다.
+`ExglCtx::Surface`는 `ExImage`의 별칭이며 EXGL은 이미지 주소를 표면으로 사용합니다.
+[ExglSurface](extk-1.2/libex2/exgl/exglsurface.h)는 표면 생성과 참조 관리를 담당합니다.
+모든 픽셀을 초기화할 때는 `ExImage::fill()`을 사용합니다.
+[EXGL의 상자 그리기와 복사 함수](extk-1.2/libex2/exgl/exgl.h)는 이미지 참조를 받아
+[비트맵 연산](extk-1.2/libex2/exgl/exglbitmap.cpp)에서 픽셀을 직접 처리합니다.
+버퍼 소유권과 객체 주소를 유지하기 위해 `ExImage`의 복사와 이동은 금지합니다.
 [비트맵 참조](extk-1.2/libex2/exgl/exglbitmap.h)는 원본과 대상의 쓰기 권한을 구분합니다.
 
-비트맵 참조에는 픽셀 주소, 너비, 높이와 행 간격만 둡니다.
-호출 중에만 원본을 빌려 쓰고 `ExImage` 객체의 크기와 소유권은 유지합니다.
+비트맵 참조로 픽셀 주소, 너비, 높이와 행 간격을 확인합니다.
+호출 중에만 버퍼를 빌려 쓰고 소유권은 유지합니다.
 EXGL 백버퍼는 크기를 줄여도 행 간격이 유지되므로 행 주소는 항상 `bpl`로 계산합니다.
 손상 영역, 원점 이동과 반 픽셀 보간은 [EXGL 렌더러](extk-1.2/libex2/exgl/exglraster.cpp)에 남깁니다.
 
 | 연산 | 적용한 구현 | 유지할 동작 |
 | --- | --- | --- |
-| `Blit()`, `BlitRgb()` | 교집합을 구한 뒤 행별 `memcpy()` | 기존 두 함수 모두 알파까지 복사하며 원본과 대상은 서로 다른 이미지입니다. |
-| `BlitAlpha()` | 알파 채널만 복사 | 대상 RGB를 보존합니다. |
-| `fillBox*()`, `drawBox()` | 좌표 자르기를 공유하고 연산별 쓰기 규칙을 분리 | `fillBox()`는 기존 알파와 입력 색상을 OR 연산합니다. `solid()`의 합성과 다릅니다. |
-| `fillBox*Ex()` | 내부와 외부 영역을 나누어 처리 | 유효한 상자가 이미지 밖에 있으면 전체를 외부 색상으로 채웁니다. |
+| `exglBitmapBlit()` · `Copy` | 두 이미지 경계에 맞춰 복사 영역을 자른 뒤 행별로 `memcpy()` 호출 | 기본 모드로 네 채널을 모두 복사합니다. 모든 모드에서 버퍼가 겹치면 작업을 건너뜁니다. |
+| `exglBitmapBlit()` · `Alpha` | 알파 채널만 복사 | 대상 RGB를 보존합니다. |
+| `exglBitmapBlit()` · `Over` | 일반 합성에 [exglBlendComposite()](extk-1.2/libex2/exgl/exglblend.h) 사용 | 알파를 미리 곱한 ARGB32를 사용하며 완전 투명, 불투명, 이진 알파는 따로 처리합니다. |
+| `ExglCtx::drawImage()` | 정수 좌표에 원본 크기로 그릴 때 `Over` 모드의 행 합성 함수 사용 | 캔버스의 원점, 클립과 변경 영역을 적용합니다. 크기를 바꾸면 최근접 픽셀을 선택합니다. |
+| `exglBitmapFill()` | 대상 이미지 경계에 맞춰 상자 자르기 | 기본 모드 `Replace`는 네 채널을 모두 교체합니다. `Rgb`는 알파를, `Alpha`는 RGB를 보존합니다. `AlphaOr`는 RGB를 바꾸고 두 알파 값을 비트 OR로 결합합니다. |
+| 값 두 개를 받는 `exglBitmapFill()` | 한 번의 순회로 상자 안팎에 각각 지정한 값 쓰기 | 상자가 비었거나 이미지 밖에 있으면 전체에 바깥값을 적용합니다. |
+| `exglBitmapDrawBox()` | 잘린 상자 안쪽에 1픽셀 테두리 그리기 | 네 채널을 모두 교체합니다. 1×1이면 점 하나를, 한 행이나 한 열이면 선 하나를 그립니다. |
 | `preMultiply()` | [exglScale()](extk-1.2/libex2/exgl/exglpixel.h)로 RGB를 변환 | 원래 알파를 복원해 알파 자체가 다시 곱해지지 않도록 합니다. |
-| `BlitAlphaOver()` | [ExglBlend::composite()](extk-1.2/libex2/exgl/exglblend.h)와 일반 C++ 분기를 공유 | 사전 곱셈된 ARGB32에서 반올림과 투명 픽셀 처리 결과를 유지합니다. |
+
+빈 상자를 넘기면 값 하나로 채울 때는 이미지 전체를, 테두리를 그릴 때는 이미지 가장자리를
+선택합니다.
+두 경우 모두 유효한 상자가 이미지 밖에 있으면 픽셀을 바꾸지 않습니다.
+
+`exglBitmapBlit()`, `ExglCtx::drawImage()`와 EXGL의 이미지 합성은 두 버퍼의 범위를 확인합니다.
+행 끝 여백까지 포함해 서로 겹치면 합성을 건너뜁니다.
+`Ex_IMAGE_DIRECT_555`와 `Ex_IMAGE_DIRECT_444`는 픽셀당 16비트로 행 간격을 계산합니다.
 
 알파만 변경하면 색상 성분이 알파보다 큰 픽셀이 생길 수 있습니다.
-이때도 기존처럼 색상 성분별로 덧셈 결과를 255까지로 제한합니다.
+합성할 때는 성분별로 덧셈 결과를 255까지로 제한합니다.
+이미지 전체의 불투명도를 낮출 때는 `applyOpacity()`로 알파와 RGB를 함께 조정합니다.
 일반 C++에서는 투명 픽셀을 건너뛰고 불투명 픽셀을 바로 복사합니다.
 읽기 전용으로 지정한 리소스만 완전 투명, 불투명, 이진 알파 여부를 기록합니다.
-`ExImage`의 쓰기 연산은 기록을 지웁니다.
+`ExImage`와 EXGL 함수의 쓰기 연산은 대상 이미지의 분류 기록을 지웁니다.
 외부에서 `bits`에 직접 쓰는 이미지는 읽기 전용으로 지정하지 않습니다.
 
-`EXGL_OPERATOR_CLEAR`는 전체 알파에 따라 기존 픽셀의 잔여분을 남깁니다.
-`exgl_paint()`와 `exgl_paint_with_alpha()`에도 색상 지점이 최대 8개인 선형 그라데이션을 적용합니다.
+`ExglOperator::Clear`는 전체 알파에 따라 기존 픽셀의 잔여분을 남깁니다.
+`ExglCtx::paint()`와 `ExglCtx::paintWithAlpha()`에도 색상 지점이 최대 8개인 선형 그라데이션을 적용합니다.
 
 ### 4.2. 임시 구현 측정과 선택
 
@@ -895,8 +943,8 @@ WSL Linux x86-64, Ryzen 7 5700G, CPU 8 고정, GCC 13.3, `-O2`에서 측정했�
 원본이 불투명하고 전체 알파가 255이면 `memcpy()`로 복사할 수 있습니다.
 
 이 수치는 저장소 밖에서 시험한 연산 단위의 결과입니다.
-[appdemo 배경 그리기](extk-1.2/appdemo/src/view/wndmain.cpp)는 `blitRgb()`와
-`exgl_paint_with_alpha()`를 사용하므로 전체 화면 성능은 따로 측정해야 합니다.
+[appdemo 배경 그리기](extk-1.2/appdemo/src/view/wndmain.cpp)는 `exglBitmapBlit()`과
+`ExglCtx::paintWithAlpha()`를 사용하므로 전체 화면 성능은 따로 측정해야 합니다.
 
 ### 4.3. 이관 후 appdemo 측정
 
@@ -924,7 +972,7 @@ Linux x86-64에서 `extk-1.2/`를 작업 디렉터리로 사용합니다.
 ```bash
 out="$PWD/out/rel"
 make -j6 -C appdemo both CONF_X11=n RELEASE_BUILD=y OUTDIR="$out" \
-    CONF_IMAGE_PNG=y CONF_IMAGE_JPEG=y
+    CONF_IMM_PNG=y CONF_IMM_JPEG=y
 bash appdemo/tests/image_test.sh "$out" cairo
 bash appdemo/tests/render_test.sh "$out"
 for mode in epoll ppoll timerfd; do
@@ -1020,7 +1068,7 @@ Visual Studio 2022·2026의 `libex2`와 `appdemo`에 `Unicode`와 `/utf-8`을 �
 [진입점](extk-1.2/appdemo/src/appdemo.cpp)에서 `wWinMain`의 명령행을 UTF-8로 바꿉니다.
 `ExApp::init()`의 공개 인자 형식을 유지하고 종료까지 문자열을 보관합니다.
 
-[모듈 경로](extk-1.2/libex2/excu/exthread.cpp)는 `GetModuleFileNameW()`로 읽습니다.
+[모듈 경로](extk-1.2/libex2/excu/exmodule.cpp)는 `GetModuleFileNameW()`로 읽습니다.
 [리소스](extk-1.2/appdemo/src/res.cpp)와 설정 파일의 경로는 고정 길이로 자르지 않습니다.
 GDI 글꼴, 공유 메모리 이름과 디버그 출력은 고정 버퍼에서 변환합니다.
 [윈도우 제목](extk-1.2/libex2/extk/exwindow.cpp)은 512바이트 미만일 때 고정 버퍼를 쓰고
@@ -1049,6 +1097,8 @@ Windows에서 핸들과 경로에 `nullptr`를 넘길 때 모호하지 않도록
 처음부터 디코딩하고 조회와 실패 경로에서도 파일 위치 복원을 시도합니다.
 파일 위치를 공유하는 다른 스레드와 동시에 사용하거나 파이프를 넘기면 안 됩니다.
 JPEG는 4,096바이트 입력 버퍼와 `jpeg_source_mgr`로 같은 핸들을 읽습니다.
+GIF는 `Ex_IMM_GIF`로 지정하며 4,096바이트 입력 버퍼로 작은 데이터 블록을 모아 읽습니다.
+TIFF는 `Ex_IMM_TIFF`로 지정하며 파일 시작을 기준으로 각 스트립의 위치를 찾습니다.
 픽셀 저장과 외부 디코더는 메모리를 할당하므로 초기화 단계에서 읽습니다.
 
 [이미지 시험](extk-1.2/appdemo/tests/image_decode.cpp)은 Linux의 Cairo·EXGL과
@@ -1064,9 +1114,9 @@ Windows에서는 260자를 넘는 한글·이모지 경로의 PNG도 두 방식�
 [기본 연산](extk-1.2/libex2/exgl/exglbitmap.cpp)은 두 빌드에서 공유합니다.
 
 - 픽셀 읽기·쓰기와 `fill()`은 사전 곱한 32비트 ARGB 저장값을 그대로 사용합니다.
-  기존 `fillBox()`의 알파 결합 규칙을 유지합니다.
+  `exglBitmapFill()`은 `AlphaOr` 모드에서만 기존 알파와 입력 알파를 비트 OR로 결합합니다.
 - `makeTrans()`는 원본 알파를 반영한 RGB 키를 비교합니다.
-  `makeGhost()`는 `applyOpacity(128)`로 정의했습니다.
+  `applyOpacity(128)`은 네 채널의 값에 각각 128/255를 곱합니다.
   회색조, 반전과 뒤집기는 제자리에서 처리합니다.
 - `scaleFrom()`은 원본 영역에서 최근접 방식으로 대상을 채웁니다.
   `rotateFrom()`은 90도 배수로 회전합니다.
@@ -1097,7 +1147,7 @@ Windows에서는 260자를 넘는 한글·이모지 경로의 PNG도 두 방식�
 
 | 상태 | 진입 시점 | 다시 `Idle`이 되는 시점 |
 | --- | --- | --- |
-| `Borrowed` | `ExInitProcess()`가 Main Watch를 등록합니다. | `ExFiniProcess()`가 등록을 해제합니다. |
+| `Borrowed` | `ExModule::init()`이 Main Watch를 등록합니다. | `ExModule::fini()`가 등록을 해제합니다. |
 | `Joinable` | 종료를 기다릴 작업 스레드를 생성합니다. | 소유자의 `join()`이 성공합니다. |
 | `Detached` | 분리 실행할 스레드를 생성합니다. | 작업 스레드가 객체를 마지막으로 사용합니다. |
 
@@ -1121,14 +1171,27 @@ Windows에서는 260자를 넘는 한글·이모지 경로의 PNG도 두 방식�
   경과 시간은 `ExGetTickCount()`를 사용합니다.
   Linux에서 항상 성공하던 `ExIsValidAddress()`는 제거했습니다.
 
-모듈 경로는 C++17의
-[preferred_separator](https://en.cppreference.com/cpp/filesystem/path/make_preferred)를 씁니다.
+[ExModule](extk-1.2/libex2/excu/exmodule.h)은 처음 조회에 성공하면 실행 파일의
+전체 경로를 고정 버퍼에 저장합니다.
+`ExModule::max_path`는 종료 널 문자를 포함한 버퍼 크기로 512바이트입니다.
+Linux의 원본 경로나 Windows에서 UTF-8로 변환한 경로가 511바이트를 넘으면 조회에 실패합니다.
+잘린 경로를 저장하지 않고 다음 호출에서 다시 조회합니다.
+모든 스레드가 같은 버퍼를 공유합니다.
+`getName()`, `getPath()`, `getFullPath()`는 각각 파일명, 디렉터리, 전체 경로를 가리키는
+`std::string_view`를 값으로 반환합니다.
+세 뷰는 `fini()` 뒤에도 유효하며 디렉터리 뷰의 끝에는 널 문자가 없습니다.
+조회에 실패하면 세 함수 모두 빈 뷰를 반환합니다.
+경로를 결합할 때는 [ExPath::separator](extk-1.2/libex2/excu/explat.h)를 씁니다.
 [Windows 경로](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)는
 UTF-8로 변환한 뒤 역슬래시를 사용하고 드라이브 루트의 구분자를 유지합니다.
 Linux는 슬래시만 구분자로 해석하고 파일명에 들어 있는 역슬래시를 보존합니다.
-등록과 해제 로그는 같은 함수에서 경로와 파일명을 연결합니다.
+등록과 해제 로그에는 같은 경로를 기록합니다.
+Linux에서는 `init()`에 전달한 `std::string_view`에 널 문자가 있으면 등록에 실패합니다.
+비어 있지 않은 경로는 로그용으로 복사해 `fini()`까지 보관합니다.
+이 경로에는 `max_path` 제한을 적용하지 않습니다.
+Linux에서 빈 뷰를 넘기거나 Windows에서 호출하면 실행 파일의 전체 경로를 사용합니다.
 
-`ExInitProcess()`는 실패 시 `false`를 반환합니다.
+`ExModule::init()`은 실패 시 `false`를 반환합니다.
 반환값이 없는 `ExApp::init()`은 등록 실패 시 중단합니다.
 스레드와 워치의 메모리 배치가 바뀌므로 사용하는 라이브러리와 앱을 함께 다시 빌드합니다.
 [회귀 테스트](extk-1.2/appdemo/tests/thread_runtime.cpp)는 스레드 상태, 재시도, TLS와
@@ -1435,10 +1498,10 @@ Visual Studio 2022용 솔루션은 2026의 v145 도구로 appdemo Release 빌드
 
 | 변경 범위 | 현재 기준 | 사용하는 쪽에서 바꿀 내용 |
 | --- | --- | --- |
-| 헤더와 링크 | 콘솔은 [excu2.h](extk-1.2/libex2/excu/excu2.h), GUI는 [extk2.h](extk-1.2/libex2/extk/extk2.h), 공용 위젯은 [exux2.h](extk-1.2/libex2/exux/exux2.h), 빌더는 [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h)를 사용합니다. | 코어는 실행 파일마다 `libec2`와 `libex2` 중 하나를 선택합니다. 정적 GUI 링크에서 `libextk`가 필요하면 `libex2` 앞에 둡니다. |
-| 소스와 배포 | `libextk`의 빌드 규칙, 시험, 안내서와 변경 기록을 [exux](extk-1.2/libex2/exux/)로 모았습니다. 산출물 이름은 유지합니다. | GNU Make, MSYS2, Visual Studio 프로젝트와 SDK의 검색 경로, 소스 목록과 의존성을 함께 갱신합니다. |
+| 헤더와 링크 | 콘솔은 [excu2.h](extk-1.2/libex2/excu/excu2.h), GUI는 [extk2.h](extk-1.2/libex2/extk/extk2.h), 공용 위젯은 [exux2.h](extk-1.2/libex2/exux/exux2.h), 빌더는 [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h)를 사용합니다. | 코어는 실행 파일마다 `libec2`와 `libex2` 중 하나를 선택합니다. 정적 GUI 링크에서 `libexux`가 필요하면 `libex2` 앞에 둡니다. |
+| 소스와 배포 | [exux](extk-1.2/libex2/exux/)에 `libexux`의 소스, 빌드 규칙, 시험과 안내서를 둡니다. | GNU Make, MSYS2, Visual Studio와 SDK의 검색 경로, 소스 목록과 의존성을 일치시킵니다. 공용 위젯을 공유 링크한 앱은 같은 구성의 `libexux`와 `libex2` 공유 라이브러리와 함께 배포합니다. |
 | 동기화와 이벤트 | [exthread.h](extk-1.2/libex2/excu/exthread.h)에 `ExEvCnt`, `ExMutex`와 `ExAutoLock`을 모았습니다. 별도 스레드 뮤텍스와 중첩 뮤텍스 타입을 제거했습니다. | 신호 누적에는 `ExEvCnt`를 사용합니다. 위젯 이벤트는 [ExEvent](extk-1.2/libex2/exux/excore.h), 스트림 시간 초과 오류는 [EX_TIMEDOUT](extk-1.2/libex2/excu/exstream.h)으로 구분합니다. |
-| 이름과 외부 설정 | 클래스와 타입은 `Ex`, 소스 파일과 공용 위젯의 독립 함수는 `ex`로 통일했습니다. 글꼴 경로의 환경 변수는 `EX_FONT`입니다. | 앱, 생성 코드, 테스트 도구, 스크립트와 [플랫폼 함수](extk-1.2/libex2/exux/explat.h) 호출을 함께 맞춥니다. |
+| 이름과 외부 설정 | 클래스와 타입은 `Ex`, 소스 파일과 공용 위젯의 독립 함수는 `ex`로 통일했습니다. 글꼴 경로의 환경 변수는 `EX_FONT`입니다. | 앱, 생성 코드, 테스트 도구, 스크립트와 [플랫폼 함수](extk-1.2/libex2/excu/explat.h) 호출을 함께 맞춥니다. |
 | 위젯 계층 | 공용 기반을 `ExBasic` 하나로 통합하고 이미지 기능은 `ExLabel`로 옮겼습니다. `ExButton`은 `ExLabel`을, `ExXmlButton`은 `ExBasic`을 상속합니다. | [위젯 계층도](extk-1.2/docs/devnote/img/22-01-widget-hierarchy.svg)에서 클래스와 [XML 태그](extk-1.2/extkbldr/WIDGETS.md)를 대조합니다. 화면 코드를 다시 생성하고 사용자 핸들러의 인자도 확인합니다. |
 | 문서와 예제 | 개발 노트, 한영 API와 앱 코드 해설, 소개 연재, 소스 링크, 도식과 화면 캡처를 같은 버전으로 맞췄습니다. | [콘솔 4편과 GUI 6편](extk-1.2/docs/extk.api/intro/README.md)의 예제를 현재 헤더로 빌드합니다. [위젯 트리 예제](extk-1.2/docs/extk.api/intro/libex2-05.md#11-위젯-상속-계층도)에서 상속과 실행 중의 부모 연결을 따로 확인합니다. |
 
@@ -1474,8 +1537,8 @@ GUI의 704바이트짜리 객체와 크기가 다르므로 두 설정의 오브�
 | 범위 | 시험과 결과 |
 | --- | --- |
 | 코어와 통신 | `make test-core`와 `make test-appcore`를 통과했습니다. 워치 회귀 시험은 `epoll`, `ppoll`과 `timerfd`에서 통과했습니다. |
-| 소스 SDK | [SDK](extk-1.2/libex2/SDK.md)를 두 경로에 생성해 ZIP이 바이트 단위로 일치하는지 확인했습니다. 47개 파일과 `REVIEW.json`이 들어 있습니다. 압축을 푼 `libec2/`에서 독립 릴리스 빌드와 시험을 통과했습니다. |
-| 그래픽과 공용 위젯 | fb0 릴리스에서 appdemo 두 구성의 이미지와 렌더링 시험을 통과했습니다. fb0와 X11에서 `libextk` 위젯, extkbldr의 XML과 생성 코드, apptetris의 모델과 UI 시험을 통과했습니다. |
+| 소스 SDK | [SDK](extk-1.2/libex2/SDK.md)를 두 경로에 생성해 ZIP이 바이트 단위로 일치하는지 확인했습니다. 53개 파일과 `REVIEW.json`이 들어 있습니다. 압축을 푼 `libec2/`에서 독립 릴리스 빌드와 시험을 통과했습니다. |
+| 그래픽과 공용 위젯 | fb0 릴리스에서 appdemo 두 구성의 이미지와 렌더링 시험을 통과했습니다. fb0와 X11에서 `libexux` 위젯, extkbldr의 XML과 생성 코드, apptetris의 모델과 UI 시험을 통과했습니다. |
 | 입력과 출력 | appdemo2의 fb0 입력 시험과 Xvfb에서 appdemo2, 공용 위젯, 편집기의 X11 시험을 통과했습니다. appcai의 환경·화면 시험과 appkodi의 스냅샷·자체 시험·명령줄 검사도 통과했습니다. |
 | 문서 | 한영 소개 연재의 `libec2`와 `libex2` 예제 40개를 빌드해 실행했고 코드 조각 40개의 구문을 확인했습니다. 브라우저 너비 390px와 1,240px에서 20개 미리보기의 그림과 절 이동을 확인했습니다. |
 

@@ -32,10 +32,9 @@ void click(ExWindow& window, ExBasic& button) {
 
 // A partial repaint must leave exactly the same pixels as a full redraw.
 std::vector<uint8_t> pixels(ExWindow& window) {
-    exgl_surface_flush(window.canvas->gc.crs);
-    const auto& gc = window.canvas->gc;
-    const auto* data = reinterpret_cast<const uint8_t*>(gc.bits);
-    return {data, data + gc.height * gc.bpl};
+    const auto& fbo = window.canvas->fbo;
+    const auto* data = reinterpret_cast<const uint8_t*>(fbo.bits);
+    return {data, data + fbo.height * fbo.bpl};
 }
 
 void checkRedraw(ExWindow& window, GameView& view) {

@@ -298,7 +298,7 @@ The next example transfers ownership of a counter to the lambda. Capturing a `st
 
 static ExWatch gMain("Main");
 
-int main(int, char* argv[]) {
+int main(int argc, char* argv[]) {
     ExCallback cb;
     auto tick = [count = std::make_unique<unsigned>(0U)](ExTimer*, ExCbInfo*) {
         std::printf("tick %u\n", ++*count);
@@ -308,9 +308,9 @@ int main(int, char* argv[]) {
     static_assert(!ExCallback::fits<ExTimer, ExCbInfo, decltype(tick)&>());
     if (!cb.bind<ExTimer, ExCbInfo>(std::move(tick))) return 1;
 
-    if (!ExInitProcess(&gMain, argv[0])) return 2;
+    if (!ExModule::init(&gMain, argc > 0 ? argv[0] : "")) return 2;
     if (!gMain.init(16U, 0U)) {
-        ExFiniProcess();
+        ExModule::fini();
         return 3;
     }
     gMain.enter();
@@ -322,7 +322,7 @@ int main(int, char* argv[]) {
     const bool released = cb.reset();
     gMain.leave();
     gMain.fini();
-    ExFiniProcess();
+    ExModule::fini();
     return released ? 0 : 4;
 }
 ```

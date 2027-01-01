@@ -8,7 +8,7 @@ String views include embedded NULs. The text converters accept empty input and k
 
 [libex2/excu/exiconv.h](../../../../libex2/excu/exiconv.h) · [libex2/excu/exiconv.cpp](../../../../libex2/excu/exiconv.cpp)
 
-[`exValidUtf8`](#exvalidutf8) · [`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [`exUtf8ToU32`](#exutf8tou32) · [`exU32ToUtf8`](#exu32toutf8) · [`exWin32Path`](#exwin32path) · [`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [`wcs2utf8`](#wcs2utf8) · [`ExCPUTF8`](#excputf8) · [`ExCPACP0`](#excputf8) · [`strsplit`](#strsplit) · [`strtrim`](#strtrim) · [`strltrim`](#strtrim) · [`strrtrim`](#strtrim)
+[`exValidUtf8`](#exvalidutf8) · [`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [`exUtf8ToU32`](#exutf8tou32) · [`exU32ToUtf8`](#exu32toutf8) · [`mbs2wcs`](#mbs2wcs) · [`wcs2mbs`](#wcs2mbs) · [`wcs2utf8`](#wcs2utf8) · [`ExCPUTF8`](#excputf8) · [`ExCPACP0`](#excputf8) · [`strsplit`](#strsplit) · [`strtrim`](#strtrim) · [`strltrim`](#strtrim) · [`strrtrim`](#strtrim)
 
 ## exValidUtf8
 
@@ -81,7 +81,7 @@ Text conversion. Concurrent calls can use separate output objects.
 
 **See also**
 
-[`exWideToUtf8`](#exwidetoutf8) · [`exWin32Path`](#exwin32path) · [`ExWindow::setTitle`](ExWindow.md#settitle) · [Examples](#examples)
+[`exWideToUtf8`](#exwidetoutf8) · [`ExPath::toWin32`](ExPath.md#towin32) · [`ExWindow::setTitle`](ExWindow.md#settitle) · [Examples](#examples)
 
 ## exWideToUtf8
 
@@ -193,45 +193,6 @@ Text conversion. Concurrent calls can use separate output objects.
 **See also**
 
 [`exUtf8ToU32`](#exutf8tou32) · [`exWideToUtf8`](#exwidetoutf8) · [Examples](#examples)
-
-## exWin32Path
-
-Prepare a UTF-8 path for wide Win32 file APIs.
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-
-#ifdef WIN32
-bool exWin32Path(std::string_view src, std::wstring& out);
-#endif
-```
-
-**Arguments**
-
-- `src` — Nonempty UTF-8 path without embedded NULs.
-- `out` — Destination for the native path.
-
-**Library**
-
-`libec2` / `libex2`
-
-**Description**
-
-Changes separators to backslashes. When the absolute path and its terminator exceed `MAX_PATH`, the result is an absolute path with the extended-length prefix. UNC paths and existing prefixes are supported. This function does not test file existence.
-
-**Returns**
-
-Returns `true` on success. Invalid paths or path resolution errors return `false` and leave `out` unchanged.
-
-**Classification**
-
-Windows-only path conversion.
-
-**See also**
-
-[`exUtf8ToWide`](#exutf8towide) · [`exWideToUtf8`](#exwidetoutf8) · [Examples](#examples)
 
 ## mbs2wcs
 

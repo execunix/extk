@@ -179,7 +179,7 @@ stack.apply(content);
 
 X11과 Windows에서는 [LcdOut::onSize()](../../../appdemo2/src/lcdout.cpp)가 `WM_SIZE`를 처리한 뒤 `Ex_Break`를 반환합니다. 따라서 코어의 기본 크기 처리기는 같은 메시지를 다시 처리하지 않습니다.
 [resizeCanvas()](../../../appdemo2/src/lcdout.cpp)는 윈도우와 캔버스가 모두 요청한 크기와 같으면 기존 버퍼와 배치를 유지합니다. 새 버퍼를 준비하지 못해도 기존 캔버스를 유지합니다.
-교체에 성공하면 화면 크기와 입력 좌표의 상한을 갱신하고 `window->layout()`을 호출한 뒤 윈도우 전체를 갱신 영역으로 지정합니다.
+교체에 성공하면 화면 크기와 입력 좌표의 상한을 갱신합니다. 이어서 `window->layout()`으로 위젯을 다시 배치하고 윈도우 전체를 갱신 영역으로 지정합니다.
 팝업은 윈도우 전체를 덮는 오버레이 안에서 패널 크기와 드래그 위치를 제한합니다.
 
 [X11 버퍼 교체](../../../appdemo2/src/lcdout.cpp) · [fb0 초기 크기](../../../appdemo2/src/watch.cpp) · [회전 변환](../../../libex2/extk/exscreen.cpp) · [팝업 위치 제한](../../../appdemo2/src/view/popupdrag.cpp)

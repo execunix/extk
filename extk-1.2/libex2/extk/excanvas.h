@@ -10,8 +10,9 @@
 #include "exregion.h"
 #include "exgdiobj.h"
 #include "eximage.h"
-#include "exglctx.h"
-#include "exglapi.h"
+#include "exgl.h"
+#include <exception>
+#include <type_traits>
 
 struct ExAppGl;
 
@@ -23,23 +24,35 @@ public:
     ExRegion    update;     // update region
     ExRegion    opaque;     // opaque region
     ExRegion    copyRgn;    // OwnGC pixels visible on the parent canvas
-    ExImage     gc;
+    ExImage     fbo;        // frame buffer with owned or borrowed pixels
 #ifdef WIN32
     ExMemDC*    memDC = nullptr; // tbd
 #endif
-    ExglCtx base;
+
     int32 reservedHeight = 0; // pitch remains fixed across logical resizes
     int32 reservedWidth = 0;  // row padding is never part of the image
-    exgl_t* cr;
-    mutable exgl_font_extents_t fe;
-    // App-defined and app-owned. Reacquire gc.bits and gc.bpl on each draw.
+
+    // App-defined and app-owned. Reacquire fbo.bits and fbo.bpl on each draw.
     ExAppGl* dc = nullptr;
-    // tbd - protect with window->mutex
 
 public:
     ~ExCanvas() noexcept override;
     explicit ExCanvas() noexcept;
-public:
+
+    // Prepare the selected backend explicitly. Accessors only borrow it.
+    template<class T> bool prepare() noexcept {
+        static_assert(std::is_same_v<T, ExglCtx>, "Unsupported canvas backend");
+        return isReady();
+    }
+    ExglCtx& gc() noexcept { return graphics; }
+    template<class T> T& gc() noexcept {
+        static_assert(std::is_same_v<T, ExglCtx>, "Unsupported canvas backend");
+        return gc();
+    }
+
+    bool isReady() const noexcept;
+    // The box is in window coordinates, not relative to the pixel buffer.
+    bool covers(const ExBox& box) const noexcept;
     // A failed frame may have partially modified the backing pixels.
     bool frameFailed() const noexcept { return retryDelay != 0; }
     bool init(ExWidget* widget);
@@ -58,7 +71,20 @@ private:
     friend struct ExRender;
     friend class ExWatch;
     int64 retryDelay = 0; // microseconds, bounded even for a permanently complex scene
-    bool createContext();
+    void initBuffer();
+
+    friend struct ExglCtx;
+    friend struct AppGlStorage;
+    bool drawFailed = false;
+    unsigned adapterDepth = 0;
+    bool drawing() const noexcept { return graphics.drawing() || adapterDepth; }
+    ExglCtx graphics;
+    alignas(void*) unsigned char adapter[(4 + ExglCtx::SaveCapacity) * sizeof(void*)];
+    void (*releaseAdapter)(void*) noexcept = nullptr;
+    void detachAdapter() noexcept {
+        if (releaseAdapter) releaseAdapter(adapter);
+        releaseAdapter = nullptr;
+    }
 };
 
 #ifdef WIN32
@@ -86,7 +112,7 @@ public:
 class ExTripleCanvas : public ExCanvas {
 protected:
     ExImage* gcBuf[3];
-    decltype(cr) crBuf[3];
+    ExglCtx* crBuf[3];
 public:
     ~ExTripleCanvas() noexcept override;
     explicit ExTripleCanvas();
