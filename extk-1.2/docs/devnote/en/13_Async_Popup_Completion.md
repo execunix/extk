@@ -6,7 +6,7 @@
 
 2026-12-24 · The experiment compared asynchronous completion methods using `534132c` on `dev-test`.
 
-> **Current API** · `openNotify()`, `CbCompleted`, and `Reply` belong only to the test patch. [`ExDialog::open()` and `openInline()`](../../refdoc/en/api/ExDialog.md#open) return whether a session started. A failed start invokes no completion callback. A successful session invokes its registered callback once [after unlinking the session and attempting to restore focus](../../../libex2/exux/exdialog.cpp#L138-L180). The argument is `true` for acceptance or `false` for rejection, hiding, or destruction before a reply. The app checks the lifetime of receivers referenced by the callback.
+> **Current API** · `openNotify()`, `CbCompleted`, and `Reply` belong only to the test patch. [`ExDialog::open()` and `openInline()`](../../refdoc/en/api/ExDialog.md#open) return whether a session started. A failed start invokes no completion callback. A successful session invokes its registered callback once [after unlinking the session and attempting to restore focus](../../../libex2/exux/exdialog.cpp#L142-L184). The argument is `true` for acceptance or `false` for rejection, hiding, or destruction before a reply. The app checks the lifetime of receivers referenced by the callback.
 
 The test code, patches, and logs were removed with the temporary `wip/main-watch/` directory. The results below were recorded before removal.
 
@@ -17,13 +17,13 @@ While editing settings, open the exit confirmation popup. Declining returns you 
 ---
 ## 1. How ExDialog reports completion and the screen chooses the next action
 
-Currently, [`WndMain::openPopup()`](../../../appdemo2/src/view/wndmain.cpp#L593-L625) handles shutdown checks and settings synchronously. When `askModal()` returns, set the next action in the place you called it. If you switch to asynchronous, you should know which popup you opened at the time the response came.
+Currently, [`WndMain::openPopup()`](../../../appdemo2/src/view/wndmain.cpp#L631-L663) handles shutdown checks and settings synchronously. When `askModal()` returns, set the next action in the place you called it. If you switch to asynchronous, you should know which popup you opened at the time the response came.
 
 The proposed method only calls `settings.openNotify(POPUP_SETTINGS, ++serial)` when opening the configuration. `ExDialog` keeps two values in the session that it received when it opened. When closed, add the reason for completion and notify the `ExWindow` who owns the dialog. `libexux` returns the app's popup ID, so you don't need to refer to your app's `message.h`.
 
 | How to Call | The value that the caller receives | Where to handle completions |
 | --- | --- | --- |
-| Original [`exec()`](../../../libex2/exux/exdialog.cpp#L302-L320) | Exit the nested event loop and return whether or not to approve. | Divide by return value from the function called. |
+| Original [`exec()`](../../../libex2/exux/exdialog.cpp#L306-L324) | Exit the nested event loop and return whether or not to approve. | Divide by return value from the function called. |
 | Original [`open(initialFocus, completed)`](../../../libex2/exux/exdialog.h#L51-L53) | Returns whether to start. | Each request is approved by the specified `Completion(bool)`. |
 | Proposed `openNotify(id, request, initialFocus)` | Returns whether to start. The default for `initialFocus` is `nullptr`. | Once connected to the screen, the `onPopupDone()` receives the ID, the request number, and the reason for completion. |
 
@@ -97,7 +97,7 @@ public:
 };
 ```
 
-Only the existing fields in [`ExCbInfo`](../../../libex2/excu/excallback.h#L22-L30) can deliver the required values. Like [Notice of Selection of `ExListView`](../../../libex2/exux/exlistview.cpp#L387-L391), the event type (`type`) is fixed and the details are passed to `subtype` and `data`.
+Only the existing fields in [`ExCbInfo`](../../../libex2/excu/excallback.h#L22-L30) can deliver the required values. Like [Notice of Selection of `ExListView`](../../../libex2/exux/exlistview.cpp#L418-L422), the event type (`type`) is fixed and the details are passed to `subtype` and `data`.
 
 | Parameters | Value passed in example | Significance of the completion function |
 | --- | --- | --- |
@@ -126,12 +126,12 @@ The nesting test opens the settings dialog first and the exit confirmation dialo
 2. If it fails at the beginning, delete only the request you have just prepared. Leave the same ID request that is already open.
 3. Find the edit with `reply.request` in the Done function and check the ID. If the request has already been invalidated, skip it. Valid requests are first pulled out of the list and saved or discarded.
 
-A response can arrive while the dialog is [setting the initial focus](../../../libex2/exux/exdialog.cpp#L289-L300). In the reentrancy test, the focus callback accepts the first request and the completion handler reopens the same popup. The second request is already in progress when the first `openNotify()` returns. Marking the first request as pending at that point would revive a completed request.
+A response can arrive while the dialog is [setting the initial focus](../../../libex2/exux/exdialog.cpp#L293-L304). In the reentrancy test, the focus callback accepts the first request and the completion handler reopens the same popup. The second request is already in progress when the first `openNotify()` returns. Marking the first request as pending at that point would revive a completed request.
 
 ---
 ## 4. Completion callback flow
 
-[`exDismiss()`](../../../libex2/exux/exdialog.cpp#L138-L166) removes the completed session from the list before attempting to restore focus. A new popup may open or the owning `ExWindow` may be destroyed during that step. The test patch reads the request from the detached session `s` to keep it separate from any new popup request. It checks the receiver’s lifetime again just before sending the notification.
+[`exDismiss()`](../../../libex2/exux/exdialog.cpp#L142-L170) removes the completed session from the list before attempting to restore focus. A new popup may open or the owning `ExWindow` may be destroyed during that step. The test patch reads the request from the detached session `s` to keep it separate from any new popup request. It checks the receiver’s lifetime again just before sending the notification.
 
 ```cpp
 if (s.notifyId) {
@@ -163,7 +163,7 @@ When the user presses the **Cancel** button, the setting popup calls `reject()`.
 | --- | --- | --- |
 | Call `accept()` with Save button | `Accepted` | Attempts to save as an edit at the time of approval. |
 | Call `reject()` with Cancel button or Esc | `Rejected` | Discard the edit and return to the previous screen. |
-| Before responding popup [Hide](../../../libex2/exux/exdialog.cpp#L201-L211) or [Destroy](../../../libex2/exux/exdialog.cpp#L335-L341) | `Cancelled` if `ExWindow` is alive | Clean up requests only. Do not read values from a closed widget. |
+| Before responding popup [Hide](../../../libex2/exux/exdialog.cpp#L205-L215) or [Destroy](../../../libex2/exux/exdialog.cpp#L339-L345) | `Cancelled` if `ExWindow` is alive | Clean up requests only. Do not read values from a closed widget. |
 | Proprietary Destroy Up to `ExWindow` | Skip to content | We also organize the screen-owned edits. |
 | Failed to open | Returns `false` without sending a notification | The caller cleans up only the failed request. |
 
@@ -172,22 +172,22 @@ If you do the same thing for rejection and cancellation, it checks the result li
 ---
 ## 6. User interactions when changing settings
 
-The figure shows the synchronous [Set Popup](../../../appdemo2/src/view/wgtsettings.cpp#L89-L126) and [Storage processing of the main window](../../../appdemo2/src/view/wndmain.cpp#L709-L735) of the current `appdemo2`. If you close with [Esc](../../../libex2/exux/exdialog.cpp#L377-L381), it retains the existing settings. If you select Save, new skins and languages will be applied only if the file is saved successfully.
+The figure shows the synchronous [Set Popup](../../../appdemo2/src/view/wgtsettings.cpp#L106-L143) and [Storage processing of the main window](../../../appdemo2/src/view/wndmain.cpp#L747-L773) of the current `appdemo2`. If you close with [Esc](../../../libex2/exux/exdialog.cpp#L381-L385), it retains the existing settings. If you select Save, new skins and languages will be applied only if the file is saved successfully.
 
 ![Activity diagram that handles user and settings popup, main window settings changes and displays different results depending on undo, save success, and save failure](img/13-04-settings-user-activity.svg)
 
 [Figure 13-04 · View original](img/13-04-settings-user-activity.svg)
 
-**Acceptance can still lead to a failed save.** [`WgtSettings::askModal()`](../../../appdemo2/src/view/wgtsettings.cpp#L163-L186) copies the selected values to a draft when `exec(gWatchGui, …)` returns acceptance. When saving changes, [`saveEnv()`](../../../appdemo2/src/env.cpp#L598-L665) acquires a lock and rereads the latest file. [`showSettings()`](../../../appdemo2/src/view/wndmain.cpp#L709-L735) applies the settings to the screen only on `EnvSaveResult::Saved` and restores the previous settings on failure. In an asynchronous version, copy the selections to a per-request draft before `accept()` because restoring focus can reopen the same popup.
+**Acceptance can still lead to a failed save.** [`WgtSettings::askModal()`](../../../appdemo2/src/view/wgtsettings.cpp#L180-L203) copies the selected values to a draft when `exec(gWatchGui, …)` returns acceptance. When saving changes, [`saveEnv()`](../../../appdemo2/src/env.cpp#L599-L666) acquires a lock and rereads the latest file. [`showSettings()`](../../../appdemo2/src/view/wndmain.cpp#L747-L773) applies the settings to the screen only on `EnvSaveResult::Saved` and restores the previous settings on failure. In an asynchronous version, copy the selections to a per-request draft before `accept()` because restoring focus can reopen the same popup.
 
-First decide which component should receive notifications for the user list. Despite its name, [`POPUP_USER_EDIT`](../../../appdemo2/src/view/wndmain.cpp#L615-L617) opens the user list. The list should handle edits to individual users, leaving the main window to [save changes and handle conflicts](../../../appdemo2/src/view/wndmain.cpp#L681-L701) when the user accepts the entire list. The test patch always notifies the owning `ExWindow`, so the listener in `WndMain` also receives completion notifications from the [editor opened by the list](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214). The [review](#9-review-of-completion-notifications) describes possible improvements.
+First decide which component should receive notifications for the user list. Despite its name, [`POPUP_USER_EDIT`](../../../appdemo2/src/view/wndmain.cpp#L653-L655) opens the user list. The list should handle edits to individual users, leaving the main window to [save changes and handle conflicts](../../../appdemo2/src/view/wndmain.cpp#L719-L739) when the user accepts the entire list. The test patch always notifies the owning `ExWindow`, so the listener in `WndMain` also receives completion notifications from the [editor opened by the list](../../../appdemo2/src/view/wgtuserlistpopup.cpp#L239-L265). The [review](#9-review-of-completion-notifications) describes possible improvements.
 
 ---
 ## 7. The appdemo2 example with `openPopup()` and `onPopupDone()`
 
 As the [flowchart in section 1](#1-how-exdialog-reports-completion-and-the-screen-chooses-the-next-action) shows, **one listener per screen** handles the results for [options B and C](12_Sync_Popup_Nested_Loop_Design.md#342-compare-improvements) from note 12. The popup still blocks input to the underlying widgets, but the caller returns without waiting for a response. `openPopup()` passes the popup ID and request number. When `ExDialog` closes, it puts both values and the result in [`ExCbInfo`](../../../libex2/excu/excallback.h#L22-L30) and notifies the `CbCompleted` listener of the owning `ExWindow`. Placing `openPopup()` next to `onPopupDone()` makes it easy to compare the two lists of IDs.
 
-Below is a sketch that changed [`WndMain::openPopup()` of `appdemo2`](../../../appdemo2/src/view/wndmain.cpp#L593-L625) this way. `openNotify()`, `CbCompleted`, `Result`, and `Reply` are only in the `libexux` test patch in this article. On the app side, we assume that the preparatory part from `askModal()` to `exec()` is separated by `prepare()`. The declaration and listener parameters are the same as [2 C++17 examples](#2-a-c17-example-of-handling-completion-with-excbinfo).
+Below is a sketch that changed [`WndMain::openPopup()` of `appdemo2`](../../../appdemo2/src/view/wndmain.cpp#L631-L663) this way. `openNotify()`, `CbCompleted`, `Result`, and `Reply` are only in the `libexux` test patch in this article. On the app side, we assume that the preparatory part from `askModal()` to `exec()` is separated by `prepare()`. The declaration and listener parameters are the same as [2 C++17 examples](#2-a-c17-example-of-handling-completion-with-excbinfo).
 
 ```cpp
 // Sketch: openNotify(), CbCompleted, Result, and Reply come from the libexux
@@ -252,12 +252,12 @@ void WndMain::handlePopupDone(const uint32 id, const ExDialog::Reply& reply)
 }
 ```
 
-- **Assign the request number before opening the popup.** If the initial focus target accepts immediately, completion can occur [before `openNotify()` returns](../../../libex2/exux/exdialog.cpp#L289-L300). If startup fails, discard only the draft just prepared.
-- **The screen stores drafts by request number.** No lambda captures a local variable, so no `shared_ptr` is needed. Reopening the same popup keeps earlier responses separate. The function that saves and applies approved changes contains the code that follows `askModal()` in the existing [`showSettings()`](../../../appdemo2/src/view/wndmain.cpp#L709-L735).
+- **Assign the request number before opening the popup.** If the initial focus target accepts immediately, completion can occur [before `openNotify()` returns](../../../libex2/exux/exdialog.cpp#L293-L304). If startup fails, discard only the draft just prepared.
+- **The screen stores drafts by request number.** No lambda captures a local variable, so no `shared_ptr` is needed. Reopening the same popup keeps earlier responses separate. The function that saves and applies approved changes contains the code that follows `askModal()` in the existing [`showSettings()`](../../../appdemo2/src/view/wndmain.cpp#L747-L773).
 - **Return `Ex_Continue` from the listener.** Returning approval directly would remove the listener before the next notification because `true` equals `Ex_Remove`.
 - **Distinguish `Rejected` from `Cancelled`.** The Cancel button and Esc produce `Rejected`. Hiding or destroying the popup programmatically before a response produces `Cancelled`. In either case, this example simply discards the draft.
 
-[`exDismiss()`](../../../libex2/exux/exdialog.cpp#L138-L166) invokes the `openNotify()` listener directly, so `onPopupDone()` runs while the popup is closing. Opening another popup or closing a different one on acceptance can [nest completion callbacks](12_Sync_Popup_Nested_Loop_Design.md#26-call-depth-of-exmodalblock-and-exmodalunblock). To defer processing, have the listener copy just the values and post them with [`ExPostMessage(em, receiver)`](../../../libex2/extk/exmessage.h#L334-L335). On the GUI thread, `exWatchDisp` then calls `handlePopupDone()` when it dispatches that message. The timing matches [message-based completion (B)](12_Sync_Popup_Nested_Loop_Design.md#346-example-b-reporting-completion-with-a-message) in note 12. Add the message number `WM_APP_POPUP_DONE` to the app’s [list of `WM_APP_*` messages](../../../appdemo2/src/message.h#L27-L36).
+[`exDismiss()`](../../../libex2/exux/exdialog.cpp#L142-L170) invokes the `openNotify()` listener directly, so `onPopupDone()` runs while the popup is closing. Opening another popup or closing a different one on acceptance can [nest completion callbacks](12_Sync_Popup_Nested_Loop_Design.md#26-call-depth-of-exmodalblock-and-exmodalunblock). To defer processing, have the listener copy just the values and post them with [`ExPostMessage(em, receiver)`](../../../libex2/extk/exmessage.h#L334-L335). On the GUI thread, `exWatchDisp` then calls `handlePopupDone()` when it dispatches that message. The timing matches [message-based completion (B)](12_Sync_Popup_Nested_Loop_Design.md#346-example-b-reporting-completion-with-a-message) in note 12. Add the message number `WM_APP_POPUP_DONE` to the app’s [list of `WM_APP_*` messages](../../../appdemo2/src/message.h#L27-L36).
 
 ```cpp
 // Deferred variant: the listener posts a copy, and the work runs on a later pass.
@@ -331,7 +331,7 @@ The test checked the number of callbacks and quarters. Actual file storage, app 
 
 The test patch and reproduction script were checked again on December 24, 2026. The script result was the same as the execution record. The following four must be set before adoption.
 
-1. **Let callers choose the receiver.** The test patch always calls the owning `ExWindow`’s listener from [`exDismiss()`](../../../libex2/exux/exdialog.cpp#L138-L166). When a user list opens an editor, the list should receive the edit result. Attaching its listener to the window would deliver every popup completion in that window and require filtering by ID. We propose passing the receiver to `openNotify(receiver, id, request, initialFocus)` and checking its lifetime immediately before notification. If omitted, the owning `ExWindow` would remain the default receiver. Notifying the parent widget would still require forwarding when a different component handles the result.
+1. **Let callers choose the receiver.** The test patch always calls the owning `ExWindow`’s listener from [`exDismiss()`](../../../libex2/exux/exdialog.cpp#L142-L170). When a user list opens an editor, the list should receive the edit result. Attaching its listener to the window would deliver every popup completion in that window and require filtering by ID. We propose passing the receiver to `openNotify(receiver, id, request, initialFocus)` and checking its lifetime immediately before notification. If omitted, the owning `ExWindow` would remain the default receiver. Notifying the parent widget would still require forwarding when a different component handles the result.
 2. **Keep popup IDs unique within each receiver.** If the owning `ExWindow` receives notifications, the app screen and library widgets in that window share one `CbCompleted` event. If each uses `openNotify()`, they need an ID allocation rule. The receiver argument proposed in item 1 lets each receiver assign IDs independently.
 3. **Define a reserved range for callback IDs.** The [comment on callback IDs in `appdemo2`](../../../appdemo2/src/message.h#L46-L49) says the library reserves only values below `Ex_CbUser`. However, [`ExListView::CbSelect`](../../../libex2/exux/exlistview.h#L23) already uses `Ex_CbUser + 0x21U`, and the test patch follows that convention by assigning `Ex_CbUser + 0x22U` to `CbCompleted`. We propose reserving offsets from `Ex_CbUser + 0x20U` through `0x3FU` for `libexux`, assigning other values to apps, and updating the comment.
 4. **Test interaction with synchronous `exec()` calls.** Since synchronous dialogs are the default, a completion listener might call `askModal()`. The nested loop then runs while `exDismiss()` is invoking the listener. On return, processing resumes with a check of the innermost `exec()` session. The test screen did not call `ExModule::init()`, leaving `exWatchDisp` unset, so `exec()` could not start and the path remains untested. Assign a temporary watch as in the [`libexux` dialog test’s `ModalWatch`](../../../libex2/exux/tests/dialog.cpp#L51-L75). Test `exec()` inside a listener, `openNotify()` over `exec()`, and the reverse order.

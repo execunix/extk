@@ -31,19 +31,19 @@ namespace demo2 {
  * 위젯의 캔버스 좌표에 패널을 그린 뒤, 제목 높이와 좌우 여백을 제외해 후속 그리기에 사용할 사각형을
  * 반환한다.
  *
- * @param gl 현재 손상 영역으로 클립된 AppGl 문맥.
+ * @param gl 현재 손상 영역으로 클립된 DemoGl 문맥.
  * @param wgtres 페이지 사각형을 제공하는 위젯 리소스.
  * @param heading 패널 위쪽에 배치할 제목.
  * @return 캔버스 좌표계에서 제목과 여백을 제외한 본문 사각형.
  */
-static AppGl::Rect pageBody(AppGl& gl, const ExWgtRes* const wgtres,
+static ExglRect pageBody(DemoGl& gl, const ExWgtRes* const wgtres,
                               const char* const heading)
 {
-    const AppGl::Rect all(wgtres->calcRect());
+    const ExglRect all(wgtres->calcRect());
 
     drawPane(gl, all, 8., res.c.pane, res.c.line);
 
-    AppGl::Rect rc(all);
+    ExglRect rc(all);
     rc.x += 20.;
     rc.w -= 40.;
     rc.y += 14.;
@@ -51,7 +51,7 @@ static AppGl::Rect pageBody(AppGl& gl, const ExWgtRes* const wgtres,
     drawText(gl, heading, rc, 20., res.c.fg, ExglText::Left | ExglText::VCenter, true);
 
     // the body, below the heading
-    AppGl::Rect body(all);
+    ExglRect body(all);
     body.x += 20.;
     body.w -= 40.;
     body.y += 54.;
@@ -78,18 +78,25 @@ static constexpr int32 hit_margin_y = 10;
 void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
     if (wgtres != this && wgtres != &gauge && wgtres != &hit_demo && wgtres != &filter_demo) return;
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
 
         if (wgtres == this) {
-            const AppGl::Rect body(pageBody(gl, wgtres, res.s.widgets_heading));
+            const ExglRect body(pageBody(gl, wgtres, res.s.widgets_heading));
 
             char line[128];
-            AppGl::Rect rc(body);
+            ExglRect rc(body);
             rc.h = 20.;
             (void)snprintf(&line[0], sizeof(line), res.s.widgets_counter_fmt,
                            counter, counter_max);
@@ -106,45 +113,55 @@ void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
             drawText(gl, res.s.widgets_hold_hint,
                      rc, 14., res.c.fg_dim, ExglText::Left | ExglText::VCenter);
         } else if (wgtres == &gauge) {
-            const AppGl::Rect rc(wgtres->calcRect());
+            const ExglRect rc(wgtres->calcRect());
             const int32 span = ((counter_max > 0) ? counter_max : 1);
             const int32 val = ((counter < 0) ? 0 : ((counter > span) ? span : counter));
 
             drawPane(gl, rc, 4., res.c.btn_N[1], res.c.line);
 
             if (val > 0) {
-                AppGl::Rect bar(rc);
+                ExglRect bar(rc);
                 bar.x += 2.;
                 bar.y += 2.;
                 bar.h -= 4.;
                 bar.w = ((rc.w - 4.) * static_cast<float64>(val)) / static_cast<float64>(span);
                 pathRoundRect(gl, bar, 3.);
-                setSourceColor(gl, res.c.accent);
+                const auto& accent = res.c.accent;
+#if CONF_CAIRO
+                cairo_set_source_rgba(gl, accent.r, accent.g, accent.b, accent.a);
+                cairo_fill(gl);
+#else
+                gl.setSourceRgba(accent.r, accent.g, accent.b, accent.a);
                 gl.fill();
+#endif
             }
         } else if (wgtres == &hit_demo) {
-            const AppGl::Rect card(wgtres->calcRect());
+            const ExglRect card(wgtres->calcRect());
             drawPane(gl, card, 6., res.c.bg, res.c.line);
 
             ExRect hit_area(hit_target.calcRect());
             hit_area.inset(-hit_margin_x, -hit_margin_y);
-            const AppGl::Rect caption(card.x + 10., card.y + 7., hit_area.x - card.x - 20., 24.);
+            const ExglRect caption(card.x + 10., card.y + 7., hit_area.x - card.x - 20., 24.);
             drawText(gl, res.s.widgets_hit_heading, caption, 15., res.c.fg,
                      ExglText::Left | ExglText::VCenter, true);
             char line[64];
             (void)snprintf(line, sizeof(line), res.s.widgets_hit_count_fmt, hit_count);
-            drawText(gl, line, AppGl::Rect(caption.x, card.y + 32., caption.w, 20.),
+            drawText(gl, line, ExglRect(caption.x, card.y + 32., caption.w, 20.),
                      13., res.c.fg_dim, ExglText::Left | ExglText::VCenter);
 
-            gl.set_line_width(1.4);
-            setSourceColor(gl, res.c.accent);
-            gl.new_path();
+            const auto& accent = res.c.accent;
 #if CONF_CAIRO
+            cairo_set_source_rgba(gl, accent.r, accent.g, accent.b, accent.a);
+            cairo_set_line_width(gl, 1.4);
+            cairo_new_path(gl);
             constexpr float64 dash[] = {4., 3.};
             cairo_set_dash(gl, dash, 2, 0.);
-            gl.rectangle(hit_area.x, hit_area.y, hit_area.w, hit_area.h);
-            gl.stroke();
+            cairo_rectangle(gl, hit_area.x, hit_area.y, hit_area.w, hit_area.h);
+            cairo_stroke(gl);
 #else
+            gl.setSourceRgba(accent.r, accent.g, accent.b, accent.a);
+            gl.setLineWidth(1.4);
+            gl.newPath();
             // EXGL has no dash state. Keep the phase across corners and stroke
             // each complete dash separately, so path storage stays bounded.
             constexpr int ink = 4;
@@ -154,12 +171,12 @@ void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
                 while (length > 0) {
                     const bool draw = phase < ink;
                     const int step = std::min(length, (draw ? ink : period) - phase);
-                    if (phase == 0) gl.move_to(x, y);
+                    if (phase == 0) gl.moveTo(x, y);
                     x += dx * step;
                     y += dy * step;
                     phase = (phase + step) % period;
                     if (draw) {
-                        gl.line_to(x, y);
+                        gl.lineTo(x, y);
                         if (phase == ink) gl.stroke();
                     }
                     length -= step;
@@ -172,7 +189,7 @@ void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
             if (phase > 0 && phase < ink) gl.stroke();
 #endif
         } else if (wgtres == &filter_demo) {
-            const AppGl::Rect card(wgtres->calcRect());
+            const ExglRect card(wgtres->calcRect());
             drawPane(gl, card, 6., res.c.bg, res.c.line);
 
             char line[128];
@@ -182,7 +199,7 @@ void WgtPageWidgets::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
                                filter_point.x, filter_point.y);
                 caption = line;
             }
-            drawText(gl, caption, AppGl::Rect(card.x + 10., card.y + 35., card.w - 20., 19.),
+            drawText(gl, caption, ExglRect(card.x + 10., card.y + 35., card.w - 20., 19.),
                      12., res.c.fg_dim, ExglText::Left | ExglText::VCenter);
         }
     } catch (...) {
@@ -459,21 +476,28 @@ bool WgtPageWidgets::init(ExWidget* const parent)
  * @brief 로봇 장면에 단색 원을 그린다.
  *
  * 새 원형 경로를 만들고 전달받은 RGBA 색상으로 채운다. 그림자처럼 비율을 바꿔 그릴 때는 호출자의
- * AppGl 좌표 변환을 적용한다.
+ * DemoGl 좌표 변환을 적용한다.
  *
- * @param gl 현재 장면의 AppGl 문맥.
+ * @param gl 현재 장면의 DemoGl 문맥.
  * @param x 로컬 좌표에서 원 중심의 가로 위치.
  * @param y 로컬 좌표에서 원 중심의 세로 위치.
  * @param radius 원의 반지름.
  * @param color 내부를 채울 색상과 알파.
  */
-static void drawToyCircle(AppGl& gl, float64 x, float64 y, float64 radius,
-                          const AppGl::Color& color)
+static void drawToyCircle(DemoGl& gl, float64 x, float64 y, float64 radius,
+                          const ExglColor& color)
 {
-    gl.new_path();
-    gl::arc(gl, x, y, radius, 0., 2. * pi);
-    setSourceColor(gl, color);
+#if CONF_CAIRO
+    cairo_new_path(gl);
+    cairo_arc(gl, x, y, radius, 0., 2. * pi);
+    cairo_set_source_rgba(gl, color.r, color.g, color.b, color.a);
+    cairo_fill(gl);
+#else
+    gl.newPath();
+    gl.arc(x, y, radius, 0., 2. * pi);
+    gl.setSourceRgba(color.r, color.g, color.b, color.a);
     gl.fill();
+#endif
 }
 
 // Draw the robot around its feet, so the scene can scale without changing its pose.
@@ -483,35 +507,52 @@ static void drawToyCircle(AppGl& gl, float64 x, float64 y, float64 radius,
  * 회전각으로 태엽과 팔다리 자세를 계산한다. 도 단위의 위상에서 가슴 표시등과 눈을 선택하고, 크기와
  * 위치는 호출자의 캔버스 변환을 따른다.
  *
- * @param gl 로봇의 원점과 배율이 적용된 AppGl 문맥.
+ * @param gl 로봇의 원점과 배율이 적용된 DemoGl 문맥.
  * @param angle 보행과 태엽 회전에 사용하는 라디안 단위 각도.
  * @param phase 표시등과 눈 상태에 사용하는 0부터 359까지의 도 단위 위상.
  * @param colors GUI에서 복사한 현재 스킨의 색상.
  */
-static void drawWindupRobot(AppGl& gl, float64 angle, int32 phase, const Res::Colors& colors)
+static void drawWindupRobot(DemoGl& gl, float64 angle, int32 phase, const Res::Colors& colors)
 {
-    const AppGl::Color& outline = colors.toy_outline;
-    const AppGl::Color& joint = colors.toy_joint;
-    const AppGl::Color& gold = colors.toy_gold;
-    const AppGl::Color& light = colors.toy_light;
+    const ExglColor& outline = colors.toy_outline;
+    const ExglColor& joint = colors.toy_joint;
+    const ExglColor& gold = colors.toy_gold;
+    const ExglColor& light = colors.toy_light;
     const float64 stride = 10. * sin(2. * angle);
     const float64 lift = cos(2. * angle);
 
     // The key turns behind the body and the boots alternate as it walks.
-    gl::roundCap(gl);
-    gl.set_line_width(4.);
-    setSourceColor(gl, gold);
-    gl.move_to(23., -56.);
-    gl.line_to(46., -56.);
+#if CONF_CAIRO
+    cairo_set_line_cap(gl, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_width(gl, 4.);
+    cairo_set_source_rgba(gl, gold.r, gold.g, gold.b, gold.a);
+    cairo_move_to(gl, 23., -56.);
+    cairo_line_to(gl, 46., -56.);
+    cairo_stroke(gl);
+    cairo_save(gl);
+    cairo_translate(gl, 46., -56.);
+    cairo_rotate(gl, 2. * angle);
+    cairo_arc(gl, 0., -7., 6., 0., 2. * pi);
+    cairo_stroke(gl);
+    cairo_arc(gl, 0., 7., 6., 0., 2. * pi);
+    cairo_stroke(gl);
+    cairo_restore(gl);
+#else
+    gl.setLineCap(ExglLineCap::Round);
+    gl.setLineWidth(4.);
+    gl.setSourceRgba(gold.r, gold.g, gold.b, gold.a);
+    gl.moveTo(23., -56.);
+    gl.lineTo(46., -56.);
     gl.stroke();
-    gl::save(gl);
-    gl::translate(gl, 46., -56.);
-    gl::rotate(gl, 2. * angle);
-    gl::arc(gl, 0., -7., 6., 0., 2. * pi);
+    gl.save();
+    gl.translate(46., -56.);
+    gl.rotate(2. * angle);
+    gl.arc(0., -7., 6., 0., 2. * pi);
     gl.stroke();
-    gl::arc(gl, 0., 7., 6., 0., 2. * pi);
+    gl.arc(0., 7., 6., 0., 2. * pi);
     gl.stroke();
-    gl::restore(gl);
+    gl.restore();
+#endif
 
     for (const float64 side : {-1., 1.}) {
         const float64 hip = 13. * side;
@@ -519,43 +560,69 @@ static void drawWindupRobot(AppGl& gl, float64 angle, int32 phase, const Res::Co
         const float64 foot_y = -std::max(0., side * lift * 8.);
         const float64 hand = (41. * side) - (.5 * stride);
         const float64 hand_y = -36. + (side * stride);
-        gl.set_line_width(7.);
-        setSourceColor(gl, joint);
-        gl.move_to(hip, -26.);
-        gl.line_to(foot, foot_y - 8.);
-        gl.move_to(25. * side, -50.);
-        gl.line_to(hand, hand_y);
+#if CONF_CAIRO
+        cairo_set_line_width(gl, 7.);
+        cairo_set_source_rgba(gl, joint.r, joint.g, joint.b, joint.a);
+        cairo_move_to(gl, hip, -26.);
+        cairo_line_to(gl, foot, foot_y - 8.);
+        cairo_move_to(gl, 25. * side, -50.);
+        cairo_line_to(gl, hand, hand_y);
+        cairo_stroke(gl);
+#else
+        gl.setLineWidth(7.);
+        gl.setSourceRgba(joint.r, joint.g, joint.b, joint.a);
+        gl.moveTo(hip, -26.);
+        gl.lineTo(foot, foot_y - 8.);
+        gl.moveTo(25. * side, -50.);
+        gl.lineTo(hand, hand_y);
         gl.stroke();
+#endif
         drawToyCircle(gl, hand, hand_y, 6., gold);
-        drawPane(gl, AppGl::Rect(foot - 10., foot_y - 10., 20., 10.), 4.,
+        drawPane(gl, ExglRect(foot - 10., foot_y - 10., 20., 10.), 4.,
                  joint, outline);
     }
 
-    drawPane(gl, AppGl::Rect(-27., -62., 54., 39.), 9., colors.accent, outline);
-    drawPane(gl, AppGl::Rect(-17., -52., 34., 18.), 5., outline, joint);
+    drawPane(gl, ExglRect(-27., -62., 54., 39.), 9., colors.accent, outline);
+    drawPane(gl, ExglRect(-17., -52., 34., 18.), 5., outline, joint);
     for (int32 i = 0; i < 3; ++i) {
         drawToyCircle(gl, (i - 1) * 9., -43., 2.6,
                       (i == (phase / 120)) ? gold : joint);
     }
 
-    setSourceColor(gl, joint);
-    gl.set_line_width(3.);
-    gl.move_to(0., -99.);
-    gl.line_to(5., -112.);
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, joint.r, joint.g, joint.b, joint.a);
+    cairo_set_line_width(gl, 3.);
+    cairo_move_to(gl, 0., -99.);
+    cairo_line_to(gl, 5., -112.);
+    cairo_stroke(gl);
+#else
+    gl.setSourceRgba(joint.r, joint.g, joint.b, joint.a);
+    gl.setLineWidth(3.);
+    gl.moveTo(0., -99.);
+    gl.lineTo(5., -112.);
     gl.stroke();
+#endif
     drawToyCircle(gl, 5., -115., 4., gold);
-    drawPane(gl, AppGl::Rect(-31., -101., 62., 42.), 10., colors.accent, outline);
-    drawPane(gl, AppGl::Rect(-23., -93., 46., 29.), 7., outline, joint);
+    drawPane(gl, ExglRect(-31., -101., 62., 42.), 10., colors.accent, outline);
+    drawPane(gl, ExglRect(-23., -93., 46., 29.), 7., outline, joint);
     const float64 eye_height = (phase >= 78 && phase <= 102) ? 2. : 7.;
     for (const float64 x : {-11., 11.}) {
-        drawPane(gl, AppGl::Rect(x - 2.5, -84. - eye_height / 2., 5., eye_height),
+        drawPane(gl, ExglRect(x - 2.5, -84. - eye_height / 2., 5., eye_height),
                  2.5, light, light);
     }
-    setSourceColor(gl, light);
-    gl.set_line_width(1.5);
-    gl.move_to(-5., -76.);
-    gl::curveTo(gl, -3., -73., 3., -73., 5., -76.);
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, light.r, light.g, light.b, light.a);
+    cairo_set_line_width(gl, 1.5);
+    cairo_move_to(gl, -5., -76.);
+    cairo_curve_to(gl, -3., -73., 3., -73., 5., -76.);
+    cairo_stroke(gl);
+#else
+    gl.setSourceRgba(light.r, light.g, light.b, light.a);
+    gl.setLineWidth(1.5);
+    gl.moveTo(-5., -76.);
+    gl.curveTo(-3., -73., 3., -73., 5., -76.);
     gl.stroke();
+#endif
 }
 
 // Stage-local coordinates preserve subpixel positioning when the sprite moves.
@@ -586,16 +653,26 @@ struct RobotPose {
                       static_cast<int32>(std::ceil(132. * scale)) + 2);
     }
 
-    void draw(AppGl& gl, const Res::Colors& colors) const
+    void draw(DemoGl& gl, const Res::Colors& colors) const
     {
         const float64 bob = 3. - 3. * cos(4. * angle);
-        gl::translate(gl, x, floor_y);
-        gl::scale(gl, scale, scale);
-        gl::save(gl);
-        gl::scale(gl, 1., .16);
+#if CONF_CAIRO
+        cairo_translate(gl, x, floor_y);
+        cairo_scale(gl, scale, scale);
+        cairo_save(gl);
+        cairo_scale(gl, 1., .16);
         drawToyCircle(gl, 0., 0., 32. - bob, colors.toy_shadow);
-        gl::restore(gl);
-        gl::translate(gl, 0., -bob);
+        cairo_restore(gl);
+        cairo_translate(gl, 0., -bob);
+#else
+        gl.translate(x, floor_y);
+        gl.scale(scale, scale);
+        gl.save();
+        gl.scale(1., .16);
+        drawToyCircle(gl, 0., 0., 32. - bob, colors.toy_shadow);
+        gl.restore();
+        gl.translate(0., -bob);
+#endif
         drawWindupRobot(gl, angle, phase, colors);
     }
 };
@@ -615,16 +692,37 @@ struct WgtPageAnim::RobotWorker {
             const ExRegion clip(ExBox(0, 0, rc.w, rc.h));
             bool ok = false;
             {
+#if CONF_CAIRO
                 if (!canvas.prepare<AppGl>()) return false;
                 AppGl& gl = canvas.gc<AppGl>();
                 if (!gl.saveDraw()) return false;
+                cairo_identity_matrix(gl);
+#else
+                if (!canvas.isReady()) return false;
+                ExglCtx& gl = canvas.gc();
+                if (!gl.saveDraw()) return false;
                 gl.identityMatrix();
+#endif
                 gl.clip(&clip);
-                gl::clear(gl);
-                gl::antialias(gl);
-                gl::translate(gl, -rc.x, -rc.y);
+#if CONF_CAIRO
+                cairo_set_operator(gl, CAIRO_OPERATOR_CLEAR);
+                cairo_paint(gl);
+                cairo_set_operator(gl, CAIRO_OPERATOR_OVER);
+                cairo_set_antialias(gl, CAIRO_ANTIALIAS_GRAY);
+                cairo_translate(gl, -rc.x, -rc.y);
+#else
+                gl.setOperator(ExglOperator::Clear);
+                gl.paint();
+                gl.setOperator(ExglOperator::Over);
+                gl.setAntialias(ExglAntialias::Gray);
+                gl.translate(-rc.x, -rc.y);
+#endif
                 pose.draw(gl, colors);
-                ok = gl::good(gl);
+#if CONF_CAIRO
+                ok = cairo_status(gl) == CAIRO_STATUS_SUCCESS;
+#else
+                ok = gl.status() == ExglStatus::Ok;
+#endif
                 gl.restoreDraw();
             }
             return ok;
@@ -721,24 +819,31 @@ void WgtPageAnim::prepareFrame()
 void WgtPageAnim::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
     if (wgtres != this && wgtres != &stage) return;
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
 
         if (wgtres == this) {
-            const AppGl::Rect body(pageBody(gl, wgtres, res.s.animation_heading));
+            const ExglRect body(pageBody(gl, wgtres, res.s.animation_heading));
 
             char line[128];
-            AppGl::Rect rc(body);
+            ExglRect rc(body);
             rc.h = 24.;
             (void)snprintf(&line[0], sizeof(line), res.s.animation_status_fmt,
                            (running ? res.s.animation_running : res.s.animation_paused), step);
             drawText(gl, &line[0], rc, 16., res.c.fg_dim, ExglText::Left | ExglText::VCenter);
         } else {
-            const AppGl::Rect rc(wgtres->calcRect());
+            const ExglRect rc(wgtres->calcRect());
 
             // The stage still covers the background when the figure cannot fit.
             drawPane(gl, rc, 6., res.c.toy_stage, res.c.line);
@@ -746,12 +851,22 @@ void WgtPageAnim::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
             if (pose.scale <= 0.) {
                 return gl.restoreDraw();
             }
-            gl::translate(gl, rc.x, rc.y);
-            setSourceColor(gl, res.c.toy_floor);
-            gl.set_line_width(1.);
-            gl.move_to(12., pose.floor_y);
-            gl.line_to(rc.w - 12., pose.floor_y);
+            const auto& floorColor = res.c.toy_floor;
+#if CONF_CAIRO
+            cairo_translate(gl, rc.x, rc.y);
+            cairo_set_source_rgba(gl, floorColor.r, floorColor.g, floorColor.b, floorColor.a);
+            cairo_set_line_width(gl, 1.);
+            cairo_move_to(gl, 12., pose.floor_y);
+            cairo_line_to(gl, rc.w - 12., pose.floor_y);
+            cairo_stroke(gl);
+#else
+            gl.translate(rc.x, rc.y);
+            gl.setSourceRgba(floorColor.r, floorColor.g, floorColor.b, floorColor.a);
+            gl.setLineWidth(1.);
+            gl.moveTo(12., pose.floor_y);
+            gl.lineTo(rc.w - 12., pose.floor_y);
             gl.stroke();
+#endif
 
             // First paint, resized or paused captures and missed frames use
             // the same pose without waiting for the worker.
@@ -1080,31 +1195,50 @@ uint32 WgtPageAbout::onImagePointer(ExWidget* widget, ExCbInfo* cbinfo)
 void WgtPageAbout::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
     if (wgtres != this) return;
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
 
-        const AppGl::Rect body(pageBody(gl, wgtres, res.s.about_heading));
+        const ExglRect body(pageBody(gl, wgtres, res.s.about_heading));
 
         // Draw the image here so the hit area can move without covering the report text.
         if (image.isFlagVisible() && (res.i.logo.bits != nullptr)) {
             const ExRect rect = image.calcRect();
-            gl::save(gl);
+#if CONF_CAIRO
+            cairo_save(gl);
+            cairo_rectangle(gl, rect.x, rect.y, rect.w, rect.h);
+            cairo_clip(gl);
+            cairo_translate(gl, rect.x, rect.y);
+            cairo_scale(gl, static_cast<float64>(rect.w) / res.i.logo.width,
+                        static_cast<float64>(rect.h) / res.i.logo.height);
+            cairo_set_source_surface(gl, AppGl::surface(res.i.logo).get(), 0., 0.);
+            cairo_paint_with_alpha(gl, res.c.image_alpha);
+            cairo_restore(gl);
+#else
+            gl.save();
             gl.rectangle(rect.x, rect.y, rect.w, rect.h);
-            gl::clip(gl);
-            gl::translate(gl, rect.x, rect.y);
-            gl::scale(gl, static_cast<float64>(rect.w) / res.i.logo.width,
-                      static_cast<float64>(rect.h) / res.i.logo.height);
-            gl.set_source_surface(&res.i.logo, 0., 0.);
-            gl.paint_with_alpha(res.c.image_alpha);
-            gl::restore(gl);
+            gl.clip();
+            gl.translate(rect.x, rect.y);
+            gl.scale(static_cast<float64>(rect.w) / res.i.logo.width,
+                     static_cast<float64>(rect.h) / res.i.logo.height);
+            gl.setSourceSurface(&res.i.logo, 0., 0.);
+            gl.paintWithAlpha(res.c.image_alpha);
+            gl.restore();
+#endif
         }
 
         char line[640];
-        AppGl::Rect rc(body);
+        ExglRect rc(body);
         rc.h = 22.;
 
         drawText(gl, res.s.build, rc, 16., res.c.fg, ExglText::Left | ExglText::VCenter);

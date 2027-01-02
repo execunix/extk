@@ -6,6 +6,16 @@
 [API index](../../docs/refdoc/en/api/README.md) ·
 [Application index](../../docs/refdoc/en/app/README.md)
 
+## 2027-01-02 · Drawing and document editing
+
+- [Drawing tests](tests/exgl/drawing.h) check that nested callbacks restore paths and clips.
+  [Cairo tests](tests/cairo.cpp) exercise both renderers on the same canvas.
+- [Layout tests](tests/layout.cpp) cover paragraphs and color ranges.
+  [Document tests](tests/document.cpp) cover UTF-8 edits and searches.
+  [Editor tests](tests/editor.cpp) check selection and wrapping.
+- [X11 clipboard tests](tests/x11/clipboard.cpp) check text transfers.
+  [Fullscreen tests](tests/x11/fullscreen.cpp) cover canvas resizing.
+
 ## 2026-12-31 · Protecting build outputs and handling consecutive input events
 
 - [Command-line tests](../../extkbldr/test/run.sh) check that generating and building preserve

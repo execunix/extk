@@ -22,7 +22,7 @@ public:
     void setVisible(bool show) override;
 
 protected:
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglRect& rc) override;
     void onWidgetDestroyed() override;
 
 private:

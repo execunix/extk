@@ -97,6 +97,8 @@ CPU rendering on Linux (see appdemo/EXGL.en.md)
     The host tools require a C++17 compiler, pkg-config, FreeType, and libpng.
     EXGL uses the matching .fonts and .images files beside the executable by default.
     Cairo requires the original BMP and PNG files and both decoders.
+    The two renderers share premultiplied ARGB32 pixels. For direct writes, convert
+    straight colors once with ExImage::premultiplyArgb().
     Both renderers read the first frame of a GIF and the first page of a Classic TIFF file.
     CONF_IMM_GIF=n and CONF_IMM_TIFF=n disable their respective runtime decoders.
     The host tool can still pack both formats.

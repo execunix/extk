@@ -41,23 +41,14 @@ public:
     };
     using Context = ExglCtx;
     using FontFace = ExglFontFace;
-    using Surface = ExImage;
-    using Matrix = ExglMatrix;
-    using Pattern = ExglPattern;
-    using Point = ExglPoint;
-    using Size = ExglSize;
-    using Rect = ExglRect;
-    using Box = ExglBox;
-    using Color = ExglColor;
-    using Text = ExglText;
 
     ExglCtx(ExCanvas* cv, const ExRegion* region) noexcept;
     ExCanvas* getCanvas() noexcept { return canvas; }
     const ExCanvas* getCanvas() const noexcept { return canvas; }
     ExglCtx* gc() noexcept { return this; }
     const ExglCtx* gc() const noexcept { return this; }
-    void fill_rect_rgba(const Rect& r, const Color& c);
-    void fill_rect_rgba(double x, double y, double w, double h, const Color& c);
+    void fill_rect_rgba(const ExglRect& r, const ExglColor& c);
+    void fill_rect_rgba(double x, double y, double w, double h, const ExglColor& c);
     void set_font(ExglFontFace* gff, double size);
     ExglTextMetrics textMetrics(const char* text) const noexcept;
     void new_path() { newPath(); }
@@ -68,8 +59,8 @@ public:
     void set_line_width(double width) { setLineWidth(width); }
     void set_source_rgb(double r, double g, double b) { setSourceRgb(r, g, b); }
     void set_source_rgba(double r, double g, double b, double a) { setSourceRgba(r, g, b, a); }
-    void set_source_surface(Surface* surface, double x, double y) { setSourceSurface(surface, x, y); }
-    void set_source(const Pattern& pattern) { setSource(pattern); }
+    void set_source_surface(ExImage* surface, double x, double y) { setSourceSurface(surface, x, y); }
+    void set_source(const ExglPattern& pattern) { setSource(pattern); }
     void paint_with_alpha(double opacity) { paintWithAlpha(opacity); }
     void round_stroke() {
         setLineJoin(ExglLineJoin::Round);

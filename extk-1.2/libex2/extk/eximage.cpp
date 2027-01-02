@@ -7,7 +7,7 @@
 #include "explat.h"
 #include <new>
 #include "exim-io.h"
-#include "exglbitmap.h"
+#include "exgl.h"
 
 ExImage::~ExImage()
 {
@@ -218,6 +218,11 @@ void ExImage::markReadOnly() noexcept
         }
     }
     flags |= transparent ? (opaque ? ExglBitmapBinary : ExglBitmapTransparent) : ExglBitmapOpaque;
+}
+
+uint32 ExImage::premultiplyArgb(uint32 argb) noexcept
+{
+    return exglScale(argb | 0xff000000U, argb >> 24);
 }
 
 bool ExImage::getPixel(int32 x, int32 y, uint32& argb) const noexcept

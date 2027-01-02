@@ -4,8 +4,7 @@
  */
 
 #include <exbuilder.h>
-#include <exglblend.h>
-#include <exglfont.h>
+#include <exgl.h>
 #include <extextdraw_p.h>
 #undef NDEBUG
 #include <array>

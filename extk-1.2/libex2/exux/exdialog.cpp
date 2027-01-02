@@ -26,9 +26,9 @@ public:
         if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(ExglCtx::Rect(widget->calcRect()),
-            ExglCtx::Color(FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U),
-                           FD8V(color & 255U), FD8V(color >> 24)));
+        gl.fill_rect_rgba(ExglRect(widget->calcRect()),
+            ExglColor(FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U),
+                      FD8V(color & 255U), FD8V(color >> 24)));
         gl.restoreDraw();
     }
 

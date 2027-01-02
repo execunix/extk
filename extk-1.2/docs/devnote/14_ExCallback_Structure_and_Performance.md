@@ -51,16 +51,16 @@
 
 ### 1.1. 설정 버튼에서 확인할 동작
 
-`appdemo2`에서 설정 팝업을 열고 아래 순서대로 조작하면 [등록한 함수](../../appdemo2/src/view/wgtsettings.cpp#L134-L154)가 어느 단계에서 동작을 결정하는지 구분할 수 있습니다.
+`appdemo2`에서 설정 팝업을 열고 아래 순서대로 조작하면 [등록한 함수](../../appdemo2/src/view/wgtsettings.cpp#L151-L171)가 어느 단계에서 동작을 결정하는지 구분할 수 있습니다.
 
 | 조작 | 예상 결과 | 확인할 코드 |
 | --- | --- | --- |
-| 저장 버튼을 누른 채 유지합니다. | 눌린 상태가 표시됩니다. 반복 통지가 와도 승인하지 않습니다. | [버튼 그리기](../../appdemo2/src/view/drawing.cpp#L350-L394) · [반복 통지](../../libex2/extk/exwindow.cpp#L735-L747) |
-| 누른 채 버튼 밖의 빈 곳으로 옮겨 놓습니다. | 눌린 상태가 풀리고 설정 팝업은 열린 채로 남습니다. | [해제 좌표와 취소 검사](../../libex2/extk/exwproc.cpp#L291-L318) |
-| 저장 버튼 위에서 눌렀다가 같은 버튼 위에서 놓습니다. | 활성 상태인 팝업이 `accept()`를 호출합니다. | [WgtSettings::onActivate()](../../appdemo2/src/view/wgtsettings.cpp#L89-L101) |
-| 팝업을 다시 열고 저장 버튼에 포커스를 둔 뒤 Space를 누릅니다. | 포인터 누름과 해제 없이도 같은 승인 코드가 실행됩니다. | [키 처리](../../appdemo2/src/view/wgtsettings.cpp#L111-L126) · [포커스된 위젯 활성화](../../libex2/extk/exfocus.cpp#L100-L110) |
+| 저장 버튼을 누른 채 유지합니다. | 눌린 상태가 표시됩니다. 반복 통지가 와도 승인하지 않습니다. | [버튼 그리기](../../appdemo2/src/view/drawing.cpp#L482) · [반복 통지](../../libex2/extk/exwindow.cpp#L748-L760) |
+| 누른 채 버튼 밖의 빈 곳으로 옮겨 놓습니다. | 눌린 상태가 풀리고 설정 팝업은 열린 채로 남습니다. | [해제 좌표와 취소 검사](../../libex2/extk/exwproc.cpp#L296-L323) |
+| 저장 버튼 위에서 눌렀다가 같은 버튼 위에서 놓습니다. | 활성 상태인 팝업이 `accept()`를 호출합니다. | [WgtSettings::onActivate()](../../appdemo2/src/view/wgtsettings.cpp#L106-L118) |
+| 팝업을 다시 열고 저장 버튼에 포커스를 둔 뒤 Space를 누릅니다. | 포인터 누름과 해제 없이도 같은 승인 코드가 실행됩니다. | [키 처리](../../appdemo2/src/view/wgtsettings.cpp#L128-L143) · [포커스된 위젯 활성화](../../libex2/extk/exfocus.cpp#L100-L110) |
 
-측정 당시 `WgtSettings::init()`은 각 버튼에 `connect()`로 활성화 콜백을 등록했습니다. 현재는 `WgtSettings::onActivate()`를 호출하는 콜백 `activate`를 만들고 각 버튼에 `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`로 등록합니다. 여섯 버튼이 같은 함수를 사용하므로 수신자는 `widget`으로 어느 버튼인지, `info->type`으로 어느 입력 단계인지 구분합니다. [설정 저장을 결정하는 코드](../../appdemo2/src/view/wgtsettings.cpp#L89-L101)는 팝업이 활성 상태인지도 검사합니다.
+측정 당시 `WgtSettings::init()`은 각 버튼에 `connect()`로 활성화 콜백을 등록했습니다. 현재는 `WgtSettings::onActivate()`를 호출하는 콜백 `activate`를 만들고 각 버튼에 `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`로 등록합니다. 여섯 버튼이 같은 함수를 사용하므로 수신자는 `widget`으로 어느 버튼인지, `info->type`으로 어느 입력 단계인지 구분합니다. [설정 저장을 결정하는 코드](../../appdemo2/src/view/wgtsettings.cpp#L106-L118)는 팝업이 활성 상태인지도 검사합니다.
 
 위 표는 앱 소스에서 확인한 동작을 정리한 것입니다. [6장의 성능 측정](#6-호출-시간과-메모리-측정)에서는 화면 표시와 장치 입력을 제외하고 `ExWidget::invokeListener()`를 직접 호출합니다.
 
@@ -119,16 +119,16 @@
 | [마지막 강한 참조 소멸](../../libex2/excu/exlink.cpp#L32-L43) | `~Link()`가 `receiver.lock()`으로 수신자의 `State`를 얻으면 저장한 `position`으로 연결 목록의 한 항목을 지웁니다. 다른 복사본의 `connected()`도 `false`입니다. |
 | [수신자의 수명 만료](../../libex2/excu/exlink.cpp#L11-L21) | `invalidate()` 또는 `ExLifetime` 소멸로 마지막 강한 참조가 사라지면 `~State()`가 등록된 핸들을 순회하며 해제합니다. 이때 `~Link()`는 이미 소멸 중인 `State`의 강한 참조를 얻지 못하므로 순회 중인 목록을 다시 지우지 않습니다. |
 
-**위젯 하나가 송신자이면서 수신자일 때는 순서가 중요합니다.** [ExWidget::destroy()](../../libex2/extk/exwidget.cpp#L380-L437)는 파괴할 하위 트리의 위젯들에 `Ex_Destroyed`를 설정하고 수명을 무효화합니다. 그다음 각 위젯에서 `onWidgetDestroyed()`와 `Ex_CbDestroyed` 통지를 마치고 `listenerList.disconnect(nullptr)`로 남은 관리 연결을 일괄 정리합니다.
+**위젯 하나가 송신자이면서 수신자일 때는 순서가 중요합니다.** [ExWidget::destroy()](../../libex2/extk/exwidget.cpp#L383-L440)는 파괴할 하위 트리의 위젯들에 `Ex_Destroyed`를 설정하고 수명을 무효화합니다. 그다음 각 위젯에서 `onWidgetDestroyed()`와 `Ex_CbDestroyed` 통지를 마치고 `listenerList.disconnect(nullptr)`로 남은 관리 연결을 일괄 정리합니다.
 
-따라서 위젯이 자기 자신을 수신자로 연결한 등록은 파괴 통지 전에 이미 끊어집니다. 하위 트리 밖에서 살아 있는 관찰자는 통지를 받을 수 있습니다. `disconnect(nullptr)`는 `binding`이 없는 일반 리스너를 건너뜁니다. 명시적 `destroy()` 없이 C++ 객체가 소멸할 때도 [위젯 소멸자](../../libex2/extk/exwidget.cpp#L147-L149)가 수명을 무효화하고 멤버 목록이 소멸하면서 등록을 정리합니다. 같은 주소에서 위젯을 다시 초기화해도 이전 토큰과 연결은 되살아나지 않습니다.
+따라서 위젯이 자기 자신을 수신자로 연결한 등록은 파괴 통지 전에 이미 끊어집니다. 하위 트리 밖에서 살아 있는 관찰자는 통지를 받을 수 있습니다. `disconnect(nullptr)`는 `binding`이 없는 일반 리스너를 건너뜁니다. 명시적 `destroy()` 없이 C++ 객체가 소멸할 때도 [위젯 소멸자](../../libex2/extk/exwidget.cpp#L150-L152)가 수명을 무효화하고 멤버 목록이 소멸하면서 등록을 정리합니다. 같은 주소에서 위젯을 다시 초기화해도 이전 토큰과 연결은 되살아나지 않습니다.
 
 ---
 ## 3. Ex_CbActivate 호출 과정
 
 ### 3.1. 포인터 입력과 클릭 판정
 
-`Ex_CbActivate`에는 두 가지 의미가 있습니다. 등록할 때는 **호출할 리스너를 고르는 타입**이고, 콜백 안에서 `info->type`의 값으로 받으면 **최종 활성화 단계**를 뜻합니다. [윈도우 메시지 처리기](../../libex2/extk/exwproc.cpp#L453-L475)는 필터에서 메시지를 소비하지 않으면 `procWndEvent()`를 호출합니다. 이 함수에서 `invokeListener()`에 넘기는 첫 번째 인자와 `info->type`을 따로 보면 동작이 분명해집니다.
+`Ex_CbActivate`에는 두 가지 의미가 있습니다. 등록할 때는 **호출할 리스너를 고르는 타입**이고, 콜백 안에서 `info->type`의 값으로 받으면 **최종 활성화 단계**를 뜻합니다. [윈도우 메시지 처리기](../../libex2/extk/exwproc.cpp#L458-L480)는 필터에서 메시지를 소비하지 않으면 `procWndEvent()`를 호출합니다. 이 함수에서 `invokeListener()`에 넘기는 첫 번째 인자와 `info->type`을 따로 보면 동작이 분명해집니다.
 
 ![한 리스너에 누름과 해제가 차례로 전달됩니다. 같은 위젯에서 해제하고 입력이 취소되지 않은 경우에만 최종 활성화가 전달됩니다.](img/14-02-activation.svg)
 
@@ -136,12 +136,12 @@
 
 | 입력 | `invokeListener()`의 첫 인자 | `info->type` | 처리 내용 |
 | --- | --- | --- | --- |
-| 포인터 진입·이탈 | `Ex_CbActivate` | `Ex_CbPtrEnter`, `Ex_CbPtrLeave` | [이전 위젯과 새 위젯](../../libex2/extk/exwproc.cpp#L36-L66)의 진입 상태를 바꿉니다. |
-| 이동 | `Ex_CbActivate` | `Ex_CbPtrMove` | [캡처 또는 좌표로 찾은 위젯](../../libex2/extk/exwproc.cpp#L183-L210)에 전달합니다. |
-| 누름 | `Ex_CbActivate` | `Ex_CbButPress` | [누른 위젯을 기록](../../libex2/extk/exwproc.cpp#L244-L266)하고 `Ex_ButPressed`를 설정합니다. 콜백 후에도 대상이 유지되면 반복 타이머를 시작합니다. |
-| 반복 | `Ex_CbActivate` | `Ex_CbButRepeat` | [누른 위젯과 포인터가 들어간 위젯이 같을 때](../../libex2/extk/exwindow.cpp#L735-L747) 반복 횟수를 `subtype`에 넣습니다. |
-| 해제 | `Ex_CbActivate` | `Ex_CbButRelease` | [반복을 멈추고](../../libex2/extk/exwproc.cpp#L296-L310) 처음 누른 위젯의 `Ex_ButPressed`를 지운 뒤 그 위젯에 알립니다. |
-| 최종 활성화 | `Ex_CbActivate` | `Ex_CbActivate` | [해제 조건을 통과하면](../../libex2/extk/exwproc.cpp#L311-L318) `subtype`에 누적 반복 횟수를 담아 한 번 더 호출합니다. |
+| 포인터 진입·이탈 | `Ex_CbActivate` | `Ex_CbPtrEnter`, `Ex_CbPtrLeave` | [이전 위젯과 새 위젯](../../libex2/extk/exwproc.cpp#L36-L76)의 진입 상태를 바꿉니다. |
+| 이동 | `Ex_CbActivate` | `Ex_CbPtrMove` | [캡처 또는 좌표로 찾은 위젯](../../libex2/extk/exwproc.cpp#L188-L215)에 전달합니다. |
+| 누름 | `Ex_CbActivate` | `Ex_CbButPress` | [누른 위젯을 기록](../../libex2/extk/exwproc.cpp#L249-L271)하고 `Ex_ButPressed`를 설정합니다. 콜백 후에도 대상이 유지되면 반복 타이머를 시작합니다. |
+| 반복 | `Ex_CbActivate` | `Ex_CbButRepeat` | [누른 위젯과 포인터가 들어간 위젯이 같을 때](../../libex2/extk/exwindow.cpp#L748-L760) 반복 횟수를 `subtype`에 넣습니다. |
+| 해제 | `Ex_CbActivate` | `Ex_CbButRelease` | [반복을 멈추고](../../libex2/extk/exwproc.cpp#L301-L315) 처음 누른 위젯의 `Ex_ButPressed`를 지운 뒤 그 위젯에 알립니다. |
+| 최종 활성화 | `Ex_CbActivate` | `Ex_CbActivate` | [해제 조건을 통과하면](../../libex2/extk/exwproc.cpp#L316-L323) `subtype`에 누적 반복 횟수를 담아 한 번 더 호출합니다. |
 
 해제 콜백이 누른 대상을 바꿀 수도 있습니다. 그래서 해제 처리에서 돌아온 뒤에도 누른 대상이 유지됐는지 확인하고, 해제 위치의 `getSelectable(pt)` 결과와 비교합니다. 두 대상이 같은 유효한 위젯이고 메시지에 `Ex_PtrCancelled`가 없을 때만 최종 활성화를 보냅니다. 취소된 해제는 버튼 안의 좌표를 담고 있어도 클릭으로 세지 않습니다.
 
@@ -200,7 +200,7 @@ int main() {
 
 인자를 하나만 주면 `invokeListener(type)`이 [`ExCbInfo(type)`](../../libex2/excu/excallback.h#L22-L30)을 만듭니다. `subtype`은 0이고 `exmsg`와 `data`는 `nullptr`입니다. 위 예제는 좌표 판정이나 눌림 상태 변경 없이 리스너를 호출합니다. 실제 입력 메시지를 읽는 콜백에서는 먼저 `info->exmsg`를 확인하고, 호출이 끝난 후에도 쓸 값은 별도로 복사합니다.
 
-[ExDialog::onKeyDown()](../../libex2/exux/exdialog.cpp#L359-L384)은 Enter나 Space를 받으면 [ExFocusScope::activate()](../../libex2/extk/exfocus.cpp#L100-L110)로 활성화할 수 있는 포커스 대상에 최종 단계만 전달합니다. 이때 `exmsg`는 키 메시지를 가리킵니다. Enter에서 포커스 대상을 활성화할 수 없으면 기본 버튼도 시도합니다. 클릭 처리에 포인터 누름 이력을 필수 조건으로 넣으면 이 경로가 막힙니다.
+[ExDialog::onKeyDown()](../../libex2/exux/exdialog.cpp#L363-L388)은 Enter나 Space를 받으면 [ExFocusScope::activate()](../../libex2/extk/exfocus.cpp#L100-L110)로 활성화할 수 있는 포커스 대상에 최종 단계만 전달합니다. 이때 `exmsg`는 키 메시지를 가리킵니다. Enter에서 포커스 대상을 활성화할 수 없으면 기본 버튼도 시도합니다. 클릭 처리에 포인터 누름 이력을 필수 조건으로 넣으면 이 경로가 막힙니다.
 
 ---
 ## 4. 실행 순서와 중첩 호출
@@ -209,7 +209,7 @@ int main() {
 
 [insertCallback()](../../libex2/excu/excallback.cpp#L189-L208)은 새 값보다 작은 `prio`를 가진 항목만 지나쳐 삽입합니다. 범위는 0~255, 기본값은 5입니다. 작은 값부터 실행되며 같은 값이면 최근 등록이 먼저입니다. 예를 들어 A(5), B(3), C(5) 순서로 등록하면 B → C → A 순서로 호출됩니다.
 
-설정 팝업에서는 기본 우선순위로 화면 콜백을 등록한 뒤 테마와 언어 버튼을 그룹에 추가합니다. [그룹 연결](../../libex2/exux/exbutton.h#L29-L39)의 우선순위는 3이므로 [그룹의 선택 처리](../../libex2/exux/exbuttongroup.cpp#L88-L99)가 화면 콜백보다 먼저 실행됩니다. 그룹은 `isEnabled()`가 참일 때만 선택을 바꿉니다. [ExButton](../../libex2/exux/exbutton.h#L11-L27)은 비활성 상태에서도 입력 통지를 받을 수 있으므로 명령 실행 전에 `isEnabled()`를 확인해주세요.
+설정 팝업에서는 기본 우선순위로 화면 콜백을 등록한 뒤 테마와 언어 버튼을 그룹에 추가합니다. [그룹 연결](../../libex2/exux/exbutton.h#L26-L36)의 우선순위는 3이므로 [그룹의 선택 처리](../../libex2/exux/exbuttongroup.cpp#L88-L99)가 화면 콜백보다 먼저 실행됩니다. 그룹은 `isEnabled()`가 참일 때만 선택을 바꿉니다. [ExButton](../../libex2/exux/exbutton.h#L11-L24)은 비활성 상태에서도 입력 통지를 받을 수 있으므로 명령 실행 전에 `isEnabled()`를 확인해주세요.
 
 | [반환값](../../libex2/excu/extypes.h#L58-L74) | 값 | [위젯 리스너에서의 효과](../../libex2/excu/excallback.cpp#L259-L279) |
 | --- | ---: | --- |
@@ -219,7 +219,7 @@ int main() {
 | `Ex_End` | `0x03` | `Ex_Remove`와 `Ex_Break`를 함께 적용합니다. |
 | `Ex_Halt` | `0x80` | 일반 제거 처리보다 먼저 검사합니다. 담당 `ExWatch`가 있으면 종료 상태를 설정하고 순회를 끝냅니다. 없으면 `Ex_End` 비트를 더해 반환합니다. |
 
-`Ex_Break`의 영향 범위는 호출자가 반환값을 어떻게 처리하는지에 달려 있습니다. [윈도우 필터](../../libex2/extk/exwproc.cpp#L464-L474)에서 반환하면 기본 처리와 핸들러를 건너뜁니다. [버튼 해제](../../libex2/extk/exwproc.cpp#L296-L318)에서는 리스너의 반환값을 버리므로 `Ex_CbButRelease`에서 `Ex_Break`를 반환해도 이어지는 최종 활성화까지 취소되지는 않습니다.
+`Ex_Break`의 영향 범위는 호출자가 반환값을 어떻게 처리하는지에 달려 있습니다. [윈도우 필터](../../libex2/extk/exwproc.cpp#L469-L479)에서 반환하면 기본 처리와 핸들러를 건너뜁니다. [버튼 해제](../../libex2/extk/exwproc.cpp#L301-L323)에서는 리스너의 반환값을 버리므로 `Ex_CbButRelease`에서 `Ex_Break`를 반환해도 이어지는 최종 활성화까지 취소되지는 않습니다.
 
 ### 4.2. 순회 중 등록과 해제
 
@@ -275,9 +275,9 @@ C++에서 다른 멤버 함수 포인터 타입으로 [변환 후 원래 타입�
 
 ### 5.3. 상위 위젯과 스레드 간 전달
 
-XML `<Button>`이 만드는 `ExXmlButton`은 `ExBasic`을 직접 상속합니다. [ExXmlButton::onInput()](../../libex2/exux/exbasic.cpp#L687-L695)은 누름, 해제, 최종 활성화를 `ExEvent::Press`, `ExEvent::Release`, `ExEvent::Click`으로 구분합니다. [ExBasic::on()](../../libex2/exux/exbasic.h#L86-L88)은 캡처 람다를 받을 수 있는 [`std::function`](../../libex2/exux/exbasic.h#L32-L35)을 이벤트별로 한 개씩 저장합니다. 같은 이벤트에 다시 등록하면 이전 핸들러를 교체합니다. 여러 리스너의 순서와 개별 연결이 필요할 때는 측정 당시 `connect()`를 사용했고 현재는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)를 사용합니다.
+XML `<Button>`이 만드는 `ExXmlButton`은 `ExBasic`을 직접 상속합니다. [ExXmlButton::onInput()](../../libex2/exux/exbasic.cpp#L749)은 누름, 해제, 최종 활성화를 `ExEvent::Press`, `ExEvent::Release`, `ExEvent::Click`으로 구분합니다. [ExBasic::on()](../../libex2/exux/exbasic.h#L89)은 캡처 람다를 받을 수 있는 [`std::function`](../../libex2/exux/exbasic.h#L35-L38)을 이벤트별로 한 개씩 저장합니다. 같은 이벤트에 다시 등록하면 이전 핸들러를 교체합니다. 여러 리스너의 순서와 개별 연결이 필요할 때는 측정 당시 `connect()`를 사용했고 현재는 [ExWidget::link()](../refdoc/ko/api/ExWidget.md#link)를 사용합니다.
 
-C++ `ExButton`도 `ExLabel`을 거쳐 `ExBasic::on()`을 상속합니다. 다만 [ExButton::init()](../../libex2/exux/exbutton.cpp#L30-L39)은 [XML 위젯의 입력 리스너](../../libex2/exux/exbasic.cpp#L129-L138)를 등록하지 않으므로 클릭해도 `ExEvent::Click`이 자동으로 발생하지 않습니다. 설정 팝업의 [WgtButton](../../appdemo2/src/view/wgtbutton.h)은 `ExButton`을 상속합니다. 팝업은 `Ex_CbActivate` 리스너에서 `info->type`을 확인해 최종 활성화에만 응답합니다.
+C++ `ExButton`도 `ExLabel`을 거쳐 `ExBasic::on()`을 상속합니다. 다만 [ExButton::init()](../../libex2/exux/exbutton.cpp#L30-L39)은 [XML 위젯의 입력 리스너](../../libex2/exux/exbasic.cpp#L131-L140)를 등록하지 않으므로 클릭해도 `ExEvent::Click`이 자동으로 발생하지 않습니다. 설정 팝업의 [WgtButton](../../appdemo2/src/view/wgtbutton.h)은 `ExButton`을 상속합니다. 팝업은 `Ex_CbActivate` 리스너에서 `info->type`을 확인해 최종 활성화에만 응답합니다.
 
 Qt의 [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum)은 수신자 스레드의 이벤트 루프에서 슬롯을 실행합니다. `libex2`에서는 `invokeListener()`를 호출한 스레드에서 리스너가 동기적으로 실행됩니다. 작업 스레드가 GUI를 갱신해야 한다면 GUI 스레드에서 미리 얻은 토큰과 함께 [`ExPostMessage(msg, life)`](../../libex2/extk/exmessage.h#L332-L335)를 사용합니다. [전송 실패](../../libex2/extk/exmessage.cpp#L214-L217)를 확인하고, 메시지에 주소로 넘긴 데이터의 수명도 별도로 관리합니다. [큐에서 메시지를 꺼낼 때](../../libex2/extk/exmessage.cpp#L45-L59) 토큰이 만료된 항목은 건너뜁니다. 이 토큰은 포인터가 가리키는 데이터의 수명을 연장하지 않습니다.
 
@@ -400,7 +400,7 @@ bash docs/devnote/callback/run.sh 14
 
 - [등록과 수명](../../libex2/exux/tests/connection.cpp#L117-L165)은 핸들 복사, 중복 등록, 다음 항목 해제, 송수신자 소멸, 같은 주소에서 재초기화를 확인합니다.
 - [중첩 중 등록](../../libex2/exux/tests/connection.cpp#L167-L180)은 현재 호출과 중첩 호출에서 새 항목을 보류하는지 확인합니다. [예외 시험](../../libex2/exux/tests/connection.cpp#L598-L622)은 공통 가드의 정리 동작을 독립 `ExCallbackList`에서 확인합니다.
-- [입력 시험](../../libex2/exux/tests/test.cpp#L612-L715)은 반복 횟수, 해제 좌표가 버튼 안인 취소 입력, 정상 활성화와 누름 도중 대상 변경을 검사합니다.
+- [버튼 입력 시험](../../libex2/exux/tests/test.cpp#L1178-L1281)은 반복 횟수, 버튼 안에서 해제한 취소 입력, 정상 활성화와 누르는 도중의 대상 변경을 검사합니다.
 - [메시지 수명](../../libex2/exux/tests/connection.cpp#L657-L681)과 [타이머 수명](../../libex2/exux/tests/connection.cpp#L777-L864)은 수신자 소멸 또는 토큰 무효화 뒤의 동작을 검사합니다.
 
 여기까지는 Linux 호스트에서 코어와 메모리 캔버스를 사용한 검증입니다. Windows, X11 윈도우와 실제 ARM 보드의 화면·터치 입력은 이번 측정에 포함하지 않았습니다. i.MX8 `_a64` 빌드는 콜백 호출 경로와 객체 크기도 호스트와 다르므로([5.2절](#52-타입-검사와-이식성)) 대상 보드에서 따로 측정해야 합니다. 다른 플랫폼에서 검증할 때는 호출 규약, 컴파일러, 표준 라이브러리, 포인터 크기, 최적화 설정과 CPU 조건도 함께 기록해야 합니다.

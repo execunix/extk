@@ -115,7 +115,6 @@ GNU Make 정적 링크에서는 검색을 호출하는 앱만 `libicui18n`을 �
 속성 변경과 `damage()` 호출은 입력 처리기나 타이머에서 합니다.
 글꼴 팩을 미리 읽거나 `ExRes::loadFont()`로 FreeType 글꼴을 준비할 수 있습니다.
 
-`ExglCtx::Text`는 [ExglText](../exgl/exgltypes.h)의 별칭입니다.
 정적 함수 [`ExglText::align()`](../../docs/refdoc/ko/api/ExglText.md#align)은
 `gl.textMetrics(text)`의 측정값으로 사각형 안에서 기준선 시작점을 계산합니다.
 EXGL에서는 `libex2`만으로 [`exDrawText()`](../../docs/refdoc/ko/api/AppGl.md#exdrawtext)에
@@ -158,7 +157,10 @@ out/dbg/libexux_fb0_x64/tools/exgl_bake --widgets appdemo/res out/dbg/menu.fonts
 
 [ExSurface](../../docs/refdoc/ko/api/ExSurface.md#examples)를 부모 위젯에 붙이고 GUI 스레드에서
 `producer()`를 호출합니다.
-작업 스레드는 핸들 사본으로 `publish()`를 호출해 ARGB32 이미지 전체를 채웁니다.
+작업 스레드는 핸들 사본의 `publish()`를 호출해 사전 곱한 ARGB32로 이미지 전체를 채웁니다.
+일반 색상을 직접 쓸 때는
+[`ExImage::premultiplyArgb()`](../../docs/refdoc/ko/api/ExImage.md#premultiplyargb)로
+한 번 변환합니다.
 GUI 타이머에서 `present()`를 호출하면 가장 최근에 완성된 프레임을 채택하고 위젯 갱신을 요청합니다.
 중간 프레임을 생략할 수 있는 영상이나 지도 미리보기에 적합합니다.
 각 입력을 모두 처리해야 하는 이벤트에는

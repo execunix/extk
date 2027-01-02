@@ -6,7 +6,7 @@
 #ifndef __res_h__
 #define __res_h__
 
-#include "../../appcommon/appgl.h"
+#include "demo_gl.h"
 #include <extk2.h>
 #if !CONF_CAIRO
 #include <memory>
@@ -30,42 +30,42 @@ struct Res {
 #if !CONF_CAIRO
         std::shared_ptr<ExRes> resources;
 #endif
-        AppGl::Face gothic;       // NanumGothic.ttf
-        AppGl::Face gothic_B;     // NanumGothicBold.ttf
+        DemoGl::Face gothic;       // NanumGothic.ttf
+        DemoGl::Face gothic_B;     // NanumGothicBold.ttf
     } f;
 
     /** @brief 스킨과 위젯 상태별 색상 및 불투명도. */
     struct Colors {
-        AppGl::Color bg;          // window background
-        AppGl::Color bar;         // title and status bar background
-        AppGl::Color pane;        // content pane background
-        AppGl::Color line;        // pane and widget border
-        AppGl::Color fg;          // normal text
-        AppGl::Color fg_dim;      // secondary text
-        AppGl::Color accent;      // focus ring, gauge, selected nav item
+        ExglColor bg;          // window background
+        ExglColor bar;         // title and status bar background
+        ExglColor pane;        // content pane background
+        ExglColor line;        // pane and widget border
+        ExglColor fg;          // normal text
+        ExglColor fg_dim;      // secondary text
+        ExglColor accent;      // focus ring, gauge, selected nav item
 
         // Button face, indexed by the state the widget is in.
         // [0] pattern color at offset 0.f, [1] at offset 1.f
-        AppGl::Color btn_N[2];    // normal
-        AppGl::Color btn_H[2];    // highlighted (pointer entered)
-        AppGl::Color btn_P[2];    // pressed
-        AppGl::Color btn_G[2];    // ghost (disabled)
+        ExglColor btn_N[2];    // normal
+        ExglColor btn_H[2];    // highlighted (pointer entered)
+        ExglColor btn_P[2];    // pressed
+        ExglColor btn_G[2];    // ghost (disabled)
 
-        AppGl::Color modal_scrim;
-        AppGl::Color modal_pane;
-        AppGl::Color accent_tint;
-        AppGl::Color row_selected;
-        AppGl::Color row_hover;
-        AppGl::Color row_line;
-        AppGl::Color scroll_thumb;
-        AppGl::Color transparent;
-        AppGl::Color toy_stage;
-        AppGl::Color toy_floor;
-        AppGl::Color toy_shadow;
-        AppGl::Color toy_outline;
-        AppGl::Color toy_joint;
-        AppGl::Color toy_gold;
-        AppGl::Color toy_light;
+        ExglColor modal_scrim;
+        ExglColor modal_pane;
+        ExglColor accent_tint;
+        ExglColor row_selected;
+        ExglColor row_hover;
+        ExglColor row_line;
+        ExglColor scroll_thumb;
+        ExglColor transparent;
+        ExglColor toy_stage;
+        ExglColor toy_floor;
+        ExglColor toy_shadow;
+        ExglColor toy_outline;
+        ExglColor toy_joint;
+        ExglColor toy_gold;
+        ExglColor toy_light;
         float64 image_alpha;
     } c;
 

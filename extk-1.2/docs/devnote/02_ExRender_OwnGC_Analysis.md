@@ -96,7 +96,7 @@ struct PanelPainter {
         if (!target->prepare<AppGl>()) return;
         AppGl& gl = target->gc<AppGl>();
         if (!gl.saveDraw()) return;
-        gl.identityMatrix();
+        cairo_identity_matrix(gl);
         gl.clip(damage);
         if (target == w->canvas) {
             ++paints;
@@ -104,7 +104,7 @@ struct PanelPainter {
         } else {
             ++copies;
             const ExRect r = w->calcRect();
-            gl.set_source_surface(&w->canvas->fbo, r.x, r.y);
+            cairo_set_source_surface(gl, AppGl::surface(w->canvas->fbo).get(), r.x, r.y);
         }
         cairo_paint(gl);
         gl.restoreDraw();
@@ -115,7 +115,7 @@ void background(void*, ExCanvas* target, const ExWgtRes*, const ExRegion* damage
     if (!target->prepare<AppGl>()) return;
     AppGl& gl = target->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
     cairo_set_source_rgb(gl, 0., 0., 0.);
     cairo_paint(gl);

@@ -192,8 +192,10 @@ The table lists debug outputs for X11 and console builds on x86-64 Linux.
 | `out/dbg/appdemo2_x11_x64_a.bin` | appdemo2 executable (statically linked) |
 | `out/dbg/appcai_x11_x64_a.bin` | Optional appcai executable (statically linked with libexux and libex2) |
 
-The default [EXGL API](extk-1.2/libex2/exgl/exgl.h) uses `ExglCtx`.
-With `CONF_CAIRO=y`, [AppGl](extk-1.2/appcommon/appgl.h) calls Cairo directly.
+Include `<exgl.h>` to use [EXGL](extk-1.2/libex2/exgl/exgl.h).
+Drawing callbacks borrow the embedded `ExglCtx` with `canvas->gc()`.
+With `CONF_CAIRO=y`, apps use [AppGl](extk-1.2/appcommon/appgl.h) to attach a Cairo
+context to the same pixel buffer and call `cairo_*` functions directly.
 Set `-DCONF_CAIRO=1` when compiling this configuration outside the project Makefiles.
 
 For Cairo builds, the executable compiles [appcommon/appgl.cpp](extk-1.2/appcommon/appgl.cpp)

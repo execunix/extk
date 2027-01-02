@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtlistpopup.h"
@@ -32,21 +32,28 @@ static constexpr int32 gap = 12;
  */
 void WgtListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
-        const AppGl::Rect all(wgtres->calcRect());
+        const ExglRect all(wgtres->calcRect());
 
         ExRect dlg(drag.rect());
         dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
-        const AppGl::Rect box(dlg);
+        const ExglRect box(dlg);
 
         drawModalPane(gl, all, dlg, damage);
 
-        AppGl::Rect rc(box);
+        ExglRect rc(box);
         rc.x += static_cast<float64>(margin);
         rc.w -= static_cast<float64>(margin * 2);
         rc.y += 10.;

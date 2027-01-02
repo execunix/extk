@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "exglpack.h"
 #include <exgl.h>
 #include <cassert>
 #include <cstring>

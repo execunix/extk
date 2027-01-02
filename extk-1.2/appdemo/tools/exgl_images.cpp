@@ -4,7 +4,7 @@
  */
 
 // Host-only pack writer. Use the normal ExImage decoders without a GUI loop.
-#include "../../libex2/exgl/exglpack.h"
+#include "../../libex2/exgl/exgl.h"
 #include <cstdarg>
 
 namespace {

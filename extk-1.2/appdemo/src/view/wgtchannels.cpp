@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wgtchannels.h"
 #include "wgtsetup.h"
@@ -206,13 +205,20 @@ void WgtChannels::Terminal::sync(const CoreClient::Trace& next) {
 }
 
 void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
-    using Color = AppGl::Color;
-    using Rect = AppGl::Rect;
+    using Color = ExglColor;
+    using Rect = ExglRect;
     using Trace = CoreClient::Trace;
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     const Rect box(widget->calcRect());
     const double x = box.x, y = box.y, w = box.w, h = box.h;
@@ -220,15 +226,40 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
     const Color accents[] = {Color(.32, .94, .83), Color(.54, .83, 1.),
                              Color(.83, .73, 1.), Color(1., .82, .50)};
     const auto& accent = accents[number - 1];
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, .015, .055, .10, .68);
+    cairo_rectangle(gl, box.x, box.y, box.w, box.h);
+    cairo_fill(gl);
+    cairo_set_source_rgba(gl, accent.r, accent.g, accent.b, .14);
+    cairo_rectangle(gl, x, y, w, 25.);
+    cairo_fill(gl);
+    cairo_set_source_rgba(gl, accent.r, accent.g, accent.b, accent.a);
+    cairo_rectangle(gl, x, y, 3., 25.);
+    cairo_fill(gl);
+    cairo_set_source_rgba(gl, .01, .04, .07, .42);
+    cairo_rectangle(gl, x, y + h - 21, w, 21.);
+    cairo_fill(gl);
+#else
     gl.fill_rect_rgba(box, Color(.015, .055, .10, .68));
     gl.fill_rect_rgba(x, y, w, 25., Color(accent.r, accent.g, accent.b, .14));
     gl.fill_rect_rgba(x, y, 3., 25., accent);
     gl.fill_rect_rgba(x, y + h - 21, w, 21., Color(.01, .04, .07, .42));
+#endif
     char text[64];
     std::snprintf(text, sizeof(text), "CH %02u", number);
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic_B.crf);
+    cairo_set_font_size(gl, 16.);
+#else
     gl.set_font(res.f.gothic_B.crf, 16.);
+#endif
     exDrawText(gl, text, accent, Rect(x + 8, y, w - 16, 25.), ExglText::Left);
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic.crf);
+    cairo_set_font_size(gl, 12.);
+#else
     gl.set_font(res.f.gothic.crf, 12.);
+#endif
     const auto& group = *static_cast<const WgtChannels*>(getParent());
     const auto& server = group.server;
     const bool failed = !server.running() || view.state == Trace::Failed;
@@ -278,7 +309,15 @@ void WgtChannels::Terminal::draw(ExCanvas* canvas, const ExWgtRes* widget, const
         const auto& reply = view.replies[(view.received - count + i) % view.replies.size()];
         const Rect row(x + 7, y + 26 + i * 16, w - 14, 16.);
         const bool newest = i + 1 == count;
-        if (newest) gl.fill_rect_rgba(x, row.y, w, row.h, Color(accent.r, accent.g, accent.b, .13));
+        if (newest) {
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, accent.r, accent.g, accent.b, .13);
+            cairo_rectangle(gl, x, row.y, w, row.h);
+            cairo_fill(gl);
+#else
+            gl.fill_rect_rgba(x, row.y, w, row.h, Color(accent.r, accent.g, accent.b, .13));
+#endif
+        }
         std::snprintf(text, sizeof(text), "RX %u", reply.seq);
         exDrawText(gl, text, newest ? accent : white, row, ExglText::Left);
         if (!compact) {

@@ -1,6 +1,6 @@
 <svg xml:lang="en" xmlns="http://www.w3.org/2000/svg" width="920" height="778" viewBox="0 0 920 778" role="img" aria-labelledby="title desc" lang="en">
   <title id="title">How ExImage, ExCanvas, ExglCtx, and EXGL fit together</title>
-  <desc id="desc">ExCanvas manages ExImage and the drawing storage. ExDrawFunc borrows ExglCtx for each request.</desc>
+  <desc id="desc">ExCanvas manages ExImage and ExglCtx. Drawing callbacks borrow the context from the canvas.</desc>
   <defs>
     <style>
       text{font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;fill:#12314b;font-size:15px}
@@ -26,7 +26,7 @@
   <path d="M615 160V113" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#tri)"/>
   <text x="630" y="146" text-anchor="start" class="label">Inherits</text>
   <rect x="30" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
-  <text x="150" y="234" text-anchor="middle" class="b">ExDrawFunc</text>
+  <text x="150" y="234" text-anchor="middle" class="b">Draw callback</text>
   <text x="150" y="257" text-anchor="middle" class="label">canvas : ExCanvas*</text>
   <text x="150" y="278" text-anchor="middle" class="label">damage : const ExRegion*</text>
   <text x="150" y="299" text-anchor="middle" class="label">canvas-&gt;gc()</text>
@@ -38,7 +38,7 @@
   <rect x="650" y="206" width="240" height="125" rx="10" fill="#d8efec" stroke="#b6cbd9"/>
   <text x="770" y="234" text-anchor="middle" class="b">ExImage</text>
   <text x="770" y="257" text-anchor="middle" class="label">bits · width · height · bpl</text>
-  <text x="770" y="278" text-anchor="middle" class="label">= ExglCtx::Surface</text>
+  <text x="770" y="278" text-anchor="middle" class="label">EXGL surface</text>
   <text x="770" y="299" text-anchor="middle" class="label">Owns or borrows pixels</text>
   <path d="M270 262H334" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <text x="302" y="251" text-anchor="middle" class="label">Refers to</text>
@@ -60,7 +60,7 @@
   <path d="M810 331V400" fill="none" stroke="#4b677f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
   <text x="822" y="372" text-anchor="start" class="label">Borrows</text>
   <rect x="30" y="590" width="240" height="104" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="150" y="614" text-anchor="middle" class="label">exgl.cpp · exglctx.cpp</text>
+  <text x="150" y="614" text-anchor="middle" class="label">exglctx.cpp</text>
   <text x="150" y="635" text-anchor="middle" class="label">exglpath.cpp · exglraster.cpp</text>
   <text x="150" y="658" text-anchor="middle" class="label">ExglCtx</text>
   <text x="150" y="679" text-anchor="middle" class="label">Clip to damage</text>

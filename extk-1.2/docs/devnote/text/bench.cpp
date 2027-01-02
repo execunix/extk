@@ -6,7 +6,7 @@
 #include "demo_gl.h"
 #include "view/drawing.h"
 #include <excore.h>
-#include <exglfont.h>
+#include <exgl.h>
 #include <algorithm>
 #include <array>
 #include <cstdio>
@@ -47,25 +47,40 @@ double measure(Draw draw) {
 void compare(const char* backend) {
     ExCanvas canvas;
     check(canvas.init(360, 44));
-    AppGl gl(&canvas, nullptr);
-    const AppGl::Rect box(0, 0, 360, 44);
-    const AppGl::Color white(1., 1., 1.);
+    demo2::DemoGl gl(&canvas, nullptr);
+    const ExglRect box(0, 0, 360, 44);
+    const ExglColor white(1., 1., 1.);
     auto* const face = demo2::res.f.gothic.crf;
     check(face);
     for (const char* text : {"Move Left", u8"\uac00\uaca9 12,500\uc6d0 (VAT \ud3ec\ud568)"}) {
         if (exglFontBytes() && !exglHasGlyphs(text)) continue;
+#if CONF_CAIRO
+        cairo_set_font_face(gl, face);
+        cairo_set_font_size(gl, 16.);
+#else
         gl.set_font(face, 16.);
+#endif
         const auto at = ExglText::align(gl.textMetrics(text), box);
         demo2::AppTextLayout line;
         check(line.shape(gl.gc(), text));
         const auto shaped = line.align(gl.gc(), box);
         demo2::AppTextCache cache;
         const double rect = measure([&] {
+#if CONF_CAIRO
+            cairo_set_font_face(gl, face);
+            cairo_set_font_size(gl, 16.);
+#else
             gl.set_font(face, 16.);
+#endif
             exDrawText(gl, text, white, box);
         });
         const double point = measure([&] {
+#if CONF_CAIRO
+            cairo_set_font_face(gl, face);
+            cairo_set_font_size(gl, 16.);
+#else
             gl.set_font(face, 16.);
+#endif
             exDrawText(gl, text, white, at);
         });
         const double fresh = measure([&] {
@@ -74,7 +89,11 @@ void compare(const char* backend) {
         const double reused = measure([&] {
             demo2::drawText(gl, text, box, 16., white, 0U, false, &cache);
         });
-        check(demo2::gl::good(gl));
+#if CONF_CAIRO
+        check(cairo_status(gl) == CAIRO_STATUS_SUCCESS);
+#else
+        check(gl.status() == ExglStatus::Ok);
+#endif
         std::printf("%s,%s,%.4f,%.4f,%.4f,%.4f,%.3f,%.3f\n", backend,
                     text[0] == 'M' ? "en" : "mixed", rect, point, fresh, reused, at.x, shaped.x);
     }

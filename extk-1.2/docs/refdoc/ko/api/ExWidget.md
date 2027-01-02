@@ -2236,17 +2236,16 @@ void installColumn(ExWidget& panel) {
 
 ```cpp
 #include <extk2.h>
-#include <appgl.h>
 
 void drawButton(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
-    if (!canvas->prepare<AppGl>()) return;
-    AppGl& gl = canvas->gc<AppGl>();
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
     if (!gl.saveDraw()) return;
     gl.identityMatrix();
     gl.clip(damage);
     const bool pressed = w->getFlags(Ex_ButPressed) != 0U;
-    const auto color = pressed ? AppGl::Color(.9, .5, .1) : AppGl::Color(.4, .4, .4);
-    gl.fill_rect_rgba(AppGl::Rect(w->calcRect()), color);
+    const auto color = pressed ? ExglColor(.9, .5, .1) : ExglColor(.4, .4, .4);
+    gl.fill_rect_rgba(ExglRect(w->calcRect()), color);
     gl.restoreDraw();
 }
 

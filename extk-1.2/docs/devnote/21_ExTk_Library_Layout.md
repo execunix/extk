@@ -333,7 +333,11 @@ extk-1.2/out/dbg/
 
 Linux 호스트의 `extk-1.2/`에서 [appdemo](../../appdemo/Makefile)를 빌드할 때 `make appdemo`는 기본값인 EXGL(`CONF_CAIRO=n`)을 사용합니다. `make appdemo CONF_CAIRO=y`는 Cairo를 선택하고 [`make -C appdemo both`](../../appdemo/Makefile)는 두 구성을 차례로 빌드합니다.
 
-[exglctx.h](../../libex2/exgl/exglctx.h)에 `ExglCtx` API를 선언하고 [exgl.cpp](../../libex2/exgl/exgl.cpp)에서 C++ 인터페이스를 구현합니다. [exglpath.cpp](../../libex2/exgl/exglpath.cpp)에서 경로를 만들고 [exglraster.cpp](../../libex2/exgl/exglraster.cpp)에서 경로를 픽셀로 변환합니다. [`ExglCtx`](../../libex2/exgl/exglctx.h)와 [exglctx.cpp](../../libex2/exgl/exglctx.cpp)는 그리기 상태와 현재 변환을 관리합니다. [ExglMatrix](../../libex2/exgl/exglmatrix.cpp)는 행렬 합성, 역행렬 계산과 좌표 변환을 담당합니다. [ExglPattern](../../libex2/exgl/exglpattern.cpp)은 선형 그라데이션의 두 끝점과 색상 지점을 저장합니다. 호출자가 패턴의 수명을 관리하고 `ExglCtx::setSource()`는 패턴을 그리기 상태에 복사합니다. [ExglSurface](../../libex2/exgl/exglsurface.cpp)는 표면을 생성하고 참조를 관리합니다. `CONF_CAIRO=y`에서는 [앱 공용 AppGl](../../appcommon/appgl.h)이 `cairo_*` 함수를 직접 호출합니다. 같은 캔버스에서 [그리기 콜백](../../libex2/exux/tests/exgl/drawing.h)을 교체해 EXGL도 사용할 수 있습니다.
+`exgl/` 밖에서는 대표 헤더 [`<exgl.h>`](../../libex2/exgl/exgl.h) 하나로 EXGL API를 사용합니다. [exglctx.cpp](../../libex2/exgl/exglctx.cpp)는 `ExglCtx`의 그리기 상태와 좌표 변환을 관리하고 영역 클립과 `exDrawText()`의 두 오버로드를 구현합니다.
+
+[exglpath.cpp](../../libex2/exgl/exglpath.cpp)에서 경로를 만들고 [exglraster.cpp](../../libex2/exgl/exglraster.cpp)에서 경로를 픽셀로 변환합니다. [ExglMatrix](../../libex2/exgl/exglmatrix.cpp)는 행렬 합성, 역행렬 계산과 좌표 변환을 담당합니다. [ExglPattern](../../libex2/exgl/exglpattern.cpp)은 선형 그라데이션의 두 끝점과 색상 지점을 저장합니다. 호출자가 패턴의 수명을 관리하고 `ExglCtx::setSource()`는 패턴을 그리기 상태에 복사합니다. [ExglSurface](../../libex2/exgl/exglsurface.cpp)는 표면을 생성하고 참조를 관리합니다.
+
+`CONF_CAIRO=y`에서는 앱이 [AppGl](../../appcommon/appgl.h)로 Cairo 상태를 관리하고 `cairo_*` 함수로 직접 그립니다. [그리기 콜백](../../libex2/exux/tests/exgl/drawing.h)은 같은 캔버스에서 EXGL과 Cairo를 번갈아 사용할 수 있습니다.
 
 표준 위젯은 [ExBasic::onDraw()](../../libex2/exux/exbasic.cpp)에서 `canvas->gc()`로 컨텍스트를 빌려 `paint()`를 호출합니다. 앱 전용 그리기 객체가 필요하면 [ExCanvas::dc](../refdoc/ko/api/ExCanvas.md#dc)에 앱이 관리하는 `ExAppGl*`를 연결합니다. [Draw 콜백](../../libex2/extk/excbfunc.h)은 `const ExWgtRes*`로 상태를 읽고 전달받은 영역에만 그립니다. 현재 위젯과 다른 위젯의 생성·파기, 배치·표시·포커스 변경과 `damage()` 호출은 입력 리스너나 타이머에서 처리합니다.
 
@@ -363,7 +367,7 @@ Linux 호스트의 `extk-1.2/`에서 [appdemo](../../appdemo/Makefile)를 빌드
 | --- | --- | --- | --- |
 | [ExWidget](../../libex2/extk/exwidget.h) | `ExBasic` | `ExuxWidget` | 기본 위젯과 XML 속성·이벤트를 지원하는 파생 위젯 |
 | [ExEvCnt](../../libex2/excu/exthread.h#L21-L51) | `ExEvent` | `ExuxEvent` | 스레드 간 알림 횟수를 누적하는 카운터와 위젯 이벤트 열거형 |
-| [ExImage](../../libex2/extk/eximage.h) | [ExLabel](../../libex2/exux/exbasic.h#L212-L242) | `ExuxImage` | 이미지 데이터와 이미지를 그리는 위젯 |
+| [ExImage](../../libex2/extk/eximage.h) | [ExLabel](../../libex2/exux/exbasic.h#L215-L225) | `ExuxImage` | 이미지 데이터와 이미지를 그리는 위젯 |
 
 검토2안의 상속 관계는 `ExWidget` → `ExuxWidget` → `ExuxImage`였습니다. C++의 버튼 위젯에는 `ExuxButton`, XML `<Button>`에서 만드는 위젯에는 `ExuxXmlButton`, 호스트의 마우스 입력에는 `ExuxHostButton`을 제안했습니다. 이 이름을 적용하려면 [등록표](../../libex2/exux/exbasic.cpp)와 [이벤트 이름을 출력하는 코드](../../libex2/exux/excore.cpp)도 바꿔야 합니다.
 

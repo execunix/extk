@@ -39,7 +39,7 @@ bool ExXmlSurface::present()
     return true;
 }
 
-void ExXmlSurface::paint(ExglCtx& gl, const ExglCtx::Rect& rc)
+void ExXmlSurface::paint(ExglCtx& gl, const ExglRect& rc)
 {
     paintFrame(gl, rc);
     if (!hasFrame) {

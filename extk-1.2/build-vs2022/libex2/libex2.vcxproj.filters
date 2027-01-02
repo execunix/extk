@@ -188,9 +188,6 @@
     <ClCompile Include="..\..\libex2\extk\exgeomet.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\libex2\exgl\exgl.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\libex2\exgl\exglpath.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

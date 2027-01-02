@@ -62,7 +62,7 @@ On Linux, run `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n` from `extk-1.2/` to d
 
 ### EXGL
 
-Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl/exgl.cpp). On Linux, the EXGL executable uses the `_exgl` suffix. The EXGL and Cairo builds of `appdemo` use the same `libex2`. On Linux, `make -C appdemo both` builds the two versions in sequence. In MSBuild, pass `/p:CONF_CAIRO=y` to select Cairo. EXGL draws pixels on the CPU and uses [ExglCtx](../api/AppGl.md#exglctx). Line joins and text positions may differ from Cairo.
+Linux `make appdemo` and the Visual Studio appdemo project default to [EXGL](../../../../libex2/exgl/exglctx.cpp). On Linux, the EXGL executable uses the `_exgl` suffix. The EXGL and Cairo builds of `appdemo` use the same `libex2`. On Linux, `make -C appdemo both` builds the two versions in sequence. In MSBuild, pass `/p:CONF_CAIRO=y` to select Cairo. EXGL draws pixels on the CPU and uses [ExglCtx](../api/AppGl.md#exglctx). Line joins and text positions may differ from Cairo.
 
 On the build host, [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp) uses FreeType to generate glyph bitmaps. When you cross-compile with an SDK that sets `PKG_CONFIG_SYSROOT_DIR`, the build uses the host's `/usr/bin/pkg-config` without the SDK search paths. To select the host tools explicitly, set `HOSTCXX` and `HOST_PKG_CONFIG`. The default pack includes 95 printable ASCII characters and the seven Hangul syllables in “세계로한글콜백”. Missing glyphs appear as `?`.
 

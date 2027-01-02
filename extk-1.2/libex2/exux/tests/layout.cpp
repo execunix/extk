@@ -5,7 +5,7 @@
 
 #include <extextlayout.h>
 #include <exhanshape.h>
-#include <exglfont.h>
+#include <exgl.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <extextfield.h>
@@ -425,7 +425,7 @@ void testAlignment() {
     const ExglFontExtents fe{13., 3., 18., 20., 0.};
     const ExglTextExtents te{-2., -10., 15., 12., 19., 0.};
     const auto metrics = ExglTextMetrics::from(fe, te);
-    const ExglCtx::Rect box(3, 5, 40, 31);
+    const ExglRect box(3, 5, 40, 31);
     // Align the ink at x = 3, 15.5 or 28 even with a negative left bearing.
     const uint32 horizontal[] = {ExglText::Left, ExglText::Center, ExglText::Right};
     const uint32 vertical[] = {ExglText::Top, ExglText::VCenter, ExglText::Bottom};
@@ -455,7 +455,7 @@ void testPositioning(ExglCtx::FontFace* gff) {
     assert(kern < -3. && std::abs(line.xAt(1) - (a + kern / 2.)) < .03);
     assert(line.shape(&gc, "AV\tB", 40., 10.));
     assert(line.xAt(1) == 10. && line.xAt(2) == 20. && line.xAt(3) == 40. && line.width() == 50.);
-    const ExglCtx::Rect box(10, 0, 100, 50);
+    const ExglRect box(10, 0, 100, 50);
     assert(line.align(&gc, box, ExglText::Right).x == 60.);
     const auto fe = gc.fontExtents();
     const auto flags = ExglText::Right | ExglText::Bottom;

@@ -147,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-The main thread calculates the button’s horizontal position and the background offset every 25 ms. On the GUI thread, [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. In `onFlushBackBuf()`, only a successful `wndBackBuf.render()` triggers `wgtBackViewer.damage()`. When drawing the main window, `onDrawBackBuf()` positions the surface at the viewer’s current location and composites it with `AppGl::paint_with_alpha(.75)`. [AppGl](../../../../appcommon/appgl.h) aliases `ExglCtx` by default. With `CONF_CAIRO=y`, it wraps a Cairo context that draws into the same pixel buffer.
+The main thread calculates the button’s horizontal position and the background offset every 25 ms. On the GUI thread, [presentFrame()](../../../../appdemo/src/view/wndmain.cpp) moves the button and calls `wndBackBuf.damage()` and `wndBackBuf.flush()`. In `onFlushBackBuf()`, only a successful `wndBackBuf.render()` triggers `wgtBackViewer.damage()`. When drawing the main window, `onDrawBackBuf()` positions the surface at the viewer’s current location and composites it with `gl.paintWithAlpha(.75)` for EXGL or `cairo_paint_with_alpha(gl, .75)` for Cairo. The default build uses `ExglCtx`. With `CONF_CAIRO=y`, [AppGl](../../../../appcommon/appgl.h) wraps a Cairo context that draws into the same pixel buffer.
 
 The 20 Hz of the character animation and 40 Hz of the back buffer are the frequency of calls calculated in the timer setting. The actual number of screen updates per second depends on the cost of drawing and the time it takes to process the event.
 
@@ -189,13 +189,16 @@ If EXGL runs out of space for regions, the app keeps the last complete frame. Af
 
 In a debug build, press `Draw Trace` to outline each redrawn region in a changing color. Press it again to hide the outline. The example extracts [WndMain::onDrawTrap() and the button callback](../../../../appdemo/src/view/wndmain.cpp) into standalone functions. When tracing stops, `damage()` refreshes the area of the last outline.
 
+`exglBitmapDrawBox()` writes the border color directly to the pixels. All seven colors use `0xFF` in the high byte so the border is opaque.
+
 ```cpp
 #include <extk2.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
     static int id = 0;
-    static const uint32 color[] = { 0xff, 0xff00, 0xff0000, 0xffff,
-                                    0xff00ff, 0xffff00, 0xffffff };
+    static constexpr uint32 color[] = {
+        0xff0000ffU, 0xff00ff00U, 0xffff0000U, 0xff00ffffU, 0xffff00ffU, 0xffffff00U, 0xffffffffU
+    };
     for (int i = 0; i < damage->n_boxes; ++i) {
         ExBox box = damage->boxes[i];
         box.move(-canvas->origin.x, -canvas->origin.y);

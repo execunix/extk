@@ -257,7 +257,7 @@ void onDrawOwnGC(void* data, ExCanvas* canvas, const ExWgtRes* wgtres, const ExR
     if (!gl.saveDraw()) return;
     gl.identityMatrix();
     gl.clip(damage);
-    ExglCtx::Rect rc(wgtres->calcRect());
+    ExglRect rc(wgtres->calcRect());
     if ((wgtres->canvas == nullptr) || (wgtres->canvas == canvas)) {
         // draw self & child to my canvas
         // exgl_...

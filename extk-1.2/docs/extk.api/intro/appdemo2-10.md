@@ -250,8 +250,8 @@ return queue_pointer_event(em, false);
 실제 Shift 키를 누르지 않아도 `key shift+tab`으로 Shift+Tab을 보낼 수 있습니다.
 [`key` 명령 처리기](../../../appdemo2/src/appdemo2.cpp#L336-L345)는 스크립트가 지정한 Shift 상태를 `lParam`에 담습니다.
 Linux에서는 `WM_KEYDOWN`을, Windows에서는 `WM_APP_KEYDOWN`을 보냅니다.
-Windows에서는 앱이 `normalizeInput()` 필터를 [우선순위 0으로 등록합니다](../../../appdemo2/src/view/wndmain.cpp#L774-L776).
-[이 필터](../../../appdemo2/src/view/wndmain.cpp#L363-L370)는 `WM_APP_KEYDOWN`을 `WM_KEYDOWN`으로 바꾸면서 `lParam`의 Shift 상태를 유지합니다.
+Windows에서는 앱이 `normalizeInput()` 필터를 [우선순위 0으로 등록합니다](../../../appdemo2/src/view/wndmain.cpp#L812-L814).
+[이 필터](../../../appdemo2/src/view/wndmain.cpp#L401-L408)는 `WM_APP_KEYDOWN`을 `WM_KEYDOWN`으로 바꾸면서 `lParam`의 Shift 상태를 유지합니다.
 
 | 입력 | 메시지 |
 | --- | --- |

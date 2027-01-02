@@ -4,6 +4,7 @@
  */
 
 #include "exgl.h"
+#include "excanvas.h"
 #include "eximage.h"
 #include "exglfont.h"
 #include "exglpixel.h"
@@ -28,6 +29,14 @@ ExglCtx* ExglCtx::create(ExImage* target) noexcept
         gc->target = ExglSurface::retain(target);
     }
     return gc;
+}
+
+ExglCtx::ExglCtx(ExCanvas* cv, const ExRegion* region) noexcept : canvas(cv)
+{
+    target = cv->isReady() ? &cv->fbo : nullptr;
+    damage = region;
+    ox = cv->origin.x;
+    oy = cv->origin.y;
 }
 
 ExglCtx::~ExglCtx()
@@ -60,6 +69,20 @@ const char* exglStatusToString(ExglStatus status) noexcept
     return "unknown status";
 }
 
+void ExglCtx::reset() noexcept
+{
+    static const ExglState defaults;
+    ExglSurface::release(image);
+    while (depth > 0) {
+        auto& state = saved[--depth];
+        ExglSurface::release(state->image);
+        state.reset();
+    }
+    static_cast<ExglState&>(*this) = defaults;
+    newPath();
+    error = ExglStatus::Ok;
+}
+
 void ExglCtx::save() noexcept
 {
     if (error != ExglStatus::Ok) return;
@@ -87,6 +110,56 @@ void ExglCtx::popState() noexcept
     auto& state = saved[--depth];
     static_cast<ExglState&>(*this) = *state;
     state.reset();
+}
+
+bool ExglCtx::saveDraw() noexcept
+{
+    if (error != ExglStatus::Ok || depth == SaveCapacity) {
+        if (canvas) canvas->drawFailed = true;
+        return false;
+    }
+    auto& draw = draws[depth];
+    if (count) {
+        draw.vertices = new (std::nothrow) Vertex[count];
+        if (!draw.vertices) {
+            if (canvas) canvas->drawFailed = true;
+            return false;
+        }
+        std::copy_n(path, count, draw.vertices);
+    }
+    draw.count = count;
+    draw.first = first;
+    draw.pending = subpathPending;
+    draw.overflow = overflow;
+    draw.parent = drawDepth;
+    save();
+    drawDepth = depth;
+    newPath();
+    return true;
+}
+
+void ExglCtx::restoreDraw() noexcept
+{
+    if (!drawDepth) {
+        error = ExglStatus::InvalidRestore;
+        return;
+    }
+    // A failing paint hook may leave local saves or an error behind.
+    if (canvas && (status() != ExglStatus::Ok || depth != drawDepth)) canvas->drawFailed = true;
+    while (depth > drawDepth) popState();
+    popState();
+    error = ExglStatus::Ok;
+    auto& draw = draws[depth];
+    drawDepth = draw.parent;
+    count = draw.count;
+    first = draw.first;
+    subpathPending = draw.pending;
+    overflow = draw.overflow;
+    if (draw.vertices) {
+        std::copy_n(draw.vertices, count, path);
+        delete[] draw.vertices;
+        draw.vertices = nullptr;
+    }
 }
 
 void ExglCtx::setSourceRgba(double r, double g, double b, double a) noexcept
@@ -183,6 +256,17 @@ void ExglCtx::deviceToUser(double& x, double& y) const noexcept
     inverse.transformPoint(x, y);
 }
 
+void ExglCtx::clip(const ExRegion* region) noexcept
+{
+    resetClip();
+    clipObj = nullptr;
+    damage = region;
+    if (canvas) {
+        ox = canvas->origin.x;
+        oy = canvas->origin.y;
+    }
+}
+
 void ExglCtx::clipPreserve() noexcept
 {
     if (error != ExglStatus::Ok) return;
@@ -244,6 +328,17 @@ void ExglCtx::clipExtents(double& x0, double& y0, double& x1, double& y1) const 
     }
 }
 
+void ExglCtx::fill_rect_rgba(const ExglRect& r, const ExglColor& c)
+{
+    fill_rect_rgba(r.x, r.y, r.w, r.h, c);
+}
+
+void ExglCtx::set_font(ExglFontFace* gff, double size)
+{
+    setFontFace(gff);
+    setFontSize(size);
+}
+
 ExglFontExtents ExglCtx::fontExtents() const noexcept
 {
     ExglFontExtents fe;
@@ -266,4 +361,22 @@ void ExglCtx::showText(const char* text)
     const auto ext = textExtents(text);
     drawText(text, x, y);
     moveTo(x + ext.x_advance, y + ext.y_advance);
+}
+
+ExglTextMetrics ExglCtx::textMetrics(const char* text) const noexcept
+{
+    const auto te = textExtents(text);
+    const auto fe = fontExtents();
+    return ExglTextMetrics::from(fe, te);
+}
+
+void exDrawText(ExglCtx& gl, const char* text, const ExglColor& color, const ExglRect& box, uint32 flags)
+{
+    exDrawText(gl, text, color, ExglText::align(gl.textMetrics(text), box, flags));
+}
+
+void exDrawText(ExglCtx& gl, const char* text, const ExglColor& color, const ExglPoint& point)
+{
+    gl.set_source_rgb(color.r, color.g, color.b);
+    gl.drawText(text, point.x, point.y);
 }

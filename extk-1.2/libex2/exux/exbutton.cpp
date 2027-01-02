@@ -44,10 +44,10 @@ void ExButton::setEnabled(bool enable)
     damage();
 }
 
-void ExButton::paint(ExglCtx& gl, const ExglCtx::Rect& rc)
+void ExButton::paint(ExglCtx& gl, const ExglRect& rc)
 {
     const bool active = getFlags(Ex_Set | Ex_ButPressed) != 0;
-    gl.fill_rect_rgba(rc, active ? ExglCtx::Color(.12, .34, .63) : ExglCtx::Color(.22, .25, .30));
+    gl.fill_rect_rgba(rc, active ? ExglColor(.12, .34, .63) : ExglColor(.22, .25, .30));
     uint32 color = fg != 0U ? fg : 0xFFFFFFFFU;
     if (!isEnabled()) {
         const uint32 alpha = ((color >> 24) * 45U + 50U) / 100U;
@@ -55,7 +55,7 @@ void ExButton::paint(ExglCtx& gl, const ExglCtx::Rect& rc)
     }
     paintContent(gl, rc, color);
     if (getFlags(Ex_Focused | Ex_PtrEntered) && rc.w > 0. && rc.h > 0.) {
-        const ExglCtx::Color border(.5, .8, 1.);
+        const ExglColor border(.5, .8, 1.);
         gl.fill_rect_rgba(rc.x, rc.y, rc.w, 1., border);
         gl.fill_rect_rgba(rc.x, rc.y + rc.h - 1, rc.w, 1., border);
         gl.fill_rect_rgba(rc.x, rc.y, 1., rc.h, border);

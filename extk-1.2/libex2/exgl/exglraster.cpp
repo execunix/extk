@@ -147,7 +147,7 @@ struct Ramp {
         double t = origin + left*dx + y*dy;
         for (int x = left; x < right; ++x, t += dx) {
             const uint32 p = table[index(t)];
-            d[x] = exglOver(p, d[x]);
+            d[x] = exglOverPremultiplied(p, d[x]);
         }
     }
 };
@@ -197,7 +197,12 @@ void shade(const ExglCtx* gc, const Ramp& ramp, int y, int l, int r, uint32 cove
             p = ramp.table[Ramp::index(ramp.origin + x*ramp.dx + y*ramp.dy)];
         }
         const uint32 src = exglScale(p, coverage);
-        d[x] = gc->op == ExglOperator::Over ? exglOver(src, d[x]) : src + exglScale(d[x], 255-coverage);
+        if (gc->op != ExglOperator::Over)
+            d[x] = src + exglScale(d[x], 255-coverage);
+        else if (gc->image)
+            d[x] = exglOver(src, d[x]);
+        else
+            d[x] = exglOverPremultiplied(src, d[x]);
     }
 }
 
@@ -210,6 +215,11 @@ void mask(void* user, int x, int y, int w, int h, const uint8* pixels) {
     const auto& text = *static_cast<const TextMask*>(user);
     const auto* const gc = text.gc;
     const bool simple = gc->op == ExglOperator::Over && !gc->linear && !gc->image;
+    // The public color field can also be written directly. Check once per mask.
+    const uint32 color = gc->color;
+    const uint32 alpha = ExAValue(color);
+    const bool premultiplied = simple && ExRValue(color) <= alpha &&
+        ExGValue(color) <= alpha && ExBValue(color) <= alpha;
     drawClipped(gc, ExBox(x, y, x+w, y+h), [&](ExBox b) {
         for (int j = b.t; j < b.b; ++j) {
             auto* d = row(gc->target, j);
@@ -217,8 +227,12 @@ void mask(void* user, int x, int y, int w, int h, const uint8* pixels) {
             for (int i = b.l; i < b.r; ++i) {
                 const uint32 coverage = a[i-x];
                 if (!coverage) continue;
-                if (simple) d[i] = exglOver(exglScale(gc->color, coverage), d[i]);
-                else shade(gc, text.ramp, j, i, i+1, coverage);
+                if (premultiplied)
+                    d[i] = exglOverPremultiplied(exglScale(color, coverage), d[i]);
+                else if (simple)
+                    d[i] = exglOver(exglScale(color, coverage), d[i]);
+                else
+                    shade(gc, text.ramp, j, i, i+1, coverage);
             }
         }
     });
@@ -544,7 +558,7 @@ void ExglCtx::stroke()
     newPath();
 }
 
-void ExglCtx::fill_rect_rgba(double x, double y, double w, double h, const Color& c) {
+void ExglCtx::fill_rect_rgba(double x, double y, double w, double h, const ExglColor& c) {
     setSourceRgba(c.r, c.g, c.b, c.a);
     const auto& m = getMatrix();
     if (count || overflow || subpathPending || m.xy() || m.yx()) {

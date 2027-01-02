@@ -385,9 +385,9 @@ At the time of the review, the toolkit used the prefix `Et` followed by `Widget`
 | --- | --- | --- | --- |
 | [ExBasic](../../../libex2/exux/exbasic.h) | [ExWidget](../../../libex2/extk/exwidget.h) | **`ExTkWidget`** | Derives from `ExWidget` and adds property queries, ID lookup, and named events. |
 | [ExEvent](../../../libex2/exux/excore.h#L59-L65) | [ExEvCnt](../../../libex2/excu/exthread.h#L21-L51) | **`ExTkEvent`** | Enumerates `Click`, `Change`, `Press`, and `Release`. `ExEvCnt` counts notifications between threads. |
-| [ExLabel](../../../libex2/exux/exbasic.h#L212-L242) | [ExImage](../../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage` manages image data. `ExLabel` draws images and text, and `ExButton` inherits both features. |
+| [ExLabel](../../../libex2/exux/exbasic.h#L215-L225) | [ExImage](../../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage` manages image data. `ExLabel` draws images and text, and `ExButton` inherits both features. |
 
-Proposal 1 kept the XML tag `<Image>` and proposed `ExImageView` and `ExTkEvent::Click` for generated code. The current registry maps `<Image>` to [ExLabel::createImage()](../../../libex2/exux/exbasic.cpp#L566-L578) and `<Label>` to [ExLabel::create()](../../../libex2/exux/exbasic.cpp#L628-L634). The XML attribute remains `onClick`. The [code generator](../../../libex2/exux/excodegen.cpp#L121-L124) writes the string `ExEvent::Click` returned by [exEventCpp()](../../../libex2/exux/excore.cpp#L36-L47).
+Proposal 1 kept the XML tag `<Image>` and proposed `ExImageView` and `ExTkEvent::Click` for generated code. The current registry maps `<Image>` to [ExLabel::createImage()](../../../libex2/exux/exbasic.cpp#L586) and `<Label>` to [ExLabel::create()](../../../libex2/exux/exbasic.h#L234). The XML attribute remains `onClick`. The [code generator](../../../libex2/exux/excodegen.cpp#L123-L125) writes the string `ExEvent::Click` returned by [exEventCpp()](../../../libex2/exux/excore.cpp#L32-L43).
 
 Proposal 1 used the inheritance chain `ExWidget` → `ExTkWidget` → `ExImageView`. In the [current implementation](../../../libex2/exux/exbasic.h), the C++ button follows `ExWidget` → `ExBasic` → `ExLabel` → [ExButton](../../../libex2/exux/exbutton.h). XML `<Button>` creates an `ExXmlButton` that derives directly from `ExBasic`.
 

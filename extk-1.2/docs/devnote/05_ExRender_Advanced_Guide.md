@@ -57,9 +57,9 @@ bool preparePanel(ExWidget& panel) {
 | --- | --- |
 | 패널에 전용 캔버스가 없습니다. | 인자로 받은 대상에 패널 내용을 그립니다. |
 | 대상이 `panel.canvas`입니다. | 전용 이미지에 패널 자체를 그립니다. 자식 순회는 렌더러가 담당합니다. |
-| 패널의 전용 캔버스가 있고 대상이 그와 다릅니다. | `const ExRect r = panel.calcRect()`로 위치를 얻고 `gl.set_source_surface(&panel.canvas->fbo, r.x, r.y)`와 `gl.paint()`로 자식까지 그려진 이미지를 합성합니다. |
+| 패널의 전용 캔버스가 있고 대상이 그와 다릅니다. | `const ExRect r = panel.calcRect()`로 위치를 얻고 `cairo_set_source_surface(gl, AppGl::surface(panel.canvas->fbo).get(), r.x, r.y)`와 `cairo_paint(gl)`로 자식까지 그려진 이미지를 합성합니다. |
 
-세 경우 모두 `gl.saveDraw()`와 `gl.identityMatrix()` 다음에 `gl.clip(damage)`를 호출해주세요. [`AppGl`](../../appcommon/appgl.cpp)이 캔버스 원점을 반영하고 전달받은 영역으로 그리기를 제한합니다. `calcRect()`의 윈도우 좌표에서 패널 원점을 다시 빼면 합성 위치가 어긋납니다.
+세 경우 모두 `gl.saveDraw()`와 `cairo_identity_matrix(gl)` 다음에 `gl.clip(damage)`를 호출해주세요. [`AppGl`](../../appcommon/appgl.cpp)이 캔버스 원점을 반영하고 전달받은 영역으로 그리기를 제한합니다. `calcRect()`의 윈도우 좌표에서 패널 원점을 다시 빼면 합성 위치가 어긋납니다.
 
 **자식이 그린 픽셀도 부모에 복사해야 합니다.** [`Culling4ST::layer()`](../../libex2/extk/exrender.cpp)는 패널 배경을 그릴 `visualRgn`과 부모에 합성할 `canvas->copyRgn`을 구분합니다. 불투명한 버튼 자리는 패널 배경에서 빠져도 합성 영역에는 남습니다. 패널 앞의 다른 불투명 위젯에 가린 부분은 합성 영역에서 빠집니다. 합성 분기에서는 콜백이 받은 `damage`를 그대로 사용해주세요. `visualRgn`으로 다시 자르면 버튼 자리가 비게 됩니다.
 

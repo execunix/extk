@@ -61,7 +61,7 @@ private:
     int32 folderCount = 0;
     std::vector<std::string> details;
 
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+    void paint(ExglCtx& gl, const ExglRect& rc) override {
         auto* const gc = &gl;
         paintFrame(gl, rc);
         const int32 h = rowHeight();

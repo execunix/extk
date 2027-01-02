@@ -35,7 +35,7 @@ inline constexpr uint32 cError = 0xFFFFCBCBU;
 inline constexpr uint32 cSet = 0xFF9CDCFEU;
 inline constexpr uint32 cField = 0xFF3C3C3CU;
 
-void drawLogo(ExglCtx& gl, const ExglCtx::Rect& r);
+void drawLogo(ExglCtx& gl, const ExglRect& r);
 void setBuilderIcon(ExHost& host);
 
 // Keep the original size differences between labels, buttons and headings.

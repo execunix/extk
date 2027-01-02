@@ -95,10 +95,13 @@ static void drawBkgd(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegio
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
     const double shade = wgt == ExApp::mainWnd ? .2 : .8;
-    gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+    const ExglRect rect(wgt->calcRect());
+    cairo_set_source_rgb(gl, shade, shade, shade);
+    cairo_rectangle(gl, rect.x, rect.y, rect.w, rect.h);
+    cairo_fill(gl);
     gl.restoreDraw();
 }
 
@@ -452,7 +455,7 @@ The caller manages the lifetime of receivers registered with `addFilter()` and `
 | `init(w, h, buffer)` | Borrows pixels from `ExImage::Buffer`. The initial dimensions limit subsequent resizes. |
 | `init(ExWidget*)` | Create a canvas the size of the widget. |
 | `fbo` (`ExImage`) | Pixel buffer |
-| `gc` (`ExglCtx*`) | The [canvas](../../../../libex2/extk/excanvas.h) manages this EXGL context regardless of the app’s Cairo setting. |
+| `gc()` (`ExglCtx&`) | Returns a reference to the EXGL context embedded in the [canvas](../../../../libex2/extk/excanvas.h). This accessor also works in Cairo builds. |
 | `update`, `opaque` (`ExRegion`) | Update region, opaque area |
 | `dc` (`ExAppGl*`) | Optional drawing object supplied and owned by the app. Read `fbo.bits` and `fbo.bpl` again for each draw. |
 
@@ -468,13 +471,15 @@ static void drawLabel(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegi
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
-    AppGl::Rect rc(wgt->calcRect());
-    gl.fill_rect_rgba(rc, AppGl::Color(.5, .5, .5, .8));
+    const ExglRect rc(wgt->calcRect());
+    cairo_set_source_rgba(gl, .5, .5, .5, .8);
+    cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+    cairo_fill(gl);
     cairo_set_font_size(gl, 12.);
     const auto flags = ExglText::Center | ExglText::VCenter;
-    exDrawText(gl, wgt->getName(), AppGl::Color(1.), rc, flags);
+    exDrawText(gl, wgt->getName(), ExglColor(1.), rc, flags);
     gl.restoreDraw();
 }
 
@@ -485,13 +490,13 @@ void bindLabel(ExWidget& label) {
 
 ### AppGl
 
-In the default EXGL configuration, [`AppGl`](../../../../appcommon/appgl.h) is an alias for `ExglCtx`. In the Cairo configuration used above, [`AppGl`](../../../../appcommon/appgl.cpp) borrows the canvas pixel buffer, creates a separate Cairo context, and destroys the context when it goes out of scope. The implicit conversion to `cairo_t*` lets you call Cairo functions such as `cairo_set_font_size()`. The table below describes the Cairo configuration.
+The default EXGL build uses `ExglCtx`. In the Cairo build, the app includes [appgl.h](../../../../appcommon/appgl.h) and calls [`prepare<AppGl>()`](../../../../appcommon/appgl.cpp) to reuse a Cairo context on the canvas pixel buffer. The implicit conversion to `cairo_t*` lets you call Cairo functions such as `cairo_set_font_size()`. The table below describes the Cairo configuration.
 
 | API | Description |
 | --- | --- |
 | `canvas->gc<AppGl>()` | Prepared Cairo context |
-| `fill_rect_rgba(rect, color)` | Fill a rectangle |
-| `set_font(cairo_font_face_t*, size)` | Set the font face and size. |
+| `cairo_set_source_rgba()`, `cairo_rectangle()`, `cairo_fill()` | Fill a rectangle |
+| `cairo_set_font_face()`, `cairo_set_font_size()` | Set the font face and size. |
 | `exDrawText(gl, text, color, box, flags)` | Draw text aligned inside a rectangle |
 | `exDrawText(gl, text, color, point)` | Draw text at the specified baseline origin |
 | `gl.textMetrics(text)` | Measure the text for alignment in the current font |
@@ -503,9 +508,9 @@ Combine one horizontal and one vertical constant with bitwise OR for `flags` in 
 
 The following helper types work with `AppGl`.
 
-- `AppGl::Color(r, g, b [, a])` takes floating-point values from 0 to 1. Use `setv(0xRRGGBB)` or `setv(r, g, b)` for integer components from 0 to 255.
-- `AppGl::Rect` and `AppGl::Box` accept an `ExRect` and an `ExBox`, respectively. Pass coordinates to `AppGl::Point` and a width and height to `AppGl::Size`.
-- `AppGl::Face` represents a FreeType font. Call `load(path, name)` and pass `crf` to `set_font`.
+- `ExglColor(r, g, b [, a])` takes floating-point values from 0 to 1. Use `setv(0xRRGGBB)` or `setv(r, g, b)` for integer components from 0 to 255.
+- `ExglRect` and `ExglBox` accept an `ExRect` and an `ExBox`, respectively. Pass coordinates to `ExglPoint` and a width and height to `ExglSize`.
+- `AppGl::Face` represents a FreeType font. Call `load(path, name)` and pass `crf` to `cairo_set_font_face()`.
 
 ## 8. Scheduling timers with ExTimer
 
@@ -648,6 +653,7 @@ int main() {
 | `load(fname, query = false)` | Reads supported BMP, GIF, JPEG, PNG, and TIFF files. With `query = true`, `bits` stays `nullptr`. |
 | `loadFd(file, imageFormat, query = false)` | Reads an open file from the beginning and restores its position. Pass `Ex_IMM_GIF` for GIF or `Ex_IMM_TIFF` for TIFF. |
 | `getBitsSize()` / `clear()` | Return stride × height or release owned pixels. The caller retains borrowed memory. |
+| [`ExImage::premultiplyArgb(argb)`](../../../refdoc/en/api/ExImage.md#premultiplyargb) | Converts straight `0x80FF0000` to `0x80800000` for `setPixel()` or `fill()`. |
 | `ExImage::fill()`, `exglBitmapFill()` | Fill the whole image or a box. Passing inside and outside values to `exglBitmapFill()` fills the entire image in one pass. |
 | `exglBitmapDrawBox()` | Draw a one-pixel border inside the clipped box. A 1×1 box draws one pixel. |
 | `exglBitmapBlit()` | Copy all four channels (`Copy`, the default), copy only alpha (`Alpha`), or composite premultiplied pixels (`Over`). |

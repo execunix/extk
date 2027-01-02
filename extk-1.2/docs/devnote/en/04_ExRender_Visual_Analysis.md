@@ -119,7 +119,7 @@ The renderer copies the result to `painted` before drawing clears `update`. Pass
 After a successful frame, check `painted.empty()` to see whether any pixels remain to present.
 [setEmpty()](../../../libex2/extk/exregion.h#L130-L132) calls `clear()` to reset the rectangle count, bounds, and overflow flag.
 
-If the update region exceeds caller-supplied storage, [ExRender](../../../libex2/extk/exrender.cpp#L146-L238) replaces `update` with the full widget extent for a private canvas or the full window extent for a window canvas. Check [ExRegion::overflowed()](../../../libex2/extk/exregion.h#L74) for overflow in other regions.
+If the update region exceeds caller-supplied storage, [ExRender](../../../libex2/extk/exrender.cpp#L156-L252) replaces `update` with the full widget extent for a private canvas or the full window extent for a window canvas. Check [ExRegion::overflowed()](../../../libex2/extk/exregion.h#L74) for overflow in other regions.
 
 ---
 ## 4. Reproducing the test scene
@@ -224,7 +224,7 @@ Before detachment, [`vanish()`](../../../libex2/extk/exwidget.cpp) reports the o
 ---
 ## 5. Buffer size and measurement scope
 
-[ExCanvas::createMemGC()](../../../libex2/extk/excanvas.cpp#L70-L94) attaches an EXGL drawing context to an `Ex_IMAGE_DIRECT_8888` image.
+[ExCanvas::createMemGC()](../../../libex2/extk/excanvas.cpp#L89) attaches an EXGL drawing context to an `Ex_IMAGE_DIRECT_8888` image.
 The pixel buffer occupies `fbo.bpl × fbo.height` bytes. In the test scene below, each row occupies four bytes per pixel.
 The calculation excludes EXGL contexts, region lists, allocator metadata, and the device's output buffer.
 

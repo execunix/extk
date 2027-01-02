@@ -6,7 +6,7 @@
 #ifndef __exglfont_h__
 #define __exglfont_h__
 
-#include "exgl.h"
+#include "exgltypes.h"
 
 // A face can supply transient 8-bit coverage masks instead of packed strikes.
 // Consume the mask before requesting another glyph from the same face.

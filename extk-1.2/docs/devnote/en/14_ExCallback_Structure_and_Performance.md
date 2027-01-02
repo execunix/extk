@@ -51,16 +51,16 @@ One click on **Save** in the `appdemo2` settings popup calls `WgtSettings::onAct
 
 ### 1.1. Actions triggered by the Settings button
 
-If you open the setup popup in `appdemo2` and operate it in the following order, you can tell which step [Registered Functions](../../../appdemo2/src/view/wgtsettings.cpp#L134-L154) determines the action.
+If you open the setup popup in `appdemo2` and operate it in the following order, you can tell which step [Registered Functions](../../../appdemo2/src/view/wgtsettings.cpp#L151-L171) determines the action.
 
 | Controls | Expected result | Code to verify |
 | --- | --- | --- |
-| Keep the Save button pressed. | Pressed status is displayed. It does not approve repeat notifications. | [Button drawing](../../../appdemo2/src/view/drawing.cpp#L350-L394) · [Repeat Notifications](../../../libex2/extk/exwindow.cpp#L735-L747) |
-| Press and hold to move to an empty place outside the button. | When pressed, the setting popup remains open. | [Undo Coordinates and Undo Checks](../../../libex2/extk/exwproc.cpp#L291-L318) |
-| Press and hold the same button. | The active popup calls `accept()`. | [WgtSettings::onActivate()](../../../appdemo2/src/view/wgtsettings.cpp#L89-L101) |
-| Open popup again, focus on the Save button, then press Space. | The same approval code is executed without pressing and releasing pointers. | [Key Handling](../../../appdemo2/src/view/wgtsettings.cpp#L111-L126) · [Focused widget activation](../../../libex2/extk/exfocus.cpp#L100-L110) |
+| Keep the Save button pressed. | Pressed status is displayed. It does not approve repeat notifications. | [Button drawing](../../../appdemo2/src/view/drawing.cpp#L482) · [Repeat Notifications](../../../libex2/extk/exwindow.cpp#L748-L760) |
+| Press and hold to move to an empty place outside the button. | When pressed, the setting popup remains open. | [Undo Coordinates and Undo Checks](../../../libex2/extk/exwproc.cpp#L296-L323) |
+| Press and hold the same button. | The active popup calls `accept()`. | [WgtSettings::onActivate()](../../../appdemo2/src/view/wgtsettings.cpp#L106-L118) |
+| Open popup again, focus on the Save button, then press Space. | The same approval code is executed without pressing and releasing pointers. | [Key Handling](../../../appdemo2/src/view/wgtsettings.cpp#L128-L143) · [Focused widget activation](../../../libex2/extk/exfocus.cpp#L100-L110) |
 
-At the time of measurement, `WgtSettings::init()` registered the activation callback on each button with `connect()`. Today it creates the callback `activate` for `WgtSettings::onActivate()` and registers it on each button with `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`. All six buttons share this callback. The receiver checks `widget` for the button and `info->type` for the input stage. The [code that accepts the settings](../../../appdemo2/src/view/wgtsettings.cpp#L89-L101) also checks that the popup is active.
+At the time of measurement, `WgtSettings::init()` registered the activation callback on each button with `connect()`. Today it creates the callback `activate` for `WgtSettings::onActivate()` and registers it on each button with `tryAddListenerCopy(gWatchGui.cbpool, activate, Ex_CbActivate)`. All six buttons share this callback. The receiver checks `widget` for the button and `info->type` for the input stage. The [code that accepts the settings](../../../appdemo2/src/view/wgtsettings.cpp#L106-L118) also checks that the popup is active.
 
 The table summarizes the behavior in the app’s source code. The [benchmarks in section 6](#6-invocation-time-and-memory-use) call `ExWidget::invokeListener()` directly, excluding display output and device input.
 
@@ -119,16 +119,16 @@ Discarding the handle leaves the registration in place. Copies share one registr
 | [The last strong reference vanishes](../../../libex2/excu/exlink.cpp#L32-L43) | When `~Link()` gets `State` of the receiver with `receiver.lock()`, it erases one item from the linked list with the saved `position`. Another copy of `connected()` is also `false`. |
 | [Receiver lifetime ends](../../../libex2/excu/exlink.cpp#L11-L21) | When `invalidate()` or destruction of `ExLifetime` drops the last strong reference, `~State()` walks the registered handles and disconnects each one. Because `~Link()` cannot acquire a strong reference to the `State` being destroyed, it leaves the list being traversed intact. |
 
-**The order is important when one widget is a sender and receiver.** [ExWidget::destroy()](../../../libex2/extk/exwidget.cpp#L380-L437) sets `Ex_Destroyed` to the widgets of the subtree to destroy and invalidates its lifespan. Then, complete the `onWidgetDestroyed()` and `Ex_CbDestroyed` notices on each widget and aggregate the remaining administrative connections with `listenerList.disconnect(nullptr)`.
+**The order is important when one widget is a sender and receiver.** [ExWidget::destroy()](../../../libex2/extk/exwidget.cpp#L383-L440) sets `Ex_Destroyed` to the widgets of the subtree to destroy and invalidates its lifespan. Then, complete the `onWidgetDestroyed()` and `Ex_CbDestroyed` notices on each widget and aggregate the remaining administrative connections with `listenerList.disconnect(nullptr)`.
 
-A widget’s own listener has therefore disconnected before the destruction notification. Observers outside the subtree can still receive it. `disconnect(nullptr)` skips ordinary listeners without a `binding`. Even when the C++ object is destroyed without an explicit `destroy()`, the [widget destructor](../../../libex2/extk/exwidget.cpp#L147-L149) invalidates its lifetime and the member lists clean up registrations on destruction. Reinitializing a widget at the same address restores neither the old tokens nor the old connections.
+A widget’s own listener has therefore disconnected before the destruction notification. Observers outside the subtree can still receive it. `disconnect(nullptr)` skips ordinary listeners without a `binding`. Even when the C++ object is destroyed without an explicit `destroy()`, the [widget destructor](../../../libex2/extk/exwidget.cpp#L150-L152) invalidates its lifetime and the member lists clean up registrations on destruction. Reinitializing a widget at the same address restores neither the old tokens nor the old connections.
 
 ---
 ## 3. How Ex_CbActivate runs
 
 ### 3.1. Pointer input and click determination
 
-`Ex_CbActivate` has two meanings. When you register, it is **Type to select the listener to call**, and when you receive the value of `info->type` in callback, it means **Final activation phase**. [Window message handler](../../../libex2/extk/exwproc.cpp#L453-L475) calls `procWndEvent()` if the filter does not consume the message. In this function, the first argument passed to `invokeListener()` and the first argument to `info->type` make the action clear.
+`Ex_CbActivate` has two meanings. When you register, it is **Type to select the listener to call**, and when you receive the value of `info->type` in callback, it means **Final activation phase**. [Window message handler](../../../libex2/extk/exwproc.cpp#L458-L480) calls `procWndEvent()` if the filter does not consume the message. In this function, the first argument passed to `invokeListener()` and the first argument to `info->type` make the action clear.
 
 ![Press and release in one listener. The final activation is delivered only if it is released from the same widget and the input is not cancelled.](img/14-02-activation.svg)
 
@@ -136,12 +136,12 @@ A widget’s own listener has therefore disconnected before the destruction noti
 
 | Input | `invokeListener()`'s first argument | `info->type` | Processing |
 | --- | --- | --- | --- |
-| Pointer entry and exit | `Ex_CbActivate` | `Ex_CbPtrEnter`, `Ex_CbPtrLeave` | Change the entry status of [Previous widget and new widget](../../../libex2/extk/exwproc.cpp#L36-L66). |
-| Move | `Ex_CbActivate` | `Ex_CbPtrMove` | Transfer to [The widget found by capture or coordinates](../../../libex2/extk/exwproc.cpp#L183-L210). |
-| Press | `Ex_CbActivate` | `Ex_CbButPress` | Set [Record the widget](../../../libex2/extk/exwproc.cpp#L244-L266) and `Ex_ButPressed`. If the target remains after callback, it will start a repeat timer. |
-| Repeat | `Ex_CbActivate` | `Ex_CbButRepeat` | Add the number of [When the widget and the pointer are the same](../../../libex2/extk/exwindow.cpp#L735-L747) iterations to `subtype`. |
-| Release | `Ex_CbActivate` | `Ex_CbButRelease` | [Stop Repeating](../../../libex2/extk/exwproc.cpp#L296-L310) First, delete the widget's `Ex_ButPressed` and notify the widget. |
-| Final Activation | `Ex_CbActivate` | `Ex_CbActivate` | Call [the Disabling Conditions](../../../libex2/extk/exwproc.cpp#L311-L318) `subtype` one more time with a cumulative number of iterations. |
+| Pointer entry and exit | `Ex_CbActivate` | `Ex_CbPtrEnter`, `Ex_CbPtrLeave` | Change the entry status of [Previous widget and new widget](../../../libex2/extk/exwproc.cpp#L36-L76). |
+| Move | `Ex_CbActivate` | `Ex_CbPtrMove` | Transfer to [The widget found by capture or coordinates](../../../libex2/extk/exwproc.cpp#L188-L215). |
+| Press | `Ex_CbActivate` | `Ex_CbButPress` | Set [Record the widget](../../../libex2/extk/exwproc.cpp#L249-L271) and `Ex_ButPressed`. If the target remains after callback, it will start a repeat timer. |
+| Repeat | `Ex_CbActivate` | `Ex_CbButRepeat` | Add the number of [When the widget and the pointer are the same](../../../libex2/extk/exwindow.cpp#L748-L760) iterations to `subtype`. |
+| Release | `Ex_CbActivate` | `Ex_CbButRelease` | [Stop Repeating](../../../libex2/extk/exwproc.cpp#L301-L315) First, delete the widget's `Ex_ButPressed` and notify the widget. |
+| Final Activation | `Ex_CbActivate` | `Ex_CbActivate` | Call [the Disabling Conditions](../../../libex2/extk/exwproc.cpp#L316-L323) `subtype` one more time with a cumulative number of iterations. |
 
 A release callback may change the pressed target. After the callback returns, the dispatcher checks that the target is still valid and compares it with the result of `getSelectable(pt)` at the release position. It sends the final activation only if both refer to the same valid widget and the message lacks `Ex_PtrCancelled`. A canceled release never counts as a click, even if its coordinates lie inside the button.
 
@@ -200,7 +200,7 @@ int main() {
 
 If you give only one argument, `invokeListener(type)` creates [`ExCbInfo(type)`](../../../libex2/excu/excallback.h#L22-L30). `subtype` is 0 and `exmsg` and `data` are `nullptr`. The example above calls the listener without changing the coordinate determination or pressing state. In callbacks that read the actual input message, first check `info->exmsg`, and copy the value to be written separately after the call is over.
 
-When [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp#L359-L384) receives Enter or Space, it passes only the final steps to the focus target that can be activated with [ExFocusScope::activate()](../../../libex2/extk/exfocus.cpp#L100-L110). `exmsg` points to the key message. If Enter cannot enable focus target, it will also try the default button. This path is blocked if the click process requires a pointer push history.
+When [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp#L363-L388) receives Enter or Space, it passes only the final steps to the focus target that can be activated with [ExFocusScope::activate()](../../../libex2/extk/exfocus.cpp#L100-L110). `exmsg` points to the key message. If Enter cannot enable focus target, it will also try the default button. This path is blocked if the click process requires a pointer push history.
 
 ---
 ## 4. Invocation order and nesting
@@ -209,7 +209,7 @@ When [ExDialog::onKeyDown()](../../../libex2/exux/exdialog.cpp#L359-L384) receiv
 
 [insertCallback()](../../../libex2/excu/excallback.cpp#L189-L208) only inserts items with `prio` smaller than the new value. The range is 0~255, default is 5. If it's a small value, then the latest registration is first. For example, if you register in order A(5), B(3), C(5), it is called in order B → C → A.
 
-The settings popup registers its callback at the default priority, then adds the theme and language buttons to their groups. The [group connection](../../../libex2/exux/exbutton.h#L29-L39) uses priority 3, so [group selection](../../../libex2/exux/exbuttongroup.cpp#L88-L99) runs before the popup callback. The group changes the selection only if `isEnabled()` returns true. An [ExButton](../../../libex2/exux/exbutton.h#L11-L27) can still receive raw input when disabled, so check `isEnabled()` before running a command.
+The settings popup registers its callback at the default priority, then adds the theme and language buttons to their groups. The [group connection](../../../libex2/exux/exbutton.h#L26-L36) uses priority 3, so [group selection](../../../libex2/exux/exbuttongroup.cpp#L88-L99) runs before the popup callback. The group changes the selection only if `isEnabled()` returns true. An [ExButton](../../../libex2/exux/exbutton.h#L11-L24) can still receive raw input when disabled, so check `isEnabled()` before running a command.
 
 | [Return value](../../../libex2/excu/extypes.h#L58-L74) | Value | [Effect on widget listener](../../../libex2/excu/excallback.cpp#L259-L279) |
 | --- | ---: | --- |
@@ -219,7 +219,7 @@ The settings popup registers its callback at the default priority, then adds the
 | `Ex_End` | `0x03` | Apply `Ex_Remove` and `Ex_Break` together. |
 | `Ex_Halt` | `0x80` | The dispatcher checks this flag before normal removal. If an `ExWatch` is in charge, it sets the halt state and ends traversal. Otherwise, it adds the `Ex_End` bits to the return value. |
 
-The impact range of `Ex_Break` depends on how the caller handles the return value. Returns from [Window Filters](../../../libex2/extk/exwproc.cpp#L464-L474), skipping the default handling and handler. In [Button release](../../../libex2/extk/exwproc.cpp#L296-L318), we discard the listener's return value, so even if we return `Ex_CbButRelease` to `Ex_Break`, we won't cancel until the final activation.
+The impact range of `Ex_Break` depends on how the caller handles the return value. Returns from [Window Filters](../../../libex2/extk/exwproc.cpp#L469-L479), skipping the default handling and handler. In [Button release](../../../libex2/extk/exwproc.cpp#L301-L323), we discard the listener's return value, so even if we return `Ex_CbButRelease` to `Ex_Break`, we won't cancel until the final activation.
 
 ### 4.2. Registration and removal during traversal
 
@@ -275,9 +275,9 @@ The first one to be reviewed is **How to preserve the type of the original membe
 
 ### 5.3. Forwarding events to parent widgets and across threads
 
-XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`. [ExXmlButton::onInput()](../../../libex2/exux/exbasic.cpp#L687-L695) maps a press, a release, and final activation to `ExEvent::Press`, `ExEvent::Release`, and `ExEvent::Click`. [ExBasic::on()](../../../libex2/exux/exbasic.h#L86-L88) stores one [`std::function`](../../../libex2/exux/exbasic.h#L32-L35) per event and accepts capturing lambdas. Registering a new handler for the same event replaces the previous handler. At the time of measurement, `connect()` provided ordered, independent connections for multiple listeners. Today [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) serves that purpose.
+XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`. [ExXmlButton::onInput()](../../../libex2/exux/exbasic.cpp#L749) maps a press, a release, and final activation to `ExEvent::Press`, `ExEvent::Release`, and `ExEvent::Click`. [ExBasic::on()](../../../libex2/exux/exbasic.h#L89) stores one [`std::function`](../../../libex2/exux/exbasic.h#L35-L38) per event and accepts capturing lambdas. Registering a new handler for the same event replaces the previous handler. At the time of measurement, `connect()` provided ordered, independent connections for multiple listeners. Today [ExWidget::link()](../../refdoc/en/api/ExWidget.md#link) serves that purpose.
 
-The C++ `ExButton` also inherits `ExBasic::on()` through `ExLabel`. [ExButton::init()](../../../libex2/exux/exbutton.cpp#L30-L39) omits the [input listeners used by XML widgets](../../../libex2/exux/exbasic.cpp#L129-L138), so a click does not automatically emit `ExEvent::Click`. The settings popup uses [WgtButton](../../../appdemo2/src/view/wgtbutton.h), which derives from `ExButton`. Its `Ex_CbActivate` listener checks `info->type` so that the popup acts only on final activation.
+The C++ `ExButton` also inherits `ExBasic::on()` through `ExLabel`. [ExButton::init()](../../../libex2/exux/exbutton.cpp#L30-L39) omits the [input listeners used by XML widgets](../../../libex2/exux/exbasic.cpp#L131-L140), so a click does not automatically emit `ExEvent::Click`. The settings popup uses [WgtButton](../../../appdemo2/src/view/wgtbutton.h), which derives from `ExButton`. Its `Ex_CbActivate` listener checks `info->type` so that the popup acts only on final activation.
 
 Qt's [QueuedConnection](https://doc.qt.io/qt-6/qt.html#ConnectionType-enum) executes the slot in the receiver thread's event loop. In `libex2`, the listener runs synchronously in the thread that calls `invokeListener()`. If the worker thread needs to update the GUI, use [`ExPostMessage(msg, life)`](../../../libex2/extk/exmessage.h#L332-L335) with the pre-earned token in the GUI thread. Check [Transfer failed](../../../libex2/extk/exmessage.cpp#L214-L217) and manage the lifetime of the data passed to the address in the message. Skips items that have expired the [When sending a message from the queue](../../../libex2/extk/exmessage.cpp#L45-L59) token. This token does not extend the life of the data pointed to by the pointer.
 
@@ -400,7 +400,7 @@ The result was `libex2 + libexux tests passed`. The tests directly related to th
 
 - [Registration and life](../../../libex2/exux/tests/connection.cpp#L117-L165) checks to copy handles, duplicate registrations, release the next item, cancel the sendreceiver, restart at the same address.
 - The [registration during nested calls test](../../../libex2/exux/tests/connection.cpp#L167-L180) checks that both the current and nested calls defer new entries. The [exception test](../../../libex2/exux/tests/connection.cpp#L598-L622) checks cleanup by the shared guard in a standalone `ExCallbackList`.
-- [Input Test](../../../libex2/exux/tests/test.cpp#L612-L715) checks the number of iterations, the cancel input where the de-coordinate is not in the button, the normal activation and the destination change during pressing.
+- The [button input test](../../../libex2/exux/tests/test.cpp#L1178-L1281) checks the repeat count, cancellation on release inside the button, normal activation, and a change of target during a press.
 - The [message lifetime](../../../libex2/exux/tests/connection.cpp#L657-L681) and [timer lifetime](../../../libex2/exux/tests/connection.cpp#L777-L864) tests check what happens after the receiver is destroyed or its token is invalidated.
 
 So far, this is validation using cores and memory canvas on Linux hosts. Screen and touch input of Windows, X11 windows and actual ARM boards was not included in this measurement. i.MX8 `_a64` build has a different callback path and object size than the host ([Section 5.2](#52-type-inspection-and-portability)), so you need to measure it separately on the target board. When validating on other platforms, you should also record the call protocol, compiler, standard library, pointer size, optimization settings, and CPU conditions.

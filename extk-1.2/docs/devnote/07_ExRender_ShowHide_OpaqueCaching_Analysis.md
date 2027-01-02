@@ -103,7 +103,7 @@ void fill(void*, ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
     cairo_set_source_rgb(gl, w->value == 2, w->value == 1, 0.);
     cairo_paint(gl);

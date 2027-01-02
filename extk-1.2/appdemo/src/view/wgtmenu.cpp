@@ -3,8 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include <exgltypes.h>
-#include "../../../appcommon/appgl.h"
+#include <exgl.h>
 #include "osal/osal.h"
 #include "wgtmenu.h"
 #include "wndmain.h"
@@ -91,40 +90,68 @@ void WgtMenu::Popup::clear() {
 
 void WgtMenu::onDrawMenuPopBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     const Popup* popup = (const Popup*)wgtres;
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    AppGl::Rect rc(popup->calcRect());
-    AppGl::Color fc; // fill color
+    ExglRect rc(popup->calcRect());
+    ExglColor fc; // fill color
     fc.set(0.f, 0.f, 0.f, popup->opacity);
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, fc.r, fc.g, fc.b, fc.a);
+    cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+    cairo_fill(gl);
+#else
     gl.fill_rect_rgba(rc, fc);
+#endif
 
     // tbd - border
     gl.restoreDraw();
 }
 
 void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    AppGl::Rect rc(wgtres->calcRect());
-    AppGl::Point p2(rc.p2());
+    ExglRect rc(wgtres->calcRect());
+    ExglPoint p2(rc.p2());
 
     Menu* menu = (Menu*)wgtres->getData();
     bool isFocused = wgtres->getFlags(Ex_Focused);
     for (Menu* im = focused; im->parent; im = im->parent)
         if (im->view == wgtres) isFocused = true;
     if (menu->flag & Menu::Separator) {
-        AppGl::Point p1(rc.x + 36.f, rc.y + menuHeight + 1.5f);
-        gl.set_source_rgb(1.f, 1.f, 1.f);
-        gl.move_to(p1.x, p1.y);
-        gl.line_to(p2.x, p1.y);
-        gl.set_line_width(.2f);
+        ExglPoint p1(rc.x + 36.f, rc.y + menuHeight + 1.5f);
+#if CONF_CAIRO
+        cairo_set_source_rgb(gl, 1.f, 1.f, 1.f);
+        cairo_move_to(gl, p1.x, p1.y);
+        cairo_line_to(gl, p2.x, p1.y);
+        cairo_set_line_width(gl, .2f);
+        cairo_stroke(gl);
+#else
+        gl.setSourceRgb(1.f, 1.f, 1.f);
+        gl.moveTo(p1.x, p1.y);
+        gl.lineTo(p2.x, p1.y);
+        gl.setLineWidth(.2f);
         gl.stroke();
+#endif
     }
     if (menu->child) {
         double h2, x1, x2, yc;
@@ -132,74 +159,138 @@ void WgtMenu::onDrawMenuPop(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRe
         x1 = p2.x - menuHeight * .7f;
         x2 = x1 + h2;
         yc = rc.y + menuHeight / 2.f;
-        gl.set_source_rgb(1.f, 1.f, 1.f);
-        gl.move_to(x1, yc - h2 * .6f);
-        gl.line_to(x1, yc + h2 * .6f);
-        gl.line_to(x2, yc);
-        gl.close_path();
-        gl.set_line_width(1.f);
+#if CONF_CAIRO
+        cairo_set_source_rgb(gl, 1.f, 1.f, 1.f);
+        cairo_move_to(gl, x1, yc - h2 * .6f);
+        cairo_line_to(gl, x1, yc + h2 * .6f);
+        cairo_line_to(gl, x2, yc);
+        cairo_close_path(gl);
+        cairo_set_line_width(gl, 1.f);
+        cairo_stroke(gl);
+#else
+        gl.setSourceRgb(1.f, 1.f, 1.f);
+        gl.moveTo(x1, yc - h2 * .6f);
+        gl.lineTo(x1, yc + h2 * .6f);
+        gl.lineTo(x2, yc);
+        gl.closePath();
+        gl.setLineWidth(1.f);
         gl.stroke();
+#endif
     }
     rc.h = (double)menuHeight;
     if (!(menu->flag & Menu::Disabled) &&
         isFocused) {
-        gl.fill_rect_rgba(rc, AppGl::Color(.5f));
+#if CONF_CAIRO
+        cairo_set_source_rgba(gl, .5f, .5f, .5f, .5f);
+        cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+        cairo_fill(gl);
+#else
+        gl.fill_rect_rgba(rc, ExglColor(.5f));
+#endif
     }
     rc.x += 36.f;
-    AppGl::Color tc;
+    ExglColor tc;
     if (menu->flag & Menu::Disabled)
         tc.set(.5f, .5f, .5f);
     else
         tc.set(1.f, 1.f, 1.f);
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic.crf);
+    cairo_set_font_size(gl, fontSize);
+#else
     gl.set_font(res.f.gothic.crf, fontSize);
+#endif
     exDrawText(gl, menu->text, tc, ExglText::align(menu->extents, rc, ExglText::Left));
     gl.restoreDraw();
 }
 
 void WgtMenu::onDrawMenuBarBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    AppGl::Rect rc(wgtres->calcRect());
-    AppGl::Color fc; // fill color
+    ExglRect rc(wgtres->calcRect());
+    ExglColor fc; // fill color
     fc.set(0.f, 0.f, 0.f, .5f);
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, fc.r, fc.g, fc.b, fc.a);
+    cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+    cairo_fill(gl);
+#else
     gl.fill_rect_rgba(rc, fc);
+#endif
     gl.restoreDraw();
 }
 
 void WgtMenu::onDrawMenuBar(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    AppGl::Rect rc(wgtres->calcRect());
+    ExglRect rc(wgtres->calcRect());
     Menu* menu = (Menu*)wgtres->getData();
     Popup* pop = popList.empty() ? NULL : popList.back();
     bool isPopFocused = pop && pop->link == menu;
     bool isPtrEntered = !pop && wgtres->getFlags(Ex_PtrEntered);
     if (isPopFocused || isPtrEntered) {
-        AppGl::Color fc; // fill color
+        ExglColor fc; // fill color
         if (isPopFocused)
             fc.set(0.f, 0.f, 0.f, .75f);
         else
             fc.set(.5f, .5f, .5f, 1.f);
+#if CONF_CAIRO
+        cairo_set_source_rgba(gl, fc.r, fc.g, fc.b, fc.a);
+        cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+        cairo_fill(gl);
+#else
         gl.fill_rect_rgba(rc, fc);
+#endif
     }
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic.crf);
+    cairo_set_font_size(gl, fontSize);
+#else
     gl.set_font(res.f.gothic.crf, fontSize);
-    exDrawText(gl, menu->text, AppGl::Color(1.f), ExglText::align(menu->extents, rc));
+#endif
+    exDrawText(gl, menu->text, ExglColor(1.f), ExglText::align(menu->extents, rc));
     gl.restoreDraw();
 }
 
 void Menu::measure(ExCanvas* canvas, double fontSize) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(nullptr);
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic.crf);
+    cairo_set_font_size(gl, fontSize);
+#else
     gl.set_font(res.f.gothic.crf, fontSize);
+#endif
     extents = gl.textMetrics(text);
     gl.restoreDraw();
 }

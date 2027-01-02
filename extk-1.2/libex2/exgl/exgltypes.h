@@ -180,7 +180,7 @@ struct ExglState {
 protected:
     ExglMatrix matrix{};
 public:
-    uint32 color = 0xff000000U;
+    uint32 color = 0xff000000U; // Premultiplied ARGB32 from setSourceRgba().
     ExglOperator op = ExglOperator::Over;
     ExglLineCap cap = ExglLineCap::Butt;
     ExglLineJoin join = ExglLineJoin::Miter;

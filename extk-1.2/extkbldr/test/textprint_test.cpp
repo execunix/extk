@@ -5,7 +5,7 @@
 
 #include "textprint.h"
 #include <excore.h>
-#include <exglfont.h>
+#include <exgl.h>
 #include <exproject_p.h>
 #include <extextlayout.h>
 #include <zlib.h>

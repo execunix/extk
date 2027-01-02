@@ -147,7 +147,7 @@ backBufUpdater.init(&app, this, &WndMain::updateFrame);
 backBufUpdater.start(DemoAnimation::backDelayMs, DemoAnimation::motionPeriodMs);
 ```
 
-메인 스레드가 25 ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`는 `wndBackBuf.render()`가 성공했을 때만 `wgtBackViewer.damage()`로 뷰어 갱신을 요청합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 `AppGl::paint_with_alpha(.75)`로 합성합니다. [AppGl](../../../appcommon/appgl.h)은 기본 구성에서 `ExglCtx`의 별칭이고, `CONF_CAIRO=y`에서는 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
+메인 스레드가 25 ms 간격으로 버튼의 가로 위치와 배경 오프셋을 계산합니다. GUI 스레드의 [presentFrame()](../../../appdemo/src/view/wndmain.cpp)은 버튼을 옮긴 뒤 `wndBackBuf.damage()`와 `wndBackBuf.flush()`를 호출합니다. `onFlushBackBuf()`는 `wndBackBuf.render()`가 성공했을 때만 `wgtBackViewer.damage()`로 뷰어 갱신을 요청합니다. 메인 윈도우를 그릴 때 `onDrawBackBuf()`가 뷰어의 현재 위치에 표면을 놓고 EXGL의 `gl.paintWithAlpha(.75)` 또는 Cairo의 `cairo_paint_with_alpha(gl, .75)`로 합성합니다. 기본 구성에서는 `ExglCtx`를 사용합니다. `CONF_CAIRO=y`에서는 [AppGl](../../../appcommon/appgl.h)이 같은 픽셀 버퍼를 사용하는 Cairo 그리기 객체입니다.
 
 글자 애니메이션의 20 Hz와 백버퍼의 40 Hz는 타이머 설정에서 계산한 호출 빈도입니다. 실제 초당 화면 갱신 횟수는 그리기 비용과 이벤트 처리 시간에 따라 달라집니다.
 
@@ -189,13 +189,16 @@ ExRegion painted
 
 디버그 빌드에서 `Draw Trace`를 누르면 다시 그린 영역에 색이 바뀌는 테두리가 나타납니다. 한 번 더 누르면 테두리가 사라집니다. [WndMain::onDrawTrap()과 버튼 콜백](../../../appdemo/src/view/wndmain.cpp)을 독립 함수로 옮긴 예입니다. 표시를 끌 때는 `damage()`로 마지막 테두리가 그려진 자리를 갱신합니다.
 
+`exglBitmapDrawBox()`는 테두리 색을 픽셀에 그대로 씁니다. 일곱 색 모두 상위 바이트를 `0xFF`로 지정해 테두리를 불투명하게 그립니다.
+
 ```cpp
 #include <extk2.h>
 
 static void drawTrap(void*, ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
     static int id = 0;
-    static const uint32 color[] = { 0xff, 0xff00, 0xff0000, 0xffff,
-                                    0xff00ff, 0xffff00, 0xffffff };
+    static constexpr uint32 color[] = {
+        0xff0000ffU, 0xff00ff00U, 0xffff0000U, 0xff00ffffU, 0xffff00ffU, 0xffffff00U, 0xffffffffU
+    };
     for (int i = 0; i < damage->n_boxes; ++i) {
         ExBox box = damage->boxes[i];
         box.move(-canvas->origin.x, -canvas->origin.y);

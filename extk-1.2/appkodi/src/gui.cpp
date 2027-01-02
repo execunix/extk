@@ -3,7 +3,9 @@
  * SPDX-License-Identifier:     MIT
  */
 
+#if CONF_CAIRO
 #include "../../appcommon/appgl.h"
+#endif
 #include "gui.h"
 #include "windows.h"
 #include <explat.h>

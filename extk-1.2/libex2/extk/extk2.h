@@ -11,9 +11,7 @@
 #else
 #include "exapp.h"
 #include "excbfunc.h"
-#include "exglctx.h"
 #include "exgl.h"
-#include "exgltypes.h"
 #include "exdebug.h"
 #include "exfocus.h"
 #include "exgeomet.h"

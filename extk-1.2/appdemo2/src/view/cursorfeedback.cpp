@@ -55,26 +55,43 @@ void CursorFeedback::fini()
  */
 void CursorFeedback::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     const ExRect bounds = widget->calcRect();
     const float64 cx = bounds.x + bounds.w / 2.;
     const float64 cy = bounds.y + bounds.h / 2.;
-    AppGl::Color outline = res.c.fg;
-    AppGl::Color accent = res.c.accent;
+    ExglColor outline = res.c.fg;
+    ExglColor accent = res.c.accent;
     outline.a *= .85 * opacity;
     accent.a *= opacity;
 
-    gl::arc(gl, cx, cy, 11., 0., 2. * pi);
-    setSourceColor(gl, outline);
-    gl.set_line_width(3.5);
-    gl::strokePreserve(gl);
-    setSourceColor(gl, accent);
-    gl.set_line_width(1.75);
+#if CONF_CAIRO
+    cairo_arc(gl, cx, cy, 11., 0., 2. * pi);
+    cairo_set_source_rgba(gl, outline.r, outline.g, outline.b, outline.a);
+    cairo_set_line_width(gl, 3.5);
+    cairo_stroke_preserve(gl);
+    cairo_set_source_rgba(gl, accent.r, accent.g, accent.b, accent.a);
+    cairo_set_line_width(gl, 1.75);
+    cairo_stroke(gl);
+#else
+    gl.arc(cx, cy, 11., 0., 2. * pi);
+    gl.setSourceRgba(outline.r, outline.g, outline.b, outline.a);
+    gl.setLineWidth(3.5);
+    gl.strokePreserve();
+    gl.setSourceRgba(accent.r, accent.g, accent.b, accent.a);
+    gl.setLineWidth(1.75);
     gl.stroke();
+#endif
     gl.restoreDraw();
 }
 

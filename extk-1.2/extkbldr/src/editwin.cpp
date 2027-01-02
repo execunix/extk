@@ -113,7 +113,7 @@ class EditorMenuBar final : public ExBasic {
         }
 
         bool isSelectable(const ExPoint&) noexcept override { return false; }
-        void paint(ExglCtx& gl, const ExglCtx::Rect&) override { owner.paintPopup(gl); }
+        void paint(ExglCtx& gl, const ExglRect&) override { owner.paintPopup(gl); }
     };
 
 public:
@@ -216,9 +216,9 @@ protected:
         redrawPopup();
     }
 
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+    void paint(ExglCtx& gl, const ExglRect& rc) override {
         const auto rect = [&rc](const ExRect& r) {
-            return ExglCtx::Rect(rc.x + r.x, rc.y + r.y, static_cast<float64>(r.w), static_cast<float64>(r.h));
+            return ExglRect(rc.x + r.x, rc.y + r.y, static_cast<float64>(r.w), static_cast<float64>(r.h));
         };
         fillRoundRect(&gl, rect(ExRect(0, 0, getW(), kMenuH)), 0., cPanel);
         fillRoundRect(&gl, rect(ExRect(0, kMenuH - 1, getW(), 1)), 0., cButton);
@@ -248,7 +248,7 @@ protected:
             const Item& item = rows[static_cast<size_t>(i)];
             const int32 y = row.t, h = row.height();
             if (item.label.empty()) {
-                fillRoundRect(&gl, ExglCtx::Rect(box.x + 8, y + h / 2, box.w - 16, 1), 0., cButton);
+                fillRoundRect(&gl, ExglRect(box.x + 8, y + h / 2, box.w - 16, 1), 0., cButton);
             } else {
                 // A short window can compress a row below the text height.
                 auto* const gc = &gl;
@@ -257,7 +257,7 @@ protected:
                 gc->clip();
                 const bool enabled = item.enabled();
                 if (enabled && i == focusRow) {
-                    fillRoundRect(&gl, ExglCtx::Rect(box.x + 3, y, box.w - 6, h), 3., cAccent);
+                    fillRoundRect(&gl, ExglRect(box.x + 3, y, box.w - 6, h), 3., cAccent);
                 }
                 const int32 shortcutW = *item.shortcut != '\0' ? std::min(120, box.w / 2) : 0;
                 const uint32 fg = enabled ? cText : 0xFF818691U;
@@ -271,10 +271,10 @@ protected:
                     gc->lineTo(x + 6., cy - 4.);
                     gc->stroke();
                 }
-                drawText(gl, item.label, ExglCtx::Rect(box.x + 26, y, box.w - 34 - shortcutW, h),
+                drawText(gl, item.label, ExglRect(box.x + 26, y, box.w - 34 - shortcutW, h),
                          ExAlignLeft, ExAlignMiddle, fg);
                 if (shortcutW > 0) {
-                    drawText(gl, item.shortcut, ExglCtx::Rect(box.x + box.w - shortcutW - 8, y, shortcutW, h),
+                    drawText(gl, item.shortcut, ExglRect(box.x + box.w - shortcutW - 8, y, shortcutW, h),
                              ExAlignRight, ExAlignMiddle, enabled && i != focusRow ? cDim : fg);
                 }
                 gc->restore();
@@ -465,7 +465,7 @@ float64 EdField::textWidth() const {
     return std::max(1., ExTextField::textWidth() - (show ? swatchWidth : 0.));
 }
 
-void EdField::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void EdField::paint(ExglCtx& gl, const ExglRect& rc) {
     ExglCtx* const gc = &gl;
     fillRoundRect(gc, rc, radius, bg);
     strokeRoundRect(gc, rc, radius, 1., isFocused() ? cAccent : bg);
@@ -474,16 +474,16 @@ void EdField::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         uint32 col = 0U;
         const std::string& v = getText().empty() ? getPlaceholder() : getText();
         if (exParseColor(v, col)) {
-            const ExglCtx::Rect sw(right - 16., rc.y + (rc.h - 16.) / 2., 16., 16.);
+            const ExglRect sw(right - 16., rc.y + (rc.h - 16.) / 2., 16., 16.);
             fillRoundRect(gc, sw, 2., 0xFFFFFFFFU);
-            fillRoundRect(gc, ExglCtx::Rect(sw.x, sw.y, 8., 8.), 0., 0xFFC0C0C0U);
-            fillRoundRect(gc, ExglCtx::Rect(sw.x + 8., sw.y + 8., 8., 8.), 0., 0xFFC0C0C0U);
+            fillRoundRect(gc, ExglRect(sw.x, sw.y, 8., 8.), 0., 0xFFC0C0C0U);
+            fillRoundRect(gc, ExglRect(sw.x + 8., sw.y + 8., 8., 8.), 0., 0xFFC0C0C0U);
             fillRoundRect(gc, sw, 2., col);
             strokeRoundRect(gc, sw, 2., 1., 0xFF5A5A5AU);
             right -= swatchWidth;
         }
     }
-    const ExglCtx::Rect in(rc.x + 6., rc.y, std::max(1., right - (rc.x + 6.)), rc.h);
+    const ExglRect in(rc.x + 6., rc.y, std::max(1., right - (rc.x + 6.)), rc.h);
     paintText(gl, in, getEnabled() ? cText : cDim, 0xFF929292U);
 }
 
@@ -509,7 +509,7 @@ DesignOverlay* DesignOverlay::create(ExWidget* parent, EditorView* v) {
     return o;
 }
 
-void DesignOverlay::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void DesignOverlay::paint(ExglCtx& gl, const ExglRect& rc) {
     view->paintOverlay(gl, rc);
 }
 
@@ -2111,7 +2111,7 @@ void EditorView::canvasRelease(int32 x, int32 y) {
     }
 }
 
-void EditorView::paintOverlay(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void EditorView::paintOverlay(ExglCtx& gl, const ExglRect& rc) {
     ExglCtx* const gc = &gl;
     const float64 ox = rc.x + kPad;
     const float64 oy = rc.y + kPad;
@@ -2142,7 +2142,7 @@ void EditorView::paintOverlay(ExglCtx& gl, const ExglCtx::Rect& rc) {
     }
     // screen size under the screen
     overlay->textAt(gl, std::to_string(screenW) + " × " + std::to_string(screenH),
-             ExglCtx::Rect(ox, oy + screenH + 2., 200., 18.), ExAlignLeft, ExAlignTop, 0xFF929292U);
+             ExglRect(ox, oy + screenH + 2., 200., 18.), ExAlignLeft, ExAlignTop, 0xFF929292U);
 
     // Outline visible members even when a hidden sibling prevents group resizing.
     const bool rootSelected = selectedPaths.size() == 1U && selectedPaths.front().empty();
@@ -2229,15 +2229,15 @@ void EditorView::paintOverlay(ExglCtx& gl, const ExglCtx::Rect& rc) {
             if (draggingSelection) {
                 const std::string tip = std::to_string(dragLocal.x) + ", " + std::to_string(dragLocal.y) + "  " +
                                         std::to_string(dragLocal.w) + "×" + std::to_string(dragLocal.h);
-                const ExglCtx::Rect tr(ox + r.x, oy + r.y - 22., 150., 18.);
+                const ExglRect tr(ox + r.x, oy + r.y - 22., 150., 18.);
                 overlay->fill(gc, tr, 3., 0xE0000000U);
-                overlay->textAt(gl, tip, ExglCtx::Rect(tr.x + 6., tr.y, tr.w - 12., tr.h), ExAlignLeft, ExAlignMiddle, cText);
+                overlay->textAt(gl, tip, ExglRect(tr.x + 6., tr.y, tr.w - 12., tr.h), ExAlignLeft, ExAlignMiddle, cText);
             }
         }
     }
     // rubber band while placing a new widget
     if (drag == DragCreate && moved) {
-        const ExglCtx::Rect rr(ox + rubber.x, oy + rubber.y, static_cast<float64>(rubber.w), static_cast<float64>(rubber.h));
+        const ExglRect rr(ox + rubber.x, oy + rubber.y, static_cast<float64>(rubber.w), static_cast<float64>(rubber.h));
         overlay->fill(gc, rr, 0., 0x303D7EFFU);
         source(gc, cAccent);
         gc->setLineWidth(1.);
@@ -2246,7 +2246,7 @@ void EditorView::paintOverlay(ExglCtx& gl, const ExglCtx::Rect& rc) {
         gc->stroke();
         if (armedClass != nullptr) {
             overlay->textAt(gl, std::string(armedClass->tag) + "  " + std::to_string(rubber.w) + "×" + std::to_string(rubber.h),
-                     ExglCtx::Rect(rr.x, rr.y - 20., 200., 18.), ExAlignLeft, ExAlignMiddle, cText);
+                     ExglRect(rr.x, rr.y - 20., 200., 18.), ExAlignLeft, ExAlignMiddle, cText);
         }
     }
 }

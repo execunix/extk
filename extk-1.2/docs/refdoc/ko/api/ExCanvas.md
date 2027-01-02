@@ -30,7 +30,7 @@ ExImage fbo; // ExCanvas public member
 
 **Value**
 
-캔버스가 소유하거나 호출자에게서 빌린 픽셀 버퍼를 관리하는 ARGB32 [이미지](ExImage.md)입니다.
+캔버스가 소유하거나 호출자에게서 빌린 픽셀 버퍼를 관리하는 [이미지](ExImage.md)입니다. 외부 버퍼의 픽셀도 알파를 미리 곱한 ARGB32로 준비합니다.
 
 **Classification**
 
@@ -61,9 +61,9 @@ template<class T> T& gc() noexcept;
 
 **Description**
 
-`gc()`는 캔버스에 내장된 EXGL 컨텍스트를 반환합니다. `gc<AppGl>()`을 호출하기 전에 [`prepare<AppGl>()`](#prepare)의 성공을 확인합니다. EXGL 구성에서는 두 함수가 같은 객체를 반환합니다. Cairo 구성에서 준비하지 않은 `AppGl`을 요청하면 `std::terminate()`를 호출합니다.
+`gc()`와 `gc<ExglCtx>()`는 캔버스에 내장된 같은 EXGL 컨텍스트를 반환합니다. Cairo를 사용하는 앱은 [`prepare<AppGl>()`](#prepare)이 성공한 뒤 `gc<AppGl>()`로 별도의 Cairo 컨텍스트를 빌립니다. 준비하지 않은 `AppGl`을 요청하면 `std::terminate()`가 호출됩니다.
 
-조회는 상태와 픽셀을 변경하지 않습니다. 그릴 때 `saveDraw()`에 성공하면 `identityMatrix()`와 `clip(damage)`를 호출합니다. 조기 반환과 예외를 포함한 모든 종료 경로에서 `restoreDraw()`로 복원합니다. 두 백엔드를 번갈아 쓸 때는 각 구간을 복원한 다음 다른 구간을 시작합니다.
+조회는 상태와 픽셀을 변경하지 않습니다. 그릴 때 `saveDraw()`에 성공하면 EXGL에서는 `identityMatrix()`와 `clip(damage)`를, Cairo에서는 `cairo_identity_matrix(gl)`과 `gl.clip(damage)`를 호출합니다. 조기 반환과 예외를 포함한 모든 종료 경로에서 `restoreDraw()`로 복원합니다. 두 백엔드를 번갈아 쓸 때는 각 구간을 복원한 다음 다른 구간을 시작합니다.
 
 **Returns**
 
@@ -414,16 +414,28 @@ bool resizeWindow(ExWindow& window, int32 w, int32 h) {
 
 ```cpp
 #include <extk2.h>
+#if CONF_CAIRO
 #include <appgl.h>
+#endif
 
 struct ExAppGl {
     void draw(ExCanvas* canvas, const ExRegion* damage) {
+#if CONF_CAIRO
         if (!canvas->prepare<AppGl>()) return;
         AppGl& gl = canvas->gc<AppGl>();
         if (!gl.saveDraw()) return;
+        cairo_identity_matrix(gl);
+        gl.clip(damage);
+        cairo_set_source_rgb(gl, 0., 1., 0.);
+        cairo_rectangle(gl, 0, 0, 8, 8);
+        cairo_fill(gl);
+#else
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(0, 0, 8, 8, AppGl::Color(0., 1., 0.));
+        gl.fill_rect_rgba(0, 0, 8, 8, ExglColor(0., 1., 0.));
+#endif
         gl.restoreDraw();
     }
 };
@@ -434,7 +446,7 @@ void drawTile(ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
     if (!gl.saveDraw()) return;
     gl.identityMatrix();
     gl.clip(damage);
-    gl.fill_rect_rgba(0, 0, 8, 8, ExglCtx::Color(1., 0., 0.));
+    gl.fill_rect_rgba(0, 0, 8, 8, ExglColor(1., 0., 0.));
     gl.restoreDraw();
 }
 

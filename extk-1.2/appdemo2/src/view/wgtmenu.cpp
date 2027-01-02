@@ -45,13 +45,20 @@ static constexpr int32 gap = 4;
  */
 void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
-        const AppGl::Rect rc(wgtres->calcRect());
+        const ExglRect rc(wgtres->calcRect());
 
         drawPane(gl, rc, 8., res.c.pane, res.c.line);
     } catch (...) {
@@ -73,10 +80,17 @@ void WgtMenu::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
  */
 void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         const Entry& e = entries[wgtres->id];
@@ -86,10 +100,10 @@ void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         const auto* const text = res.s.*e.label;
         const double font_size = e.depth > 0 ? 14. : 15.;
         const int32 indent = e.depth > 0 ? child_indent : 0;
-        const AppGl::Rect rc(wgtres->calcRect());
+        const ExglRect rc(wgtres->calcRect());
         const int32 state = wgtStateOf(wgtres);
 
-        const AppGl::Color* face = &res.c.btn_N[0];
+        const ExglColor* face = &res.c.btn_N[0];
         switch (state) {
             case WgtHighlight: face = &res.c.btn_H[0]; break;
             case WgtPressed:   face = &res.c.btn_P[0]; break;
@@ -105,19 +119,33 @@ void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         fillGradient(gl, rc, face);
 
         if (wgtres->getFlags(Ex_Set) != 0U) {
-            setSourceColor(gl, res.c.accent_tint);
-            gl.fill_preserve();
+            const auto& tint = res.c.accent_tint;
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, tint.r, tint.g, tint.b, tint.a);
+            cairo_fill_preserve(gl);
+#else
+            gl.setSourceRgba(tint.r, tint.g, tint.b, tint.a);
+            gl.fillPreserve();
+#endif
         }
 
         const bool focused = (wgtres->getFlags(Ex_Focused) != 0U);
-        const AppGl::Color& line = (focused ? res.c.accent : res.c.line);
-        gl.set_line_width((focused ? 2.4 : 1.));
-        gl::roundJoin(gl);
-        gl::antialias(gl);
-        setSourceColor(gl, line);
+        const ExglColor& line = (focused ? res.c.accent : res.c.line);
+#if CONF_CAIRO
+        cairo_set_line_width(gl, (focused ? 2.4 : 1.));
+        cairo_set_line_join(gl, CAIRO_LINE_JOIN_ROUND);
+        cairo_set_antialias(gl, CAIRO_ANTIALIAS_GRAY);
+        cairo_set_source_rgba(gl, line.r, line.g, line.b, line.a);
+        cairo_stroke(gl);
+#else
+        gl.setLineWidth((focused ? 2.4 : 1.));
+        gl.setLineJoin(ExglLineJoin::Round);
+        gl.setAntialias(ExglAntialias::Gray);
+        gl.setSourceRgba(line.r, line.g, line.b, line.a);
         gl.stroke();
+#endif
 
-        AppGl::Rect tr(rc);
+        ExglRect tr(rc);
         tr.x += (10. + static_cast<float64>(indent));
         tr.w -= (10. + static_cast<float64>(indent) + 24.);
         drawText(gl, text, tr, font_size, res.c.fg,
@@ -129,19 +157,35 @@ void WgtMenu::onDrawItem(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
             const float64 cx = (rc.x + rc.w) - 15.;
             const float64 cy = rc.y + (rc.h / 2.);
             const float64 r = 4.5;
-            gl.new_path();
+#if CONF_CAIRO
+            cairo_new_path(gl);
             if (caret == CaretExpanded) {
-                gl.move_to(cx - r, cy - (r * .7));
-                gl.line_to(cx + r, cy - (r * .7));
-                gl.line_to(cx, cy + (r * .9));
+                cairo_move_to(gl, cx - r, cy - (r * .7));
+                cairo_line_to(gl, cx + r, cy - (r * .7));
+                cairo_line_to(gl, cx, cy + (r * .9));
             } else {
-                gl.move_to(cx - (r * .7), cy - r);
-                gl.line_to(cx + (r * .9), cy);
-                gl.line_to(cx - (r * .7), cy + r);
+                cairo_move_to(gl, cx - (r * .7), cy - r);
+                cairo_line_to(gl, cx + (r * .9), cy);
+                cairo_line_to(gl, cx - (r * .7), cy + r);
             }
-            gl.close_path();
-            setSourceColor(gl, res.c.accent);
+            cairo_close_path(gl);
+            cairo_set_source_rgba(gl, res.c.accent.r, res.c.accent.g, res.c.accent.b, res.c.accent.a);
+            cairo_fill(gl);
+#else
+            gl.newPath();
+            if (caret == CaretExpanded) {
+                gl.moveTo(cx - r, cy - (r * .7));
+                gl.lineTo(cx + r, cy - (r * .7));
+                gl.lineTo(cx, cy + (r * .9));
+            } else {
+                gl.moveTo(cx - (r * .7), cy - r);
+                gl.lineTo(cx + (r * .9), cy);
+                gl.lineTo(cx - (r * .7), cy + r);
+            }
+            gl.closePath();
+            gl.setSourceRgba(res.c.accent.r, res.c.accent.g, res.c.accent.b, res.c.accent.a);
             gl.fill();
+#endif
         }
     } catch (...) {
         gl.restoreDraw();

@@ -79,12 +79,22 @@ Windows에서는 `appdemo.exe`, `appdemo.fonts`와 `appdemo.images`를 함께 �
 `EXGL_FONTS`와 `EXGL_IMAGES`로 각 파일의 경로를 지정할 수 있습니다.
 기본 EXGL 구성은 빌드 호스트에서만 원본 TTF와 배경 파일을 읽습니다.
 
-[이미지 생성기](tools/exgl_images.cpp)는 두 배경 이미지의 색상 채널에 알파를 미리 곱해
-ARGB32 형식으로 저장합니다.
+[이미지 생성기](tools/exgl_images.cpp)는 `ExImage::load()`로 두 배경을 읽습니다.
+알파를 미리 곱한 ARGB32 픽셀을 그대로 팩에 저장합니다.
 [로더](../libex2/exgl/exglpack.cpp)는 초기화 중에 크기와 체크섬을 검사합니다.
 파일을 읽지 못하거나 잘못된 팩을 만나면 초기화가 실패합니다.
 
 ## 이미지 합성 경로
+
+[비트맵 함수](../libex2/exgl/exgl.h)로 반투명 색상을 직접 쓸 때는
+[`ExImage::premultiplyArgb()`](../docs/refdoc/ko/api/ExImage.md#premultiplyargb)로
+일반 ARGB 값을 한 번 변환합니다.
+반면 `setSourceRgba()`와 그라데이션 색상 지점에는 알파를 곱하기 전의 값을 전달합니다.
+
+[그라데이션과 글리프](../libex2/exgl/exglraster.cpp)는 원본의 각 색 성분이 알파 이하이면
+`exglOverPremultiplied()`로 합성합니다.
+그라데이션은 색상 표를 만들 때 이 조건을 충족하며 단색 글리프는 마스크마다 확인합니다.
+알파만 따로 바꿀 수 있는 이미지에는 채널별 합을 255로 제한하는 연산을 유지합니다.
 
 `EXGL_SIMD`로 두 구성의 [공통 픽셀 연산](../libex2/exgl/exglblend.h)을 선택합니다.
 이 설정은 Cairo 라이브러리 자체의 연산에는 영향을 주지 않습니다.
@@ -155,7 +165,7 @@ Linux에서 앱을 시작할 때 `APPDEMO_BG_ALPHA=173`을 지정하면 기본 �
   예약 범위를 벗어나면 `false`를 반환합니다.
   주 화면, 하단 패널 자체 캔버스, 360×240 백버퍼와 출력 버퍼를 먼저 준비합니다.
   Linux의 `WndTest` 타이머 예제는 윈도우를 띄우지 않으며 EXGL에서는 별도의 캔버스도 만들지 않습니다.
-- 기본 구성의 `AppGl`은 `ExglCtx`를 가리킵니다.
+- 기본 구성의 `DemoGl`은 `ExglCtx`를 가리킵니다.
   `ExglCtx` API는 경로당 정점 64개, 여러 윤곽선, 감기 수와 홀짝 채우기를 지원합니다.
   선형 그라데이션의 색상 지점은 최대 8개이며 그리기 상태도 8단계까지 저장합니다.
   클립은 좌표축에 평행한 사각형으로 지정합니다.

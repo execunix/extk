@@ -4,6 +4,10 @@
  */
 
 #include <exscreen.h>
+
+// The return type must be complete before other toolkit headers are included.
+static_assert(noexcept(ExScreenTransform{}.matrix()));
+
 #include <exwindow.h>
 #include <cassert>
 

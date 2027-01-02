@@ -801,8 +801,8 @@ of both backgrounds, rejects a damaged pack, then reuses the same image objects.
 `ExLabel` handles image placement and text, which [ExButton](extk-1.2/libex2/exux/exbutton.h)
 inherits.
 The XML `<Button>` tag uses `ExXmlButton`, a direct subclass of `ExBasic`.
-[AppGl](extk-1.2/appcommon/appgl.h) wraps Cairo when the app selects it and aliases `ExglCtx` in
-an EXGL build.
+The app uses [AppGl](extk-1.2/appcommon/appgl.h) in a Cairo build and uses `ExglCtx` directly
+in an EXGL build.
 
 [ExTextLayout](extk-1.2/libex2/exux/extextlayout.cpp) and
 [appdemo2’s Cairo renderer](extk-1.2/appdemo2/src/view/drawing.cpp) use
@@ -944,7 +944,7 @@ Both apps update widget state outside drawing callbacks.
 ### 4.1. Responsibilities and implementation
 
 [ExImage](extk-1.2/libex2/extk/eximage.h) manages pixel buffers and file I/O.
-`ExglCtx::Surface` is an alias for `ExImage`. EXGL uses the image address as a surface.
+EXGL uses the address of an `ExImage` as a surface.
 [ExglSurface](extk-1.2/libex2/exgl/exglsurface.h) creates surfaces and manages references.
 Use `ExImage::fill()` to initialize every pixel.
 The [EXGL box and transfer functions](extk-1.2/libex2/exgl/exgl.h) take image references and
@@ -979,7 +979,7 @@ They skip transfers when the buffers overlap, including row padding.
 `Ex_IMAGE_DIRECT_555` and `Ex_IMAGE_DIRECT_444` use 16 bits per pixel for stride calculations.
 
 Changing only alpha can leave color components larger than alpha.
-Compositing caps each component sum at 255.
+In image compositing, capping each sum at 255 prevents carries between channels.
 Use `applyOpacity()` to scale alpha and RGB together when reducing the opacity of an entire image.
 The scalar path skips transparent pixels and copies opaque pixels directly.
 Only read-only resources cache classifications for transparent, opaque or binary alpha.
@@ -988,6 +988,12 @@ Keep images writable if external code modifies `bits` directly.
 
 `ExglOperator::Clear` retains a fraction of the original pixel according to the global alpha.
 Both `ExglCtx::paint()` and `ExglCtx::paintWithAlpha()` support linear gradients with up to eight stops.
+
+For [gradients and glyphs](extk-1.2/libex2/exgl/exglraster.cpp), a source channel at most
+equal to alpha A can receive at most 255−A from the destination.
+`exglOverPremultiplied()` uses ordinary addition in this case.
+EXGL premultiplies gradient table entries and checks solid text colors once per mask.
+Images and text colors outside that range retain saturating addition.
 
 ### 4.2. Comparing prototype implementations
 
@@ -1202,7 +1208,8 @@ The [ExImage and EXGL notes](extk-1.2/docs/devnote/en/09_ExRender_With_ExImage_A
 describe input, memory layout, compositing paths, and measurement conditions.
 Both builds share the [basic operations](extk-1.2/libex2/exgl/exglbitmap.cpp).
 
-- Pixel reads, writes, and `fill()` use the stored premultiplied 32-bit ARGB values directly.
+- `getPixel()`, `setPixel()`, and `fill()` use premultiplied ARGB32 values as stored.
+  Convert straight colors once with `ExImage::premultiplyArgb()`.
   `exglBitmapFill()` combines the existing and input alpha with a bitwise OR only in `AlphaOr` mode.
 - `makeTrans()` accounts for the original alpha when comparing RGB color keys.
   `applyOpacity(128)` multiplies each of the four channels by 128/255.
@@ -1593,7 +1600,7 @@ and GUI changes.
 
 The 2026-12-29 review covers `dev-fix01` from its branch point at `2048839d`.
 The table lists the commits since that point in application order.
-Section 14.2 covers the working tree changes after the last commit, `cbb32ed3`.
+Section 14.2 covers subsequent changes and the migration steps as of 2027-01-02.
 Earlier names and measurements describe their respective revisions.
 For migration, follow the
 [design and migration guide](extk-1.2/docs/devnote/en/22_Integrated_Design.md).
@@ -1614,9 +1621,21 @@ For migration, follow the
 
 ### 14.2. Public interfaces and project migration
 
+On 2026-12-31, changes to generated projects protected existing files.
+Input handling and partial redraws also changed.
+Both reference editions include the common script on content and index pages only.
+The [publication check](extk-1.2/docs/refdoc/web/check.py) verifies placement and uniqueness.
+
+On 2027-01-02, drawing callbacks began reusing canvas contexts and the widget library took
+the name `libexux`.
+The table also covers the EXGL header and pixel conversion rules updated that day.
+
 | Scope | Current design | Changes for consumers |
 | --- | --- | --- |
 | Headers and linking | Use [excu2.h](extk-1.2/libex2/excu/excu2.h) for the console, [extk2.h](extk-1.2/libex2/extk/extk2.h) for the GUI, [exux2.h](extk-1.2/libex2/exux/exux2.h) for common widgets, and [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h) for the builder. | Link each executable with one core, either `libec2` or `libex2`. For a static GUI link, put `libexux` before `libex2` when needed. |
+| Runtime | [ExModule](extk-1.2/libex2/excu/exmodule.h) registers the Main Watch. `ExThread::self()` returns the object registered for the calling thread. | Use [ExPath](extk-1.2/libex2/excu/explat.h) for file paths and [ExHost::init()](extk-1.2/libex2/exux/exhost.h) for GUI app initialization. |
+| Drawing | [exgl.h](extk-1.2/libex2/exgl/exgl.h) is the public EXGL header. `ExCanvas` manages `fbo` and `ExglCtx`. | Compile the consolidated `exglctx.cpp` once. Include `<appgl.h>` and call `cairo_*` only in the Cairo branch of the app. |
+| Text | [ExTextLayout::Block](extk-1.2/docs/refdoc/en/api/ExTextLayout.md#block) lays out paragraphs. | Use `ExLabel::setWrap()` to wrap text, `ExTextField::setMultiline()` for multiline input, and `ExTextEditor` to edit documents. |
 | Sources and distribution | [exux](extk-1.2/libex2/exux/) contains the source files, build rules, tests, and guides for `libexux`. | Keep include paths, source lists, and dependencies consistent across GNU Make, MSYS2, Visual Studio, and the SDK. Deploy dynamically linked widget apps with the matching `libexux` and `libex2` shared libraries. |
 | Synchronization and events | [exthread.h](extk-1.2/libex2/excu/exthread.h) groups `ExEvCnt`, `ExMutex`, and `ExAutoLock`. The separate thread mutex and nested mutex types were removed. | Use `ExEvCnt` to accumulate signals, [ExEvent](extk-1.2/libex2/exux/excore.h) for widget events, and [EX_TIMEDOUT](extk-1.2/libex2/excu/exstream.h) for stream timeout errors. |
 | Names and external settings | Classes and types use `Ex`. Source files and standalone functions for common widgets use `ex`. The font path variable is `EX_FONT`. | Update apps, generated code, test tools, scripts, and calls to [platform functions](extk-1.2/libex2/excu/explat.h) together. |
@@ -1634,8 +1653,9 @@ Values are in bytes and exclude separate storage referenced by pointers.
 | --- | --- |
 | Callbacks | `ExCallback` 80, `ExDrawFunc` 48, `ExHookProc` 32, `ExFlushFunc` 32 |
 | GUI messages and watch | `ExMsg` 96, `ExMsgFifo` 30,800, `ExWatch` 704, `ExModalCtrl` 40 |
-| Widget foundation | `ExWgtRes` 512, `ExWidget` 672, `ExWindow` 976 |
-| Common widgets | `ExBasic` 1,040, `ExLabel` 1,136, `ExButton` 1,152 |
+| Widget foundation | `ExWgtRes` 528, `ExWidget` 688, `ExWindow` 992 |
+| Common widgets | `ExBasic` 1,056, `ExLabel` 1,168, `ExButton` 1,184 |
+| Drawing | `ExImage` 56, `ExglCtx` 7,096, `ExCanvas` 7,448 |
 
 The 592 bytes in Section 2.1.1 describe `ExWidget` when callback invocation was standardized.
 The [tree traversal benchmark](extk-1.2/docs/extk.api/intro/en/libex2-05.md#6-benchmark-setup)

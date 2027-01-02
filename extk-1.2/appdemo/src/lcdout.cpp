@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appgl.h"
 #include "lcdout.h"
 #include "env.h"
 

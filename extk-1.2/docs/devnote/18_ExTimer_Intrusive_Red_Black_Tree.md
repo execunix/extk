@@ -29,7 +29,7 @@
 
 [카운트다운 예제](../refdoc/ko/api/ExTimer.md#examples)에서는 `initBound(&loop, &counter, &Countdown::onTick)`으로 콜백을 연결하고 `start(100, 100)`을 호출합니다. 100 ms마다 `2`, `1`, `0`을 차례로 출력합니다. 마지막 호출에서 `stop()`으로 자동 반복을 취소하고 메인 루프를 끝냅니다.
 
-[appdemo2의 입력 재생](../../appdemo2/src/inputrecording.cpp#L188-L246)은 다음 입력까지 남은 시간으로 `start()`를 호출합니다. 큐가 가득 차면 콜백 안에서 `start(1U)`으로 재시도를 예약합니다. [apptetris의 낙하 처리](../../apptetris/src/gameview.cpp#L185-L207)는 콜백에 들어왔을 때 `isActive()`가 거짓인 것을 확인하고 현재 게임 속도에 맞춰 다음 낙하를 예약합니다.
+[appdemo2의 입력 재생](../../appdemo2/src/inputrecording.cpp#L188-L246)은 다음 입력까지 남은 시간으로 `start()`를 호출합니다. 큐가 가득 차면 콜백 안에서 `start(1U)`으로 재시도를 예약합니다. [apptetris의 낙하 처리](../../apptetris/src/gameview.cpp#L191-L213)는 콜백에 들어왔을 때 `isActive()`가 거짓인 것을 확인하고 현재 게임 속도에 맞춰 다음 낙하를 예약합니다.
 
 ![타이머 초기화와 첫 예약부터 만료 후 직접 재시작, 중지, 자동 반복을 결정하는 순서](img/18-01-timer-dispatch.svg)
 
@@ -63,7 +63,7 @@
 
 [기본 루프](../../libex2/excu/exwatch.cpp#L684-L699)와 [GUI 스레드의 모달 루프](../../libex2/extk/exmodal.cpp#L172-L195)는 한 차례에 타이머 콜백을 최대 64건 호출합니다. 이 한도는 [워치 간 통신 큐](../refdoc/ko/api/ExWatch.md#post)의 용량과 별도로 정합니다. GUI에서는 화면 갱신과 정리를 마친 뒤에도 내부 큐에 메시지가 남아 있으면 즉시 입출력을 확인합니다. 큐가 비었으면 단조 시각을 다시 읽어 [`waitAt()`](../../libex2/excu/extimer.cpp#L226-L236)으로 대기 시간을 구합니다. 만료된 예약이 남아 있으면 0으로 입출력을 확인하고, 예약이 없거나 60초 이상 남았으면 60초를 대기 상한으로 씁니다.
 
-[게시 작업을 처리하는 동안](../../libex2/excu/exwatch.cpp#L547-L600)에도 타이머가 만료될 수 있습니다. `init()` 전에 [`setPostBudget()`과 `setTimerCheckInterval()`](../../libex2/excu/exwatch.h#L225-L239)으로 한 번에 처리할 게시 건수와 만료 확인 간격을 각각 1~64로 설정합니다. 기본값은 64건과 8건입니다. [워치 시험](../../appdemo/tests/watch_common.cpp#L138-L186)에서는 64건을 한꺼번에 게시하고 첫 콜백에서 `start(0)`을 호출합니다. 기본값이면 8건 뒤에, 처리 한도를 3건으로 줄이면 3건 뒤에 타이머가 실행됩니다. 이 값은 콜백 수를 제한하며 콜백의 실행 시간까지 제한하지는 않습니다.
+[게시 작업을 처리하는 동안](../../libex2/excu/exwatch.cpp#L547-L600)에도 타이머가 만료될 수 있습니다. `init()` 전에 [`setPostBudget()`과 `setTimerCheckInterval()`](../../libex2/excu/exwatch.h#L225-L239)으로 한 번에 처리할 게시 건수와 만료 확인 간격을 각각 1~64로 설정합니다. 기본값은 64건과 8건입니다. [워치 시험](../../appdemo/tests/watch_common.cpp#L139-L187)에서는 64건을 한꺼번에 게시하고 첫 콜백에서 `start(0)`을 호출합니다. 기본값이면 8건 뒤에, 처리 한도를 3건으로 줄이면 3건 뒤에 타이머가 실행됩니다. 이 값은 콜백 수를 제한하며 콜백의 실행 시간까지 제한하지는 않습니다.
 
 두 데모에서는 `WndMain`이 애니메이션 타이머를 보관하고 `init()`에 전달한 `WatchApp`이 MainThread에서 만료 콜백을 실행합니다. GUI Thread가 값을 받아 화면을 갱신하는 경로는 [개발 노트 11의 도식](11_Window_Message_Thread_Design.md#51-권장-구조)에서 확인하면 됩니다.
 

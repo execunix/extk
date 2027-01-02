@@ -30,44 +30,74 @@ static constexpr double message_size = 15.;
  */
 void WgtPopup::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
-        const AppGl::Rect all(wgtres->calcRect());
+        const ExglRect all(wgtres->calcRect());
 
         ExRect dlg(drag.rect());
         dlg.move(static_cast<int32>(all.x), static_cast<int32>(all.y));
-        const AppGl::Rect box(dlg);
+        const ExglRect box(dlg);
 
         drawModalPane(gl, all, dlg, damage);
 
-        AppGl::Rect rc(box);
+        ExglRect rc(box);
         rc.x += message_padding;
         rc.w -= 2 * message_padding;
         if (rc.w <= 0.) return gl.restoreDraw();
         rc.y += 12.;
         rc.h = 30.;
-        gl::save(gl);
+#if CONF_CAIRO
+        cairo_save(gl);
+        cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+        cairo_clip(gl);
+#else
+        gl.save();
         gl.rectangle(rc.x, rc.y, rc.w, rc.h);
-        gl::clip(gl);
+        gl.clip();
+#endif
         try {
             drawText(gl, title.c_str(), rc, 19., res.c.fg, ExglText::Left | ExglText::VCenter, true);
         } catch (...) {
-            gl::restore(gl);
+#if CONF_CAIRO
+            cairo_restore(gl);
+#else
+            gl.restore();
+#endif
             throw;
         }
-        gl::restore(gl);
+#if CONF_CAIRO
+        cairo_restore(gl);
+#else
+        gl.restore();
+#endif
 
         rc.y = box.y + message_top;
         rc.h = box.h - message_top - message_bottom;
         if (rc.h <= 0. || message.empty()) return gl.restoreDraw();
+        const auto& dim = res.c.fg_dim;
+#if CONF_CAIRO
+        cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+        cairo_clip(gl);
+        cairo_set_font_face(gl, res.f.gothic.crf);
+        cairo_set_font_size(gl, message_size);
+        cairo_set_source_rgba(gl, dim.r, dim.g, dim.b, dim.a);
+#else
         gl.rectangle(rc.x, rc.y, rc.w, rc.h);
-        gl::clip(gl);
+        gl.clip();
         gl.set_font(res.f.gothic.crf, message_size);
-        setSourceColor(gl, res.c.fg_dim);
+        gl.setSourceRgba(dim.r, dim.g, dim.b, dim.a);
+#endif
         body.draw(gl.gc(), rc.x, rc.y - scroll);
     } catch (...) {
         gl.restoreDraw();
@@ -92,13 +122,22 @@ uint32 WgtPopup::onLayout(ExWidget* widget, ExCbInfo* cbinfo)
         auto* const window = getWindow();
         double content = 0.;
         if (!message.empty() && width > 0 && room > 0 && window && window->canvas &&
-            window->canvas->prepare<AppGl>()) {
-            AppGl& gl = window->canvas->gc<AppGl>();
+            window->canvas->prepare<DemoGl>()) {
+            auto& gl = window->canvas->gc<DemoGl>();
             if (gl.saveDraw()) {
+#if CONF_CAIRO
+                cairo_identity_matrix(gl);
+#else
                 gl.identityMatrix();
+#endif
                 gl.clip(nullptr);
                 try {
+#if CONF_CAIRO
+                    cairo_set_font_face(gl, res.f.gothic.crf);
+                    cairo_set_font_size(gl, message_size);
+#else
                     gl.set_font(res.f.gothic.crf, message_size);
+#endif
                     ExTextLayout::Block::Options options;
                     options.lineGap = 2.;
                     if (body.layout(gl.gc(), message, {0, 0, width, room}, options)) content = body.height();

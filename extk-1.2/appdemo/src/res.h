@@ -6,19 +6,27 @@
 #ifndef __res_h__
 #define __res_h__
 
+#if CONF_CAIRO
 #include "../../appcommon/appgl.h"
+#endif
 #include <string>
 #include <extk2.h>
+
+#if CONF_CAIRO
+using DemoGl = AppGl;
+#else
+using DemoGl = ExglCtx;
+#endif
 
 struct Res {
     std::string path;
     static double backgroundAlpha;
 
     struct Fonts {
-        AppGl::Face gothic;        // NanumGothic.ttf
-        AppGl::Face gothic_B;      // NanumGothicBold.ttf
-        AppGl::Face square;        // NanumSquareB.ttf
-        AppGl::Face square_B;      // NanumSquareEB.ttf
+        DemoGl::Face gothic;        // NanumGothic.ttf
+        DemoGl::Face gothic_B;      // NanumGothicBold.ttf
+        DemoGl::Face square;        // NanumSquareB.ttf
+        DemoGl::Face square_B;      // NanumSquareEB.ttf
     } f;
 
     struct Colors {
@@ -28,15 +36,15 @@ struct Res {
         // common button pattern color
         // [0] pattern color offset 0.f
         // [1] pattern color offset 1.f
-        AppGl::Color cbtn_pc_N[2]; // normal
-        AppGl::Color cbtn_pc_H[2]; // highlight
+        ExglColor cbtn_pc_N[2]; // normal
+        ExglColor cbtn_pc_H[2]; // highlight
 
-        AppGl::Color cam_info_pc[2];
+        ExglColor cam_info_pc[2];
 
         // common button line color
-        AppGl::Color cbtn_lc_N; // normal
-        AppGl::Color cbtn_lc_P; // pressed
-        AppGl::Color cbtn_lc_F; // focused
+        ExglColor cbtn_lc_N; // normal
+        ExglColor cbtn_lc_P; // pressed
+        ExglColor cbtn_lc_F; // focused
 
     } c;
 

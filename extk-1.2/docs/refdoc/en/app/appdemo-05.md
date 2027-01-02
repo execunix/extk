@@ -45,11 +45,11 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
   → wgtBackViewer.damage() → onDrawBackBuf()
 ```
 
-`wndBackBuf` uses a separate `ExWindow` and a 360 × 240 `ExCanvas`. The main thread calculates the button position and background offset. The GUI thread moves the button and draws into the back buffer. If rendering succeeds, the viewer in the main window calls `gl.paint_with_alpha(.75)` to composite the result at 75% opacity. It skips a failed frame. During a drag, `onBackViewMove()` captures the pointer and moves the viewer by the difference between the previous and current coordinates.
+`wndBackBuf` uses a separate `ExWindow` and a 360 × 240 `ExCanvas`. The main thread calculates the button position and background offset. The GUI thread moves the button and draws into the back buffer. If rendering succeeds, the viewer in the main window calls `gl.paintWithAlpha(.75)` for EXGL or `cairo_paint_with_alpha(gl, .75)` for Cairo to composite the result at 75% opacity. It skips a failed frame. During a drag, `onBackViewMove()` captures the pointer and moves the viewer by the difference between the previous and current coordinates.
 
 ## Compare the outlines with the transfer area
 
-`onDrawTrap()` reads each rectangle in `damage->boxes` and subtracts the canvas origin from its coordinates to draw the outline. [ExRender::render()](../../../../libex2/extk/exrender.cpp) recalculates occlusion when needed and copies the final update region to `painted` before the drawing pass clears `canvas->update`.
+[`onDrawTrap()`](../../../../appdemo/src/view/wndmain.cpp) subtracts the canvas origin from each rectangle in `damage->boxes` and draws the outline with alpha 255. [ExRender::render()](../../../../libex2/extk/exrender.cpp) recalculates occlusion as needed and copies the final update region to `painted` before clearing `canvas->update`.
 
 [LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp) skips copying when `painted` is empty. In the default EXGL build, [ExglPresenter::present()](../../../../libex2/exgl/exglpresent.cpp) clips `painted.extent` to the canvas and output bounds and applies the rotation. On X11, `XPutImage()` transfers the resulting rectangle if it is nonempty. In the Cairo build, if rotation is off and the bounding rectangle fits inside the image, the app transfers just that rectangle. Otherwise, it transfers the entire image. Click `Draw Trace` again to remove the tracing function and request `damage()` on the window to clear the outlines.
 

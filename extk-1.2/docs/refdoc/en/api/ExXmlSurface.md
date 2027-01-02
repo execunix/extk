@@ -196,7 +196,7 @@ ExXmlSurface* addPreview(ExWidget& parent) {
 }
 
 bool publishBlue(ExSurface::Producer out) {
-    return out.publish(160, 90, [](ExglCtx::Surface* image) {
+    return out.publish(160, 90, [](ExImage* image) {
         return image->fill(0xff2050c0U);
     });
 }

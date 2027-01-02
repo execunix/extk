@@ -4,6 +4,7 @@
  */
 
 #include "exglfont.h"
+#include "exglctx.h"
 #include "exglpack.h"
 #include "exiconv.h"
 #include "explat.h"

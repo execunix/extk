@@ -9,7 +9,6 @@
 #include "exobject.h"
 #include "excompat.h"
 #include "exregion.h"
-#include "exgl.h"
 
 // Graphics macro functions
 //
@@ -234,6 +233,7 @@ public:
 public:
     // Borrow writable pixels through clear() or destruction. Stride is in
     // bytes, including padding. A zero stride selects the minimum row size.
+    // Supply premultiplied ARGB32 for rendering. Borrowing does not convert it.
     struct Buffer {
         void* data;
         size_t bytes;
@@ -249,7 +249,9 @@ public:
     bool savePng(const char* fname) const;
     bool savePngFd(ExIoFd file) const;
 
-    // Native premultiplied ARGB32. All destinations are supplied by the caller.
+    // Convert straight 0xAARRGGBB once before storing it in an ARGB32 image.
+    static uint32 premultiplyArgb(uint32 argb) noexcept;
+    // getPixel, setPixel and fill use native premultiplied ARGB32 as stored.
     bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
     bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
     // Cache alpha classification only for pixels kept immutable until clear().

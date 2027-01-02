@@ -14,7 +14,7 @@
 class ExButton : public ExLabel {
     ExLink groupLink;
 protected:
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglRect& rc) override;
 public:
     using ExWidget::id; // numeric command id, independent of ExBasic::getId()
 

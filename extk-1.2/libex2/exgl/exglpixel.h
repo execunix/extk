@@ -43,6 +43,12 @@ inline Word exglAddSaturated(Word a, Word b) noexcept {
     return pair(a, b) | (pair(a >> 8, b >> 8) << 8);
 }
 
+// With premultiplied source channels <= A, the destination contributes
+// at most 255 - A per channel, so no byte can carry into the next one.
+inline uint32 exglOverPremultiplied(uint32 src, uint32 dst) noexcept {
+    return src + exglScale(dst, 255U - (src >> 24));
+}
+
 inline uint32 exglOver(uint32 src, uint32 dst) noexcept {
     return exglAddSaturated(src, exglScale(dst, 255U - (src >> 24)));
 }

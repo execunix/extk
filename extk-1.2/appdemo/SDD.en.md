@@ -598,17 +598,24 @@ It requests 5,000 seconds when `_DEBUG` is defined and 5 seconds otherwise.
 The supported timeout depends on the device.
 The demo continues running if it cannot open the device.
 
-## 7. Rendering and the AppGl
+## 7. Rendering and AppGl
 
-In the default EXGL build, `AppGl` aliases `ExglCtx`.
-With `CONF_CAIRO=y`, the app manages a Cairo context that draws into the same pixel buffer.
+When you drag the background image in the [main window](src/view/wndmain.cpp), the app
+fills the exposed area with an opaque color.
+The [test window](src/view/wndtest.cpp) background and `Draw Trace` outlines also use alpha 255.
+The [in-memory display test](tests/render_fb0.cpp) checks that pixels outside the damage
+region remain unchanged.
+
+`DemoGl` names `ExglCtx` in the default EXGL build and `AppGl` in the Cairo build.
+Both contexts draw into `canvas->fbo`.
+The app guards `<appgl.h>` and native `cairo_*` calls with `#if CONF_CAIRO`.
 Draw callbacks read widget state and paint only within the supplied region.
 Create or delete widgets, change layout, visibility, or focus, and call `damage()` outside these
 callbacks.
 
 1. A widget's `damage()` records the changed region.
    [ExRender](../libex2/extk/exrender.cpp) draws widgets on [ExCanvas](../libex2/extk/excanvas.cpp).
-2. [AppGl](../appcommon/appgl.h) manages clipping and drawing state in drawing callbacks.
+2. Drawing callbacks use `ExglCtx` or [AppGl](../appcommon/appgl.h) to manage clipping and drawing state.
    EXGL draws each character in `toy` from a prebuilt bitmap, and Cairo transforms and draws glyphs.
 3. [LcdOut::onFlush()](src/lcdout.cpp) gets the painted region from `render(painted)`.
    An empty region skips the transfer.

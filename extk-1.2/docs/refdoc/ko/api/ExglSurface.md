@@ -13,7 +13,7 @@ EXGL은 [ExImage](ExImage.md)를 표면으로 사용합니다. `ExglSurface`의 
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExImage* create(ExglFormat format, int width, int height);
 ```
@@ -47,7 +47,7 @@ static ExImage* create(ExglFormat format, int width, int height);
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExImage* createForData(uint8* data, ExglFormat format, int width, int height, int stride);
 ```
@@ -83,7 +83,7 @@ static ExImage* createForData(uint8* data, ExglFormat format, int width, int hei
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static int strideForWidth(ExglFormat format, int width) noexcept;
 ```
@@ -117,7 +117,7 @@ static int strideForWidth(ExglFormat format, int width) noexcept;
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExglStatus status(const ExImage* surface) noexcept;
 ```
@@ -151,7 +151,7 @@ ARGB32 형식, 폭과 높이, 행 크기, 주소 정렬과 전체 바이트 수�
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExImage* retain(ExImage* surface) noexcept;
 ```
@@ -185,7 +185,7 @@ static ExImage* retain(ExImage* surface) noexcept;
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static void release(ExImage* surface) noexcept;
 ```
@@ -219,7 +219,7 @@ static void release(ExImage* surface) noexcept;
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static void markDirty(ExImage* surface) noexcept;
 ```

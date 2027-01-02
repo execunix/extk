@@ -6,8 +6,7 @@
 #ifndef __stressmeter_h__
 #define __stressmeter_h__
 
-#include "../../../appcommon/appgl.h"
-#include <extk2.h>
+#include "../res.h"
 
 // Owned and sampled on the GUI thread. No drawing takes the Main Watch lock.
 class StressMeter {
@@ -25,11 +24,11 @@ public:
         ExglTextMetrics badge{}, label[6]{};
         bool hasErrors = false;
     };
-    const Title& measureTitle(AppGl& gl, char (&values)[6][32]);
+    const Title& measureTitle(DemoGl& gl, char (&values)[6][32]);
 
 private:
-    const AppGl::FontFace* badgeFace = nullptr;
-    const AppGl::FontFace* labelFace = nullptr;
+    const DemoGl::FontFace* badgeFace = nullptr;
+    const DemoGl::FontFace* labelFace = nullptr;
     Title title;
     Totals previous;
     uint64 lastTime = 0, lastCpu = 0, due = 0, errors = 0;

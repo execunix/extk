@@ -3,16 +3,14 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include <exgltypes.h>
+#include <exgl.h>
 #include <type_traits>
 
-// The core types header alone provides stateless text alignment.
+// The public EXGL header alone provides stateless text alignment.
 static_assert(std::is_empty_v<ExglText> && std::is_trivial_v<ExglText>);
 static_assert(noexcept(ExglText::align(ExglTextMetrics{}, ExglRect{})));
 
-#include <exgl.h>
 #include <excanvas.h>
-#include <exglfont.h>
 #include <algorithm>
 #include <cmath>
 #include <cassert>
@@ -142,7 +140,7 @@ static void testTextAndClip()
     const ExglRect box(0, 0, 10, 20);
     const auto cached = gl.textMetrics("x");
     assert(ExglText::align(cached, box, ExglText::Top).y == 12.);
-    assert(ExglCtx::Text::align(cached, box, ExglText::Right).x == 7.);
+    assert(ExglText::align(cached, box, ExglText::Right).x == 7.);
     assert(face.fontQueries == 1 && face.glyphQueries == 1);
     const ExglRect row(0., -12., 10., 12.);
     const uint32 flags = ExglText::Right | ExglText::Top;
@@ -188,6 +186,50 @@ static void testTextAndClip()
     gc->blitGlyph(glyph, 5., 1.);
     gc->getCurrentPoint(x, y);
     assert(x == 4. && y == 1. && pixels[17] == 0xff00ff00);
+}
+
+static void testPremultipliedMasks()
+{
+    constexpr uint8 coverage[] = {0, 1, 127, 128, 254, 255};
+    const ExglGlyph glyph{0, 0, 6, 1, 6., coverage};
+    constexpr uint32 background = 0x90807060U;
+    ExCanvas canvas;
+    assert(canvas.init(6, 1));
+    ExglCtx gl(&canvas, nullptr);
+    auto* const pixels = reinterpret_cast<uint32*>(canvas.fbo.bits);
+    for (const uint8 alpha : coverage) {
+        const double a = alpha / 255.;
+        ExglPattern gradient(0., 0., 6., 0.);
+        gradient.addColorStop(0., 1., 0., 1., a);
+        gradient.addColorStop(1., 1., 0., 1., a);
+        gl.setSource(gradient);
+        assert(canvas.fbo.fill(background));
+        gl.paint();
+        const uint32 color = ExARGB(alpha, alpha, 0, alpha);
+        for (int i = 0; i < glyph.width; ++i)
+            assert(pixels[i] == color + scale(background, 255 - alpha));
+
+        for (const bool solid : {false, true}) {
+            if (solid) gl.setSourceRgba(1., 0., 1., a);
+            assert(canvas.fbo.fill(background));
+            gl.blitGlyph(glyph, 0., 0.);
+            for (int i = 0; i < glyph.width; ++i) {
+                const uint32 src = scale(color, coverage[i]);
+                assert(pixels[i] == src + scale(background, 255 - (src >> 24)));
+            }
+        }
+    }
+
+    // A raw color or an image with a separate alpha write still needs saturation.
+    ExImage image;
+    assert(image.init(6, 1, Ex_IMAGE_DIRECT_8888) && image.fill(0x80ff0000U));
+    gl.color = 0x80ff0000U;
+    for (const bool surface : {false, true}) {
+        if (surface) gl.setSourceSurface(&image, 0., 0.);
+        assert(canvas.fbo.fill(0xffffffffU));
+        gl.blitGlyph(glyph, 0., 0.);
+        assert(pixels[0] == 0xffffffffU && pixels[5] == 0xffff7f7fU);
+    }
 }
 
 static void testRectanglesAndImages()
@@ -307,6 +349,7 @@ static void testStrokeCoverage()
 
 int main(int argc, char** argv) {
     testTextAndClip();
+    testPremultipliedMasks();
     testRectanglesAndImages();
     testStrokeCoverage();
     testGraphics();

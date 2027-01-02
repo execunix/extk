@@ -7,8 +7,7 @@
 #include "extextlayout_p.h"
 #include "exbasic_p.h"
 #include "exclipboard.h"
-#include <exglfont.h>
-#include <exglctx.h>
+#include <exgl.h>
 #include <exiconv.h>
 #include <algorithm>
 #include <cmath>
@@ -999,7 +998,7 @@ std::pair<size_t, size_t> brackets(std::string_view text, size_t caret) {
 }
 } // namespace
 
-void ExTextEditor::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExTextEditor::paint(ExglCtx& gl, const ExglRect& rc) {
     paintFrame(gl, rc);
     auto* const gc = &gl;
     auto* const gff = fontFace();

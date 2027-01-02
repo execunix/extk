@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "res.h"
 #if !CONF_CAIRO
@@ -23,16 +22,16 @@ Res res;
 
 /**
  * @brief 8비트 색상 성분으로 그리기에 사용할 RGBA 색을 만든다.
- * @details `AppGl::Color::setv()`가 각 성분을 0에서 1 사이의 값으로 바꾼다.
+ * @details `ExglColor::setv()`가 각 성분을 0에서 1 사이의 값으로 바꾼다.
  * @param[in] r 빨간색 성분. 0~255.
  * @param[in] g 녹색 성분. 0~255.
  * @param[in] b 파란색 성분. 0~255.
  * @param[in] alpha 불투명도. 기본값 255는 불투명.
  * @return 변환한 RGBA 색상 값.
  */
-static AppGl::Color color(const int32 r, const int32 g, const int32 b, const int32 alpha = 255) noexcept
+static ExglColor color(const int32 r, const int32 g, const int32 b, const int32 alpha = 255) noexcept
 {
-    AppGl::Color value;
+    ExglColor value;
     value.setv(r, g, b, alpha);
     return value;
 }
@@ -92,7 +91,7 @@ static Res::Colors makeColors(const UiTheme theme) noexcept
     }
 
     colors.transparent = color(0, 0, 0, 0);
-    colors.modal_scrim = AppGl::Color(0., 0., 0., .55);
+    colors.modal_scrim = ExglColor(0., 0., 0., .55);
     colors.modal_pane = colors.pane;
     colors.modal_pane.a = .95;
     colors.accent_tint = colors.accent;
@@ -107,7 +106,7 @@ static Res::Colors makeColors(const UiTheme theme) noexcept
     colors.scroll_thumb.a = .70;
     colors.toy_floor = colors.accent;
     colors.toy_floor.a = .36;
-    colors.toy_shadow = AppGl::Color(0., 0., 0., .35);
+    colors.toy_shadow = ExglColor(0., 0., 0., .35);
     colors.image_alpha = .85;
     return colors;
 }

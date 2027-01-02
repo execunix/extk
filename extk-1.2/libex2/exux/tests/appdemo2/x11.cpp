@@ -11,7 +11,7 @@
 #endif
 #include <algorithm>
 #include <exapp.h>
-#include <exgltypes.h>
+#include <exgl.h>
 #include <exmodule.h>
 #include <exwproc.h>
 #include "res.h"
@@ -34,10 +34,14 @@ static void testSquarePane()
     assert(canvas.init(48, 24));
     const ExRegion damage(ExBox(8, 4, 40, 20));
     {
-        AppGl gl(&canvas, &damage);
-        demo2::drawPane(gl, AppGl::Rect(0, 0, 48, 24), 0.,
-                        AppGl::Color(1., 0., 0.), AppGl::Color(0., 0., 1.));
-        assert(demo2::gl::good(gl));
+        demo2::DemoGl gl(&canvas, &damage);
+        demo2::drawPane(gl, ExglRect(0, 0, 48, 24), 0.,
+                        ExglColor(1., 0., 0.), ExglColor(0., 0., 1.));
+#if CONF_CAIRO
+        assert(cairo_status(gl) == CAIRO_STATUS_SUCCESS);
+#else
+        assert(gl.status() == ExglStatus::Ok);
+#endif
     }
     uint32 pixel = 0;
     assert(canvas.fbo.getPixel(24, 12, pixel) && pixel == 0xffff0000U);
@@ -49,9 +53,14 @@ static void testTextAlignment()
 {
     ExCanvas canvas;
     assert(canvas.init(320, 42));
-    AppGl gl(&canvas, nullptr);
+    demo2::DemoGl gl(&canvas, nullptr);
+#if CONF_CAIRO
+    cairo_set_font_face(gl, demo2::res.f.gothic.crf);
+    cairo_set_font_size(gl, 16.);
+#else
     gl.set_font(demo2::res.f.gothic.crf, 16.);
-    const AppGl::Rect box(0, 0, 320, 42);
+#endif
+    const ExglRect box(0, 0, 320, 42);
     const auto metrics = gl.textMetrics("A");
     const auto direct = ExglText::align(metrics, box, ExglText::Right);
     assert(std::abs(direct.x + metrics.xBearing + metrics.width - box.w) < 1e-6);
@@ -90,27 +99,42 @@ static void testTextCache()
 {
     struct CountedLine : demo2::AppTextLayout {
         int shapes = 0;
-        bool shape(AppGl::Context* cr, std::string_view text) {
+        bool shape(demo2::DemoGl::Context* cr, std::string_view text) {
             ++shapes;
             return demo2::AppTextLayout::shape(cr, text);
         }
     };
     ExCanvas canvas;
     assert(canvas.init(240, 60));
-    AppGl gl(&canvas, nullptr);
+    demo2::DemoGl gl(&canvas, nullptr);
     auto* const face = demo2::res.f.gothic.crf;
+#if CONF_CAIRO
+    cairo_set_font_face(gl, face);
+    cairo_set_font_size(gl, 16.);
+#else
     gl.set_font(face, 16.);
+#endif
     ExTextLineCache<CountedLine> cache;
     const auto draw = [&](double x, double color, uint32 flags) {
+#if CONF_CAIRO
         exDrawText<CountedLine>(gl.gc(), "Label", {x, 0., 100., 40.}, flags,
-                                [&] { gl.set_source_rgb(color, color, color); }, &cache, face, 16.);
+                                [&] { cairo_set_source_rgb(gl, color, color, color); }, &cache, face, 16.);
+#else
+        exDrawText<CountedLine>(gl.gc(), "Label", {x, 0., 100., 40.}, flags,
+                                [&] { gl.setSourceRgb(color, color, color); }, &cache, face, 16.);
+#endif
     };
     draw(0., 1., ExglText::Left);
     draw(100., .5, ExglText::Right);
     const auto* line = cache.shape(gl.gc(), "Label", face, 16.);
     assert(line && line->shapes == 1);
     assert(cache.shape(gl.gc(), "New", face, 16.) && line->shapes == 2);
+#if CONF_CAIRO
+    cairo_set_font_face(gl, face);
+    cairo_set_font_size(gl, 18.);
+#else
     gl.set_font(face, 18.);
+#endif
     assert(cache.shape(gl.gc(), "New", face, 18.) && line->shapes == 3);
     assert(!cache.shape(gl.gc(), "\xff", face, 18.));
     assert(cache.shape(gl.gc(), "New", face, 18.) && line->shapes == 5);
@@ -118,26 +142,36 @@ static void testTextCache()
 
 static void testTextOutput()
 {
-    const auto render = [](const char* text, uint32 flags, const AppGl::Color& color, int variant) {
+    const auto render = [](const char* text, uint32 flags, const ExglColor& color, int variant) {
         constexpr int width = 140, height = 44;
         std::vector<uint32> pixels(width * height, 0xffffffffU);
         ExCanvas canvas;
         assert(canvas.init(width, height, {pixels.data(), pixels.size() * sizeof(uint32)}));
         {
-            AppGl gl(&canvas, nullptr);
+            demo2::DemoGl gl(&canvas, nullptr);
+#if CONF_CAIRO
+            cairo_set_font_face(gl, demo2::res.f.gothic.crf);
+            cairo_set_font_size(gl, 16.);
+#else
             gl.set_font(demo2::res.f.gothic.crf, 16.);
-            const AppGl::Rect box(3, 2, width - 6, height - 4);
+#endif
+            const ExglRect box(3, 2, width - 6, height - 4);
             const auto point = ExglText::align(gl.textMetrics(text), box, flags);
-            gl.move_to(1., 2.);
+#if CONF_CAIRO
+            cairo_move_to(gl, 1., 2.);
+#else
+            gl.moveTo(1., 2.);
+#endif
             if (variant == 0) exDrawText(gl, text, color, box, flags);
             if (variant == 1) exDrawText(gl, text, color, point);
             if (variant == 2) {
-                gl.set_source_rgb(color.r, color.g, color.b);
 #if CONF_CAIRO
+                cairo_set_source_rgb(gl, color.r, color.g, color.b);
                 cairo_move_to(gl, point.x, point.y);
                 cairo_show_text(gl, text);
 #else
-                gl.gc()->drawText(text, point.x, point.y);
+                gl.setSourceRgb(color.r, color.g, color.b);
+                gl.drawText(text, point.x, point.y);
 #endif
             }
             double x, y;
@@ -158,7 +192,7 @@ static void testTextOutput()
     for (const char* text : {"Move Left", "  Test  ", "A", "123.45", ""}) {
         for (const auto h : {ExglText::Left, ExglText::Center, ExglText::Right}) {
             for (const auto v : {ExglText::Top, ExglText::VCenter, ExglText::Bottom}) {
-                for (const auto& color : {AppGl::Color(0.), AppGl::Color(.25, .1, .4, .5)}) {
+                for (const auto& color : {ExglColor(0.), ExglColor(.25, .1, .4, .5)}) {
                     const auto reference = render(text, h | v, color, 2);
                     assert(render(text, h | v, color, 0) == reference);
                     assert(render(text, h | v, color, 1) == reference);
@@ -177,15 +211,20 @@ static void testTextBlock()
         ExCanvas canvas;
         assert(canvas.init(width, height, {pixels.data(), pixels.size() * sizeof(uint32)}));
         demo2::AppTextBlock block;
-        const AppGl::Rect area(0, 0, 26, 96);
+        const ExglRect area(0, 0, 26, 96);
         ExTextLayout::Block::Options options;
         options.cellWidth = 12.;
         options.direction = direction;
         options.lineGap = 2.;
         options.align = ExglText::Left | ExglText::VCenter;
         {
-            AppGl gl(&canvas, nullptr);
+            demo2::DemoGl gl(&canvas, nullptr);
+#if CONF_CAIRO
+            cairo_set_font_face(gl, demo2::res.f.gothic.crf);
+            cairo_set_font_size(gl, 16.);
+#else
             gl.set_font(demo2::res.f.gothic.crf, 16.);
+#endif
             assert(block.layout(gl.gc(), "A", area, options));
             const double row = block.height();
             assert(row > 0. && block.layout(gl.gc(), text, area, options));
@@ -193,12 +232,22 @@ static void testTextBlock()
         }
         // A dragged popup reuses the paragraph with a new drawing context.
         {
-            AppGl gl(&canvas, nullptr);
+            demo2::DemoGl gl(&canvas, nullptr);
+#if CONF_CAIRO
+            cairo_set_font_face(gl, demo2::res.f.gothic.crf);
+            cairo_set_font_size(gl, 16.);
+            cairo_set_source_rgb(gl, 1., 1., 1.);
+#else
             gl.set_font(demo2::res.f.gothic.crf, 16.);
-            gl.set_source_rgb(1., 1., 1.);
+            gl.setSourceRgb(1., 1., 1.);
+#endif
             block.draw(gl.gc(), 6., 2.);
             block.draw(gl.gc(), 54., 2.);
-            assert(demo2::gl::good(gl));
+#if CONF_CAIRO
+            assert(cairo_status(gl) == CAIRO_STATUS_SUCCESS);
+#else
+            assert(gl.status() == ExglStatus::Ok);
+#endif
         }
         assert(std::any_of(pixels.begin(), pixels.end(), [](uint32 p) { return p != 0; }));
         for (int y = 0; y < height; ++y) {
@@ -234,15 +283,31 @@ static void testFontFallback()
         ExCanvas canvas;
         assert(canvas.init(width, height, {pixels.data(), pixels.size() * sizeof(uint32)}));
         {
-            AppGl gl(&canvas, nullptr);
+            demo2::DemoGl gl(&canvas, nullptr);
+#if CONF_CAIRO
+            cairo_set_font_face(gl, serif);
+            cairo_set_font_size(gl, 32.);
+            cairo_set_source_rgb(gl, 1., 1., 1.);
+#else
             gl.set_font(serif, 32.);
-            gl.set_source_rgb(1., 1., 1.);
+            gl.setSourceRgb(1., 1., 1.);
+#endif
             if (reference) {
-                exDrawText(gl, "A", AppGl::Color(1.), AppGl::Point(8., 40.));
+                exDrawText(gl, "A", ExglColor(1.), ExglPoint(8., 40.));
+#if CONF_CAIRO
+                cairo_set_font_face(gl, gothic);
+                cairo_set_font_size(gl, 32.);
+#else
                 gl.set_font(gothic, 32.);
-                exDrawText(gl, u8"\u00e9", AppGl::Color(1.), AppGl::Point(48., 40.));
+#endif
+                exDrawText(gl, u8"\u00e9", ExglColor(1.), ExglPoint(48., 40.));
+#if CONF_CAIRO
+                cairo_set_font_face(gl, serif);
+                cairo_set_font_size(gl, 32.);
+#else
                 gl.set_font(serif, 32.);
-                exDrawText(gl, "B", AppGl::Color(1.), AppGl::Point(88., 40.));
+#endif
+                exDrawText(gl, "B", ExglColor(1.), ExglPoint(88., 40.));
             } else {
                 demo2::AppTextLayout line;
                 assert(line.shape(gl.gc(), u8"Ae\u0301B", 0., 40.));
@@ -252,7 +317,7 @@ static void testFontFallback()
                 assert(cairo_get_font_face(gl) == serif);
                 // The last run starts at B, after the fallback glyph.
                 assert(line.shape(gl.gc(), u8"A\u00e9B"));
-                const AppGl::Rect bounds(0, 0, width, height);
+                const ExglRect bounds(0, 0, width, height);
                 const auto right = line.align(gl.gc(), bounds, ExglText::Right);
                 const auto b = ExglText::align(gl.textMetrics("B"), bounds, ExglText::Right);
                 assert(std::abs(right.x + line.xAt(3) - b.x) < 1e-6);
@@ -260,17 +325,26 @@ static void testFontFallback()
                 assert(gl.gc()->font == serif);
 #endif
                 assert(line.shape(gl.gc(), u8"\u00e9"));
-                const AppGl::Rect box(0, 0, width, height);
+                const ExglRect box(0, 0, width, height);
                 const auto flags = ExglText::Center | ExglText::VCenter;
                 const auto at = line.align(gl.gc(), box, flags);
                 const auto advance = line.width();
+#if CONF_CAIRO
+                cairo_set_font_face(gl, gothic);
+                cairo_set_font_size(gl, 32.);
+#else
                 gl.set_font(gothic, 32.);
+#endif
                 assert(line.shape(gl.gc(), u8"\u00e9"));
                 const auto expected = line.align(gl.gc(), box, flags);
                 assert(at.x == expected.x && at.y == expected.y);
                 assert(std::fabs(line.width() - advance) < 1e-6);
             }
-            assert(demo2::gl::good(gl));
+#if CONF_CAIRO
+            assert(cairo_status(gl) == CAIRO_STATUS_SUCCESS);
+#else
+            assert(gl.status() == ExglStatus::Ok);
+#endif
         }
         assert(std::any_of(pixels.begin(), pixels.end(), [](uint32 p) { return p != 0; }));
         return pixels;

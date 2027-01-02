@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appgl.h"
 #include "res.h"
 #include "env.h"
 #include <exiconv.h>
@@ -12,8 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #if !CONF_CAIRO
-#include <exglfont.h>
-#include <exglpack.h>
+#include <exgl.h>
 
 // The generated pack lives beside the executable. A deployment can supply
 // a different location without relying on the process working directory.

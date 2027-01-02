@@ -45,9 +45,9 @@ public:
     EX_DECLARE_CLASS(ExTextField);
 
 protected:
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglRect& rc) override;
     virtual float64 textWidth() const;
-    void paintText(ExglCtx& gl, const ExglCtx::Rect& in, uint32 color, uint32 hintColor) const;
+    void paintText(ExglCtx& gl, const ExglRect& in, uint32 color, uint32 hintColor) const;
     uint32 onInput(ExCbInfo* cbinfo) override;
 
 private:

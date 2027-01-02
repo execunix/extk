@@ -4,13 +4,13 @@
 
 `ExImage` loads images and manages pixel buffers. The EXGL functions `exglBitmapFill()`, `exglBitmapDrawBox()`, and `exglBitmapBlit()` modify buffers directly in image coordinates. They do not automatically apply the canvas origin or damage region. They preserve row padding and clear the destination’s cached alpha classification when writing pixels.
 
-`ExglCtx::Surface` is an alias for `ExImage`. Pass `&image` to use an ARGB32 image as an EXGL surface. After modifying pixels directly via `bits`, call `ExglSurface::markDirty(&image)` to notify EXGL of the change.
+Pass `&image` to use an ARGB32 image as an EXGL surface. After modifying pixels directly via `bits`, call `ExglSurface::markDirty(&image)` to notify EXGL of the change.
 
 The default build reads BMP, GIF, PNG, JPEG, and TIFF files and writes PNG files. `CONF_IMM_BMP`, `CONF_IMM_GIF`, `CONF_IMM_PNG`, `CONF_IMM_JPEG`, and `CONF_IMM_TIFF` each default to `y`. Set an option to `n` to disable queries and decoding for that format. EXGL and Cairo builds share the built-in GIF and TIFF decoders.
 
 [libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exgl.h](../../../../libex2/exgl/exgl.h) · [libex2/exgl/exgltypes.h](../../../../libex2/exgl/exgltypes.h) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp) · [libex2/extk/exim-io-gif.cpp](../../../../libex2/extk/exim-io-gif.cpp) · [libex2/extk/exim-io-tiff.cpp](../../../../libex2/extk/exim-io-tiff.cpp)
 
-[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`ExglSurface::markDirty`](ExglSurface.md#markdirty) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [`ExglCtx::drawImage`](#exglctxdrawimage)
+[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`ExglSurface::markDirty`](ExglSurface.md#markdirty) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`premultiplyArgb`](#premultiplyargb) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [`ExglCtx::drawImage`](#exglctxdrawimage)
 
 ## create
 
@@ -332,6 +332,42 @@ File output on Linux and Windows. Run outside the real-time loop because libpng 
 **See also**
 
 [`loadFd`](#loadfd) · [`savePng`](#savepng) · [Examples](#examples)
+
+## premultiplyArgb
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+static uint32 premultiplyArgb(uint32 argb) noexcept;
+```
+
+**Arguments**
+
+- `argb` — Straight `0xAARRGGBB` with 8 bits per channel.
+
+**Library**
+
+`libex2` · EXGL
+
+**Description**
+
+Convert a straight color once before passing it to `setPixel()` or `fill()`. For each RGB component C and alpha A, the function stores the integer quotient of `(C × A + 127) / 255`. For example, `ExImage::premultiplyArgb(0x80FF0000U)` returns `0x80800000U`.
+
+Applying the function to pixels from `load()` or other premultiplied values darkens translucent colors. When passing an external buffer to `init()`, the caller supplies premultiplied ARGB32 pixels for rendering.
+
+**Returns**
+
+Returns premultiplied ARGB32 with the original alpha. Zero alpha yields zero.
+
+**Classification**
+
+Linux and Windows. No heap allocation.
+
+**See also**
+
+[`setPixel`](#setpixel) · [`fill`](#fill) · [`applyOpacity`](#applyopacity) · [Examples](#examples)
 
 ## getPixel
 
@@ -913,6 +949,8 @@ int main() {
 
     if (!exglBitmapFill(icon, ExBox(8, 8, 24, 24), 0xFFE08020U, 0U)) return 1;
     exglBitmapDrawBox(icon, ExBox(10, 20, 11, 21), 0xFFFF0000U);
+    const uint32 tint = ExImage::premultiplyArgb(0x80FF0000U);
+    if (!icon.setPixel(12, 20, tint)) return 1;
     icon.markReadOnly();
     for (int32 y = 0; y < 32; y += 8) {
         for (int32 x = 0; x < 32; x += 8) {
@@ -923,16 +961,17 @@ int main() {
     }
     exglBitmapBlit(dst, ExRect(0, 0, 32, 32), icon, {0, 0}, ExglBlitMode::Over);
 
-    uint32 corner, point, neighbor;
+    uint32 corner, point, neighbor, blended;
     if (!dst.getPixel(0, 0, corner) || !dst.getPixel(10, 20, point) ||
-        !dst.getPixel(11, 20, neighbor))
+        !dst.getPixel(11, 20, neighbor) || !dst.getPixel(12, 20, blended))
         return 1;
     std::printf("%08X %08X %08X\n", corner, point, neighbor);
-    return corner == 0xFFFFFFFFU && point == 0xFFFF0000U && neighbor == 0xFFE08020U ? 0 : 2;
+    return corner == 0xFFFFFFFFU && point == 0xFFFF0000U &&
+           neighbor == 0xFFE08020U && blended == 0xFFE66666U ? 0 : 2;
 }
 ```
 
-The output `FFFFFFFF FFFF0000 FFE08020` confirms that white shows through the transparent corner, the pixel at `(10, 20)` is red, and its right neighbor remains orange.
+The output `FFFFFFFF FFFF0000 FFE08020` confirms that white shows through the transparent corner, the pixel at `(10, 20)` is red, and its right neighbor remains orange. The example also checks that compositing translucent red over gray at `(12, 20)` yields `0xFFE66666`.
 
 Set `example=ExImage` in [Run standalone examples](README.md#run-standalone-examples).
 

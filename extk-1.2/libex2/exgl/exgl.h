@@ -6,9 +6,15 @@
 #ifndef __exgl_h__
 #define __exgl_h__
 
+// Public entry point for EXGL clients outside this directory.
 #include "exgltypes.h"
 #include "exglctx.h"
 #include "exglsurface.h"
+#include "exglfont.h"
+#include "exglbitmap.h"
+#include "exglblend.h"
+#include "exglpack.h"
+#include "exglpresent.h"
 
 const char* exglStatusToString(ExglStatus status) noexcept;
 

@@ -2,7 +2,7 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/ExglText.md)
 
-문자열과 글꼴의 측정값으로 사각형 안에서 기준선 시작점을 계산합니다. [`ExglCtx::Text`](AppGl.md#exglctx)는 `ExglText`의 별칭입니다. 한 줄을 배치해 글자별 위치를 구하거나 선택 영역을 표시하려면 [ExTextLayout](ExTextLayout.md#shape)을 사용합니다.
+문자열과 글꼴의 측정값으로 사각형 안에서 기준선 시작점을 계산합니다. 한 줄을 배치해 글자별 위치를 구하거나 선택 영역을 표시하려면 [ExTextLayout](ExTextLayout.md#shape)을 사용합니다.
 
 [libex2/exgl/exgltypes.h](../../../../libex2/exgl/exgltypes.h) · [libex2/exgl/exgl.h](../../../../libex2/exgl/exgl.h)
 
@@ -89,7 +89,7 @@ EXGL 그리기 컨텍스트에서 사용합니다.
 **Synopsis**
 
 ```cpp
-#include <exgltypes.h>
+#include <exgl.h>
 
 struct ExglTextMetrics {
     float64 xBearing, width, height, descent;
@@ -105,7 +105,7 @@ struct ExglTextMetrics {
 
 **Library**
 
-`libex2` · `<exgltypes.h>`
+`libex2` · `<exgl.h>`
 
 **Description**
 
@@ -128,7 +128,7 @@ struct ExglTextMetrics {
 **Synopsis**
 
 ```cpp
-#include <exgltypes.h>
+#include <exgl.h>
 
 static constexpr uint32 Left    = (1U << 0);
 static constexpr uint32 Right   = (2U << 0);
@@ -149,7 +149,7 @@ static ExglPoint align(const ExglTextMetrics& m, const ExglRect& r,
 
 **Library**
 
-`libex2` · `<exgltypes.h>`
+`libex2` · `<exgl.h>`
 
 **Description**
 
@@ -203,8 +203,8 @@ void drawTitle(ExglCtx& gl, const char* title, const ExglRect& rc) {
     const auto metrics = gl.textMetrics(title);
     const auto at = ExglText::align(metrics, rc, ExglText::Right);
     const ExglPoint shadow(at.x + 1., at.y + 1.);
-    exDrawText(gl, title, ExglCtx::Color(0.), shadow);
-    exDrawText(gl, title, ExglCtx::Color(1.), at);
+    exDrawText(gl, title, ExglColor(0.), shadow);
+    exDrawText(gl, title, ExglColor(1.), at);
 }
 ```
 

@@ -19,7 +19,7 @@
 
 ### 1.1. 직접 출력
 
-[appgl.h](../../appcommon/appgl.h)에서 `CONF_CAIRO=n`이면 `AppGl`은 `ExglCtx`의 별칭입니다. `CONF_CAIRO=y`이면 앱이 소유한 Cairo 컨텍스트를 사용합니다. [EXGL 구현](../../libex2/exgl/exgl.cpp#L94-L109)과 [Cairo 구현](../../appcommon/appgl.cpp#L225-L244)은 사각형을 받으면 `textMetrics()`로 잉크 경계와 글꼴 높이를 구합니다. [ExglText::align()](../../libex2/exgl/exgltypes.h)으로 기준선의 시작점을 계산한 뒤 그 점을 받는 `exDrawText()`를 호출합니다.
+`CONF_CAIRO=n`이면 앱은 `ExglCtx`를 직접 사용합니다. `CONF_CAIRO=y`이면 [appgl.h](../../appcommon/appgl.h)를 포함하고 `AppGl`로 Cairo 컨텍스트를 사용합니다. [EXGL 구현](../../libex2/exgl/exglctx.cpp#L366-L382)과 [Cairo 구현](../../appcommon/appgl.cpp#L295-L314)은 사각형을 받으면 `textMetrics()`로 잉크 경계와 글꼴 높이를 구합니다. [ExglText::align()](../../libex2/exgl/exgltypes.h)으로 기준선의 시작점을 계산한 뒤 그 점을 받는 `exDrawText()`를 호출합니다.
 
 | `appdemo`의 호출 위치 | 출력 방법 |
 | --- | --- |
@@ -48,7 +48,7 @@
 
 | 항목 | 동작 |
 | --- | --- |
-| 색상 | `exDrawText()`의 직접 출력은 RGB만 사용합니다. 알파가 0인 `Color(0.)`도 검은 그림자를 그립니다. 위젯의 한 줄 출력은 지정한 알파를 적용합니다. |
+| 색상 | `exDrawText()`는 RGB만 사용하므로 `ExglColor(0.)`도 검은색으로 그립니다. 위젯의 한 줄 출력은 지정한 알파를 적용합니다. 문단 스타일에는 일반 ARGB 값을 전달하면 [글자 배치 코드](../../libex2/exux/extextlayout.cpp)가 `ExImage::premultiplyArgb()`로 변환합니다. |
 | 현재 점 | EXGL은 현재 점을 유지합니다. Cairo는 시작점에서 글자 이동 폭만큼 전진합니다. [ExglCtx::showText()](../../libex2/exgl/exglctx.cpp)는 현재 소스와 현재 점으로 그리고 현재 점을 옮기는 저수준 함수입니다. |
 | 정렬 | 직접 출력은 가로 잉크 경계로 정렬합니다. `ExTextLayout`은 공백을 포함한 이동 폭을 사용합니다. Cairo 한 줄 배치는 양 끝 공백이나 글꼴 혼용 등에 잉크 경계를 사용합니다. |
 | 출력 범위 | 사각형은 정렬에만 씁니다. 줄바꿈, 말줄임과 클립은 호출부에서 선택합니다. |

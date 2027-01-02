@@ -281,7 +281,7 @@ public:
 
 These members belong to `ExTextLayout::Block`. Set the font on `gc` as for [`shape()`](#shape). Pass the original UTF-8 text in `text`. Use finite coordinates and nonnegative dimensions for `box`. `index` is the zero-based display line number. `dx` and `dy` translate the drawing only.
 
-Omit `styles` to use the current source for the entire block. Pass nonoverlapping UTF-8 byte ranges `[start, end)` in `styles`, sorted by their start in the source. `color` is a straight (unpremultiplied) `0xAARRGGBB` value.
+Omit `styles` to use the current source for the entire paragraph. Supply nonoverlapping UTF-8 byte ranges `[start, end)` in the original text, ordered by start position. Pass straight `0xAARRGGBB` values in `color`. When the style takes effect, [`ExImage::premultiplyArgb()`](ExImage.md#premultiplyargb) converts the color once.
 
 **Library**
 

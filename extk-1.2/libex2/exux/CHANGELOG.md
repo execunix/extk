@@ -5,6 +5,15 @@
 [프로젝트 변경 이력](../../docs/refdoc/libexux.md) · [작업 메모](workmemo.md) ·
 [API 색인](../../docs/refdoc/ko/api/README.md) · [앱 색인](../../docs/refdoc/ko/app/README.md)
 
+## 2027-01-02 · 그리기와 문서 편집
+
+- [그리기 시험](tests/exgl/drawing.h)에서 중첩 콜백이 경로와 클립을 복원하는지 확인합니다.
+  [Cairo 시험](tests/cairo.cpp)은 같은 캔버스에서 두 렌더러를 함께 사용합니다.
+- [배치 시험](tests/layout.cpp)은 문단과 글자색 범위를, [문서 시험](tests/document.cpp)은
+  UTF-8 문서의 변경과 검색을, [편집기 시험](tests/editor.cpp)은 선택과 줄바꿈을 검사합니다.
+- [X11 클립보드 시험](tests/x11/clipboard.cpp)은 텍스트 전송을 확인합니다.
+  [전체 화면 시험](tests/x11/fullscreen.cpp)은 캔버스 크기 변경을 확인합니다.
+
 ## 2026-12-31 · 빌드 산출물 보호와 연속 입력
 
 - [명령줄 시험](../../extkbldr/test/run.sh)은 다른 프로젝트 XML과 사용자 진입점이 실행 파일

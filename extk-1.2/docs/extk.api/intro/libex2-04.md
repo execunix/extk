@@ -33,7 +33,7 @@ libex2의 [ExRender](../../../libex2/extk/exrender.cpp)는 바뀐 영역(**damag
 
 [`ExRender`](../../../libex2/extk/exrender.h)는 위젯 트리를 검사해 다시 칠할 영역을 정하고 캔버스에 그립니다. `Ex_Rebuild`가 있으면 `Culling4ST`가 한 번의 순회로 노출 영역과 불투명 영역을 계산합니다. 내용만 바뀌었다면 기존에 계산해 둔 가시 영역을 사용할 수 있습니다.
 
-이 글의 예제는 [`<extk2.h>`](../../../libex2/extk/extk2.h)와 `libex2`를 사용합니다. `libex2`가 제공하는 [`ExglCtx`](../../../libex2/exgl/exgl.cpp)은 캔버스와 그릴 영역을 인자로 받습니다. `libex2`와 `libexux`는 모두 EXGL로 그립니다. Cairo를 쓰는 앱은 [appgl.cpp](../../../appcommon/appgl.cpp)를 추가로 컴파일하고 Cairo를 링크합니다.
+이 글의 예제는 [`<extk2.h>`](../../../libex2/extk/extk2.h)와 `libex2`를 사용합니다. `libex2`가 제공하는 [`ExglCtx`](../../../libex2/exgl/exglctx.cpp)은 캔버스와 그릴 영역을 인자로 받습니다. `libex2`와 `libexux`는 모두 EXGL로 그립니다. Cairo를 쓰는 앱은 [appgl.cpp](../../../appcommon/appgl.cpp)를 추가로 컴파일하고 Cairo를 링크합니다.
 
 출력 함수는 [`render(painted)`](../../../libex2/extk/exwindow.cpp)에 **별도의 영역 객체**를 넘겨 이번에 갱신한 부분을 받습니다. 아래 예제의 `send`는 캔버스에서 그 사각형을 출력 장치로 보내는 앱 함수입니다.
 
@@ -303,7 +303,7 @@ bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
     if (!gl.saveDraw()) return false;
     gl.identityMatrix();
     gl.clip(damage);
-    const ExglCtx::Rect rc(w->calcRect());
+    const ExglRect rc(w->calcRect());
     gl.set_source_surface(&w->canvas->fbo, rc.x, rc.y);
     gl.paint();
     gl.restoreDraw();

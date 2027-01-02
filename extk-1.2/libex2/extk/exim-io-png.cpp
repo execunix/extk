@@ -6,7 +6,7 @@
 #include "eximage.h"
 #ifndef EX_NO_PNG
 #include "exim-io.h"
-#include "exglbitmap.h"
+#include "exgl.h"
 #include "explat.h"
 #include <memory>
 #include <new>

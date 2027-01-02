@@ -4,11 +4,7 @@
  */
 
 #include <exmodule.h>
-#include <exglfont.h>
-#include <exglmatrix.h>
-#include <exglpattern.h>
-#include <exgltypes.h>
-#include <exglctx.h>
+#include <exgl.h>
 #include <exux2.h>
 #include <exbuilder.h>
 #include <exwproc.h>
@@ -31,20 +27,13 @@ static_assert(std::is_same_v<decltype(&ExHost::init), void (*)(ExWatch*, int, ch
 static_assert(std::is_same_v<decltype(&exWriteTextFile),
     bool (*)(const std::string&, const std::string&, std::string&)>);
 static_assert(std::is_same_v<ExglCtx::Context, ExglCtx>);
-static_assert(std::is_same_v<ExglCtx::Point, ExglPoint>);
-static_assert(std::is_same_v<ExglCtx::Size, ExglSize>);
-static_assert(std::is_same_v<ExglCtx::Rect, ExglRect>);
-static_assert(std::is_same_v<ExglCtx::Box, ExglBox>);
-static_assert(std::is_same_v<ExglCtx::Text, ExglText>);
+static_assert(std::is_same_v<ExglCtx::FontFace, ExglFontFace>);
 static_assert(ExglText::Left == 1U && ExglText::Center == 0U && ExglText::Right == 2U);
 static_assert(ExglText::Top == 4U && ExglText::VCenter == 0U && ExglText::Bottom == 8U);
-static_assert(std::is_same_v<ExglCtx::Color, ExglColor>);
 static_assert(noexcept(FD8V(0)) && noexcept(FD8V(0U)));
 static_assert(std::is_same_v<decltype(&ExglRect::p2), ExglPoint (ExglRect::*)() const noexcept>);
 static_assert(std::is_same_v<decltype(&ExglBox::width), float64 (ExglBox::*)() const noexcept>);
 static_assert(std::is_same_v<decltype(&ExglBox::height), float64 (ExglBox::*)() const noexcept>);
-static_assert(std::is_same_v<ExglCtx::Surface, ExImage>);
-static_assert(std::is_same_v<ExglCtx::Matrix, ExglMatrix>);
 static_assert(std::is_trivially_copyable_v<ExglMatrix>);
 static_assert(ExglMatrix{}.isIdentity());
 static_assert(ExglMatrix::translation(2., 3.).isTranslation());
@@ -64,7 +53,6 @@ static_assert(std::is_same_v<decltype(&ExglCtx::userToDevice),
     void (ExglCtx::*)(double&, double&) const noexcept>);
 static_assert(std::is_same_v<decltype(&ExglCtx::deviceToUser),
     void (ExglCtx::*)(double&, double&) const noexcept>);
-static_assert(std::is_same_v<ExglCtx::Pattern, ExglPattern>);
 static_assert(std::is_same_v<decltype(ExglState::gradient), ExglPattern>);
 static_assert(std::is_trivially_copyable_v<ExglPattern>);
 static_assert(std::is_nothrow_copy_constructible_v<ExglPattern>);
@@ -77,6 +65,7 @@ static_assert(std::is_nothrow_constructible_v<ExglPattern, double, double, doubl
 static_assert(std::is_same_v<decltype(&ExglPattern::addColorStop),
     void (ExglPattern::*)(double, double, double, double, double) noexcept>);
 static_assert(std::is_same_v<decltype(&ExglCtx::setSource), void (ExglCtx::*)(const ExglPattern&) noexcept>);
+static_assert(std::is_same_v<decltype(&ExImage::premultiplyArgb), uint32 (*)(uint32) noexcept>);
 static_assert(std::is_same_v<decltype(&ExImage::fill), bool (ExImage::*)(uint32) noexcept>);
 static_assert(std::is_same_v<decltype(exglBitmapFill(std::declval<ExImage&>(), ExBox(0), 0U)), bool>);
 static_assert(std::is_same_v<decltype(exglBitmapFill(std::declval<ExImage&>(), ExBox(0), 0U, 0U)), bool>);
@@ -139,7 +128,7 @@ static_assert(std::is_same_v<decltype(exDrawText(std::declval<ExglCtx&>(), "", E
 static_assert(std::is_same_v<decltype(exDrawText(std::declval<ExglCtx&>(), "", ExglColor{}, ExglRect{})), void>);
 struct TextPainterProbe : ExBasic { using ExBasic::drawText; };
 static_assert(std::is_same_v<decltype(&TextPainterProbe::drawText), void (ExBasic::*)(
-    ExglCtx&, std::string_view, const ExglCtx::Rect&, ExHAlign, ExVAlign, uint32, float64) const>);
+    ExglCtx&, std::string_view, const ExglRect&, ExHAlign, ExVAlign, uint32, float64) const>);
 static_assert(std::is_same_v<decltype(&ExTextLayout::Block::draw), void (ExTextLayout::Block::*)(
     ExglCtx*, double, double, const std::vector<ExTextLayout::Block::Style>&) const>);
 static_assert(noexcept(std::declval<const ExTextLayout::Block&>().hitTest(0., 0.)));
@@ -223,6 +212,7 @@ namespace {
 static_assert(noexcept(std::declval<const ExSize&>() + ExSize(1, 2)));
 static_assert(noexcept(std::declval<const ExRegion&>().contain(ExBox(0))));
 static_assert(std::is_same_v<decltype(&ExScreenTransform::matrix), ExglMatrix (ExScreenTransform::*)() const noexcept>);
+static_assert(std::is_same_v<ExSurface::Producer::Paint, std::function<bool(ExImage*)>>);
 static_assert(noexcept(std::declval<const ExSurface&>().producer()));
 static_assert(!noexcept(std::declval<ExSurface&>().present()));
 static_assert(std::is_same_v<decltype(&ExListView::init), uint32 (ExListView::*)(ExWidget*, const char*, int32)>);
@@ -252,7 +242,7 @@ void testExglColor()
 void testExglGeometry()
 {
     const ExRect area(-3, 4, 11, 8);
-    ExglCtx::Rect rect = area;
+    ExglRect rect = area;
     const ExglPoint end = rect.p2();
     assert(end.x == 8. && end.y == 12.);
     rect.set(1.25, -2.5, 4.5, 3.25);
@@ -1511,7 +1501,7 @@ static void testInitFailure()
     assert(list.init(&window) != 0U && !list.getChildHead());
     assert(dialog.initDialog(&window, "dialog") != 0U && !dialog.getFlags(Ex_Selectable));
     assert(surface.init(&window) != 0U);
-    assert(!surface.producer().publish(1, 1, [](ExglCtx::Surface*) { return true; }));
+    assert(!surface.producer().publish(1, 1, [](ExImage*) { return true; }));
     assert(!surface.present() && !window.getChildHead());
     ShortTrack rejected;
     assert(rejected.track.bindNameBuffer(trackName, sizeof trackName));
@@ -1526,7 +1516,7 @@ static void testInitFailure()
     assert(list.getChildHead()->area.h > 0);
     assert(!dialog.initDialog(&window, "d") && !dialog.isFlagVisible());
     assert(!surface.init(&window, "s"));
-    assert(surface.producer().publish(1, 1, [](ExglCtx::Surface* frame) {
+    assert(surface.producer().publish(1, 1, [](ExImage* frame) {
         frame->fill(0xff00ff00U);
         return true;
     }));

@@ -54,7 +54,7 @@ void paint(void*, ExCanvas* target, const ExWgtRes* widget, const ExRegion* clip
     if (!target->prepare<AppGl>()) return;
     AppGl& gl = target->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(clip);
     cairo_set_source_rgb(gl, widget->value == 2, widget->value == 1, 0);
     cairo_paint(gl);
@@ -203,7 +203,7 @@ Linux x86-64 호스트의 `extk-1.2/`에서 다음 명령을 실행해주세요.
 | --- | --- |
 | 채널 결합 | `ExRGB(255, 0, 0)`은 `0x00ff0000`입니다. 불투명한 빨강은 `ExRGBA(255, 0, 0, 255)` 또는 `ExARGB(255, 255, 0, 0)`으로 만들어주세요. |
 | 채널 추출과 변환 | `ExAValue`, `ExRValue`, `ExGValue`, `ExBValue`로 채널을 읽습니다. `Ex8888to565`와 `Ex565to8888`을 거치면 낮은 비트와 알파 정보가 사라집니다. |
-| 반투명 색상 | 채널 조합 매크로는 RGB에 알파를 곱하지 않습니다. Cairo ARGB32 버퍼에 직접 기록할 때는 알파를 미리 곱한 값을 써주세요. Cairo로 그릴 때는 `cairo_set_source_rgba()`를 사용할 수 있습니다. |
+| 반투명 색상 | `ExARGB()`는 채널을 조합합니다. 픽셀을 직접 쓸 때는 [`ExImage::premultiplyArgb()`](../refdoc/ko/api/ExImage.md#premultiplyargb)로 RGB에 알파를 한 번 곱합니다. `setSourceRgba()`와 `cairo_set_source_rgba()`에는 곱하기 전의 값을 전달합니다. |
 | 이미지 파일 읽기 | [load(path, true)](../../libex2/extk/eximage.cpp)는 정보 조회에 사용합니다. 픽셀이 필요하면 `load(path)`의 성공 여부와 `bits`를 확인해주세요. 기존 이미지를 다시 불러올 때는 이전 버퍼가 해제될 수 있습니다. |
 | 버퍼 접근 | `getBitsSize()`는 `bpl × height` 바이트입니다. `AppGl`이 그리기를 마친 뒤 예제처럼 `bits + y * bpl`에서 행을 찾습니다. EXGL 표면이 필요한 함수에는 `&fbo`를 전달합니다. 별도의 Cairo 표면이 남아 있다면 그 표면에 직접 접근하기 전에 `cairo_surface_flush()`를, 쓴 뒤에 `cairo_surface_mark_dirty()`를 호출합니다. |
 | 그리기와 복사 | `ExImage::fill()`은 이미지 전체를 채우고 `clear()`는 이미지 자원을 해제합니다. 상자는 `exglBitmapFill()`로 채우고 테두리는 `exglBitmapDrawBox()`로 그립니다. 픽셀을 복사하거나 합성할 때는 `exglBitmapBlit()`을 사용합니다. |
@@ -1650,6 +1650,7 @@ public:
     bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
     bool savePng(const char* fname) const;
     bool savePngFd(ExIoFd file) const;
+    static uint32 premultiplyArgb(uint32 argb) noexcept;
     bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
     bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
     bool fill(uint32 argb) noexcept;
@@ -1666,7 +1667,7 @@ public:
 };
 ```
 
-`bits`는 픽셀 데이터의 시작 주소이고 `bpl`은 32비트 경계에 맞춘 한 행의 바이트 수입니다. `ExglCtx::Surface`는 `ExImage`의 별칭입니다. `getBitsSize()`는 `bpl`과 `height`의 곱을 반환합니다.
+`bits`는 픽셀 데이터의 시작 주소이고 `bpl`은 32비트 경계에 맞춘 한 행의 바이트 수입니다. `getBitsSize()`는 `bpl`과 `height`의 곱을 반환합니다.
 
 `Buffer`를 넘기면 외부 픽셀 저장소를 빌려 씁니다. 이미지 정리가 끝날 때까지 저장소를 유지합니다. 픽셀을 직접 쓴 뒤에는 `ExglSurface::markDirty(&image)`를 호출합니다.
 
@@ -1723,7 +1724,7 @@ void exglBitmapBlit(ExImage& dst, const ExRect& area, const ExImage& src,
 
 #### 9.17.1. EXGL과 Cairo
 
-기본 빌드는 [ExglCtx](../../libex2/exgl/exglctx.h)의 멤버 함수를 사용합니다. 선택 구성의 [앱 공용 AppGl](../../appcommon/appgl.h)은 Cairo를 직접 호출합니다. 다음은 EXGL의 사각형 그리기 함수입니다.
+EXGL을 사용하는 코드는 [대표 헤더](../../libex2/exgl/exgl.h)를 포함합니다. 다음은 `ExglCtx`에서 컨텍스트 생성과 해제, 글꼴 측정, 사각형 채우기에 사용하는 함수입니다.
 
 ```text
 static ExglCtx* ExglCtx::create(ExImage* target) noexcept;
@@ -1731,7 +1732,7 @@ void ExglCtx::setSourceRgb(double r, double g, double b) noexcept;
 ExglFontExtents ExglCtx::fontExtents() const noexcept;
 ExglTextExtents ExglCtx::textExtents(const char* text) const noexcept;
 void ExglCtx::rectangle(double x, double y, double w, double h) noexcept;
-void ExglCtx::fill() noexcept;
+void ExglCtx::fill();
 static void ExglCtx::destroy(ExglCtx* gc) noexcept;
 ```
 
@@ -1739,7 +1740,7 @@ static void ExglCtx::destroy(ExglCtx* gc) noexcept;
 
 #### 9.17.2. AppGl
 
-기본 구성에서 `AppGl`은 `ExglCtx`의 별칭입니다. `CONF_CAIRO=1`로 컴파일하면 [`prepare<AppGl>()`](../../appcommon/appgl.cpp)이 `canvas->fbo`의 픽셀에 재사용할 Cairo 컨텍스트를 연결합니다. `saveDraw()`와 `identityMatrix()` 다음에 `clip(damage)`를 호출하면 캔버스 원점을 보정하고 전달받은 사각형 안에서만 그립니다. `restoreDraw()`는 상태와 경로를 복원하고 표면을 플러시한 뒤 EXGL에 픽셀 변경을 알립니다. `ExCanvas::gc()`는 계속 EXGL 컨텍스트를 반환합니다.
+EXGL 구성에서는 `ExglCtx`를 직접 사용합니다. `CONF_CAIRO=1`로 컴파일하면 [`prepare<AppGl>()`](../../appcommon/appgl.cpp)이 `canvas->fbo`의 픽셀에 재사용할 Cairo 컨텍스트를 연결합니다. `saveDraw()`와 `cairo_identity_matrix(gl)` 다음에 `clip(damage)`를 호출하면 캔버스 원점을 보정하고 전달받은 사각형 안에서만 그립니다. `restoreDraw()`는 상태와 경로를 복원하고 표면을 플러시한 뒤 EXGL에 픽셀 변경을 알립니다. `ExCanvas::gc()`는 계속 EXGL 컨텍스트를 반환합니다.
 
 ```text
 class AppGl {
@@ -1752,30 +1753,19 @@ public:
         bool load(const char* path, const char* name);
         void destroy();
     };
-    using Rect = ExglCtx::Rect;
-    using Point = ExglCtx::Point;
-    using Box = ExglCtx::Box;
-    using Color = ExglCtx::Color;
-    using Size = ExglCtx::Size;
     using Context = cairo_t;
     using FontFace = cairo_font_face_t;
-    using Surface = cairo_surface_t;
-    using Pattern = ExglPattern;
     using ImageSurface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
     static ImageSurface surface(const ExImage& image) noexcept;
     ~AppGl() noexcept;
     AppGl(ExCanvas* canvas, const ExRegion* damage) noexcept;
     explicit AppGl(ExglCtx& gl) noexcept;
     [[nodiscard]] bool saveDraw() noexcept;
-    void identityMatrix() noexcept;
     void clip(const ExRegion* region) noexcept;
     void restoreDraw() noexcept;
     operator cairo_t* () const noexcept;
     cairo_t* gc() const noexcept;
-    void fill_rect_rgba(const Rect& r, const Color& c);
-    void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
     ExglTextMetrics textMetrics(const char* text) const;
-    void set_font(cairo_font_face_t* font, float64 size);
 };
 
 void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
@@ -1784,7 +1774,7 @@ void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
                 const ExglRect& box, uint32 flags = 0U);
 ```
 
-`Color` 생성자의 인자 순서는 빨강·초록·파랑·알파입니다. `setv()`는 8비트 채널 값으로 설정합니다.
+`ExglColor(r, g, b, a)`는 각 성분을 0부터 1까지의 실수로 받습니다. 8비트 채널을 지정할 때는 `setv(r, g, b, a)`를 사용합니다.
 
 독립 함수 [`exDrawText()`](../refdoc/ko/api/AppGl.md#exdrawtext)는 첫 인자로 `AppGl`이나 `ExglCtx`를 받습니다. 기준선 시작점을 넘기면 그 위치에서 한 줄을 그립니다. 사각형을 넘기면 `flags`에 `ExglText`의 가로·세로 정렬 상수를 비트 OR로 조합해 정렬합니다. `ExglText::Left | ExglText::VCenter`는 왼쪽 가운데에 정렬합니다. `ExglText::Center`와 `ExglText::VCenter`는 모두 0이므로 인자를 생략하면 가로와 세로 모두 가운데에 정렬합니다.
 
@@ -2008,13 +1998,13 @@ LRESULT CALLBACK DefWndProc(HWND, UINT, WPARAM, LPARAM);
 ---
 ### 9.22. 툴킷과 빌더 (exux2.h, exbuilder.h)
 
-[libexux의 클래스 계층](../refdoc/ko/api/ClassHierarchy.md#libexux)에서 C++ 버튼의 상속 순서는 `ExWidget` → [ExBasic → ExLabel](../../libex2/exux/exbasic.h) → [ExButton](../refdoc/ko/api/ExButton.md)입니다. XML `<Image>`와 `<Label>`은 모두 [ExLabel](../../libex2/exux/exbasic.cpp#L1949-L1951)을 만듭니다. `<Image>`는 `src`로 지정한 이미지만 `fit`에 맞춰 그리고, 이미지가 없으면 빈 이미지 표식을 그립니다. `<Label>`은 이미지 위에 문구를 그리고, `src`가 비어 있으면 문구만 그립니다. `ExButton`은 `ExLabel`의 이미지와 문구 속성을 상속합니다. XML `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`을 만듭니다.
+[libexux의 클래스 계층](../refdoc/ko/api/ClassHierarchy.md#libexux)에서 C++ 버튼의 상속 순서는 `ExWidget` → [ExBasic → ExLabel](../../libex2/exux/exbasic.h) → [ExButton](../refdoc/ko/api/ExButton.md)입니다. XML `<Image>`와 `<Label>`은 모두 [ExLabel](../../libex2/exux/exbasic.cpp#L582-L646)을 만듭니다. `<Image>`는 `src`로 지정한 이미지만 `fit`에 맞춰 그리고, 이미지가 없으면 빈 이미지 표식을 그립니다. `<Label>`은 이미지 위에 문구를 그리고, `src`가 비어 있으면 문구만 그립니다. `ExButton`은 `ExLabel`의 이미지와 문구 속성을 상속합니다. XML `<Button>`은 `ExBasic`을 직접 상속하는 `ExXmlButton`을 만듭니다.
 
 | 작업 | 헤더와 진입점 |
 |---|---|
 | 버튼 생성과 선택 | 직접 보유한 버튼은 [ExButton::init()](../../libex2/exux/exbutton.cpp#L30-L39)으로 초기화합니다. [ExButton::create(parent)](../../libex2/exux/exbutton.cpp#L22-L28)는 새 `ExButton`을 초기화해 반환합니다. 그룹에는 [ExButtonGroup::addButton()](../../libex2/exux/exbuttongroup.h)으로 등록합니다. |
-| 버튼 이미지 | [ExRes::loadImage()](../../libex2/exux/excore.h#L112-L118)로 등록한 이미지 ID를 [ExLabel::setSrc()](../../libex2/exux/exbasic.h#L212-L218)에 전달합니다. `setFit()`으로 배치 방식을 바꿀 수 있습니다. 기본값 `ExFitContain`은 가로세로 비율을 유지하며 이미지 전체를 버튼 안에 맞춥니다. |
-| XML 위젯 이벤트 | [ExBasic::on()](../../libex2/exux/exbasic.h#L86-L88)에 [ExEvent](../../libex2/exux/excore.h#L59-L65) 값과 핸들러를 전달합니다. XML의 `onClick`은 C++의 `ExEvent::Click`에 대응합니다. |
+| 버튼 이미지 | [ExRes::loadImage()](../../libex2/exux/excore.h#L112-L118)로 등록한 이미지 ID를 [ExLabel::setSrc()](../../libex2/exux/exbasic.h#L215-L225)에 전달합니다. `setFit()`으로 배치 방식을 바꿀 수 있습니다. 기본값 `ExFitContain`은 가로세로 비율을 유지하며 이미지 전체를 버튼 안에 맞춥니다. |
+| XML 위젯 이벤트 | [ExBasic::on()](../../libex2/exux/exbasic.h#L89)에 [ExEvent](../../libex2/exux/excore.h#L59-L65) 값과 핸들러를 전달합니다. XML의 `onClick`은 C++의 `ExEvent::Click`에 대응합니다. |
 | 화면 배치 | [ExLayout](../refdoc/ko/api/ExLayout.md)은 빌린 위젯을 배치합니다. 가로·세로·격자·스택 배치가 있습니다. |
 | 대화상자와 리스트뷰 | [ExDialog](../refdoc/ko/api/ExDialog.md), [ExListView](../refdoc/ko/api/ExListView.md), [ExListModel](../refdoc/ko/api/ExListModel.md)을 사용합니다. |
 | 텍스트 입력과 작업 스레드 출력 | [ExTextField](../../libex2/exux/extextfield.h)는 한 줄이나 여러 줄을 편집합니다. [setText()](../refdoc/ko/api/ExTextField.md#settext)로 본문과 취소 시 복원할 값을 지정합니다. [ExSurface](../refdoc/ko/api/ExSurface.md)는 작업 스레드에서 완성한 프레임을 GUI에 전달합니다. |
@@ -2121,7 +2111,7 @@ struct Demo : ExWindow {
         if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(self->calcRect(), ExglCtx::Color(0.1, 0.1, frames * 0.2));
+        gl.fill_rect_rgba(self->calcRect(), ExglColor(0.1, 0.1, frames * 0.2));
         gl.restoreDraw();
     }
 

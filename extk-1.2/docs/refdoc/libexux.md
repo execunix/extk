@@ -4,6 +4,14 @@
 
 [API 레퍼런스](ko/api/README.md) · [App 색인](ko/app/README.md) · [작업 메모](../../libex2/exux/workmemo.md)
 
+## 2027-01-02 · 문단 배치와 그리기 컨텍스트
+
+- 공용 위젯 라이브러리의 링크 이름이 `libexux`로 바뀌었습니다. 정적 링크 순서는 `libexux`, `libex2`, 시스템 라이브러리입니다.
+- [ExCanvas](ko/api/ExCanvas.md#gc)는 콜백 사이에 컨텍스트를 재사용합니다. [ExBasic](ko/api/ExBasic.md)은 EXGL로 그립니다. 앱이 Cairo를 선택하면 [AppGl](ko/api/AppGl.md#appgl)을 통해 같은 픽셀 버퍼에 그립니다.
+- [ExTextLayout::Block](ko/api/ExTextLayout.md#block)은 문단을 배치하고 [ExRes](ko/api/ExRes.md#setfallbackfonts)는 대체 글꼴 순서를 지정합니다. [ExLabel](ko/api/ExLabel.md#setwrap)은 줄바꿈을, [ExTextField](ko/api/ExTextField.md#setmultiline)는 여러 줄 입력을 지원합니다.
+- [ExTextDocument](ko/api/ExTextDocument.md)는 UTF-8 문서를 관리합니다. [ExTextEditor](ko/api/ExTextEditor.md)는 선택과 편집을 처리하고 [ExClipboard](ko/api/ExClipboard.md)는 텍스트를 주고받습니다.
+- [ExHost](ko/api/ExHost.md#init)에서 앱을 초기화하고 [ExPath](ko/api/ExPath.md)로 파일 경로를 처리합니다. [ExProject](ko/api/ExProject.md)에서 문서와 프로젝트 저장 함수를 확인할 수 있습니다.
+
 ## 2026-12-31 · 생성 파일 보호와 편집기 입력
 
 - [extkbldr](ko/app/extkbldr.md#files)가 만드는 새 Makefile은 중간 파일을 `.<이름>.build/`에 저장하고 빌드와 `clean` 전에 실행 파일이 바뀌었는지 확인합니다. 편집기에서는 포인터 입력이 취소되면 드래그를 확정하지 않습니다.

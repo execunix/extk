@@ -4,7 +4,9 @@
  */
 
 #include "editorstyle.h"
+#if CONF_CAIRO
 #include "../../appcommon/appgl.h"
+#endif
 
 #include <algorithm>
 #include <initializer_list>
@@ -19,7 +21,13 @@
 
 namespace EditorStyle {
 
-static void drawBackground(AppGl& gl) {
+#if CONF_CAIRO
+using IconGl = AppGl;
+#else
+using IconGl = ExglCtx;
+#endif
+
+static void drawBackground(IconGl& gl) {
     const auto arc = [&gl](double x, double y, double radius, double start, double end) {
 #if CONF_CAIRO
         cairo_arc(gl, x, y, radius, start, end);
@@ -31,21 +39,35 @@ static void drawBackground(AppGl& gl) {
     arc(42., 42., 10., 0., 1.57079633);
     arc(10., 42., 10., 1.57079633, 3.14159265);
     arc(10., 10., 10., 3.14159265, 4.71238898);
-    gl.set_source_rgb(FD8V(0x19U), FD8V(0x1BU), FD8V(0x22U));
+#if CONF_CAIRO
+    cairo_set_source_rgb(gl, FD8V(0x19U), FD8V(0x1BU), FD8V(0x22U));
+    cairo_fill(gl);
+#else
+    gl.setSourceRgb(FD8V(0x19U), FD8V(0x1BU), FD8V(0x22U));
     gl.fill();
+#endif
 }
 
 // The horizontal menu mark and square window icon share the same outlines.
 template <typename Composite>
-static void drawLetters(AppGl& gl, bool square, Composite composite) {
+static void drawLetters(IconGl& gl, bool square, Composite composite) {
     constexpr uint32 red = 0xFFFF464FU, green = 0xFF26E387U, blue = 0xFF3688FFU;
     const auto glyph = [&](int x, int y, uint32 color, std::initializer_list<ExPoint> points) {
-        gl.move_to(x + points.begin()->x, y + points.begin()->y);
+#if CONF_CAIRO
+        cairo_move_to(gl, x + points.begin()->x, y + points.begin()->y);
         for (auto p = points.begin() + 1; p != points.end(); ++p)
-            gl.line_to(x + p->x, y + p->y);
-        gl.close_path();
-        gl.set_source_rgb(FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U), FD8V(color & 255U));
+            cairo_line_to(gl, x + p->x, y + p->y);
+        cairo_close_path(gl);
+        cairo_set_source_rgb(gl, FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U), FD8V(color & 255U));
+        cairo_fill(gl);
+#else
+        gl.moveTo(x + points.begin()->x, y + points.begin()->y);
+        for (auto p = points.begin() + 1; p != points.end(); ++p)
+            gl.lineTo(x + p->x, y + p->y);
+        gl.closePath();
+        gl.setSourceRgb(FD8V((color >> 16) & 255U), FD8V((color >> 8) & 255U), FD8V(color & 255U));
         gl.fill();
+#endif
         composite();
     };
     glyph(0, 0, red, {{0,0}, {17,0}, {17,5}, {6,5}, {6,9}, {15,9}, {15,14},
@@ -59,7 +81,7 @@ static void drawLetters(AppGl& gl, bool square, Composite composite) {
 }
 
 #if CONF_CAIRO
-static void paintLogo(AppGl& gl, const ExglCtx::Rect& r) {
+static void paintLogo(AppGl& gl, const ExglRect& r) {
     cairo_t* const c = gl.gc();
     const bool square = r.w == r.h;
     cairo_save(c);
@@ -84,12 +106,12 @@ static void paintLogo(AppGl& gl, const ExglCtx::Rect& r) {
     cairo_restore(c);
 }
 
-void drawLogo(ExglCtx& gl, const ExglCtx::Rect& r) {
+void drawLogo(ExglCtx& gl, const ExglRect& r) {
     auto* const canvas = gl.getCanvas();
     if (!canvas || !canvas->prepare<AppGl>()) return;
     AppGl& cr = canvas->gc<AppGl>();
     if (!cr.saveDraw()) return;
-    cr.identityMatrix();
+    cairo_identity_matrix(cr);
     cr.clip(gl.damage);
     paintLogo(cr, r);
     cr.restoreDraw();
@@ -140,7 +162,7 @@ static void paintLogo(ExImage& image) {
     }
 }
 
-void drawLogo(ExglCtx& gl, const ExglCtx::Rect& r) {
+void drawLogo(ExglCtx& gl, const ExglRect& r) {
     struct MenuLogo {
         ExCanvas layer;
         MenuLogo() {

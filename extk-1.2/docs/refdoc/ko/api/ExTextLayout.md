@@ -281,7 +281,7 @@ public:
 
 `ExTextLayout::Block`의 선언입니다. `gc`에는 [`shape()`](#shape)와 같은 조건으로 글꼴을 설정합니다. `text`에는 UTF-8 원문을, `box`에는 유한한 좌표와 0 이상의 너비와 높이를 지정합니다. `index`는 0부터 세는 표시 줄 번호입니다. `dx`와 `dy`는 그릴 때만 더하는 이동 거리입니다.
 
-`styles`를 생략하면 전체 문단에 현재 그리기 소스를 사용합니다. `styles`에는 겹치지 않는 원문 UTF-8 바이트 범위 `[start, end)`를 시작 위치 순으로 전달합니다. `color`는 알파를 미리 곱하지 않은 `0xAARRGGBB` 값입니다.
+`styles`를 생략하면 전체 문단에 현재 그리기 소스를 사용합니다. `styles`에는 겹치지 않는 원문 UTF-8 바이트 범위 `[start, end)`를 시작 위치 순으로 전달합니다. `color`에는 알파를 곱하기 전의 `0xAARRGGBB` 값을 지정합니다. 글자색을 적용할 때 [`ExImage::premultiplyArgb()`](ExImage.md#premultiplyargb)가 한 번 변환합니다.
 
 **Library**
 

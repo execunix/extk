@@ -106,12 +106,12 @@ bool AppTextLayout::shapeNative(cairo_scaled_font_t* font, std::string_view text
     return true;
 }
 
-bool AppTextLayout::shape(AppGl::Context* cr, std::string_view text, float64 tabWidth, float64 cellWidth) {
+bool AppTextLayout::shape(cairo_t* cr, std::string_view text, float64 tabWidth, float64 cellWidth) {
     offsets = exGraphemeBoundaries(text);
     return shapeRun(cr, text, tabWidth, cellWidth, false);
 }
 
-bool AppTextLayout::shapeRun(AppGl::Context* cr, std::string_view text, float64 tabWidth, float64 cellWidth, bool rtl) {
+bool AppTextLayout::shapeRun(cairo_t* cr, std::string_view text, float64 tabWidth, float64 cellWidth, bool rtl) {
     glyphs.clear();
     runs.clear();
     fallbackFont.reset();
@@ -187,7 +187,7 @@ size_t AppTextLayout::byteAt(float64 x) const noexcept {
     return exTextNearestByte(offsets, positions, x);
 }
 
-ExglCtx::Point AppTextLayout::align(AppGl::Context* cr, const ExglCtx::Rect& rc, uint32 flags) const {
+ExglPoint AppTextLayout::align(cairo_t* cr, const ExglRect& rc, uint32 flags) const {
     cairo_font_extents_t fe{};
     // Adjacent runs always use different faces. Query each face at most once.
     if (runs.size() <= 1) {
@@ -222,7 +222,7 @@ ExglCtx::Point AppTextLayout::align(AppGl::Context* cr, const ExglCtx::Rect& rc,
     return ExglText::align(ExglTextMetrics::from(fe, te), rc, flags);
 }
 
-void AppTextLayout::draw(AppGl::Context* cr, float64 x, float64 baseline) const {
+void AppTextLayout::draw(cairo_t* cr, float64 x, float64 baseline) const {
     if (glyphs.empty()) return;
     cairo_save(cr);
     cairo_translate(cr, x, baseline);
@@ -236,7 +236,7 @@ void AppTextLayout::draw(AppGl::Context* cr, float64 x, float64 baseline) const 
     cairo_restore(cr);
 }
 
-bool AppTextBlock::layout(AppGl::Context* cr, std::string_view text, const AppGl::Rect& box,
+bool AppTextBlock::layout(cairo_t* cr, std::string_view text, const ExglRect& box,
                           const ExTextLayout::Block::Options& options) {
     blockHeight = 0.;
     runs.clear();
@@ -262,20 +262,20 @@ bool AppTextBlock::layout(AppGl::Context* cr, std::string_view text, const AppGl
         }
         if (keep) {
             shaped.resize(run.slot);
-            shaped.push_back({std::move(line), AppGl::Point(0., 0.)});
+            shaped.push_back({std::move(line), ExglPoint(0., 0.)});
         }
         return true;
     };
     if (!plan.layout(text, box, options, fe.height, fe.descent, shape)) return false;
     shaped.resize(plan.runs.size());
     for (size_t i = 0; i < shaped.size(); ++i)
-        shaped[i].origin = AppGl::Point(plan.runs[i].x, plan.runs[i].baseline);
+        shaped[i].origin = ExglPoint(plan.runs[i].x, plan.runs[i].baseline);
     blockHeight = plan.height;
     runs.swap(shaped);
     return true;
 }
 
-void AppTextBlock::draw(AppGl::Context* cr, float64 dx, float64 dy) const {
+void AppTextBlock::draw(cairo_t* cr, float64 dx, float64 dy) const {
     for (const auto& run : runs)
         run.layout.draw(cr, run.origin.x + dx, run.origin.y + dy);
 }
@@ -302,44 +302,44 @@ int32 wgtStateOf(const ExWgtRes* const wgtres) noexcept
 }
 
 /**
- * @brief RGBA 색상을 현재 소스로 지정한다.
- *
- * 알파를 포함한 네 성분을 그대로 전달하므로 이후 채우기와 선 그리기에 투명도가 적용된다.
- *
- * @param gl 소스 색상을 변경할 AppGl 문맥.
- * @param color 적용할 색상과 알파.
- */
-void setSourceColor(AppGl& gl, const AppGl::Color& color)
-{
-    gl.set_source_rgba(color.r, color.g, color.b, color.a);
-}
-
-/**
  * @brief 둥근 사각형의 닫힌 경로를 구성한다.
  *
  * 기존 경로를 비우고 네 모서리에 호를 추가한다. 반지름이 높이의 절반을 넘으면 높이에 맞춰 줄인다.
  *
- * @param gl 경로를 만들 AppGl 문맥.
+ * @param gl 경로를 만들 DemoGl 문맥.
  * @param rc 사각형의 위치와 크기.
  * @param radius 모서리 반지름.
  */
-void pathRoundRect(AppGl& gl, const AppGl::Rect& rc, const float64 radius)
+void pathRoundRect(DemoGl& gl, const ExglRect& rc, const float64 radius)
 {
     const float64 r = ((radius * 2.) > rc.h) ? (rc.h / 2.) : radius;
     const float64 x2 = rc.x + rc.w;
     const float64 y2 = rc.y + rc.h;
     const float64 pi_h = pi / 2.;
 
-    gl.new_path();
+#if CONF_CAIRO
+    cairo_new_path(gl);
+    if (!(r > 0.)) {
+        cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+        return;
+    }
+    cairo_arc(gl, rc.x + r, rc.y + r, r, pi, pi + pi_h);
+    cairo_arc(gl, x2 - r, rc.y + r, r, pi + pi_h, 0.);
+    cairo_arc(gl, x2 - r, y2 - r, r, 0., pi_h);
+    cairo_arc(gl, rc.x + r, y2 - r, r, pi_h, pi);
+    cairo_close_path(gl);
+#else
+    gl.newPath();
     if (!(r > 0.)) {
         gl.rectangle(rc.x, rc.y, rc.w, rc.h);
         return;
     }
-    gl::arc(gl, rc.x + r, rc.y + r, r, pi, pi + pi_h);
-    gl::arc(gl, x2 - r, rc.y + r, r, pi + pi_h, 0.);
-    gl::arc(gl, x2 - r, y2 - r, r, 0., pi_h);
-    gl::arc(gl, rc.x + r, y2 - r, r, pi_h, pi);
-    gl.close_path();
+    gl.arc(rc.x + r, rc.y + r, r, pi, pi + pi_h);
+    gl.arc(x2 - r, rc.y + r, r, pi + pi_h, 0.);
+    gl.arc(x2 - r, y2 - r, r, 0., pi_h);
+    gl.arc(rc.x + r, y2 - r, r, pi_h, pi);
+    gl.closePath();
+#endif
 }
 
 /**
@@ -348,23 +348,33 @@ void pathRoundRect(AppGl& gl, const AppGl::Rect& rc, const float64 radius)
  * 경로를 채운 뒤 유지해 같은 경계를 1픽셀 선으로 그린다. 채우기와 테두리는 각각 전달받은 RGBA 값을
  * 사용한다.
  *
- * @param gl 현재 손상 영역으로 클립된 AppGl 문맥.
+ * @param gl 현재 손상 영역으로 클립된 DemoGl 문맥.
  * @param rc 패널의 위치와 크기.
  * @param radius 모서리 반지름.
  * @param fill 패널의 내부 색상과 알파.
  * @param line 테두리 색상과 알파.
  */
-void drawPane(AppGl& gl, const AppGl::Rect& rc, const float64 radius,
-              const AppGl::Color& fill, const AppGl::Color& line)
+void drawPane(DemoGl& gl, const ExglRect& rc, const float64 radius,
+              const ExglColor& fill, const ExglColor& line)
 {
     pathRoundRect(gl, rc, radius);
-    setSourceColor(gl, fill);
-    gl.fill_preserve();
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, fill.r, fill.g, fill.b, fill.a);
+    cairo_fill_preserve(gl);
 
-    gl.set_line_width(1.);
-    gl::antialias(gl);
-    setSourceColor(gl, line);
+    cairo_set_line_width(gl, 1.);
+    cairo_set_antialias(gl, CAIRO_ANTIALIAS_GRAY);
+    cairo_set_source_rgba(gl, line.r, line.g, line.b, line.a);
+    cairo_stroke(gl);
+#else
+    gl.setSourceRgba(fill.r, fill.g, fill.b, fill.a);
+    gl.fillPreserve();
+
+    gl.setLineWidth(1.);
+    gl.setAntialias(ExglAntialias::Gray);
+    gl.setSourceRgba(line.r, line.g, line.b, line.a);
     gl.stroke();
+#endif
 }
 
 /**
@@ -373,7 +383,7 @@ void drawPane(AppGl& gl, const AppGl::Rect& rc, const float64 radius,
  * 둥근 모서리는 안티앨리어싱으로 배경이 비칠 수 있다. 작은 패널이나
  * 반투명 스킨에서는 빈 영역을 지정해 이전 배치의 불투명 영역을 지운다.
  */
-void setPaneOpaque(ExWidget& widget, const int32 radius, const AppGl::Color& fill)
+void setPaneOpaque(ExWidget& widget, const int32 radius, const ExglColor& fill)
 {
     const int32 w = widget.area.w;
     const int32 h = widget.area.h;
@@ -393,43 +403,69 @@ void setPaneOpaque(ExWidget& widget, const int32 radius, const AppGl::Color& fil
  * 짝홀 채우기 규칙으로 오버레이에서 둥근 패널을 제외한다. 패널은 현재 스킨의 알파를 사용해 밑에
  * 있던 화면 위에 직접 합성한다.
  *
- * @param gl 현재 손상 영역으로 클립된 AppGl 문맥.
+ * @param gl 현재 손상 영역으로 클립된 DemoGl 문맥.
  * @param bounds 어두운 막이 덮는 오버레이 전체 사각형.
  * @param dialog Panel in window coordinates.
  * @param damage Original clip for this draw callback.
  */
-void drawModalPane(AppGl& gl, const AppGl::Rect& bounds, const ExRect& dialog, const ExRegion* damage)
+void drawModalPane(DemoGl& gl, const ExglRect& bounds, const ExRect& dialog, const ExRegion* damage)
 {
     constexpr float64 radius = 8.;
-    const AppGl::Rect pane(dialog);
+    const ExglRect pane(dialog);
 
+    const auto& scrim = res.c.modal_scrim;
     // Cut the rounded panel out of the scrim so the panel tints the scene directly.
-    gl::save(gl);
+#if CONF_CAIRO
+    cairo_save(gl);
+    pathRoundRect(gl, pane, radius);
+    cairo_rectangle(gl, bounds.x, bounds.y, bounds.w, bounds.h);
+    cairo_set_fill_rule(gl, CAIRO_FILL_RULE_EVEN_ODD);
+    cairo_set_source_rgba(gl, scrim.r, scrim.g, scrim.b, scrim.a);
+    cairo_fill(gl);
+    cairo_restore(gl);
+#else
+    gl.save();
     pathRoundRect(gl, pane, radius);
     gl.rectangle(bounds.x, bounds.y, bounds.w, bounds.h);
-    gl::evenOdd(gl);
-    setSourceColor(gl, res.c.modal_scrim);
+    gl.setFillRule(ExglFillRule::EvenOdd);
+    gl.setSourceRgba(scrim.r, scrim.g, scrim.b, scrim.a);
     gl.fill();
-    gl::restore(gl);
+    gl.restore();
+#endif
 
     drawPane(gl, pane, radius, res.c.modal_pane, res.c.line);
 
     // Multiple moves before a paint can split the title across clip bands.
     // Use one clip for the text only if it lies entirely inside the damage.
     if (damage->n_boxes > 1 && damage->contain(ExBox(dialog)) == Ex_OverlapIn) {
-        gl::resetClip(gl);
+#if CONF_CAIRO
+        cairo_reset_clip(gl);
+        cairo_rectangle(gl, pane.x, pane.y, pane.w, pane.h);
+        cairo_clip(gl);
+#else
+        gl.resetClip();
         gl.rectangle(pane.x, pane.y, pane.w, pane.h);
-        gl::clip(gl);
+        gl.clip();
+#endif
     }
 }
 
-void fillGradient(AppGl& gl, const AppGl::Rect& rc, const AppGl::Color* face)
+void fillGradient(DemoGl& gl, const ExglRect& rc, const ExglColor* face)
 {
+#if CONF_CAIRO
+    auto* const pattern = cairo_pattern_create_linear(rc.x, rc.y, rc.x, rc.y + rc.h);
+    cairo_pattern_add_color_stop_rgba(pattern, 0., face[0].r, face[0].g, face[0].b, face[0].a);
+    cairo_pattern_add_color_stop_rgba(pattern, 1., face[1].r, face[1].g, face[1].b, face[1].a);
+    cairo_set_source(gl, pattern);
+    cairo_pattern_destroy(pattern);
+    cairo_fill_preserve(gl);
+#else
     ExglPattern pattern(rc.x, rc.y, rc.x, rc.y + rc.h);
     pattern.addColorStop(0., face[0].r, face[0].g, face[0].b, face[0].a);
     pattern.addColorStop(1., face[1].r, face[1].g, face[1].b, face[1].a);
-    gl.set_source(pattern);
-    gl.fill_preserve();
+    gl.setSource(pattern);
+    gl.fillPreserve();
+#endif
 }
 
 /**
@@ -438,18 +474,18 @@ void fillGradient(AppGl& gl, const AppGl::Rect& rc, const AppGl::Color* face)
  * 버튼 상태의 두 색으로 세로 그라디언트를 만들고, Ex_Set 상태에는 강조색을 합성한다. 포커스를 얻은
  * 버튼에는 더 굵은 강조 테두리를 사용한다.
  *
- * @param gl 현재 손상 영역으로 클립된 AppGl 문맥.
+ * @param gl 현재 손상 영역으로 클립된 DemoGl 문맥.
  * @param wgtres 버튼의 위치, 크기, 선택 상태를 제공하는 리소스.
  * @param text 라벨 문자열. nullptr이면 위젯 이름을 사용한다.
  * @param font_size 라벨의 글자 크기.
  */
-void drawButton(AppGl& gl, const ExWgtRes* const wgtres,
+void drawButton(DemoGl& gl, const ExWgtRes* const wgtres,
                 const char* const text, const float64 font_size, AppTextCache* cache)
 {
-    const AppGl::Rect rc(wgtres->calcRect());
+    const ExglRect rc(wgtres->calcRect());
     const int32 state = wgtStateOf(wgtres);
 
-    const AppGl::Color* face = &res.c.btn_N[0];
+    const ExglColor* face = &res.c.btn_N[0];
     switch (state) {
         case WgtHighlight: face = &res.c.btn_H[0]; break;
         case WgtPressed:   face = &res.c.btn_P[0]; break;
@@ -464,22 +500,36 @@ void drawButton(AppGl& gl, const ExWgtRes* const wgtres,
     // Ex_Set marks a latched button: the selected page in the navigation bar
     // or a toggle that is on. Tint the face instead of changing its shape.
     if (wgtres->getFlags(Ex_Set) != 0U) {
-        setSourceColor(gl, res.c.accent_tint);
-        gl.fill_preserve();
+        const auto& tint = res.c.accent_tint;
+#if CONF_CAIRO
+        cairo_set_source_rgba(gl, tint.r, tint.g, tint.b, tint.a);
+        cairo_fill_preserve(gl);
+#else
+        gl.setSourceRgba(tint.r, tint.g, tint.b, tint.a);
+        gl.fillPreserve();
+#endif
     }
 
     // The focus ring is drawn with the accent color and a thicker line, so
     // that it stays visible for a user who navigates with the keypad only.
     const bool focused = (wgtres->getFlags(Ex_Focused) != 0U);
-    const AppGl::Color& line = (focused ? res.c.accent : res.c.line);
-    gl.set_line_width((focused ? 2.4 : 1.));
-    gl::roundJoin(gl);
-    gl::antialias(gl);
-    setSourceColor(gl, line);
+    const ExglColor& line = (focused ? res.c.accent : res.c.line);
+#if CONF_CAIRO
+    cairo_set_line_width(gl, (focused ? 2.4 : 1.));
+    cairo_set_line_join(gl, CAIRO_LINE_JOIN_ROUND);
+    cairo_set_antialias(gl, CAIRO_ANTIALIAS_GRAY);
+    cairo_set_source_rgba(gl, line.r, line.g, line.b, line.a);
+    cairo_stroke(gl);
+#else
+    gl.setLineWidth((focused ? 2.4 : 1.));
+    gl.setLineJoin(ExglLineJoin::Round);
+    gl.setAntialias(ExglAntialias::Gray);
+    gl.setSourceRgba(line.r, line.g, line.b, line.a);
     gl.stroke();
+#endif
 
     const char* const label = ((text != nullptr) ? text : wgtres->getName());
-    const AppGl::Color& fg = ((state == WgtGhost) ? res.c.fg_dim : res.c.fg);
+    const ExglColor& fg = ((state == WgtGhost) ? res.c.fg_dim : res.c.fg);
     drawText(gl, label, rc, font_size, fg, ExglText::Center | ExglText::VCenter, false, cache);
 }
 
@@ -488,7 +538,7 @@ void drawButton(AppGl& gl, const ExWgtRes* const wgtres,
  *
  * 요청한 굵기의 글꼴을 선택한다. 글꼴 리소스가 없으면 기본 글꼴을 사용한다.
  *
- * @param gl 텍스트를 그릴 AppGl 문맥.
+ * @param gl 텍스트를 그릴 DemoGl 문맥.
  * @param text 표시할 널 종료 문자열.
  * @param rc 정렬의 기준이 되는 사각형.
  * @param font_size 글자 크기.
@@ -496,14 +546,26 @@ void drawButton(AppGl& gl, const ExWgtRes* const wgtres,
  * @param align ExglText의 가로·세로 정렬 플래그.
  * @param bold 굵은 글꼴을 선택하면 true.
  */
-void drawText(AppGl& gl, const char* const text, const AppGl::Rect& rc,
-              const float64 font_size, const AppGl::Color& color,
+void drawText(DemoGl& gl, const char* const text, const ExglRect& rc,
+              const float64 font_size, const ExglColor& color,
               const uint32 align, const bool bold, AppTextCache* cache)
 {
     auto* const face = bold ? res.f.gothic_B.crf : res.f.gothic.crf;
+#if CONF_CAIRO
+    cairo_set_font_face(gl, face);
+    cairo_set_font_size(gl, font_size);
+#else
     gl.set_font(face, font_size);
-    if (text) exDrawText<AppTextLayout>(gl.gc(), text, rc, align, [&] { setSourceColor(gl, color); },
-                                         cache, face, font_size);
+#endif
+    if (text) {
+        exDrawText<AppTextLayout>(gl.gc(), text, rc, align, [&] {
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, color.r, color.g, color.b, color.a);
+#else
+            gl.setSourceRgba(color.r, color.g, color.b, color.a);
+#endif
+        }, cache, face, font_size);
+    }
 }
 
 } // namespace demo2

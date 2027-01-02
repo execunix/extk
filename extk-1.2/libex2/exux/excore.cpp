@@ -5,7 +5,7 @@
 
 #include "excore.h"
 #include "explat.h"
-#include <exglfont.h>
+#include <exgl.h>
 
 #include <cerrno>
 #include <climits>

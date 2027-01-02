@@ -88,10 +88,17 @@ The default [`ExBasic::onDraw()`](../../../../libex2/exux/exbasic.cpp) uses EXGL
 ```cpp
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         drawButton(gl, wgtres, getText().c_str(), 15., caption.get());
@@ -103,9 +110,9 @@ void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion*
 }
 ```
 
-In the EXGL build, [`AppGl`](../../../../appcommon/appgl.h) is an alias for `ExglCtx`.
+The EXGL build uses `ExglCtx` directly. Only the Cairo build includes [appgl.h](../../../../appcommon/appgl.h).
 In the Cairo build, [`prepare<AppGl>()`](../../../../appcommon/appgl.cpp) prepares a context that shares the canvas pixels.
-`saveDraw()` preserves the state and path. `identityMatrix()` and `clip(damage)` set the origin and drawing region.
+After `saveDraw()` preserves the state and path, reset the transform with `cairo_identity_matrix(gl)` or `gl.identityMatrix()`. Then `gl.clip(damage)` applies the origin and drawing region.
 [`drawButton()`](../../../../appdemo2/src/view/drawing.cpp) uses `calcRect()` to position the background and label.
 `restoreDraw()` restores the previous state and path and synchronizes the pixels.
 

@@ -4,6 +4,14 @@
 
 [API reference](en/api/README.md) · [Application index](en/app/README.md) · [Implementation notes](../../libex2/exux/workmemo.en.md)
 
+## 2027-01-02 · Paragraph layout and drawing contexts
+
+- The shared widget library now links as `libexux`. For static builds, link `libexux`, `libex2`, and system libraries in that order.
+- [ExCanvas](en/api/ExCanvas.md#gc) reuses contexts across callbacks. [ExBasic](en/api/ExBasic.md) draws with EXGL. Apps that select Cairo use [AppGl](en/api/AppGl.md#appgl) to draw into the same pixel buffer.
+- [ExTextLayout::Block](en/api/ExTextLayout.md#block) lays out paragraphs, and [ExRes](en/api/ExRes.md#setfallbackfonts) sets the fallback font order. [ExLabel](en/api/ExLabel.md#setwrap) supports wrapping, and [ExTextField](en/api/ExTextField.md#setmultiline) supports multiline input.
+- [ExTextDocument](en/api/ExTextDocument.md) manages UTF-8 documents. [ExTextEditor](en/api/ExTextEditor.md) handles selection and editing, and [ExClipboard](en/api/ExClipboard.md) transfers text.
+- Initialize the app with [ExHost](en/api/ExHost.md#init) and handle file paths with [ExPath](en/api/ExPath.md). See [ExProject](en/api/ExProject.md) for document and project save functions.
+
 ## 2026-12-31 · Protecting generated files and handling editor input
 
 - New Makefiles from [extkbldr](en/app/extkbldr.md#files) store intermediate files in `.<name>.build/` and check for changes to the executable before building or running `clean`. The editor discards a drag when pointer input is canceled.

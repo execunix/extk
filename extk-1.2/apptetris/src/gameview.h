@@ -30,7 +30,7 @@ private:
     uint32 tick(ExTimer*, ExCbInfo*);
     void damageShape(const TetrisGame::Shape& shape);
     void invalidate(int x, int y, int w, int h);
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglRect& rc) override;
     void block(ExglCtx* gc, double x, double y, double size, int piece, bool ghost = false) const;
 
     TetrisGame model;

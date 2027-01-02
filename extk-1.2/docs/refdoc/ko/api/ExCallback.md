@@ -478,7 +478,7 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 
 **Description**
 
-`operator()`는 전달받은 캔버스, 위젯 리소스와 영역으로 콜백을 호출합니다. 콜백에서 [컨텍스트](ExCanvas.md#gc)를 빌리고 `saveDraw()`, `identityMatrix()`, `clip(damage)` 순서로 그리기를 준비합니다. 그린 뒤에는 `restoreDraw()`로 복원합니다.
+`operator()`는 전달받은 캔버스, 위젯 리소스와 영역으로 콜백을 호출합니다. 콜백에서 [컨텍스트](ExCanvas.md#gc)를 빌리고 `saveDraw()`에 성공하면 EXGL의 `identityMatrix()` 또는 Cairo의 `cairo_identity_matrix(gl)`을 호출한 뒤 `gl.clip(damage)`로 영역을 지정합니다. 그린 뒤에는 `restoreDraw()`로 복원합니다.
 
 캔버스는 `ExCanvas*`, 위젯과 변경 영역은 `const ExWgtRes*`와 `const ExRegion*`로 받습니다. 변경 영역으로 그리기를 제한합니다.
 
@@ -971,16 +971,15 @@ struct Draggable {
 
 ```cpp
 #include <extk2.h>
-#include <appgl.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        if (!canvas->prepare<AppGl>()) return;
-        AppGl& gl = canvas->gc<AppGl>();
+        if (!canvas->isReady()) return;
+        ExglCtx& gl = canvas->gc();
         if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
+        gl.fill_rect_rgba(ExglRect(wgt->calcRect()), ExglColor(.1, .1, .1));
         gl.restoreDraw();
     }
 public:
@@ -997,18 +996,17 @@ public:
 
 ```cpp
 #include <extk2.h>
-#include <appgl.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        if (!canvas->prepare<AppGl>()) return;
-        AppGl& gl = canvas->gc<AppGl>();
+        if (!canvas->isReady()) return;
+        ExglCtx& gl = canvas->gc();
         if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+        gl.fill_rect_rgba(ExglRect(wgt->calcRect()), ExglColor(shade, shade, shade));
         gl.restoreDraw();
     })) return false;
     widget.drawFunc = std::move(draw);

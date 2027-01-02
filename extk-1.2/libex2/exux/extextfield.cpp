@@ -6,7 +6,7 @@
 #include "extextfield.h"
 #include "exclipboard.h"
 #include "extextlayout_p.h"
-#include <exglctx.h>
+#include <exgl.h>
 
 #include <algorithm>
 #include <cmath>
@@ -408,13 +408,13 @@ ExRect ExTextField::textCursorRect() const {
                   1, std::max(1, static_cast<int32>(std::round(cursor.h))));
 }
 
-void ExTextField::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExTextField::paint(ExglCtx& gl, const ExglRect& rc) {
     paintFrame(gl, rc);
-    const ExglCtx::Rect in(rc.x + 6., rc.y, textWidth(), rc.h);
+    const ExglRect in(rc.x + 6., rc.y, textWidth(), rc.h);
     paintText(gl, in, textColor(), ExTheme::get().textDim);
 }
 
-void ExTextField::paintText(ExglCtx& gl, const ExglCtx::Rect& in, uint32 color, uint32 hintColor) const {
+void ExTextField::paintText(ExglCtx& gl, const ExglRect& in, uint32 color, uint32 hintColor) const {
     auto* const gff = fontFace();
     if (!gff) return;
     gl.set_font(gff, fontPx());

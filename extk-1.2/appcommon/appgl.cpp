@@ -4,7 +4,7 @@
  */
 
 #include "appgl.h"
-#include <exgltypes.h>
+#include <exgl.h>
 #include "explat.h"
 #include <ft2build.h>
 #include <cairo-ft.h>
@@ -45,17 +45,6 @@ template<> bool ExCanvas::prepare<AppGl>() noexcept {
 template<> AppGl& ExCanvas::gc<AppGl>() noexcept {
     if (!releaseAdapter) std::terminate();
     return *std::launder(reinterpret_cast<AppGl*>(adapter));
-}
-
-void AppGl::set_source(const Pattern& pattern)
-{
-    auto* const source = cairo_pattern_create_linear(pattern.x0(), pattern.y0(), pattern.x1(), pattern.y1());
-    for (int i = 0; i < pattern.count(); ++i) {
-        const auto& stop = pattern.stop(i);
-        cairo_pattern_add_color_stop_rgba(source, stop.offset, stop.r, stop.g, stop.b, stop.a);
-    }
-    cairo_set_source(gc(), source);
-    cairo_pattern_destroy(source);
 }
 
 AppGl::ImageSurface AppGl::surface(const ExImage& image) noexcept
@@ -228,16 +217,22 @@ AppGl::~AppGl() noexcept
     ExglSurface::markDirty(target);
 }
 
+static void clipRegion(cairo_t* cr, const ExRegion* region) noexcept
+{
+    for (int32 i = 0; i < region->n_boxes; ++i) {
+        const auto& box = region->boxes[i];
+        cairo_rectangle(cr, box.l, box.t, double(box.r) - box.l, double(box.b) - box.t);
+    }
+    cairo_clip(cr);
+}
+
 AppGl::AppGl(ExImage* image, int ox, int oy, const ExRegion* const damage) noexcept
     : target(image), context(cairo_create(surface(*image).get()))
 {
     cairo_surface_mark_dirty(cairo_get_target(context));
     cairo_translate(context, -double(ox), -double(oy));
     cairo_new_path(context);
-    if (damage) {
-        set_region(damage);
-        cairo_clip(context);
-    }
+    if (damage) clipRegion(context, damage);
 }
 
 bool AppGl::saveDraw() noexcept
@@ -272,10 +267,7 @@ void AppGl::clip(const ExRegion* region) noexcept
 {
     if (depth > 1) cairo_reset_clip(context);
     if (canvas) cairo_translate(context, -double(canvas->origin.x), -double(canvas->origin.y));
-    if (region) {
-        set_region(region);
-        cairo_clip(context);
-    }
+    if (region) clipRegion(context, region);
 }
 
 void AppGl::restoreDraw() noexcept
@@ -300,34 +292,6 @@ void AppGl::restoreDraw() noexcept
     if (cairo_status(context) != CAIRO_STATUS_SUCCESS) AppGlStorage::fail(canvas);
 }
 
-void AppGl::set_region(const ExRegion* srcrgn)
-{
-    cairo_t* cr = context;
-    for (int32 i = 0; i < srcrgn->n_boxes; i++) {
-        cairo_rectangle(cr,
-                        (float64)srcrgn->boxes[i].u.ul.x,
-                        (float64)srcrgn->boxes[i].u.ul.y,
-                        double(srcrgn->boxes[i].r) - srcrgn->boxes[i].l,
-                        double(srcrgn->boxes[i].b) - srcrgn->boxes[i].t);
-    }
-}
-
-void AppGl::fill_rect_rgba(const Rect& r, const Color& c)
-{
-    cairo_t* cr = context;
-    cairo_set_source_rgba(cr, c.r, c.g, c.b, c.a);
-    cairo_rectangle(cr, r.x, r.y, r.w, r.h);
-    cairo_fill(cr);
-}
-
-void AppGl::fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c)
-{
-    cairo_t* cr = context;
-    cairo_set_source_rgba(cr, c.r, c.g, c.b, c.a);
-    cairo_rectangle(cr, x, y, w, h);
-    cairo_fill(cr);
-}
-
 ExglTextMetrics AppGl::textMetrics(const char* text) const
 {
     cairo_text_extents_t te{};
@@ -344,14 +308,7 @@ void exDrawText(AppGl& gl, const char* text, const ExglColor& color, const ExglR
 
 void exDrawText(AppGl& gl, const char* text, const ExglColor& color, const ExglPoint& point)
 {
-    gl.set_source_rgb(color.r, color.g, color.b);
-    gl.move_to(point.x, point.y);
-    cairo_show_text(gl.gc(), text);
-}
-
-void AppGl::set_font(cairo_font_face_t* font, float64 size)
-{
-    cairo_t* cr = context;
-    cairo_set_font_face(cr, font);
-    cairo_set_font_size(cr, size);
+    cairo_set_source_rgb(gl, color.r, color.g, color.b);
+    cairo_move_to(gl, point.x, point.y);
+    cairo_show_text(gl, text);
 }

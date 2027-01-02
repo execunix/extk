@@ -8,14 +8,19 @@
 
 #include <exux2.h>
 #include <exhost.h>
+#if CONF_CAIRO
 #include "../../../../appcommon/appgl.h"
+using TestGl = AppGl;
+#else
+using TestGl = ExglCtx;
+#endif
 #include <array>
 #include <cassert>
 #include <utility>
 
 static_assert(!noexcept(std::declval<ExHost&>().setBackdrop(0U)));
-static_assert(std::is_same_v<decltype(std::declval<ExCanvas&>().gc<AppGl>()), AppGl&>);
-static_assert(noexcept(std::declval<ExCanvas&>().gc<AppGl>()));
+static_assert(std::is_same_v<decltype(std::declval<ExCanvas&>().gc<TestGl>()), TestGl&>);
+static_assert(noexcept(std::declval<ExCanvas&>().gc<TestGl>()));
 
 // The application decides what a canvas backend does and when to use it.
 struct ExAppGl {
@@ -23,14 +28,20 @@ struct ExAppGl {
 
     void draw(ExCanvas* cv, const ExRegion* damage)
     {
-        assert(cv->prepare<AppGl>());
-        AppGl& gl = cv->gc<AppGl>();
+        assert(cv->prepare<TestGl>());
+        TestGl& gl = cv->gc<TestGl>();
         assert(gl.saveDraw());
+#if CONF_CAIRO
+        cairo_identity_matrix(gl);
+#else
         gl.identityMatrix();
+#endif
         gl.clip(damage);
         ++draws;
-        gl.fill_rect_rgba(4, 6, 10, 8, AppGl::Color(0., 1., 0.));
 #if CONF_CAIRO
+        cairo_set_source_rgba(gl, 0., 1., 0., 1.);
+        cairo_rectangle(gl, 4, 6, 10, 8);
+        cairo_fill(gl);
         auto* const target = cairo_get_target(gl);
         assert(cairo_image_surface_get_data(target) == cv->fbo.bits);
         assert(cairo_image_surface_get_stride(target) == cv->fbo.bpl);
@@ -40,6 +51,7 @@ struct ExAppGl {
         cairo_fill(gl);
         assert(cairo_status(gl) == CAIRO_STATUS_SUCCESS);
 #else
+        gl.fill_rect_rgba(4, 6, 10, 8, ExglColor(0., 1., 0.));
         gl.set_source_rgb(0., 0., 1.);
         gl.rectangle(5, 7, 1, 1);
         gl.fill();
@@ -133,40 +145,69 @@ inline void testNestedDraw()
     gc.restore();
     assert(!gc.depth && !gc.hasCurrentPoint());
 
-    assert(canvas.prepare<AppGl>());
-    auto& gl = canvas.gc<AppGl>();
+    assert(canvas.prepare<TestGl>());
+    auto& gl = canvas.gc<TestGl>();
     assert(gl.saveDraw());
+#if CONF_CAIRO
+    cairo_identity_matrix(gl);
+#else
     gl.identityMatrix();
+#endif
     gl.clip(&damage);
-    gl.set_source_rgb(0., 0., 1.);
-    gl.move_to(11., 21.);
-    assert(canvas.prepare<AppGl>() && &gl == &canvas.gc<AppGl>());
+#if CONF_CAIRO
+    cairo_set_source_rgb(gl, 0., 0., 1.);
+    cairo_move_to(gl, 11., 21.);
+#else
+    gl.setSourceRgb(0., 0., 1.);
+    gl.moveTo(11., 21.);
+#endif
+    assert(canvas.prepare<TestGl>() && &gl == &canvas.gc<TestGl>());
     assert(gl.saveDraw());
+#if CONF_CAIRO
+    cairo_identity_matrix(gl);
+#else
     gl.identityMatrix();
+#endif
     gl.clip(&other);
-    gl.set_source_rgb(1., 1., 0.);
+#if CONF_CAIRO
+    cairo_set_source_rgb(gl, 1., 1., 0.);
+    cairo_paint(gl);
+    cairo_move_to(gl, 13., 20.);
+#else
+    gl.setSourceRgb(1., 1., 0.);
     gl.paint();
-    gl.move_to(13., 20.);
+    gl.moveTo(13., 20.);
+#endif
     gl.restoreDraw();
     assert(!canvas.resize(1, 1));
 #if CONF_CAIRO
     double x, y;
     cairo_get_current_point(gl, &x, &y);
     assert(x == 11. && y == 21. && cairo_in_clip(gl, 11., 21.) && !cairo_in_clip(gl, 10., 20.));
+    cairo_paint(gl);
 #else
     assert(gl.hasCurrentPoint() && gl.damage == &damage);
-#endif
     gl.paint();
+#endif
     gl.restoreDraw();
     assert(pixels[0][0] == 0xffffff00U && pixels[0][3] == 0xffffff00U && !pixels[0][1]);
     assert(pixels[1][1] == 0xff0000ffU && !pixels[1][4]);
     // Empty damage suppresses all writes. Null damage permits the entire buffer.
     const ExRegion empty;
     assert(gl.saveDraw());
+#if CONF_CAIRO
+    cairo_identity_matrix(gl);
+#else
     gl.identityMatrix();
+#endif
     gl.clip(&empty);
-    gl.set_source_rgb(1., 1., 1.);
+#if CONF_CAIRO
+    cairo_set_source_rgb(gl, 1., 1., 1.);
+    cairo_paint(gl);
+#else
+    gl.setSourceRgb(1., 1., 1.);
     gl.paint();
+#endif
     gl.restoreDraw();
     assert(!pixels[0][1] && pixels[1][1] == 0xff0000ffU);
     assert(gc.saveDraw());
@@ -177,28 +218,37 @@ inline void testNestedDraw()
     assert(pixels[0][1] == 0xffff0000U);
 #if CONF_CAIRO
     assert(gl.saveDraw());
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(nullptr);
     cairo_rectangle(gl, 11., 20., 1., 1.);
     cairo_new_sub_path(gl);
     assert(gl.saveDraw());
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(&other);
-    gl.move_to(12., 22.);
+    cairo_move_to(gl, 12., 22.);
     gl.restoreDraw();
     assert(!cairo_has_current_point(gl) && cairo_in_fill(gl, 11.5, 20.5));
-    gl.set_source_rgba(0., 0., 1., .5);
-    gl.fill();
+    cairo_set_source_rgba(gl, 0., 0., 1., .5);
+    cairo_fill(gl);
     gl.restoreDraw();
     assert(pixels[0][1] == 0xff7f0080U);
 #endif
-    assert(canvas.resize(2, 3) && canvas.prepare<AppGl>());
-    auto& resized = canvas.gc<AppGl>();
+    assert(canvas.resize(2, 3) && canvas.prepare<TestGl>());
+    auto& resized = canvas.gc<TestGl>();
     assert(resized.saveDraw());
+#if CONF_CAIRO
+    cairo_identity_matrix(resized);
+#else
     resized.identityMatrix();
+#endif
     resized.clip(&damage);
-    resized.set_source_rgb(1., 0., 0.);
+#if CONF_CAIRO
+    cairo_set_source_rgb(resized, 1., 0., 0.);
+    cairo_paint(resized);
+#else
+    resized.setSourceRgb(1., 0., 0.);
     resized.paint();
+#endif
     resized.restoreDraw();
     assert(pixels[1][1] == 0xffff0000U && pixels[1][2] == 0xff0000ffU && canvas.fbo.bpl == 24);
 
@@ -233,8 +283,8 @@ inline void testNestedDraw()
         assert(gc && !gc->getCanvas());
         {
             AppGl cr(*gc);
-            cr.set_source_rgb(0., 1., 0.);
-            cr.paint();
+            cairo_set_source_rgb(cr, 0., 1., 0.);
+            cairo_paint(cr);
         }
         uint32 pixel = 0;
         assert(image.getPixel(0, 0, pixel) && pixel == 0xff00ff00U);
@@ -272,7 +322,7 @@ inline void testDrawCallbacks()
         assert(gl.saveDraw());
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(4, 6, 10, 8, ExglCtx::Color(1., 0., 0.));
+        gl.fill_rect_rgba(4, 6, 10, 8, ExglColor(1., 0., 0.));
         gl.restoreDraw();
     }));
     draw();
@@ -289,7 +339,7 @@ inline void testDrawCallbacks()
     assert(backend.draws == 2 && pixels[13] == 0xffff0000U);
     {
         ExglCtx gl(&canvas, &damage);
-        gl.fill_rect_rgba(5, 7, 1, 1, ExglCtx::Color(1., 1., 1.));
+        gl.fill_rect_rgba(5, 7, 1, 1, ExglColor(1., 1., 1.));
     }
     assert(pixels[13] == 0xffffffffU);
 

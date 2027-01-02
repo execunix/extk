@@ -61,8 +61,8 @@ public:
         gl.identityMatrix();
         gl.clip(damage);
         const uint32 c = host->backdrop;
-        gl.fill_rect_rgba(ExglCtx::Rect(wgtres->calcRect()),
-                          ExglCtx::Color(FD8V((c >> 16) & 0xFFU), FD8V((c >> 8) & 0xFFU), FD8V(c & 0xFFU), 1.));
+        gl.fill_rect_rgba(ExglRect(wgtres->calcRect()),
+                          ExglColor(FD8V((c >> 16) & 0xFFU), FD8V((c >> 8) & 0xFFU), FD8V(c & 0xFFU), 1.));
         gl.restoreDraw();
     }
 

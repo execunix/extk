@@ -32,7 +32,7 @@
   <text x="226" y="268" text-anchor="middle" class="b">Direct pixels    ExImage</text>
   <text x="226" y="292" text-anchor="middle" class="label" style="font-size:13px">exglBitmapFill · exglBitmapDrawBox · exglBitmapBlit</text>
   <rect x="498" y="239" width="392" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="694" y="268" text-anchor="middle" class="b">Surface    AppGl</text>
+  <text x="694" y="268" text-anchor="middle" class="b">Surface    ExglCtx / AppGl</text>
   <text x="694" y="292" text-anchor="middle" class="label">Origin · damage · drawing state</text>
   <path d="M226 311V344" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M694 311V331H465V344" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>

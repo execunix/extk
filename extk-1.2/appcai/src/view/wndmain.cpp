@@ -3,7 +3,9 @@
  * SPDX-License-Identifier:     MIT
  */
 
+#if CONF_CAIRO
 #include "../../../appcommon/appgl.h"
+#endif
 #include "wndmain.h"
 
 #include <algorithm>
@@ -51,12 +53,12 @@ public:
     }
 
 private:
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override
+    void paint(ExglCtx& gl, const ExglRect& rc) override
     {
         auto* const gc = &gl;
         paintFrame(gl, rc);
         if (rc.w < 6. || rc.h < 6.) return;
-        const ExglCtx::Rect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
+        const ExglRect body(rc.x + 2., rc.y + 2., rc.w - 4., rc.h - 4.);
         if (frame) {
             fillRoundRect(gc, body, 0., 0xFF05080DU);
             ExImage image;
@@ -70,14 +72,14 @@ private:
                 auto* const canvas = gl.getCanvas();
                 if (canvas && canvas->prepare<AppGl>() && canvas->gc<AppGl>().saveDraw()) {
                     AppGl& cr = canvas->gc<AppGl>();
-                    cr.identityMatrix();
+                    cairo_identity_matrix(cr);
                     cr.clip(gl.damage);
                     cairo_translate(cr, x, y);
                     cairo_scale(cr, scale, scale);
-                    cr.set_source_surface(&image, 0., 0.);
+                    cairo_set_source_surface(cr, AppGl::surface(image).get(), 0., 0.);
                     cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_PAD);
-                    cr.rectangle(0., 0., frame->width, frame->height);
-                    cr.fill();
+                    cairo_rectangle(cr, 0., 0., frame->width, frame->height);
+                    cairo_fill(cr);
                     cr.restoreDraw();
                 }
 #else
@@ -88,7 +90,7 @@ private:
         const uint32 color = active ? Accent : Border;
         strokeRoundRect(gc, rc, 0., 2., color);
         if (rc.w < 76. || rc.h < 30.) return;
-        const ExglCtx::Rect badge(rc.x + 7., rc.y + 7., 62., 19.);
+        const ExglRect badge(rc.x + 7., rc.y + 7., 62., 19.);
         fillRoundRect(gc, badge, 4., active ? Accent : 0xD70B111BU);
         drawText(gl, getText(), badge, ExAlignCenter, ExAlignMiddle, active ? Background : Ink, 11.);
         if (rc.w < 100. || rc.h < 64.) return;
@@ -97,7 +99,7 @@ private:
             drawText(gl, statusText(status), {body.x, body.y + 11., body.w, body.h - 11.},
                      ExAlignCenter, ExAlignMiddle, tone, 13.);
         } else if (status == State::Ended || status == State::Error) {
-            const ExglCtx::Rect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
+            const ExglRect notice(rc.x + 7., rc.y + rc.h - 28., 86., 21.);
             fillRoundRect(gc, notice, 4., 0xE00B111BU);
             drawText(gl, statusText(status), notice, ExAlignCenter, ExAlignMiddle, tone, 12.);
         }

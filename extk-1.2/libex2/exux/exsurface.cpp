@@ -123,7 +123,7 @@ void ExSurface::draw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* d
     if (!gl.saveDraw()) return;
     gl.identityMatrix();
     gl.clip(damage);
-    if (opaque) gl.fill_rect_rgba(rc, ExglCtx::Color(0., 0., 0.));
+    if (opaque) gl.fill_rect_rgba(rc, ExglColor(0., 0., 0.));
     if (frames && frames->front) gl.drawImage(*frames->front, rc.x, rc.y, rc.w, rc.h);
     gl.restoreDraw();
 }

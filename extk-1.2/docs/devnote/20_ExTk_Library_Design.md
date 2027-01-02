@@ -385,9 +385,9 @@ C++에서 직접 만드는 버튼은 `ExButton`, XML `<Button>`에서 생성하�
 | --- | --- | --- | --- |
 | [ExBasic](../../libex2/exux/exbasic.h) | [ExWidget](../../libex2/extk/exwidget.h) | **`ExTkWidget`** | `ExWidget`을 상속해 속성 조회, ID 검색과 이름이 있는 이벤트를 지원합니다. |
 | [ExEvent](../../libex2/exux/excore.h#L59-L65) | [ExEvCnt](../../libex2/excu/exthread.h#L21-L51) | **`ExTkEvent`** | `Click`, `Change`, `Press`, `Release`를 구분하는 열거형입니다. `ExEvCnt`는 스레드 간 알림 횟수를 누적합니다. |
-| [ExLabel](../../libex2/exux/exbasic.h#L212-L242) | [ExImage](../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage`는 이미지 데이터를 관리합니다. `ExLabel`은 이미지와 문구를 그리며 `ExButton`은 이 두 기능을 상속합니다. |
+| [ExLabel](../../libex2/exux/exbasic.h#L215-L225) | [ExImage](../../libex2/extk/eximage.h) | **`ExImageView`** | `ExImage`는 이미지 데이터를 관리합니다. `ExLabel`은 이미지와 문구를 그리며 `ExButton`은 이 두 기능을 상속합니다. |
 
-검토1안에서는 XML 태그 `<Image>`를 유지하고 생성 코드에 `ExImageView`와 `ExTkEvent::Click`을 쓰도록 제안했습니다. 현재 위젯 등록표는 `<Image>`에 [ExLabel::createImage()](../../libex2/exux/exbasic.cpp#L566-L578)를, `<Label>`에 [ExLabel::create()](../../libex2/exux/exbasic.cpp#L628-L634)를 연결합니다. XML 속성 `onClick`은 그대로 사용하고 [코드 생성기](../../libex2/exux/excodegen.cpp#L121-L124)는 [exEventCpp()](../../libex2/exux/excore.cpp#L36-L47)가 반환한 `ExEvent::Click`을 출력합니다.
+검토1안에서는 XML 태그 `<Image>`를 유지하고 생성 코드에 `ExImageView`와 `ExTkEvent::Click`을 쓰도록 제안했습니다. 현재 위젯 등록표는 `<Image>`에 [ExLabel::createImage()](../../libex2/exux/exbasic.cpp#L586)를, `<Label>`에 [ExLabel::create()](../../libex2/exux/exbasic.h#L234)를 연결합니다. XML 속성 `onClick`은 그대로 사용하고 [코드 생성기](../../libex2/exux/excodegen.cpp#L123-L125)는 [exEventCpp()](../../libex2/exux/excore.cpp#L32-L43)가 반환한 `ExEvent::Click`을 출력합니다.
 
 검토1안의 상속 관계는 `ExWidget` → `ExTkWidget` → `ExImageView`였습니다. [현재 구현](../../libex2/exux/exbasic.h)에서 C++ 버튼의 상속 관계는 `ExWidget` → `ExBasic` → `ExLabel` → [ExButton](../../libex2/exux/exbutton.h)입니다. XML `<Button>`이 만드는 `ExXmlButton`은 `ExBasic`을 직접 상속합니다.
 

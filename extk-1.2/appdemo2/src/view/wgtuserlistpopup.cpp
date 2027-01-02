@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtuserlistpopup.h"
@@ -29,18 +29,25 @@ static constexpr int32 footer_height = 36;
  */
 void WgtUserListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         const ExRect bounds(widget->calcRect());
 
         ExRect dialog(drag.rect());
         dialog.move(bounds.x, bounds.y);
-        drawModalPane(gl, AppGl::Rect(bounds), dialog, damage);
-        drawText(gl, res.s.user_profiles_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 190, 32),
+        drawModalPane(gl, ExglRect(bounds), dialog, damage);
+        drawText(gl, res.s.user_profiles_title, ExglRect(dialog.x + margin, dialog.y + 12, 190, 32),
                  20., res.c.fg, ExglText::Left | ExglText::VCenter, true);
     } catch (...) {
         gl.restoreDraw();
@@ -60,14 +67,21 @@ void WgtUserListPopup::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const Ex
 void WgtUserListPopup::onDrawFrame(ExCanvas* canvas, const ExWgtRes* widget,
                                   const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         const bool focused = widget->getFlags(Ex_Focused) != 0U;
-        drawPane(gl, AppGl::Rect(widget->calcRect()), 6., res.c.transparent,
+        drawPane(gl, ExglRect(widget->calcRect()), 6., res.c.transparent,
                  focused ? res.c.accent : res.c.line);
     } catch (...) {
         gl.restoreDraw();
@@ -87,10 +101,17 @@ void WgtUserListPopup::onDrawFrame(ExCanvas* canvas, const ExWgtRes* widget,
 void WgtUserListPopup::onDrawSummary(ExCanvas* canvas, const ExWgtRes* widget,
                                     const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         char text[64];
@@ -103,7 +124,7 @@ void WgtUserListPopup::onDrawSummary(ExCanvas* canvas, const ExWgtRes* widget,
         } else {
             (void)std::snprintf(text, sizeof(text), "%zu / %zu", draft.size(), max_user_profiles);
         }
-        drawText(gl, text, AppGl::Rect(widget->calcRect()), 14., res.c.fg_dim,
+        drawText(gl, text, ExglRect(widget->calcRect()), 14., res.c.fg_dim,
                  ExglText::Right | ExglText::VCenter);
     } catch (...) {
         gl.restoreDraw();

@@ -57,9 +57,9 @@ In the drawing callback, make the following three distinctions: [Executable `Sce
 | --- | --- |
 | The panel has no dedicated canvas. | Draw the panel contents on the target passed to the callback. |
 | The target is `panel.canvas`. | Draw the panel itself into the dedicated image. The renderer traverses the children. |
-| The target differs from the panel’s dedicated canvas. | Get the position with `const ExRect r = panel.calcRect()`. Composite the image, including its children, with `gl.set_source_surface(&panel.canvas->fbo, r.x, r.y)` and `gl.paint()`. |
+| The target differs from the panel’s dedicated canvas. | Get the position with `const ExRect r = panel.calcRect()`. Composite the image, including its children, with `cairo_set_source_surface(gl, AppGl::surface(panel.canvas->fbo).get(), r.x, r.y)` and `cairo_paint(gl)`. |
 
-In all three cases, call `gl.clip(damage)` after `gl.saveDraw()` and `gl.identityMatrix()`. [`AppGl`](../../../appcommon/appgl.cpp) reflects the canvas origin and restricts the drawing to the received area. Subtract the panel origin from the window coordinates of `calcRect()` again, and the composite position is incompatible.
+In all three cases, call `gl.clip(damage)` after `gl.saveDraw()` and `cairo_identity_matrix(gl)`. [`AppGl`](../../../appcommon/appgl.cpp) reflects the canvas origin and restricts the drawing to the received area. Subtract the panel origin from the window coordinates of `calcRect()` again, and the composite position is incompatible.
 
 **Copy the child’s pixels to the parent as well.** [`Culling4ST::layer()`](../../../libex2/extk/exrender.cpp) uses `visualRgn` for the panel background and `canvas->copyRgn` for compositing onto the parent. An opaque button’s pixels remain in the compositing region even though the panel skips them when drawing its background. An opaque widget in front of the panel excludes the pixels it covers from the compositing region. When compositing, use the `damage` passed to the callback. Clipping it again to `visualRgn` leaves a gap where the button belongs.
 

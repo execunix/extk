@@ -9,7 +9,7 @@
 ---
 ## 1. 어떤 개선을 측정하나요?
 
-`8eb306e`에서 [ExRender](../../libex2/extk/exrender.cpp)는 전용 캔버스 안에서 그릴 영역과 부모에 합성할 `copyRgn`을 분리했습니다. [ExWindow::render(painted)](../../libex2/extk/exwindow.cpp#L631)로 이번 프레임에서 `ExWindow`에 반영한 영역도 얻을 수 있습니다. 이 예제는 현재 구현에서 같은 패널에 전용 캔버스를 사용할 때와 직접 그릴 때를 비교합니다.
+`8eb306e`에서 [ExRender](../../libex2/extk/exrender.cpp)는 전용 캔버스 안에서 그릴 영역과 부모에 합성할 `copyRgn`을 분리했습니다. [ExWindow::render(painted)](../../libex2/extk/exwindow.cpp#L640)로 이번 프레임에서 `ExWindow`에 반영한 영역도 얻을 수 있습니다. 이 예제는 현재 구현에서 같은 패널에 전용 캔버스를 사용할 때와 직접 그릴 때를 비교합니다.
 
 **이동 거리가 같아도 내용이 바뀌면 캐시 재사용 조건이 달라집니다.** `move`와 `color+move`의 윈도우 갱신 면적은 같습니다. 두 경우의 `fills`를 비교하면 내용을 다시 그렸는지 알 수 있습니다. [패널의 재사용 조건](02_ExRender_OwnGC_Analysis.md#4-재사용이-깨지는-조건)과 [겹친 위젯의 예](04_ExRender_Visual_Analysis.md)도 함께 확인하면 됩니다.
 
@@ -84,14 +84,14 @@ struct Scene {
         if (!target->prepare<AppGl>()) return;
         AppGl& gl = target->gc<AppGl>();
         if (!gl.saveDraw()) return;
-        gl.identityMatrix();
+        cairo_identity_matrix(gl);
         gl.clip(damage);
         if (w == &window) {
             cairo_set_source_rgb(gl, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {
             ++copies;
             const auto r = panel.calcRect();
-            gl.set_source_surface(&panel.canvas->fbo, r.x, r.y);
+            cairo_set_source_surface(gl, AppGl::surface(panel.canvas->fbo).get(), r.x, r.y);
         } else {
             ++fills;
             cairo_set_source_rgb(gl, panel.value, 1 - panel.value, 0);
@@ -230,7 +230,7 @@ done
 
 - **위치만 변경** — `own move`에서 패널을 다시 채우는 작업은 256회 모두 생략했습니다. 그래도 부모에 256회 합성하고 이전 자리를 복원합니다. 이 단색 장면에서는 직접 그릴 때보다 p50이 900 ns 길었습니다.
 - **색상과 위치를 함께 변경** — [이동 전에 요청한 갱신](../../libex2/extk/exrender.cpp#L105)이 남아 있으면 새 위치에 맞게 전용 캔버스를 다시 그립니다. `own color+move`는 `own move`와 같은 2,048픽셀을 `ExWindow`에 반영하면서 패널도 매번 채웠습니다. 두 행의 차이에는 전용 버퍼 지우기와 그리기 등 여러 작업이 포함됩니다.
-- **변경 없음** — [렌더링 진입점](../../libex2/extk/exrender.cpp#L204)에서 가림 재계산과 그리기를 모두 건너뜁니다. 빈 프레임에서도 호출과 시계 읽기 비용이 남으며, 전용 캔버스는 6,144 B의 버퍼를 계속 보유합니다.
+- **변경 없음** — [렌더링 진입점](../../libex2/extk/exrender.cpp#L212)에서 가림 재계산과 그리기를 모두 건너뜁니다. 빈 프레임에서도 호출과 시계 읽기 비용이 남으며, 전용 캔버스는 6,144 B의 버퍼를 계속 보유합니다.
 
 이전 기록은 AMD Ryzen 7 PRO 4750G, Linux x86-64, g++ 13.3.0, Cairo 1.18.0, `-O2`, X11 정적 빌드에서 CPU 주파수와 부하를 고정하지 않고 한 번 실행한 값입니다. 이동 시 직접 그리기와 전용 캔버스의 p50/p95는 각각 1,854/1,913 ns, 2,715/3,036 ns였고, 색상 변경 시에는 902/932 ns, 3,156/3,196 ns였습니다. 두 호스트의 시간 차이로 코드 변경에 따른 속도 향상을 계산할 수는 없습니다.
 

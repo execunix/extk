@@ -7,6 +7,7 @@
 #define __wndmain_h__
 
 #include <extk2.h>
+#include "../res.h"
 #include "wgtchannels.h"
 #include "wgtcoretest.h"
 #include "wgtmenu.h"
@@ -21,6 +22,8 @@ inline ExBox localBox(const ExCanvas& canvas, const ExBox& box) noexcept {
     const auto& origin = canvas.origin;
     return ExBox(box.l - origin.x, box.t - origin.y, box.r - origin.x, box.b - origin.y);
 }
+
+void drawButtonFace(DemoGl& gl, const ExWgtRes* wgtres, const ExglRect& rc, bool gradient, bool alpha);
 
 namespace DemoAnimation {
 

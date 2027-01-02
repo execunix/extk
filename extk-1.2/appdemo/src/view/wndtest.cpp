@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "wndmain.h"
 #include "wndtest.h"
@@ -14,64 +13,35 @@
 
 void WndTest::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     if (wgtres == this) {
-        const uint32 rgb = static_cast<uint32>(reinterpret_cast<uintptr_t>(wgtres)) & 0xffffffU;
+        const uint32 argb = 0xff000000U | static_cast<uint32>(reinterpret_cast<uintptr_t>(wgtres));
         for (int i = 0; i < damage->n_boxes; i++)
-            exglBitmapFill(canvas->fbo, localBox(*canvas, damage->boxes[i]), rgb, ExglFillMode::Rgb);
+            exglBitmapFill(canvas->fbo, localBox(*canvas, damage->boxes[i]), argb);
     }
 }
 
 void WndTest::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    AppGl::Rect rc(wgtres->calcRect());
-    AppGl::Point p2(rc.p2());
-
-    gl.new_path();
-    gl.move_to(rc.x + 4, rc.y + 1);
-    gl.line_to(p2.x - 4, rc.y + 1);
-    gl.line_to(p2.x - 1, rc.y + 4);
-    gl.line_to(p2.x - 1, p2.y - 4);
-    gl.line_to(p2.x - 4, p2.y - 1);
-    gl.line_to(rc.x + 4, p2.y - 1);
-    gl.line_to(rc.x + 1, p2.y - 4);
-    gl.line_to(rc.x + 1, rc.y + 4);
-    gl.close_path();
-
-    AppGl::Color pc0; // pattern color offset 0.f
-    AppGl::Color pc1; // pattern color offset 1.f
-    if (wgtres->getFlags(Ex_PtrEntered)) {
-        pc0.setv(112, 224, 224, 255);
-        pc1.setv(64, 128, 128, 128);
-    } else {
-        pc0.setv(64, 128, 128, 255);
-        pc1.setv(16, 64, 64, 128);
-    }
-    ExglPattern pattern(rc.x, rc.y, p2.x, p2.y);
-    pattern.addColorStop(0.f, pc0.r, pc0.g, pc0.b, pc0.a);
-    pattern.addColorStop(1.f, pc1.r, pc1.g, pc1.b, pc1.a);
-    gl.set_source(pattern);
-    gl.fill_preserve();
-
-    AppGl::Color lc; // line color
-    if (wgtres->getFlags(Ex_Focused)) {
-        lc.setv(64, 255, 64, 255);
-    } else if (wgtres->getFlags(Ex_ButPressed)) {
-        lc.setv(255, 255, 255, 255);
-    } else {
-        uint32 c = ((uint64)wgtres) & 0xffffff;
-        lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 255);
-    }
-    gl.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
-    gl.round_stroke();
-    gl.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
-    gl.stroke();
-
+    const ExglRect rc(wgtres->calcRect());
+    drawButtonFace(gl, wgtres, rc, true, true);
     const char* text = wgtres == &btns0[4] ? "Close" : wgtres->getName();
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic.crf);
+    cairo_set_font_size(gl, 12.f);
+#else
     gl.set_font(res.f.gothic.crf, 12.f);
-    exDrawText(gl, text, AppGl::Color(0.f), rc);
+#endif
+    exDrawText(gl, text, ExglColor(0.f), rc);
     gl.restoreDraw();
 }
 

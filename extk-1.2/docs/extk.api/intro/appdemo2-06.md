@@ -88,10 +88,17 @@ appdemo2는 윈도우의 캔버스를 함께 사용합니다. 별도 캔버스�
 ```cpp
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         drawButton(gl, wgtres, getText().c_str(), 15., caption.get());
@@ -103,9 +110,9 @@ void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion*
 }
 ```
 
-EXGL 구성에서 [`AppGl`](../../../appcommon/appgl.h)은 `ExglCtx`의 별칭입니다.
+EXGL 구성에서는 `ExglCtx`를 직접 사용합니다. [appgl.h](../../../appcommon/appgl.h)는 Cairo 구성에서만 포함합니다.
 Cairo 구성에서 [`prepare<AppGl>()`](../../../appcommon/appgl.cpp)은 캔버스 픽셀을 공유하는 컨텍스트를 준비합니다.
-`saveDraw()`로 상태와 경로를 저장한 뒤 `identityMatrix()`와 `clip(damage)`로 원점과 영역을 지정합니다.
+`saveDraw()`로 상태와 경로를 저장한 뒤 `cairo_identity_matrix(gl)` 또는 `gl.identityMatrix()`로 변환을 초기화합니다. 이어서 `gl.clip(damage)`로 원점과 영역을 지정합니다.
 [`drawButton()`](../../../appdemo2/src/view/drawing.cpp)은 `calcRect()`로 버튼 위치를 구해 배경과 레이블을 그립니다.
 `restoreDraw()`는 이전 상태와 경로를 복원하고 픽셀을 동기화합니다.
 

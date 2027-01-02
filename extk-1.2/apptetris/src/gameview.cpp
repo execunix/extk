@@ -4,7 +4,9 @@
  */
 
 #include "gameview.h"
+#if CONF_CAIRO
 #include "../../appcommon/appgl.h"
+#endif
 #include <exmodule.h>
 #include <explat.h>
 
@@ -246,7 +248,7 @@ bool GameView::handleKey(const ExKey& key) {
 
 void GameView::block(ExglCtx* gc, double x, double y, double size, int piece, bool ghost) const {
     const uint32 color = Colors[piece];
-    const ExglCtx::Rect face(x + 1.5, y + 1.5, size - 3., size - 3.);
+    const ExglRect face(x + 1.5, y + 1.5, size - 3., size - 3.);
     if (ghost) {
         fillRoundRect(gc, face, 4., color & 0x20FFFFFFU);
         strokeRoundRect(gc, face, 4., 1.5, color & 0xACFFFFFFU);
@@ -257,7 +259,7 @@ void GameView::block(ExglCtx* gc, double x, double y, double size, int piece, bo
     fillRoundRect(gc, {x + 4., y + 3., size - 8., 3.}, 1.5, 0x70FFFFFFU);
 }
 
-void GameView::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void GameView::paint(ExglCtx& gl, const ExglRect& rc) {
     paintFrame(gl, rc);
     ExglCtx* const gc = &gl;
     gc->save();
@@ -266,7 +268,7 @@ void GameView::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
     double x1, y1, x2, y2;
     gc->clipExtents(x1, y1, x2, y2);
     if (x1 < Side) {
-        const ExglCtx::Rect frame(BoardX - 12, BoardY - 12, BoardW + 24, BoardH + 24);
+        const ExglRect frame(BoardX - 12, BoardY - 12, BoardW + 24, BoardH + 24);
         fillRoundRect(gc, frame, 18., Surface);
         strokeRoundRect(gc, frame, 18., 1., 0xFF333D56U);
         gc->save();
@@ -277,34 +279,43 @@ void GameView::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         auto* const canvas = gl.getCanvas();
         if (canvas && canvas->prepare<AppGl>() && canvas->gc<AppGl>().saveDraw()) {
             AppGl& cr = canvas->gc<AppGl>();
-            cr.identityMatrix();
+            cairo_identity_matrix(cr);
             cr.clip(gl.damage);
             const auto& m = gl.getMatrix();
             const cairo_matrix_t matrix{m.xx(), m.yx(), m.xy(), m.yy(), m.x0(), m.y0()};
             cairo_transform(cr, &matrix);
-            cr.rectangle(0, 0, BoardW, BoardH);
+            cairo_rectangle(cr, 0, 0, BoardW, BoardH);
             cairo_clip(cr);
-#else
-        {
-            AppGl& cr = gl;
-#endif
-            cr.set_source_rgb(.045, .060, .102);
-            cr.paint();
-            cr.set_line_width(1.);
-            cr.set_source_rgba(.56, .65, .84, .12);
+            cairo_set_source_rgb(cr, .045, .060, .102);
+            cairo_paint(cr);
+            cairo_set_line_width(cr, 1.);
+            cairo_set_source_rgba(cr, .56, .65, .84, .12);
             for (int x = 1; x < TetrisGame::Width; ++x) {
-                cr.move_to(Cell * x + .5, 0);
-                cr.line_to(Cell * x + .5, BoardH);
+                cairo_move_to(cr, Cell * x + .5, 0);
+                cairo_line_to(cr, Cell * x + .5, BoardH);
             }
             for (int y = 1; y < TetrisGame::Height; ++y) {
-                cr.move_to(0, Cell * y + .5);
-                cr.line_to(BoardW, Cell * y + .5);
+                cairo_move_to(cr, 0, Cell * y + .5);
+                cairo_line_to(cr, BoardW, Cell * y + .5);
             }
-            cr.stroke();
-#if CONF_CAIRO
+            cairo_stroke(cr);
             cr.restoreDraw();
-#endif
         }
+#else
+        gl.setSourceRgb(.045, .060, .102);
+        gl.paint();
+        gl.setLineWidth(1.);
+        gl.setSourceRgba(.56, .65, .84, .12);
+        for (int x = 1; x < TetrisGame::Width; ++x) {
+            gl.moveTo(Cell * x + .5, 0);
+            gl.lineTo(Cell * x + .5, BoardH);
+        }
+        for (int y = 1; y < TetrisGame::Height; ++y) {
+            gl.moveTo(0, Cell * y + .5);
+            gl.lineTo(BoardW, Cell * y + .5);
+        }
+        gl.stroke();
+#endif
 
         const auto& board = model.board();
         for (int y = 0; y < TetrisGame::Height; ++y) {
@@ -367,7 +378,7 @@ void GameView::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
             const int y = 452 + i * 42;
             drawText(gl, commands[i], {4, y, 144, 30}, ExAlignLeft, ExAlignMiddle, Muted, 16.);
             const int w = i == 0 ? 112 : 76;
-            const ExglCtx::Rect box(SideW - w - 3, y, w, 30);
+            const ExglRect box(SideW - w - 3, y, w, 30);
             fillRoundRect(gc, box, 7., Surface);
             drawText(gl, keys[i], box, ExAlignCenter, ExAlignMiddle, Ink, 14.);
         }

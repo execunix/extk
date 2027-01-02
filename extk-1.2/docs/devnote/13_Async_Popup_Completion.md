@@ -6,7 +6,7 @@
 
 2026-12-24 · `dev-test`의 `534132c`를 기준으로 비동기 완료 통지를 비교한 시험 기록입니다.
 
-> **현재 API와의 차이** · `openNotify()`, `CbCompleted`와 `Reply`는 이 글의 시험 패치에만 있습니다. 현재 [`ExDialog::open()`과 `openInline()`](../refdoc/ko/api/ExDialog.md#open)은 시작 여부를 반환합니다. 시작하지 못하면 완료 함수를 호출하지 않습니다. 시작하면 [세션을 분리하고 포커스 복원을 시도한 뒤](../../libex2/exux/exdialog.cpp#L138-L180) 등록한 완료 함수를 한 번 호출합니다. 인자는 승인하면 `true`, 거절하거나 응답 전에 숨기거나 파기하면 `false`입니다. 완료 함수가 참조하는 수신자의 수명은 앱이 확인합니다.
+> **현재 API와의 차이** · `openNotify()`, `CbCompleted`와 `Reply`는 이 글의 시험 패치에만 있습니다. 현재 [`ExDialog::open()`과 `openInline()`](../refdoc/ko/api/ExDialog.md#open)은 시작 여부를 반환합니다. 시작하지 못하면 완료 함수를 호출하지 않습니다. 시작하면 [세션을 분리하고 포커스 복원을 시도한 뒤](../../libex2/exux/exdialog.cpp#L142-L184) 등록한 완료 함수를 한 번 호출합니다. 인자는 승인하면 `true`, 거절하거나 응답 전에 숨기거나 파기하면 `false`입니다. 완료 함수가 참조하는 수신자의 수명은 앱이 확인합니다.
 
 시험 코드와 패치, 실행 기록은 임시 디렉터리 `wip/main-watch/`에 두었다가 삭제했습니다. 본문의 시험 결과는 삭제 전에 기록한 값입니다.
 
@@ -17,13 +17,13 @@
 ---
 ## 1. 완료 통지는 ExDialog가 맡고 다음 동작은 화면이 정합니다
 
-현재 [`WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L593-L625)은 종료 확인과 설정을 동기식으로 처리합니다. `askModal()`이 돌아오면 호출한 자리에서 다음 동작을 정합니다. 비동기식으로 바꾸면 응답이 오는 시점에 어떤 팝업을 열었는지 알아야 합니다.
+현재 [`WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L631-L663)은 종료 확인과 설정을 동기식으로 처리합니다. `askModal()`이 돌아오면 호출한 자리에서 다음 동작을 정합니다. 비동기식으로 바꾸면 응답이 오는 시점에 어떤 팝업을 열었는지 알아야 합니다.
 
 제안한 방식에서는 설정을 열 때 `settings.openNotify(POPUP_SETTINGS, ++serial)`만 호출합니다. `ExDialog`는 열 때 받은 두 값을 세션에 보관합니다. 닫힐 때는 완료 사유를 더해 대화상자를 소유한 `ExWindow`에 알립니다. `libexux`는 앱이 정한 팝업 ID를 그대로 돌려주므로 앱의 `message.h`를 참조할 필요가 없습니다.
 
 | 호출 방법 | 호출부가 받는 값 | 완료를 처리하는 곳 |
 | --- | --- | --- |
-| 기존 [`exec()`](../../libex2/exux/exdialog.cpp#L302-L320) | 중첩 이벤트 루프를 마치고 승인 여부를 반환합니다. | 호출한 함수에서 반환값으로 분기합니다. |
+| 기존 [`exec()`](../../libex2/exux/exdialog.cpp#L306-L324) | 중첩 이벤트 루프를 마치고 승인 여부를 반환합니다. | 호출한 함수에서 반환값으로 분기합니다. |
 | 기존 [`open(initialFocus, completed)`](../../libex2/exux/exdialog.h#L51-L53) | 시작 여부를 반환합니다. | 요청마다 지정한 `Completion(bool)`이 승인 여부를 받습니다. |
 | 제안 `openNotify(id, request, initialFocus)` | 시작 여부를 반환합니다. `initialFocus`의 기본값은 `nullptr`입니다. | 화면에 한 번 연결한 `onPopupDone()`이 ID, 요청 번호, 완료 사유를 받습니다. |
 
@@ -97,7 +97,7 @@ public:
 };
 ```
 
-[`ExCbInfo`](../../libex2/excu/excallback.h#L22-L30)의 기존 필드만으로 필요한 값을 전달할 수 있습니다. [`ExListView`의 선택 통지](../../libex2/exux/exlistview.cpp#L387-L391)처럼 이벤트 종류(`type`)는 고정하고 세부 값은 `subtype`과 `data`로 전달합니다.
+[`ExCbInfo`](../../libex2/excu/excallback.h#L22-L30)의 기존 필드만으로 필요한 값을 전달할 수 있습니다. [`ExListView`의 선택 통지](../../libex2/exux/exlistview.cpp#L418-L422)처럼 이벤트 종류(`type`)는 고정하고 세부 값은 `subtype`과 `data`로 전달합니다.
 
 | 매개변수 | 예제에서 전달하는 값 | 완료 함수에서의 의미 |
 | --- | --- | --- |
@@ -126,12 +126,12 @@ public:
 2. 시작에 실패하면 방금 준비한 요청만 지웁니다. 이미 열려 있는 같은 ID의 요청은 그대로 둡니다.
 3. 완료 함수에서 `reply.request`로 편집본을 찾고 ID까지 확인합니다. 이미 무효화한 요청이면 건너뜁니다. 유효한 요청은 목록에서 먼저 꺼낸 뒤 저장하거나 버립니다.
 
-[첫 포커스를 전달하는 도중](../../libex2/exux/exdialog.cpp#L289-L300)에도 응답이 올 수 있어 이 순서를 지켜야 합니다. 재진입 시험에서는 첫 요청을 포커스 콜백에서 승인하고 완료 처리 중에 같은 팝업을 다시 엽니다. 첫 `openNotify()`가 반환될 때는 이미 두 번째 요청이 진행 중입니다. 반환 직후 첫 요청을 대기 상태로 기록하면 끝난 요청이 되살아납니다.
+[첫 포커스를 전달하는 도중](../../libex2/exux/exdialog.cpp#L293-L304)에도 응답이 올 수 있어 이 순서를 지켜야 합니다. 재진입 시험에서는 첫 요청을 포커스 콜백에서 승인하고 완료 처리 중에 같은 팝업을 다시 엽니다. 첫 `openNotify()`가 반환될 때는 이미 두 번째 요청이 진행 중입니다. 반환 직후 첫 요청을 대기 상태로 기록하면 끝난 요청이 되살아납니다.
 
 ---
 ## 4. 완료 콜백 순서도(Flowchart)
 
-[`exDismiss()`](../../libex2/exux/exdialog.cpp#L138-L166)는 끝난 세션을 목록에서 먼저 빼고 포커스 복원을 시도합니다. 그 과정에서 새 팝업이 열리거나 소유 `ExWindow`가 파괴될 수 있습니다. 시험 패치는 새 팝업의 요청과 섞이지 않도록 목록에서 분리한 세션 `s`에서 요청 값을 읽습니다. 통지 직전에는 수신자가 살아 있는지 다시 확인합니다.
+[`exDismiss()`](../../libex2/exux/exdialog.cpp#L142-L170)는 끝난 세션을 목록에서 먼저 빼고 포커스 복원을 시도합니다. 그 과정에서 새 팝업이 열리거나 소유 `ExWindow`가 파괴될 수 있습니다. 시험 패치는 새 팝업의 요청과 섞이지 않도록 목록에서 분리한 세션 `s`에서 요청 값을 읽습니다. 통지 직전에는 수신자가 살아 있는지 다시 확인합니다.
 
 ```cpp
 if (s.notifyId) {
@@ -163,7 +163,7 @@ if (s.notifyId) {
 | --- | --- | --- |
 | 저장 버튼으로 `accept()` 호출 | `Accepted` | 승인 시점의 편집본으로 저장을 시도합니다. |
 | 취소 버튼 또는 Esc로 `reject()` 호출 | `Rejected` | 편집본을 버리고 이전 화면으로 돌아갑니다. |
-| 응답 전에 팝업을 [숨김](../../libex2/exux/exdialog.cpp#L201-L211) 또는 [파괴](../../libex2/exux/exdialog.cpp#L335-L341) | 소유 `ExWindow`가 살아 있으면 `Cancelled` | 요청만 정리합니다. 닫힌 위젯에서 값을 읽지 않습니다. |
+| 응답 전에 팝업을 [숨김](../../libex2/exux/exdialog.cpp#L205-L215) 또는 [파괴](../../libex2/exux/exdialog.cpp#L339-L345) | 소유 `ExWindow`가 살아 있으면 `Cancelled` | 요청만 정리합니다. 닫힌 위젯에서 값을 읽지 않습니다. |
 | 소유 `ExWindow`까지 파괴 | 통지 생략 | 화면이 소유한 편집본도 함께 정리합니다. |
 | 열기 실패 | `false` 반환, 통지 없음 | 호출부가 실패한 요청만 정리합니다. |
 
@@ -172,22 +172,22 @@ if (s.notifyId) {
 ---
 ## 6. 설정 변경의 사용자 활동 다이어그램(User Activity Diagram)
 
-그림은 현재 `appdemo2`의 동기식 [설정 팝업](../../appdemo2/src/view/wgtsettings.cpp#L89-L126)과 [메인 윈도우의 저장 처리](../../appdemo2/src/view/wndmain.cpp#L709-L735)를 보여 줍니다. [Esc](../../libex2/exux/exdialog.cpp#L377-L381)로 닫으면 기존 설정을 유지합니다. 저장을 선택하면 파일 저장에 성공한 경우에만 새 스킨과 언어를 적용합니다.
+그림은 현재 `appdemo2`의 동기식 [설정 팝업](../../appdemo2/src/view/wgtsettings.cpp#L106-L143)과 [메인 윈도우의 저장 처리](../../appdemo2/src/view/wndmain.cpp#L747-L773)를 보여 줍니다. [Esc](../../libex2/exux/exdialog.cpp#L381-L385)로 닫으면 기존 설정을 유지합니다. 저장을 선택하면 파일 저장에 성공한 경우에만 새 스킨과 언어를 적용합니다.
 
 ![사용자와 설정 팝업, 메인 윈도우가 설정 변경을 처리하고 취소, 저장 성공, 저장 실패에 따라 각기 다른 결과를 표시하는 활동 다이어그램](img/13-04-settings-user-activity.svg)
 
 [사용자 활동 다이어그램 원본](img/13-04-settings-user-activity.svg)
 
-**사용자가 승인해도 저장에 실패할 수 있습니다.** [`WgtSettings::askModal()`](../../appdemo2/src/view/wgtsettings.cpp#L163-L186)은 `exec(gWatchGui, …)`에서 승인받으면 선택한 값을 편집본에 복사합니다. [`saveEnv()`](../../appdemo2/src/env.cpp#L598-L665)는 변경 내용을 저장할 때 잠금을 잡고 최신 파일을 다시 읽습니다. [`showSettings()`](../../appdemo2/src/view/wndmain.cpp#L709-L735)는 `EnvSaveResult::Saved`일 때만 화면에 적용하고 실패하면 이전 설정을 복원합니다. 비동기로 바꾸면 포커스를 복원하면서 같은 팝업이 다시 열릴 수 있으므로 `accept()` 전에 선택값을 요청별 편집본에 복사해야 합니다.
+**사용자가 승인해도 저장에 실패할 수 있습니다.** [`WgtSettings::askModal()`](../../appdemo2/src/view/wgtsettings.cpp#L180-L203)은 `exec(gWatchGui, …)`에서 승인받으면 선택한 값을 편집본에 복사합니다. [`saveEnv()`](../../appdemo2/src/env.cpp#L599-L666)는 변경 내용을 저장할 때 잠금을 잡고 최신 파일을 다시 읽습니다. [`showSettings()`](../../appdemo2/src/view/wndmain.cpp#L747-L773)는 `EnvSaveResult::Saved`일 때만 화면에 적용하고 실패하면 이전 설정을 복원합니다. 비동기로 바꾸면 포커스를 복원하면서 같은 팝업이 다시 열릴 수 있으므로 `accept()` 전에 선택값을 요청별 편집본에 복사해야 합니다.
 
-사용자 목록에 적용할 때는 통지를 받는 곳부터 정해야 합니다. [`POPUP_USER_EDIT`](../../appdemo2/src/view/wndmain.cpp#L615-L617)는 이름과 달리 사용자 목록을 엽니다. 개별 사용자의 편집 결과는 목록에서 처리하고, 메인 윈도우는 목록 전체를 승인했을 때 [저장과 충돌 처리](../../appdemo2/src/view/wndmain.cpp#L681-L701)를 맡는 편이 자연스럽습니다. 그러나 시험 패치는 통지를 항상 소유 `ExWindow`에 보내므로 [목록이 연 편집기](../../appdemo2/src/view/wgtuserlistpopup.cpp#L188-L214)의 완료도 `WndMain`의 리스너에 도착합니다. 보완 방안은 [검토 의견](#9-완료-통지-검토-의견)에 정리했습니다.
+사용자 목록에 적용할 때는 통지를 받는 곳부터 정해야 합니다. [`POPUP_USER_EDIT`](../../appdemo2/src/view/wndmain.cpp#L653-L655)는 이름과 달리 사용자 목록을 엽니다. 개별 사용자의 편집 결과는 목록에서 처리하고, 메인 윈도우는 목록 전체를 승인했을 때 [저장과 충돌 처리](../../appdemo2/src/view/wndmain.cpp#L719-L739)를 맡는 편이 자연스럽습니다. 그러나 시험 패치는 통지를 항상 소유 `ExWindow`에 보내므로 [목록이 연 편집기](../../appdemo2/src/view/wgtuserlistpopup.cpp#L239-L265)의 완료도 `WndMain`의 리스너에 도착합니다. 보완 방안은 [검토 의견](#9-완료-통지-검토-의견)에 정리했습니다.
 
 ---
 ## 7. appdemo2에 적용한 예제: `openPopup()`과 `onPopupDone()`
 
 [1장의 흐름도](#1-완료-통지는-exdialog가-맡고-다음-동작은-화면이-정합니다)처럼 12번 글의 [B·C 방안](12_Sync_Popup_Nested_Loop_Design.md#342-개선-방안-비교)에서 쓰는 결과 처리부를 **화면당 리스너 하나로 모읍니다**. 팝업은 사용자 입력을 가로막는 모달로 남지만, 호출부는 응답을 기다리지 않고 반환합니다. 여는 곳인 `openPopup()`은 팝업 ID와 요청 번호를 넘기고, `ExDialog`는 닫힐 때 그 두 값과 결과를 [`ExCbInfo`](../../libex2/excu/excallback.h#L22-L30)에 담아 소유 `ExWindow`의 `CbCompleted` 리스너에 알립니다. `openPopup()`과 `onPopupDone()`을 위아래에 두면 같은 ID 목록을 나란히 비교할 수 있습니다.
 
-아래는 [`appdemo2`의 `WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L593-L625)을 이 방식으로 바꾼 스케치입니다. `openNotify()`, `CbCompleted`, `Result`, `Reply`는 이 글의 `libexux` 시험 패치에만 있습니다. 앱 쪽에서는 `askModal()`에서 `exec()` 앞의 준비 부분을 `prepare()`로 떼어 낸다고 가정합니다. 선언과 리스너 매개변수는 [2장의 C++17 예제](#2-excbinfo로-완료-조건을-분기하는-c17-예제)와 같습니다.
+아래는 [`appdemo2`의 `WndMain::openPopup()`](../../appdemo2/src/view/wndmain.cpp#L631-L663)을 이 방식으로 바꾼 스케치입니다. `openNotify()`, `CbCompleted`, `Result`, `Reply`는 이 글의 `libexux` 시험 패치에만 있습니다. 앱 쪽에서는 `askModal()`에서 `exec()` 앞의 준비 부분을 `prepare()`로 떼어 낸다고 가정합니다. 선언과 리스너 매개변수는 [2장의 C++17 예제](#2-excbinfo로-완료-조건을-분기하는-c17-예제)와 같습니다.
 
 ```cpp
 // Sketch: openNotify(), CbCompleted, Result, and Reply come from the libexux
@@ -252,12 +252,12 @@ void WndMain::handlePopupDone(const uint32 id, const ExDialog::Reply& reply)
 }
 ```
 
-- **요청 번호는 열기 전에 배정합니다.** 첫 포커스를 받은 위젯이 곧바로 승인하면 [`openNotify()`가 반환되기 전에](../../libex2/exux/exdialog.cpp#L289-L300) 완료될 수 있습니다. 시작에 실패하면 방금 준비한 편집본만 지웁니다.
-- **편집본은 요청 번호로 화면이 보관합니다.** 지역 변수를 람다에 캡처하지 않으므로 `shared_ptr`이 필요 없고, 같은 팝업을 다시 열어도 이전 응답과 섞이지 않습니다. 승인 후 저장과 적용은 현재 [`showSettings()`](../../appdemo2/src/view/wndmain.cpp#L709-L735)에서 `askModal()` 다음에 있는 코드를 옮긴 함수입니다.
+- **요청 번호는 열기 전에 배정합니다.** 첫 포커스를 받은 위젯이 곧바로 승인하면 [`openNotify()`가 반환되기 전에](../../libex2/exux/exdialog.cpp#L293-L304) 완료될 수 있습니다. 시작에 실패하면 방금 준비한 편집본만 지웁니다.
+- **편집본은 요청 번호로 화면이 보관합니다.** 지역 변수를 람다에 캡처하지 않으므로 `shared_ptr`이 필요 없고, 같은 팝업을 다시 열어도 이전 응답과 섞이지 않습니다. 승인 후 저장과 적용은 현재 [`showSettings()`](../../appdemo2/src/view/wndmain.cpp#L747-L773)에서 `askModal()` 다음에 있는 코드를 옮긴 함수입니다.
 - **리스너는 `Ex_Continue`를 반환합니다.** 승인 여부를 그대로 반환하면 `true`가 `Ex_Remove`와 같은 값이어서 다음 통지부터 리스너가 빠집니다.
 - **`Rejected`와 `Cancelled`를 구별합니다.** 사용자의 취소 버튼과 Esc는 `Rejected`이고, 응답 전에 프로그램이 팝업을 숨기거나 파괴하면 `Cancelled`입니다. 위 예제는 두 경우 모두 편집본만 버립니다.
 
-`openNotify()`의 통지는 [`exDismiss()`](../../libex2/exux/exdialog.cpp#L138-L166) 안에서 직접 호출되므로 `onPopupDone()`은 팝업이 닫히는 도중에 실행됩니다. 승인 후 다음 팝업을 열거나 다른 팝업을 닫는 연쇄 작업이 있으면 [완료 호출이 다시 중첩](12_Sync_Popup_Nested_Loop_Design.md#26-exmodalblock과-exmodalunblock의-호출-깊이)될 수 있습니다. 이럴 때는 리스너가 값만 복사해 기존 [`ExPostMessage(em, receiver)`](../../libex2/extk/exmessage.h#L334-L335)로 게시하고, GUI 스레드에서 `exWatchDisp`가 그 메시지를 꺼낼 때 `handlePopupDone()`을 호출하게 합니다. 12번 글의 [메시지 방식 완료(B)](12_Sync_Popup_Nested_Loop_Design.md#346-b의-예제-메시지-방식-완료)와 같은 실행 시점을 얻습니다. `WM_APP_POPUP_DONE`은 앱의 [`WM_APP_*` 목록](../../appdemo2/src/message.h#L27-L36)에 추가할 번호입니다.
+`openNotify()`의 통지는 [`exDismiss()`](../../libex2/exux/exdialog.cpp#L142-L170) 안에서 직접 호출되므로 `onPopupDone()`은 팝업이 닫히는 도중에 실행됩니다. 승인 후 다음 팝업을 열거나 다른 팝업을 닫는 연쇄 작업이 있으면 [완료 호출이 다시 중첩](12_Sync_Popup_Nested_Loop_Design.md#26-exmodalblock과-exmodalunblock의-호출-깊이)될 수 있습니다. 이럴 때는 리스너가 값만 복사해 기존 [`ExPostMessage(em, receiver)`](../../libex2/extk/exmessage.h#L334-L335)로 게시하고, GUI 스레드에서 `exWatchDisp`가 그 메시지를 꺼낼 때 `handlePopupDone()`을 호출하게 합니다. 12번 글의 [메시지 방식 완료(B)](12_Sync_Popup_Nested_Loop_Design.md#346-b의-예제-메시지-방식-완료)와 같은 실행 시점을 얻습니다. `WM_APP_POPUP_DONE`은 앱의 [`WM_APP_*` 목록](../../appdemo2/src/message.h#L27-L36)에 추가할 번호입니다.
 
 ```cpp
 // Deferred variant: the listener posts a copy, and the work runs on a later pass.
@@ -331,7 +331,7 @@ bash wip/main-watch/dialog_notify.sh .
 
 2026-12-24에 시험 패치와 재현 스크립트를 다시 확인한 결과입니다. 스크립트 결과는 실행 기록과 같았습니다. 채택 전에 다음 네 가지를 정해야 합니다.
 
-1. **통지를 받는 곳을 고를 수 있어야 합니다.** 시험 패치는 [`exDismiss()`](../../libex2/exux/exdialog.cpp#L138-L166)에서 항상 소유 `ExWindow`의 리스너를 호출합니다. 대화상자가 다른 대화상자를 여는 사용자 목록 → 편집에서는 목록이 편집 결과를 받아야 합니다. 목록이 윈도우에 리스너를 따로 연결하면 그 윈도우의 모든 팝업 완료를 받아 ID로 걸러야 합니다. `openNotify(receiver, id, request, initialFocus)`처럼 수신자를 받고 통지 직전에 그 수신자의 수명을 확인하는 방법을 제안합니다. 수신자를 생략하면 지금처럼 소유 `ExWindow`에 알립니다. 대화상자의 부모 위젯에 알리는 방법도 있지만, 부모와 처리 주체가 다른 화면에서는 다시 전달 코드가 필요합니다.
+1. **통지를 받는 곳을 고를 수 있어야 합니다.** 시험 패치는 [`exDismiss()`](../../libex2/exux/exdialog.cpp#L142-L170)에서 항상 소유 `ExWindow`의 리스너를 호출합니다. 대화상자가 다른 대화상자를 여는 사용자 목록 → 편집에서는 목록이 편집 결과를 받아야 합니다. 목록이 윈도우에 리스너를 따로 연결하면 그 윈도우의 모든 팝업 완료를 받아 ID로 걸러야 합니다. `openNotify(receiver, id, request, initialFocus)`처럼 수신자를 받고 통지 직전에 그 수신자의 수명을 확인하는 방법을 제안합니다. 수신자를 생략하면 지금처럼 소유 `ExWindow`에 알립니다. 대화상자의 부모 위젯에 알리는 방법도 있지만, 부모와 처리 주체가 다른 화면에서는 다시 전달 코드가 필요합니다.
 2. **한 수신자 안에서 팝업 ID가 겹치지 않아야 합니다.** 소유 `ExWindow`에 알리면 같은 윈도우의 앱 화면과 라이브러리 위젯이 하나의 `CbCompleted`를 공유합니다. 각자 `openNotify()`를 쓰면 ID 범위를 나누는 규칙이 필요합니다. 1의 수신자 인수를 쓰면 수신자별로 ID를 정할 수 있습니다.
 3. **콜백 번호의 예약 범위를 정해야 합니다.** [`appdemo2`의 콜백 번호 주석](../../appdemo2/src/message.h#L46-L49)은 라이브러리가 `Ex_CbUser` 아래 값만 예약한다고 설명합니다. 그러나 이미 [`ExListView::CbSelect`](../../libex2/exux/exlistview.h#L23)가 `Ex_CbUser + 0x21U`를 쓰고, 시험 패치의 `CbCompleted`도 같은 관례로 `Ex_CbUser + 0x22U`를 씁니다. `libexux`가 `Ex_CbUser + 0x20U`부터 `0x3FU`까지를 예약하고 앱은 그 밖의 값을 쓰도록 정한 뒤 주석을 함께 고치는 방법을 제안합니다.
 4. **동기 `exec()`와 섞어 쓰는 경우를 시험해야 합니다.** 동기 대화상자가 기본 정책이므로 완료 리스너 안에서 `askModal()`을 여는 경우가 생길 수 있습니다. 이때 중첩 루프는 `exDismiss()`가 리스너를 호출한 상태에서 실행되고, 복귀한 뒤 가장 안쪽 `exec()` 세션을 확인하는 처리가 이어집니다. 시험 화면은 `ExModule::init()`을 호출하지 않아 `exWatchDisp`가 비어 있고 `exec()`가 시작되지 않으므로 이 경로는 확인하지 못했습니다. [`libexux` 대화상자 시험의 `ModalWatch`](../../libex2/exux/tests/dialog.cpp#L51-L75)처럼 임시 Watch를 지정한 시험에서 리스너 안의 `exec()`, `exec()` 위에서 연 `openNotify()`, 그 반대 순서를 확인해야 합니다.

@@ -95,10 +95,13 @@ static void drawBkgd(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegio
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
     const double shade = wgt == ExApp::mainWnd ? .2 : .8;
-    gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+    const ExglRect rect(wgt->calcRect());
+    cairo_set_source_rgb(gl, shade, shade, shade);
+    cairo_rectangle(gl, rect.x, rect.y, rect.w, rect.h);
+    cairo_fill(gl);
     gl.restoreDraw();
 }
 
@@ -452,7 +455,7 @@ void bindEscape(ExWindow& window) {
 | `init(w, h, buffer)` | `ExImage::Buffer`에서 픽셀을 빌립니다. 처음 지정한 크기 안에서만 크기를 바꿀 수 있습니다. |
 | `init(ExWidget*)` | 위젯 크기로 생성 |
 | `fbo` (`ExImage`) | 픽셀 버퍼 |
-| `gc` (`ExglCtx*`) | 앱의 Cairo 설정과 관계없이 [캔버스](../../../libex2/extk/excanvas.h)가 관리하는 EXGL 컨텍스트입니다. |
+| `gc()` (`ExglCtx&`) | [캔버스](../../../libex2/extk/excanvas.h)에 내장된 EXGL 컨텍스트를 참조로 반환합니다. Cairo 구성에서도 사용할 수 있습니다. |
 | `update`, `opaque` (`ExRegion`) | 갱신 영역, 불투명 영역 |
 | `dc` (`ExAppGl*`) | 앱이 제공하고 관리하는 선택적 그리기 객체입니다. 그릴 때마다 `fbo.bits`와 `fbo.bpl`을 다시 읽습니다. |
 
@@ -468,13 +471,15 @@ static void drawLabel(void*, ExCanvas* canvas, const ExWgtRes* wgt, const ExRegi
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
-    AppGl::Rect rc(wgt->calcRect());
-    gl.fill_rect_rgba(rc, AppGl::Color(.5, .5, .5, .8));
+    const ExglRect rc(wgt->calcRect());
+    cairo_set_source_rgba(gl, .5, .5, .5, .8);
+    cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+    cairo_fill(gl);
     cairo_set_font_size(gl, 12.);
     const auto flags = ExglText::Center | ExglText::VCenter;
-    exDrawText(gl, wgt->getName(), AppGl::Color(1.), rc, flags);
+    exDrawText(gl, wgt->getName(), ExglColor(1.), rc, flags);
     gl.restoreDraw();
 }
 
@@ -485,13 +490,13 @@ void bindLabel(ExWidget& label) {
 
 ### AppGl
 
-기본 EXGL 구성에서 [`AppGl`](../../../appcommon/appgl.h)은 `ExglCtx`의 별칭입니다. 위 예제의 Cairo 구성에서는 [`AppGl`](../../../appcommon/appgl.cpp)이 캔버스의 픽셀 버퍼를 빌려 별도의 Cairo 컨텍스트를 만들고 소멸할 때 해제합니다. 이 구성에서 `AppGl`은 `cairo_t*`로 암시적 변환되므로 `cairo_set_font_size()` 같은 Cairo 함수를 호출할 수 있습니다. 다음 표는 Cairo 구성을 기준으로 합니다.
+기본 EXGL 구성에서는 `ExglCtx`를 사용합니다. 위 예제의 Cairo 구성에서는 앱이 [appgl.h](../../../appcommon/appgl.h)를 포함하고 [`prepare<AppGl>()`](../../../appcommon/appgl.cpp)을 호출해 캔버스의 픽셀 버퍼에 연결한 Cairo 컨텍스트를 재사용합니다. 이 구성에서 `AppGl`은 `cairo_t*`로 암시적 변환되므로 `cairo_set_font_size()` 같은 Cairo 함수를 호출할 수 있습니다. 다음 표는 Cairo 구성을 기준으로 합니다.
 
 | API | 설명 |
 | --- | --- |
 | `canvas->gc<AppGl>()` | 준비한 Cairo 컨텍스트 |
-| `fill_rect_rgba(rect, color)` | 사각형 채우기 |
-| `set_font(cairo_font_face_t*, size)` | 글꼴 지정 |
+| `cairo_set_source_rgba()`, `cairo_rectangle()`, `cairo_fill()` | 사각형 채우기 |
+| `cairo_set_font_face()`, `cairo_set_font_size()` | 글꼴 지정 |
 | `exDrawText(gl, text, color, box, flags)` | 사각형 안에 정렬해 텍스트 출력 |
 | `exDrawText(gl, text, color, point)` | 지정한 기준선 시작점에 텍스트 출력 |
 | `gl.textMetrics(text)` | 현재 글꼴로 정렬에 필요한 값 측정 |
@@ -503,9 +508,9 @@ void bindLabel(ExWidget& label) {
 
 보조 타입:
 
-- `AppGl::Color(r, g, b [, a])`: 0~1 실수. `setv(0xRRGGBB)` 또는 `setv(r, g, b)`로 0~255 정수를 받습니다.
-- `AppGl::Rect`와 `AppGl::Box`는 각각 `ExRect`와 `ExBox`에서 바로 변환됩니다. `AppGl::Point`에는 좌표를, `AppGl::Size`에는 너비와 높이를 전달합니다.
-- `AppGl::Face`: FreeType 글꼴. `load(path, name)`으로 읽고 `crf`를 `set_font`에 넘깁니다.
+- `ExglColor(r, g, b [, a])`: 0~1 실수. `setv(0xRRGGBB)` 또는 `setv(r, g, b)`로 0~255 정수를 받습니다.
+- `ExglRect`와 `ExglBox`는 각각 `ExRect`와 `ExBox`에서 바로 변환됩니다. `ExglPoint`에는 좌표를, `ExglSize`에는 너비와 높이를 전달합니다.
+- `AppGl::Face`: FreeType 글꼴. `load(path, name)`으로 읽고 `crf`를 `cairo_set_font_face()`에 넘깁니다.
 
 ## 8. ExTimer: 타이머
 
@@ -648,6 +653,7 @@ int main() {
 | `load(fname, query = false)` | 지원하는 BMP·GIF·JPEG·PNG·TIFF 파일을 읽습니다. 정보 조회(`query = true`)에서는 `bits`가 `nullptr`입니다. |
 | `loadFd(file, imageFormat, query = false)` | 호출자가 연 파일을 처음부터 읽고 위치를 복원합니다. GIF는 `Ex_IMM_GIF`, TIFF는 `Ex_IMM_TIFF`로 지정합니다. |
 | `getBitsSize()` / `clear()` | 행 간격 × 높이 반환 / 직접 소유한 픽셀 메모리 해제. 외부 버퍼는 호출자가 관리합니다. |
+| [`ExImage::premultiplyArgb(argb)`](../../refdoc/ko/api/ExImage.md#premultiplyargb) | 일반 색상 `0x80FF0000`을 `setPixel()`이나 `fill()`에 쓸 `0x80800000`으로 변환합니다. |
 | `ExImage::fill()`, `exglBitmapFill()` | 이미지 전체 또는 상자를 채웁니다. `exglBitmapFill()`에 상자 안팎의 값을 함께 넘기면 한 번의 순회로 이미지 전체를 채웁니다. |
 | `exglBitmapDrawBox()` | 잘린 상자 안쪽에 1픽셀 테두리를 그립니다. 1×1이면 점 하나를 찍습니다. |
 | `exglBitmapBlit()` | 네 채널을 모두 복사하거나(기본값 `Copy`) 알파만 복사합니다(`Alpha`). `Over`는 알파를 미리 곱한 픽셀을 합성합니다. |

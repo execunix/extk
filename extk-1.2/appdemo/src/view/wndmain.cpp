@@ -3,8 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include <exgltypes.h>
-#include "../../../appcommon/appgl.h"
+#include <exgl.h>
 #include "osal/osal.h"
 #include <algorithm>
 #include <cstring>
@@ -16,9 +15,6 @@
 #include "watch.h"
 #include "env.h"
 #include "res.h"
-#if !CONF_CAIRO
-#include <exglfont.h>
-#endif
 
 bool WgtTitle::init(ExWindow* window) {
     ExRect rc;
@@ -37,54 +33,110 @@ uint32 WgtTitle::onLayout(WgtTitle* widget, ExCbInfo* cbinfo) {
 }
 
 void WgtTitle::onDrawTitle(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    AppGl::Rect rc(wgtres->calcRect());
+    ExglRect rc(wgtres->calcRect());
 
     if (meter && meter->active()) {
-        using Color = AppGl::Color;
-        using Rect = AppGl::Rect;
+        using Color = ExglColor;
+        using Rect = ExglRect;
         const auto& box = rc;
         const Color aqua(.38, .98, .83), white(.95, .99, 1.);
+#if CONF_CAIRO
+        cairo_set_source_rgba(gl, .015, .054, .095, .89);
+        cairo_rectangle(gl, box.x, box.y, box.w, box.h);
+        cairo_fill(gl);
+#else
         gl.fill_rect_rgba(box, Color(.015, .054, .095, .89));
+#endif
         const double badge = box.w >= 740 ? 96. : 68.;
+#if CONF_CAIRO
+        cairo_set_source_rgba(gl, .04, .46, .41, .64);
+        cairo_rectangle(gl, box.x, box.y, badge, box.h);
+        cairo_fill(gl);
+        cairo_set_source_rgba(gl, aqua.r, aqua.g, aqua.b, aqua.a);
+        cairo_rectangle(gl, box.x, box.y + box.h - 2., badge, 2.);
+        cairo_fill(gl);
+#else
         gl.fill_rect_rgba(box.x, box.y, badge, box.h, Color(.04, .46, .41, .64));
         gl.fill_rect_rgba(box.x, box.y + box.h - 2., badge, 2., aqua);
+#endif
         char values[6][32]{};
         const auto& stats = meter->measureTitle(gl, values);
+#if CONF_CAIRO
+        cairo_set_font_face(gl, res.f.gothic_B.crf);
+        cairo_set_font_size(gl, 13.);
+#else
         gl.set_font(res.f.gothic_B.crf, 13.);
+#endif
         exDrawText(gl, "STRESS", white, ExglText::align(stats.badge, Rect(box.x, box.y, badge, box.h)));
         const double w = (box.w - badge) / 6.;
         for (int i = 0; i < 6; ++i) {
             const double x = box.x + badge + i * w;
-            if (i) gl.fill_rect_rgba(x, box.y + 6., 1., box.h - 12., Color(.55, .83, .91, .2));
+            if (i) {
+#if CONF_CAIRO
+                cairo_set_source_rgba(gl, .55, .83, .91, .2);
+                cairo_rectangle(gl, x, box.y + 6., 1., box.h - 12.);
+                cairo_fill(gl);
+#else
+                gl.fill_rect_rgba(x, box.y + 6., 1., box.h - 12., Color(.55, .83, .91, .2));
+#endif
+            }
+#if CONF_CAIRO
+            cairo_set_font_face(gl, res.f.gothic.crf);
+            cairo_set_font_size(gl, 11.);
+#else
             gl.set_font(res.f.gothic.crf, 11.);
+#endif
             const auto at = ExglText::align(stats.label[i], Rect(x, box.y, w, 15.));
             exDrawText(gl, stats.labels[i], Color(.71, .83, .90), at);
+#if CONF_CAIRO
+            cairo_set_font_face(gl, res.f.gothic_B.crf);
+            cairo_set_font_size(gl, w < 90. ? 13. : 15.);
+#else
             gl.set_font(res.f.gothic_B.crf, w < 90. ? 13. : 15.);
+#endif
             const Color ink = i == 5 && stats.hasErrors ? Color(1., .55, .38) : i == 1 || i == 3 ? aqua : white;
             exDrawText(gl, values[i], ink, Rect(x, box.y + 14., w, 21.));
         }
         return gl.restoreDraw();
     }
-    gl.fill_rect_rgba(rc, AppGl::Color(.2f, .2f, .2f, .5f));
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, .2f, .2f, .2f, .5f);
+    cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+    cairo_fill(gl);
+#else
+    gl.fill_rect_rgba(rc, ExglColor(.2f, .2f, .2f, .5f));
+#endif
 
     rc.w -= 48.f;
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic_B.crf);
+    cairo_set_font_size(gl, rc.h * .5f);
+#else
     gl.set_font(res.f.gothic_B.crf, rc.h * .5f);
+#endif
     const auto pt = ExglText::align(gl.textMetrics(title), rc, ExglText::Right | ExglText::VCenter);
 #if 0
-    gl.move_to(pt.x + 2.f, pt.y + 2.f);
-    gl.set_source_rgb(.2f, .2f, .2f);
+    cairo_move_to(gl, pt.x + 2.f, pt.y + 2.f);
+    cairo_set_source_rgb(gl, .2f, .2f, .2f);
     cairo_text_path(gl, title);
-    gl.set_line_width(2.f);
-    gl.stroke();
+    cairo_set_line_width(gl, 2.f);
+    cairo_stroke(gl);
 #else
-    exDrawText(gl, title, AppGl::Color(.2f), AppGl::Point(pt.x + 2.f, pt.y + 2.f));
+    exDrawText(gl, title, ExglColor(.2f), ExglPoint(pt.x + 2.f, pt.y + 2.f));
 #endif
-    exDrawText(gl, title, AppGl::Color(1.f), pt);
+    exDrawText(gl, title, ExglColor(1.f), pt);
     gl.restoreDraw();
 }
 
@@ -111,9 +163,9 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         ExRegion rgn(*damage);
         rgn.subtract(ExBox(img_pt0.x, img_pt0.y, res.i.bg0.width + img_pt0.x, res.i.bg0.height + img_pt0.y));
 #if 1
-        const uint32 rgb = static_cast<uint32>(reinterpret_cast<uintptr_t>(wgtres)) & 0xffffffU;
+        const uint32 argb = 0xff000000U | static_cast<uint32>(reinterpret_cast<uintptr_t>(wgtres));
         for (int i = 0; i < rgn.n_boxes; i++)
-            exglBitmapFill(canvas->fbo, localBox(*canvas, rgn.boxes[i]), rgb, ExglFillMode::Rgb);
+            exglBitmapFill(canvas->fbo, localBox(*canvas, rgn.boxes[i]), argb);
 #endif
 #if 1
         if (res.i.bg0.bits) {
@@ -127,11 +179,18 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         if (!passes) return;
         const double phase = channels.meter.layerPhase();
         const ExRect box = wgtres->calcRect();
-        using Color = AppGl::Color;
+        using Color = ExglColor;
+#if CONF_CAIRO
         if (!canvas->prepare<AppGl>()) return;
         AppGl& gl = canvas->gc<AppGl>();
         if (!gl.saveDraw()) return;
+        cairo_identity_matrix(gl);
+#else
+        if (!canvas->isReady()) return;
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
         gl.identityMatrix();
+#endif
         gl.clip(damage);
         const double alpha = std::min(.11, 1.6 / passes);
         const Color colors[] = {Color(.02, .68, .70, alpha), Color(.09, .32, .86, alpha),
@@ -142,8 +201,18 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
             const double angle = phase + i * 2.399963;
             const double x = box.x + box.w * (.10 + .10 * std::cos(angle));
             const double y = box.y + box.h * (.14 + .14 * std::sin(angle * 2.));
-            gl.fill_rect_rgba(x, y, box.w * .80, box.h * .72, colors[i % 4]);
+            const auto& fill = colors[i % 4];
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, fill.r, fill.g, fill.b, fill.a);
+            cairo_rectangle(gl, x, y, box.w * .80, box.h * .72);
+            cairo_fill(gl);
+            cairo_set_source_rgba(gl, .48, .94, .96, .32);
+            cairo_rectangle(gl, x, y, box.w * .80, 1.);
+            cairo_fill(gl);
+#else
+            gl.fill_rect_rgba(x, y, box.w * .80, box.h * .72, fill);
             gl.fill_rect_rgba(x, y, box.w * .80, 1., Color(.48, .94, .96, .32));
+#endif
         }
         gl.restoreDraw();
     } else if (wgtres == &wgtBkgd) {
@@ -155,14 +224,26 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
                 exglBitmapBlit(canvas->fbo, localBox(*canvas, bx), res.i.bg1, bx.u.ul - pt);
             }
         } else {
-            AppGl::Rect rc(wgtres->calcRect());
+            ExglRect rc(wgtres->calcRect());
+#if CONF_CAIRO
             if (!canvas->prepare<AppGl>()) return;
             AppGl& gl = canvas->gc<AppGl>();
             if (!gl.saveDraw()) return;
+            cairo_identity_matrix(gl);
+#else
+            if (!canvas->isReady()) return;
+            ExglCtx& gl = canvas->gc();
+            if (!gl.saveDraw()) return;
             gl.identityMatrix();
+#endif
             gl.clip(damage);
-            gl.set_source_surface(&res.i.bg1, rc.x, rc.y);
-            gl.paint_with_alpha(Res::backgroundAlpha);
+#if CONF_CAIRO
+            cairo_set_source_surface(gl, AppGl::surface(res.i.bg1).get(), rc.x, rc.y);
+            cairo_paint_with_alpha(gl, Res::backgroundAlpha);
+#else
+            gl.setSourceSurface(&res.i.bg1, rc.x, rc.y);
+            gl.paintWithAlpha(Res::backgroundAlpha);
+#endif
             gl.restoreDraw();
         }
     }
@@ -170,7 +251,9 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 
 void WndMain::onDrawTrap(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
     static int id = 0;
-    static uint32 color[7] = { 0xff, 0xff00, 0xff0000, 0xffff, 0xff00ff, 0xffff00, 0xffffff };
+    static constexpr uint32 color[] = {
+        0xff0000ffU, 0xff00ff00U, 0xffff0000U, 0xff00ffffU, 0xffff00ffU, 0xffffff00U, 0xffffffffU
+    };
     for (int i = 0; i < damage->n_boxes; i++) {
         const ExBox bx = localBox(*canvas, damage->boxes[i]);
         exglBitmapDrawBox(canvas->fbo, bx, color[id]);
@@ -181,28 +264,57 @@ void WndMain::onDrawTrap(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 #define USE_PATTERN_BTN 1
 #define USE_ALPHA_BTN 1
 
-void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
-    if (!canvas->prepare<AppGl>()) return;
-    AppGl& gl = canvas->gc<AppGl>();
-    if (!gl.saveDraw()) return;
-    gl.identityMatrix();
-    gl.clip(damage);
-    AppGl::Rect rc(wgtres->calcRect());
-    AppGl::Point p2(rc.p2());
+static void drawPanel(DemoGl& gl, const ExglRect& rc, const ExglColor& from,
+                      const ExglColor& to, const ExglColor& line, double width, bool gradient) {
+    const auto p2 = rc.p2();
+    const ExglPoint corners[] = {
+        {rc.x + 4, rc.y + 1}, {p2.x - 4, rc.y + 1}, {p2.x - 1, rc.y + 4}, {p2.x - 1, p2.y - 4},
+        {p2.x - 4, p2.y - 1}, {rc.x + 4, p2.y - 1}, {rc.x + 1, p2.y - 4}, {rc.x + 1, rc.y + 4}
+    };
+#if CONF_CAIRO
+    cairo_new_path(gl);
+    cairo_move_to(gl, corners[0].x, corners[0].y);
+    for (size_t i = 1; i < std::size(corners); ++i) cairo_line_to(gl, corners[i].x, corners[i].y);
+    cairo_close_path(gl);
+    if (gradient) {
+        auto* const pattern = cairo_pattern_create_linear(rc.x, rc.y, p2.x, p2.y);
+        cairo_pattern_add_color_stop_rgba(pattern, 0., from.r, from.g, from.b, from.a);
+        cairo_pattern_add_color_stop_rgba(pattern, 1., to.r, to.g, to.b, to.a);
+        cairo_set_source(gl, pattern);
+        cairo_pattern_destroy(pattern);
+    } else {
+        cairo_set_source_rgba(gl, from.r, from.g, from.b, from.a);
+    }
+    cairo_fill_preserve(gl);
+    cairo_set_line_width(gl, width);
+    cairo_set_line_join(gl, CAIRO_LINE_JOIN_ROUND);
+    cairo_set_line_cap(gl, CAIRO_LINE_CAP_ROUND);
+    cairo_set_antialias(gl, CAIRO_ANTIALIAS_GRAY);
+    cairo_set_source_rgba(gl, line.r, line.g, line.b, line.a);
+    cairo_stroke(gl);
+#else
+    gl.newPath();
+    gl.moveTo(corners[0].x, corners[0].y);
+    for (size_t i = 1; i < std::size(corners); ++i) gl.lineTo(corners[i].x, corners[i].y);
+    gl.closePath();
+    if (gradient) {
+        ExglPattern pattern(rc.x, rc.y, p2.x, p2.y);
+        pattern.addColorStop(0., from.r, from.g, from.b, from.a);
+        pattern.addColorStop(1., to.r, to.g, to.b, to.a);
+        gl.setSource(pattern);
+    } else {
+        gl.setSourceRgba(from.r, from.g, from.b, from.a);
+    }
+    gl.fillPreserve();
+    gl.setLineWidth(width);
+    gl.round_stroke();
+    gl.setSourceRgba(line.r, line.g, line.b, line.a);
+    gl.stroke();
+#endif
+}
 
-    gl.new_path();
-    gl.move_to(rc.x + 4, rc.y + 1);
-    gl.line_to(p2.x - 4, rc.y + 1);
-    gl.line_to(p2.x - 1, rc.y + 4);
-    gl.line_to(p2.x - 1, p2.y - 4);
-    gl.line_to(p2.x - 4, p2.y - 1);
-    gl.line_to(rc.x + 4, p2.y - 1);
-    gl.line_to(rc.x + 1, p2.y - 4);
-    gl.line_to(rc.x + 1, rc.y + 4);
-    gl.close_path();
-
-    AppGl::Color pc0; // pattern color offset 0.f
-    AppGl::Color pc1; // pattern color offset 1.f
+void drawButtonFace(DemoGl& gl, const ExWgtRes* wgtres, const ExglRect& rc, bool gradient, bool alpha) {
+    ExglColor pc0, pc1, line;
     if (wgtres->getFlags(Ex_PtrEntered)) {
         pc0.setv(112, 224, 224, 255);
         pc1.setv(64, 128, 128, 128);
@@ -210,42 +322,36 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         pc0.setv(64, 128, 128, 255);
         pc1.setv(16, 64, 64, 128);
     }
-#if USE_PATTERN_BTN
-    ExglPattern pattern(rc.x, rc.y, p2.x, p2.y);
-#if USE_ALPHA_BTN
-    pattern.addColorStop(0.f, pc0.r, pc0.g, pc0.b, pc0.a);
-    pattern.addColorStop(1.f, pc1.r, pc1.g, pc1.b, pc1.a);
-#else
-    pattern.addColorStop(0.f, pc0.r, pc0.g, pc0.b);
-    pattern.addColorStop(1.f, pc1.r, pc1.g, pc1.b);
-#endif
-    gl.set_source(pattern);
-#else//USE_PATTERN_BTN
-#if USE_ALPHA_BTN
-    gl.set_source_rgba(pc0.r, pc0.g, pc0.b, .75f);
-#else
-    gl.set_source_rgb(pc0.r, pc0.g, pc0.b);
-#endif
-#endif//USE_PATTERN_BTN
-    gl.fill_preserve();
+    if (!alpha) pc1.a = 1.;
+    else if (!gradient) pc0.a = .75;
 
-    AppGl::Color lc; // line color
-    if (wgtres->getFlags(Ex_Focused)) {
-        lc.setv(64, 255, 64, 255);
+    const bool focused = wgtres->getFlags(Ex_Focused);
+    if (focused) {
+        line.setv(64, 255, 64, 255);
     } else if (wgtres->getFlags(Ex_ButPressed)) {
-        lc.setv(255, 255, 255, 255);
+        line.setv(255, 255, 255, 255);
     } else {
-        uint32 c = ((uint64)wgtres) & 0xffffff;
-        lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 255);
+        const uint32 c = static_cast<uint32>(reinterpret_cast<uintptr_t>(wgtres)) & 0xffffffU;
+        line.setv(ExRValue(c), ExGValue(c), ExBValue(c), 255);
     }
-    gl.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.6f : 1.2f);
-    gl.round_stroke();
-#if USE_ALPHA_BTN
-    gl.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
+    drawPanel(gl, rc, pc0, pc1, line, focused ? 3.6f : 1.2f, gradient);
+}
+
+void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+#if CONF_CAIRO
+    if (!canvas->prepare<AppGl>()) return;
+    AppGl& gl = canvas->gc<AppGl>();
+    if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
 #else
-    gl.set_source_rgb(lc.r, lc.g, lc.b);
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
+    gl.identityMatrix();
 #endif
-    gl.stroke();
+    gl.clip(damage);
+    const ExglRect rc(wgtres->calcRect());
+    drawButtonFace(gl, wgtres, rc, USE_PATTERN_BTN, USE_ALPHA_BTN);
 
     // Keep the widget names stable for enum output and callback tracing.
     static constexpr const char* bottom[] = {"List Widgets", "Right Panel", "Move Left", "Move Right", "Exit"};
@@ -257,40 +363,43 @@ void WndMain::onDrawBtns(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         if (wgtres == &btns1[i]) text = left[i];
     if (wgtres == &btns2[0]) text = "Run appcore";
     if (wgtres == &btns2[1]) text = channels.active() ? "Disconnect" : "Connect 4";
+#if CONF_CAIRO
+    cairo_set_font_face(gl, res.f.gothic.crf);
+    cairo_set_font_size(gl, 12.f);
+#else
     gl.set_font(res.f.gothic.crf, 12.f);
+#endif
     const auto pt = ExglText::align(gl.textMetrics(text), rc);
-    exDrawText(gl, text, AppGl::Color(0.f), AppGl::Point(pt.x + 1, pt.y + 1));
-    exDrawText(gl, text, AppGl::Color(1.f), pt);
+    exDrawText(gl, text, ExglColor(0.f), ExglPoint(pt.x + 1, pt.y + 1));
+    exDrawText(gl, text, ExglColor(1.f), pt);
     gl.restoreDraw();
 }
 
 void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    AppGl::Rect rc(wgtres->calcRect());
+    ExglRect rc(wgtres->calcRect());
     if (wgtres->canvas != nullptr && wgtres->canvas != canvas) {
-        gl.set_source_surface(&wgtres->canvas->fbo, rc.x, rc.y);
+#if CONF_CAIRO
+        cairo_set_source_surface(gl, AppGl::surface(wgtres->canvas->fbo).get(), rc.x, rc.y);
+        cairo_paint(gl);
+#else
+        gl.setSourceSurface(&wgtres->canvas->fbo, rc.x, rc.y);
         gl.paint();
+#endif
         return gl.restoreDraw();
     }
-    AppGl::Point p2(rc.p2());
-
-    gl.new_path();
-    gl.move_to(rc.x + 4, rc.y + 1);
-    gl.line_to(p2.x - 4, rc.y + 1);
-    gl.line_to(p2.x - 1, rc.y + 4);
-    gl.line_to(p2.x - 1, p2.y - 4);
-    gl.line_to(p2.x - 4, p2.y - 1);
-    gl.line_to(rc.x + 4, p2.y - 1);
-    gl.line_to(rc.x + 1, p2.y - 4);
-    gl.line_to(rc.x + 1, rc.y + 4);
-    gl.close_path();
-
-    AppGl::Color pc0; // pattern color offset 0.f
-    AppGl::Color pc1; // pattern color offset 1.f
+    ExglColor pc0, pc1, line;
     pc0.setv(128, 128, 128, 255);
     pc1.setv(77, 77, 77, 128);
     if (wgtres == &panes[0]) {
@@ -300,37 +409,11 @@ void WndMain::onDrawPane(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
     } else if (wgtres == &panes[2]) {
         pc1.b = FD8V(177);
     }
-#if USE_PATTERN_BTN
-    ExglPattern pattern(rc.x, rc.y, p2.x, p2.y);
-    if (wgtres->isOpaque()) {
-        pattern.addColorStop(0.f, pc0.r, pc0.g, pc0.b);
-        pattern.addColorStop(1.f, pc1.r, pc1.g, pc1.b);
-    } else {
-        pattern.addColorStop(0.f, pc0.r, pc0.g, pc0.b, pc0.a);
-        pattern.addColorStop(1.f, pc1.r, pc1.g, pc1.b, pc1.a);
-    }
-    gl.set_source(pattern);
-#else//USE_PATTERN_BTN
-    if (wgtres->isOpaque())
-        gl.set_source_rgb(pc1.r, pc1.g, pc1.b);
-    else
-        gl.set_source_rgba(pc1.r, pc1.g, pc1.b, pc1.a);
-#endif//USE_PATTERN_BTN
-    gl.fill_preserve();
-
-    AppGl::Color lc; // line color
-    if (wgtres->getFlags(Ex_Focused)) {
-        lc.setv(160, 255, 160, 224);
-    } else {
-        lc.setv(160, 160, 160, 128);
-    }
-    gl.set_line_width(wgtres->getFlags(Ex_Focused) ? 3.f : 1.f);
-    gl.round_stroke();
-    if (wgtres->isOpaque())
-        gl.set_source_rgb(lc.r, lc.g, lc.b);
-    else
-        gl.set_source_rgba(lc.r, lc.g, lc.b, lc.a);
-    gl.stroke();
+    const bool focused = wgtres->getFlags(Ex_Focused);
+    if (focused) line.setv(160, 255, 160, 224);
+    else line.setv(160, 160, 160, 128);
+    if (wgtres->isOpaque()) pc1.a = line.a = 1.;
+    drawPanel(gl, rc, USE_PATTERN_BTN ? pc0 : pc1, pc1, line, focused ? 3.f : 1.f, USE_PATTERN_BTN);
     gl.restoreDraw();
 }
 
@@ -584,10 +667,17 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
     const ExBox& bx = wgtres->calcBox();
     const char* const str = strtbl[toyFrame.text];
 
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
 #if !CONF_CAIRO
     // Both strings are ASCII. Match Cairo's 16x layout matrix without
@@ -599,7 +689,7 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
     const double delta = toyFrame.delta * (bx.height()/2 * .9f);
     double x = center.x - width * .5;
     gl.set_font(res.f.gothic_B.crf, fs);
-    gl.set_source_rgba(1, 1, 1, toyFrame.alpha);
+    gl.setSourceRgba(1, 1, 1, toyFrame.alpha);
     for (int i = 0; str[i]; ++i) {
         const char glyph[] = {str[i], 0};
         gl.gc()->drawText(glyph, x, center.y + fs * .5 + (i % 2 ? delta : -delta));
@@ -627,8 +717,9 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
         ExPoint p = bx.center();
         double w = glyphs[num_glyphs - 1].x + fs / 2.f;
         cairo_translate(gl, p.x - w / 2.f, p.y + fs / 2.f);
-        gl.set_font(res.f.gothic_B.crf, fs);
-        gl.set_source_rgba(1, 1, 1, toyFrame.alpha);
+        cairo_set_font_face(gl, res.f.gothic_B.crf);
+        cairo_set_font_size(gl, fs);
+        cairo_set_source_rgba(gl, 1, 1, 1, toyFrame.alpha);
         cairo_show_glyphs(gl, glyphs, num_glyphs);
     }
     cairo_glyph_free(glyphs);
@@ -641,26 +732,50 @@ void WndMain::onDrawToy(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
 void WndMain::onDrawBackBuf(ExCanvas* canvas, const ExWgtRes* w, const ExRegion* damage) {
     if (w == &wgtBackViewer &&
         !wndBackBuf.canvas->frameFailed() && wndBackBuf.canvas->fbo.bits) {
+#if CONF_CAIRO
         if (!canvas->prepare<AppGl>()) return;
         AppGl& gl = canvas->gc<AppGl>();
         if (!gl.saveDraw()) return;
+        cairo_identity_matrix(gl);
+#else
+        if (!canvas->isReady()) return;
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
         gl.identityMatrix();
+#endif
         gl.clip(damage);
-        AppGl::Rect rc(w->calcRect());
-        gl.set_source_surface(&wndBackBuf.canvas->fbo, rc.x, rc.y);
-        gl.paint_with_alpha(.75); // for alpha blend
+        ExglRect rc(w->calcRect());
+#if CONF_CAIRO
+        cairo_set_source_surface(gl, AppGl::surface(wndBackBuf.canvas->fbo).get(), rc.x, rc.y);
+        cairo_paint_with_alpha(gl, .75); // for alpha blend
+#else
+        gl.setSourceSurface(&wndBackBuf.canvas->fbo, rc.x, rc.y);
+        gl.paintWithAlpha(.75); // for alpha blend
+#endif
         gl.restoreDraw();
     }
     if (w == &wndBackBuf &&
         res.i.bg1.bits) { // draw to wndBackBuf canvas
+#if CONF_CAIRO
         if (!canvas->prepare<AppGl>()) return;
         AppGl& gl = canvas->gc<AppGl>();
         if (!gl.saveDraw()) return;
+        cairo_identity_matrix(gl);
+#else
+        if (!canvas->isReady()) return;
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
         gl.identityMatrix();
+#endif
         gl.clip(damage);
-        AppGl::Point pt(-backBufCnt, -backBufCnt);
-        gl.set_source_surface(&res.i.bg1, 1.5f * pt.x, pt.y);
-        gl.paint_with_alpha(.75); // for alpha blend
+        ExglPoint pt(-backBufCnt, -backBufCnt);
+#if CONF_CAIRO
+        cairo_set_source_surface(gl, AppGl::surface(res.i.bg1).get(), 1.5f * pt.x, pt.y);
+        cairo_paint_with_alpha(gl, .75); // for alpha blend
+#else
+        gl.setSourceSurface(&res.i.bg1, 1.5f * pt.x, pt.y);
+        gl.paintWithAlpha(.75); // for alpha blend
+#endif
         gl.restoreDraw();
     }
 }

@@ -6,6 +6,7 @@
 #ifndef __exglbitmap_h__
 #define __exglbitmap_h__
 
+#include "exgltypes.h"
 #include "eximage.h"
 
 // Borrow native ARGB32 rows. The byte stride may include reserved columns.

@@ -45,11 +45,11 @@ updateFrame() → postFrame() → presentFrame() → wgtBackBtn.setArea()
   → wgtBackViewer.damage() → onDrawBackBuf()
 ```
 
-`wndBackBuf`는 별도의 `ExWindow`와 360×240 크기의 `ExCanvas`를 사용합니다. 메인 스레드는 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리는 데 성공하면 메인 윈도우의 뷰어가 `gl.paint_with_alpha(.75)`로 결과를 불투명도 75%로 합성합니다. 그리기에 실패한 백버퍼는 합성하지 않습니다. `onBackViewMove()`는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
+`wndBackBuf`는 별도의 `ExWindow`와 360×240 크기의 `ExCanvas`를 사용합니다. 메인 스레드는 버튼 위치와 배경 오프셋을 계산합니다. GUI 스레드가 버튼을 옮기고 백버퍼에 그리는 데 성공하면 메인 윈도우의 뷰어가 EXGL의 `gl.paintWithAlpha(.75)` 또는 Cairo의 `cairo_paint_with_alpha(gl, .75)`로 결과를 불투명도 75%로 합성합니다. 그리기에 실패한 백버퍼는 합성하지 않습니다. `onBackViewMove()`는 포인터를 캡처하고 직전 좌표와 현재 좌표의 차이만큼 뷰어를 옮깁니다.
 
 ## 테두리와 실제 전송 영역 대조하기
 
-`onDrawTrap()`은 `damage->boxes`에서 사각형을 하나씩 읽고 각 좌표에서 캔버스 원점을 빼서 테두리를 그립니다. [ExRender::render()](../../../../libex2/extk/exrender.cpp)는 필요할 때 가림 영역을 다시 계산하고, 그리기 단계에서 `canvas->update`를 비우기 전에 최종 갱신 영역을 `painted`에 복사합니다.
+[`onDrawTrap()`](../../../../appdemo/src/view/wndmain.cpp)은 `damage->boxes`의 각 사각형에서 캔버스 원점을 뺀 뒤 알파가 255인 색으로 테두리를 그립니다. [ExRender::render()](../../../../libex2/extk/exrender.cpp)는 필요할 때 가림 영역을 다시 계산하고 `canvas->update`를 비우기 전에 최종 갱신 영역을 `painted`에 복사합니다.
 
 [LcdOut::onFlush()](../../../../appdemo/src/lcdout.cpp)는 `painted`가 비어 있으면 복사를 건너뜁니다. 기본 EXGL에서는 [ExglPresenter::present()](../../../../libex2/exgl/exglpresent.cpp)가 `painted.extent`를 캔버스와 출력 범위에 맞게 자르고 회전을 반영합니다. X11에서는 반환된 사각형이 비어 있지 않으면 `XPutImage()`로 전송합니다. Cairo 빌드에서는 회전이 없고 경계 사각형이 이미지 안에 있으면 그 사각형만 전송합니다. 그 밖에는 이미지 전체를 전송합니다. `Draw Trace`를 다시 누르면 추적 함수를 해제하고 윈도우에 `damage()`를 요청해 테두리를 지웁니다.
 

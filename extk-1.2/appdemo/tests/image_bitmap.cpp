@@ -3,9 +3,8 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appgl.h"
 #include <excanvas.h>
-#include <exglbitmap.h>
+#include <exgl.h>
 #include <cassert>
 #include <cstdio>
 #include <type_traits>
@@ -251,7 +250,8 @@ static void testColor(ExImage& dst)
     assert(dst.fill(0xff000000U));
     dst.markReadOnly();
     assert(dst.flags & ExglBitmapOpaque);
-    assert(dst.setPixel(0, 0, 0x80800000U));
+    assert(dst.setPixel(0, 0, ExImage::premultiplyArgb(0x80ff0000U)));
+    assert(at(dst, 0, 0) == 0x80800000U);
     assert(!(dst.flags & ExglBitmapAlphaMask));
     assert(dst.setPixel(1, 0, 0xffff0000U));
     uint32 unchanged = 42;
@@ -267,6 +267,11 @@ static void testColor(ExImage& dst)
     assert(dst.fill(0xff804020U) && dst.applyOpacity(128));
     assert(at(dst, 0, 0) == 0x80402010U);
     for (unsigned a = 0; a < 256; ++a) {
+        for (unsigned c = 0; c < 256; ++c) {
+            const uint32 argb = ExARGB(a, c, 255 - c, 127);
+            const uint32 expected = ExARGB(a, (c*a + 127)/255, ((255-c)*a + 127)/255, (127*a + 127)/255);
+            assert(ExImage::premultiplyArgb(argb) == expected);
+        }
         assert(dst.fill(0x80402010U) && dst.applyOpacity(static_cast<uint8>(a)));
         uint32 expected = 0;
         for (int k = 0; k < 32; k += 8)

@@ -6,7 +6,6 @@
 // appdemo.cpp : Defines the entry point for the application.
 //
 
-#include "../../appcommon/appgl.h"
 #include <new>
 #include <exiconv.h>
 #include "osal/osal.h"

@@ -156,7 +156,7 @@ If no changes are made, only the frame is restored at the end of the call. If `c
 
 ### 3.3. Why copying the list is prohibited
 
-In the old `std::list` implementation, copying the running list has been copied to the nested depth of `influx == 1`. After the original call, the depth of the copy did not decrease, so each subsequent call went from 1 to 2 and then returned to 1. The item to be deleted remains and the pending new registration has not been released.
+In the old `std::list` implementation, copying a list during a callback also copied its nesting depth (`influx == 1`). Returning from the original call left the copy at depth 1. Each subsequent call on the copy raised the depth to 2 and then lowered it to 1. The list never reached depth 0, so it could neither remove pending entries nor activate new registrations.
 
 The current list should also maintain addresses pointed to by nodes `owner` and `prevLink`. The list cannot be copied or moved, so it is passed as a reference to the function. If multiple registrations require the same action, only the caller is copied.
 
@@ -401,7 +401,7 @@ In the experiment, `add()` let the list allocate each entry with `new Listener` 
 
 Button input received from the existing `addListener()`. The experimental version called separately list `counterEvents` only when the counter value changed, running screen updates and log records with priority 1 and 5 respectively. If you press increments, initializations, and decreases at the initial value of 40, the value is 41 → 0 → 0. In the last input, both listeners were executed because the value was the same.
 
-The page stored both nodes as members. If the second registration failed, it had to detach the first. It also had to clean up both registrations when the widget closed. After we reverted the change, the [counter handler](../../../appdemo2/src/view/wgtpages.cpp#L197) once again requested the screen update directly.
+The page stored both nodes as members. If the second registration failed, it had to detach the first. It also had to clean up both registrations when the widget closed. After we reverted the change, the [counter handler](../../../appdemo2/src/view/wgtpages.cpp#L267) once again requested the screen update directly.
 
 ### 7.3. Registration and Call Costs for Initial Experiments
 
@@ -462,7 +462,7 @@ The initial conformity assessment reviewed the merger positively with the condit
 
 After restoring `std::list`, we considered three other options. A `Registration` handle could identify individual registrations, `splice()` could move preallocated nodes, and `std::pmr::list` could use a caller-supplied buffer. These options would require managing handle lifetimes, deciding when to reuse nodes, or handling pool capacity and exhaustion, respectively. We kept the simpler implementation.
 
-After restoration, `ExListenerList` was changed to register as `add()` and remove all registrations as `remove()` and `remove(type)` or all registrations in `type`, the first matches as `remove(type, prio)` and `remove(type, cb)`. This removal method and [Can not open message](#33-why-copying-the-list-is-prohibited) are separate changes after restoration. The experimental public APIs `Node`, `attach()`, `detach()`, and `attached()` are not currently available.
+After the rollback, `ExListenerList` used `add()` to register callbacks. `remove()` removes all registrations, and `remove(type)` removes all registrations for that type. `remove(type, prio)` and `remove(type, cb)` remove the first match. These changes and the [ban on copying lists](#33-why-copying-the-list-is-prohibited) came after the rollback. The experimental public APIs `Node`, `attach()`, `detach()`, and `attached()` are no longer available.
 
 **When to reconsider the design** — Revisit the decision if the board requires a ban on runtime heap allocation, frequent registration and removal cause measurable delays, or a specific duplicate registration must be removed. Count registrations, removals, and calls separately. Define the node lifetime rules for nested calls first.
 

@@ -7,11 +7,11 @@
 #include <algorithm>
 #include <utility>
 
-void ExXmlDialog::paint(ExglCtx& gl, const ExglCtx::Rect& rc)
+void ExXmlDialog::paint(ExglCtx& gl, const ExglRect& rc)
 {
     paintFrame(gl, rc);
     if (!title.empty()) {
-        const ExglCtx::Rect caption(rc.x + 10., rc.y, std::max(0., rc.w - 20.), std::min(32., rc.h));
+        const ExglRect caption(rc.x + 10., rc.y, std::max(0., rc.w - 20.), std::min(32., rc.h));
         drawText(gl, title, caption, ExAlignLeft, ExAlignMiddle, textColor());
     }
 }

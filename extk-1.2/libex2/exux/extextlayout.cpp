@@ -6,9 +6,7 @@
 #include "extextlayout_p.h"
 #include "excore.h"
 #include "exhanshape.h"
-#include <exglfont.h>
-#include <exglpack.h>
-#include <exglpixel.h>
+#include <exgl.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <exiconv.h>
@@ -506,8 +504,7 @@ struct TextSource {
         // save-stack entry and keep ownership of any source image unchanged.
         gc->image = nullptr;
         gc->linear = false;
-        const uint32 c = style->color;
-        gc->color = exglScale(c | 0xff000000U, c >> 24);
+        gc->color = ExImage::premultiplyArgb(style->color);
     }
 };
 } // namespace

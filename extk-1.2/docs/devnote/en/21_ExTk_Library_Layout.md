@@ -333,7 +333,11 @@ Widget declarations use the [EX_DECLARE_CLASS](../../../libex2/exux/exbasic.h) f
 
 On a Linux host, run `make appdemo` from `extk-1.2/` to build [appdemo](../../../appdemo/Makefile) with the default EXGL configuration (`CONF_CAIRO=n`). Run `make appdemo CONF_CAIRO=y` to select Cairo or [`make -C appdemo both`](../../../appdemo/Makefile) to build both configurations in sequence.
 
-[exglctx.h](../../../libex2/exgl/exglctx.h) declares `ExglCtx`. [exgl.cpp](../../../libex2/exgl/exgl.cpp) implements the C++ interface, [exglpath.cpp](../../../libex2/exgl/exglpath.cpp) builds paths, and [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) rasterizes them. [`ExglCtx`](../../../libex2/exgl/exglctx.h) and [exglctx.cpp](../../../libex2/exgl/exglctx.cpp) manage the drawing state and current transform. [ExglMatrix](../../../libex2/exgl/exglmatrix.cpp) composes and inverts matrices and transforms coordinates. [ExglPattern](../../../libex2/exgl/exglpattern.cpp) stores the endpoints and color stops of a linear gradient. The caller controls the lifetime of the pattern, and `ExglCtx::setSource()` copies it into the drawing state. [ExglSurface](../../../libex2/exgl/exglsurface.cpp) creates surfaces and manages references. With `CONF_CAIRO=y`, the [app painter](../../../appcommon/appgl.h) uses native `cairo_*` calls. [Drawing callbacks](../../../libex2/exux/tests/exgl/drawing.h) can still use EXGL on the same canvas.
+Outside `exgl/`, include [`<exgl.h>`](../../../libex2/exgl/exgl.h) to use the EXGL API. [exglctx.cpp](../../../libex2/exgl/exglctx.cpp) manages drawing state and transforms for `ExglCtx` and implements region clipping and both `exDrawText()` overloads.
+
+[exglpath.cpp](../../../libex2/exgl/exglpath.cpp) builds paths, and [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) rasterizes them. [ExglMatrix](../../../libex2/exgl/exglmatrix.cpp) composes and inverts matrices and transforms coordinates. [ExglPattern](../../../libex2/exgl/exglpattern.cpp) stores the endpoints and color stops of a linear gradient. The caller controls the lifetime of the pattern, and `ExglCtx::setSource()` copies it into the drawing state. [ExglSurface](../../../libex2/exgl/exglsurface.cpp) creates surfaces and manages references.
+
+With `CONF_CAIRO=y`, the app manages Cairo state with [AppGl](../../../appcommon/appgl.h) and draws directly with `cairo_*` functions. A [draw callback](../../../libex2/exux/tests/exgl/drawing.h) can alternate between EXGL and Cairo on the same canvas.
 
 Standard widgets borrow a context with `canvas->gc()` in [ExBasic::onDraw()](../../../libex2/exux/exbasic.cpp) and call `paint()`. An app can bind an app-owned `ExAppGl*` to [ExCanvas::dc](../../refdoc/en/api/ExCanvas.md#dc) for custom drawing. A [draw callback](../../../libex2/extk/excbfunc.h) reads state via `const ExWgtRes*` and draws only within the supplied region. Create or destroy widgets, change layout, visibility, or focus, and call `damage()` from input listeners or timers. The restriction applies to every widget, including the one being drawn.
 
@@ -363,7 +367,7 @@ At the time of the review, changing `Et` to `Ex` on the toolkit widget base clas
 | --- | --- | --- | --- |
 | [ExWidget](../../../libex2/extk/exwidget.h) | `ExBasic` | `ExuxWidget` | Base widget and derived widget with XML properties and events |
 | [ExEvCnt](../../../libex2/excu/exthread.h#L21-L51) | `ExEvent` | `ExuxEvent` | Counter for notifications between threads and widget event enumeration |
-| [ExImage](../../../libex2/extk/eximage.h) | [ExLabel](../../../libex2/exux/exbasic.h#L212-L242) | `ExuxImage` | Image data and the widget that displays it |
+| [ExImage](../../../libex2/extk/eximage.h) | [ExLabel](../../../libex2/exux/exbasic.h#L215-L225) | `ExuxImage` | Image data and the widget that displays it |
 
 Proposal 2 used the inheritance chain `ExWidget` → `ExuxWidget` → `ExuxImage`. It proposed `ExuxButton` for the C++ button widget, `ExuxXmlButton` for the widget created from XML `<Button>`, and `ExuxHostButton` for host mouse input. Using the proposed names would also require changes to the [registry](../../../libex2/exux/exbasic.cpp) and [event name generator](../../../libex2/exux/excore.cpp).
 

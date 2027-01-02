@@ -81,12 +81,21 @@ On Windows, keep `appdemo.exe`, `appdemo.fonts`, and `appdemo.images` together.
 Use `EXGL_FONTS` and `EXGL_IMAGES` to specify file paths.
 The default EXGL configuration reads the original TTF and background files only on the build host.
 
-The [image generator](tools/exgl_images.cpp) premultiplies the color channels of both background
-images by alpha and stores the pixels in ARGB32 format.
+The [image generator](tools/exgl_images.cpp) reads both backgrounds with `ExImage::load()`.
+The pack stores those premultiplied ARGB32 pixels unchanged.
 The [loader](../libex2/exgl/exglpack.cpp) checks sizes and checksums during initialization.
 Initialization fails if a file is unreadable or a pack is invalid.
 
 ## Image compositing paths
+
+For direct writes with the [bitmap functions](../libex2/exgl/exgl.h), convert a straight ARGB
+color once with [`ExImage::premultiplyArgb()`](../docs/refdoc/en/api/ExImage.md#premultiplyargb).
+Pass straight color components to `setSourceRgba()` and gradient stops.
+
+[Gradients and glyphs](../libex2/exgl/exglraster.cpp) use `exglOverPremultiplied()` when
+each source color channel is at most alpha.
+The gradient table guarantees this property, and EXGL checks solid text colors once per mask.
+For images whose alpha can change independently, EXGL caps each channel sum at 255.
 
 Set `EXGL_SIMD` to select the [shared pixel operations](../libex2/exgl/exglblend.h) for both
 configurations.
@@ -164,7 +173,7 @@ The moving backbuffer retains its 75% opacity.
   The application prepares the main display, the bottom panel's own canvas, the 360×240 backbuffer,
   and the output buffer in advance.
   On Linux, the `WndTest` timer example opens no window and creates no separate canvas with EXGL.
--  The default `AppGl` aliases `ExglCtx`.
+-  The default `DemoGl` aliases `ExglCtx`.
   The `ExglCtx` API supports 64 vertices per path, multiple contours, winding and even-odd fills, and
   eight linear gradient stops.
   Save up to eight states.

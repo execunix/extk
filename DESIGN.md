@@ -740,8 +740,8 @@ WSL Linux x86-64의 fb0 Release에서 `libex2`를 정적으로 링크해 확인�
 이미지 배치와 텍스트 표시는 `ExLabel`이 맡고 [ExButton](extk-1.2/libex2/exux/exbutton.h)이
 그 기능을 상속합니다.
 XML `<Button>`은 `ExBasic`을 직접 상속한 `ExXmlButton`을 사용합니다.
-[AppGl](extk-1.2/appcommon/appgl.h)은 앱에서 Cairo를 선택할 때 사용하며,
-EXGL 구성에서는 `ExglCtx`의 별칭입니다.
+앱은 Cairo 구성에서 [AppGl](extk-1.2/appcommon/appgl.h)을 사용하고,
+EXGL 구성에서 `ExglCtx`를 직접 사용합니다.
 
 [ExTextLayout](extk-1.2/libex2/exux/extextlayout.cpp)과
 [appdemo2의 Cairo 경로](extk-1.2/appdemo2/src/view/drawing.cpp)는 `libexux` 내부의
@@ -878,7 +878,7 @@ appdemo의 두 구성을 비교할 때는 3.1절의 `make -C appdemo both`를 �
 ### 4.1. 구현과 책임 범위
 
 [ExImage](extk-1.2/libex2/extk/eximage.h)는 픽셀 버퍼와 파일 입출력을 관리합니다.
-`ExglCtx::Surface`는 `ExImage`의 별칭이며 EXGL은 이미지 주소를 표면으로 사용합니다.
+EXGL은 `ExImage`의 주소를 표면으로 사용합니다.
 [ExglSurface](extk-1.2/libex2/exgl/exglsurface.h)는 표면 생성과 참조 관리를 담당합니다.
 모든 픽셀을 초기화할 때는 `ExImage::fill()`을 사용합니다.
 [EXGL의 상자 그리기와 복사 함수](extk-1.2/libex2/exgl/exgl.h)는 이미지 참조를 받아
@@ -911,7 +911,7 @@ EXGL 백버퍼는 크기를 줄여도 행 간격이 유지되므로 행 주소�
 `Ex_IMAGE_DIRECT_555`와 `Ex_IMAGE_DIRECT_444`는 픽셀당 16비트로 행 간격을 계산합니다.
 
 알파만 변경하면 색상 성분이 알파보다 큰 픽셀이 생길 수 있습니다.
-합성할 때는 성분별로 덧셈 결과를 255까지로 제한합니다.
+이미지 합성에서 채널별 합을 255로 제한하면 올림이 다음 채널에 영향을 주지 않습니다.
 이미지 전체의 불투명도를 낮출 때는 `applyOpacity()`로 알파와 RGB를 함께 조정합니다.
 일반 C++에서는 투명 픽셀을 건너뛰고 불투명 픽셀을 바로 복사합니다.
 읽기 전용으로 지정한 리소스만 완전 투명, 불투명, 이진 알파 여부를 기록합니다.
@@ -920,6 +920,12 @@ EXGL 백버퍼는 크기를 줄여도 행 간격이 유지되므로 행 주소�
 
 `ExglOperator::Clear`는 전체 알파에 따라 기존 픽셀의 잔여분을 남깁니다.
 `ExglCtx::paint()`와 `ExglCtx::paintWithAlpha()`에도 색상 지점이 최대 8개인 선형 그라데이션을 적용합니다.
+
+[그라데이션과 글리프 합성](extk-1.2/libex2/exgl/exglraster.cpp)에서는 원본의 각 색 성분이
+알파 A 이하이면 대상 성분이 더하는 값도 255−A 이하입니다.
+`exglOverPremultiplied()`는 이 조건에서 일반 덧셈을 사용합니다.
+그라데이션은 표를 만들 때 알파를 곱하고, 단색 글리프는 마스크마다 조건을 확인합니다.
+이미지나 조건을 벗어난 글자색에는 포화 덧셈을 유지합니다.
 
 ### 4.2. 임시 구현 측정과 선택
 
@@ -1113,7 +1119,8 @@ Windows에서는 260자를 넘는 한글·이모지 경로의 PNG도 두 방식�
 입력, 메모리 배치, 합성 경로와 측정 조건을 기록했습니다.
 [기본 연산](extk-1.2/libex2/exgl/exglbitmap.cpp)은 두 빌드에서 공유합니다.
 
-- 픽셀 읽기·쓰기와 `fill()`은 사전 곱한 32비트 ARGB 저장값을 그대로 사용합니다.
+- `getPixel()`, `setPixel()`과 `fill()`은 사전 곱한 ARGB32 값을 그대로 사용합니다.
+  일반 색상은 `ExImage::premultiplyArgb()`로 한 번 변환합니다.
   `exglBitmapFill()`은 `AlphaOr` 모드에서만 기존 알파와 입력 알파를 비트 OR로 결합합니다.
 - `makeTrans()`는 원본 알파를 반영한 RGB 키를 비교합니다.
   `applyOpacity(128)`은 네 채널의 값에 각각 128/255를 곱합니다.
@@ -1476,7 +1483,7 @@ Visual Studio 2022용 솔루션은 2026의 v145 도구로 appdemo Release 빌드
 
 2026-12-29 기준 `dev-fix01`의 분기점은 `2048839d`입니다.
 아래 표는 분기 후의 커밋을 적용 순서로 정리합니다.
-14.2절은 마지막 커밋 `cbb32ed3` 이후 작업 트리에 반영한 변경입니다.
+14.2절은 이후 통합한 변경과 2027-01-02 기준의 이관 절차를 다룹니다.
 중간 단계의 명칭과 측정값은 당시 기록으로 남기고, 이관할 때는
 [통합 설계와 이관 안내](extk-1.2/docs/devnote/22_Integrated_Design.md)를 기준으로 합니다.
 
@@ -1496,9 +1503,20 @@ Visual Studio 2022용 솔루션은 2026의 v145 도구로 appdemo Release 빌드
 
 ### 14.2. 공개 인터페이스와 프로젝트 이관
 
+2026-12-31에는 생성 프로젝트의 파일 보호와 입력 처리, 부분 갱신을 보완했습니다.
+한영 레퍼런스는 본문과 색인에 공통 스크립트를 넣고 이동 전용 페이지에서는 제외합니다.
+[게시 검사](extk-1.2/docs/refdoc/web/check.py)는 삽입 위치와 중복 여부도 확인합니다.
+
+2027-01-02에는 캔버스의 컨텍스트를 재사용하도록 바꾸고 위젯 라이브러리 이름을
+`libexux`로 통일했습니다.
+아래 표에는 같은 날 정리한 EXGL 헤더와 픽셀 변환 규칙도 포함합니다.
+
 | 변경 범위 | 현재 기준 | 사용하는 쪽에서 바꿀 내용 |
 | --- | --- | --- |
 | 헤더와 링크 | 콘솔은 [excu2.h](extk-1.2/libex2/excu/excu2.h), GUI는 [extk2.h](extk-1.2/libex2/extk/extk2.h), 공용 위젯은 [exux2.h](extk-1.2/libex2/exux/exux2.h), 빌더는 [exbuilder.h](extk-1.2/libex2/exux/exbuilder.h)를 사용합니다. | 코어는 실행 파일마다 `libec2`와 `libex2` 중 하나를 선택합니다. 정적 GUI 링크에서 `libexux`가 필요하면 `libex2` 앞에 둡니다. |
+| 실행 환경 | [ExModule](extk-1.2/libex2/excu/exmodule.h)이 Main Watch를 등록합니다. `ExThread::self()`는 스레드별로 등록한 객체를 반환합니다. | 파일 경로는 [ExPath](extk-1.2/libex2/excu/explat.h), GUI 앱 초기화는 [ExHost::init()](extk-1.2/libex2/exux/exhost.h)을 사용합니다. |
+| 그리기 | EXGL의 대표 헤더는 [exgl.h](extk-1.2/libex2/exgl/exgl.h)입니다. `ExCanvas`가 `fbo`와 `ExglCtx`를 관리합니다. | `exglctx.cpp`에 통합한 구현을 중복 빌드하지 않습니다. 앱의 Cairo 분기에서만 `<appgl.h>`를 포함하고 `cairo_*`를 호출합니다. |
+| 텍스트 | [ExTextLayout::Block](extk-1.2/docs/refdoc/ko/api/ExTextLayout.md#block)이 문단을 배치합니다. | 줄바꿈은 `ExLabel::setWrap()`, 여러 줄 입력은 `ExTextField::setMultiline()`, 문서 편집은 `ExTextEditor`를 사용합니다. |
 | 소스와 배포 | [exux](extk-1.2/libex2/exux/)에 `libexux`의 소스, 빌드 규칙, 시험과 안내서를 둡니다. | GNU Make, MSYS2, Visual Studio와 SDK의 검색 경로, 소스 목록과 의존성을 일치시킵니다. 공용 위젯을 공유 링크한 앱은 같은 구성의 `libexux`와 `libex2` 공유 라이브러리와 함께 배포합니다. |
 | 동기화와 이벤트 | [exthread.h](extk-1.2/libex2/excu/exthread.h)에 `ExEvCnt`, `ExMutex`와 `ExAutoLock`을 모았습니다. 별도 스레드 뮤텍스와 중첩 뮤텍스 타입을 제거했습니다. | 신호 누적에는 `ExEvCnt`를 사용합니다. 위젯 이벤트는 [ExEvent](extk-1.2/libex2/exux/excore.h), 스트림 시간 초과 오류는 [EX_TIMEDOUT](extk-1.2/libex2/excu/exstream.h)으로 구분합니다. |
 | 이름과 외부 설정 | 클래스와 타입은 `Ex`, 소스 파일과 공용 위젯의 독립 함수는 `ex`로 통일했습니다. 글꼴 경로의 환경 변수는 `EX_FONT`입니다. | 앱, 생성 코드, 테스트 도구, 스크립트와 [플랫폼 함수](extk-1.2/libex2/excu/explat.h) 호출을 함께 맞춥니다. |
@@ -1516,8 +1534,9 @@ fb0와 X11에서 같은 값이 나왔습니다.
 | --- | --- |
 | 콜백 | `ExCallback` 80, `ExDrawFunc` 48, `ExHookProc` 32, `ExFlushFunc` 32 |
 | GUI 메시지와 워치 | `ExMsg` 96, `ExMsgFifo` 30,800, `ExWatch` 704, `ExModalCtrl` 40 |
-| 위젯 기반 | `ExWgtRes` 512, `ExWidget` 672, `ExWindow` 976 |
-| 공용 위젯 | `ExBasic` 1,040, `ExLabel` 1,136, `ExButton` 1,152 |
+| 위젯 기반 | `ExWgtRes` 528, `ExWidget` 688, `ExWindow` 992 |
+| 공용 위젯 | `ExBasic` 1,056, `ExLabel` 1,168, `ExButton` 1,184 |
+| 그리기 | `ExImage` 56, `ExglCtx` 7,096, `ExCanvas` 7,448 |
 
 2.1.1절의 592바이트는 콜백 호출 형식을 통일한 시점의 `ExWidget` 크기입니다.
 [트리 순회 측정](extk-1.2/docs/extk.api/intro/libex2-05.md#6-측정-방법)에서는

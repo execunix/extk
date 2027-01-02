@@ -77,7 +77,7 @@ public:
 
 protected:
     void attach(ExWidget* parent);
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglRect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     void textStyleChanged() override;
 

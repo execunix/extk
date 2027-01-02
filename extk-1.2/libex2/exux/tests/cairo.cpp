@@ -9,9 +9,11 @@
 #include <cstring>
 #include <type_traits>
 
+static_assert(std::is_same_v<AppGl::Context, cairo_t>);
+static_assert(std::is_same_v<AppGl::FontFace, cairo_font_face_t>);
 static_assert(std::is_same_v<decltype(&AppGl::gc), cairo_t* (AppGl::*)() const noexcept>);
-
-static_assert(std::is_same_v<AppGl::Pattern, ExglPattern>);
+static_assert(std::is_same_v<decltype(&AppGl::surface), AppGl::ImageSurface (*)(const ExImage&) noexcept>);
+static_assert(std::is_convertible_v<AppGl&, cairo_t*>);
 
 namespace {
 struct Png {
@@ -95,12 +97,13 @@ void testPatternLifetime()
     {
         AppGl gl(&canvas, nullptr);
         {
-            AppGl::Pattern pattern(.5, 0., 1.5, 0.);
-            pattern.addColorStop(1., 0., 0., 1.);
-            pattern.addColorStop(0., 1., 0., 0.);
-            gl.set_source(pattern);
+            auto* const pattern = cairo_pattern_create_linear(.5, 0., 1.5, 0.);
+            cairo_pattern_add_color_stop_rgb(pattern, 1., 0., 0., 1.);
+            cairo_pattern_add_color_stop_rgb(pattern, 0., 1., 0., 0.);
+            cairo_set_source(gl, pattern);
+            cairo_pattern_destroy(pattern);
         }
-        gl.paint();
+        cairo_paint(gl);
         assert(cairo_status(gl.gc()) == CAIRO_STATUS_SUCCESS);
     }
     uint32 pixel = 0;
@@ -236,6 +239,8 @@ void testGlyphs()
 }
 
 #include "exgl/drawing.h"
+
+static_assert(std::is_same_v<TestGl, AppGl>);
 
 int main()
 {

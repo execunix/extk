@@ -552,15 +552,21 @@ Linux 호스트의 `extk-1.2/`에서 `bash appdemo/tests/command_gui.sh`를 실�
 
 ## 7. 렌더링과 AppGl
 
-기본 EXGL 구성의 `AppGl`은 `ExglCtx`의 별칭입니다.
-`CONF_CAIRO=y`에서는 앱이 같은 픽셀 버퍼에 그리는 Cairo 컨텍스트를 관리합니다.
+[메인 윈도우](src/view/wndmain.cpp)에서 배경 이미지를 끌면 이미지 밖의 영역을
+불투명한 색으로 채웁니다.
+[테스트 윈도우](src/view/wndtest.cpp)의 배경과 `Draw Trace` 테두리도 알파를 255로 씁니다.
+[메모리 화면 시험](tests/render_fb0.cpp)은 변경 영역 밖의 픽셀이 유지되는지도 확인합니다.
+
+`DemoGl`은 기본 EXGL 구성에서 `ExglCtx`를, Cairo 구성에서 `AppGl`을 가리킵니다.
+두 컨텍스트는 `canvas->fbo`에 그립니다.
+앱은 `#if CONF_CAIRO` 안에서만 `<appgl.h>`를 포함하고 `cairo_*` 함수를 호출합니다.
 Draw 콜백은 위젯 상태를 읽고 전달받은 영역에만 그립니다.
 위젯 생성·삭제, 배치·표시·포커스 변경과 `damage()` 호출은 콜백 밖에서 처리합니다.
 
 1. 위젯의 `damage()`가 변경 영역을 기록합니다.
    [ExRender](../libex2/extk/exrender.cpp)는 [ExCanvas](../libex2/extk/excanvas.cpp)에
    위젯을 그립니다.
-2. [AppGl](../appcommon/appgl.h)은 그리기 콜백에서 클리핑과 그리기 상태를 관리합니다.
+2. 그리기 콜백은 `ExglCtx` 또는 [AppGl](../appcommon/appgl.h)로 클립과 그리기 상태를 관리합니다.
    EXGL은 `toy`의 각 글자를 미리 만든 비트맵으로 그리고, Cairo는 글리프를 변환해 그립니다.
 3. [LcdOut::onFlush()](src/lcdout.cpp)는 `render(painted)`로 실제 그린 영역을 받습니다.
    영역이 비어 있으면 전송을 건너뜁니다.

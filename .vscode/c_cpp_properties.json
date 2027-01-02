@@ -6,6 +6,7 @@
                 "_DEBUG",
                 "DPRINT",
                 "CONF_X11",
+                "CONF_CAIRO",
                 "LOG_BACKTRACE=1",
                 "_GNU_SOURCE"
             ],

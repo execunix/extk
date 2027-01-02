@@ -3,8 +3,11 @@
  * SPDX-License-Identifier:     MIT
  */
 
+#if CONF_CAIRO
 #include "../../appcommon/appgl.h"
+#endif
 #include <eximage.h>
+#include <exgl.h>
 #include <cassert>
 #include <cstdio>
 #include <cstring>

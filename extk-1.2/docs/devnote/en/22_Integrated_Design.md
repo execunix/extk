@@ -88,9 +88,11 @@ The wakeup callback for `evWake` handles [work posted to a watch](../../../libex
 
 Change widget state in an input handler or timer and request a redraw with `damage()`. After [ExRender](../../../libex2/extk/exrender.cpp) computes the visible region, [ExDrawFunc](../../../libex2/extk/excbfunc.h) and `paint()` read widget state and draw only inside the supplied region. **Draw callbacks must leave every widget unchanged, including the one being drawn.** Create, destroy, move, show, hide, and focus widgets and call `damage()` outside drawing.
 
-The `fbo` member of [ExCanvas](../../../libex2/extk/excanvas.h) is an [ExImage](../../../libex2/extk/eximage.h). The `dc` member points to an application-owned drawing object. Read `fbo.bits` and `fbo.bpl` on every draw because the canvas can resize. Apps that use Cairo use [AppGl](../../../appcommon/appgl.h) and [appgl.cpp](../../../appcommon/appgl.cpp). Both `libex2` and `libexux` use EXGL.
+[ExCanvas](../../../libex2/extk/excanvas.h) embeds an [ExImage](../../../libex2/extk/eximage.h) in `fbo` and an `ExglCtx` for drawing. Callbacks borrow the EXGL context with `canvas->gc()`. After `canvas->prepare<AppGl>()` succeeds, apps can borrow a Cairo context for the same pixels with `canvas->gc<AppGl>()`. The app owns any custom backend it attaches to `dc`.
 
 Callers can supply storage with `ExWatch::Storage`, `ExStream::Buffers`, and `ExImage::Buffer`. Keep borrowed buffers at a stable address while in use. [destroy()](../../../libex2/extk/exwidget.cpp) detaches widgets from the tree. [Collection](../../../libex2/extk/exapp.cpp) handles deferred cleanup for widgets with `Ex_FreeMemory` or a reclaim function.
+
+After `saveDraw()` succeeds, reset the transform with `identityMatrix()` in EXGL or `cairo_identity_matrix(gl)` in Cairo. Apply every damage rectangle with `clip(damage)`. Call `restoreDraw()` on every exit, including early returns and exceptions, to restore the state and path. Nested calls on the same canvas and ordinary `save()` calls share eight EXGL slots.
 
 ### 4.1. Running out of storage
 
@@ -102,6 +104,14 @@ Callers can supply storage with `ExWatch::Storage`, `ExStream::Buffers`, and `Ex
 
 ---
 ## 5. Migrating an existing project
+
+| Migration area | Action |
+| --- | --- |
+| Core initialization and paths | Use [ExModule](../../refdoc/en/api/ExModule.md) to register the Main Watch and query the executable path. Join file paths with [ExPath](../../refdoc/en/api/ExPath.md). GUI apps that manage their own Main Watch initialize the app with [ExHost::init()](../../refdoc/en/api/ExHost.md#init). |
+| Shared widgets | Change the link name from `libextk` to `libexux`. For static linking, put `libexux` before `libex2`. Use [ExLabel](../../refdoc/en/api/ExLabel.md#setwrap) for wrapping, [ExTextField](../../refdoc/en/api/ExTextField.md#setmultiline) for multiline input, and [ExTextEditor](../../refdoc/en/api/ExTextEditor.md) for document editing. |
+| EXGL | Outside EXGL, include [`<exgl.h>`](../../../libex2/exgl/exgl.h). List `exglctx.cpp` once and remove the former `exgl.cpp` entry. Use the type names `ExglRect`, `ExglColor`, `ExglPattern`, and `ExImage` directly. |
+| Cairo | In app code, guard both [`<appgl.h>`](../../../appcommon/appgl.h) and `cairo_*` calls with `#if CONF_CAIRO`. Draw with `ExglCtx` in EXGL-only builds. |
+| Pixels | Convert straight ARGB colors once with [`ExImage::premultiplyArgb()`](../../refdoc/en/api/ExImage.md#premultiplyargb) before writing pixels directly. Use decoded images as stored. |
 
 1. Match the headers and link order to the table above. Classes start with `Ex`. Filenames and standalone toolkit functions start with `ex`. Check `EX_FONT` in launch scripts that specify a default font path.
 2. Use `ExBasic*` for common widgets and `ExLabel*` for image properties. Regenerate screen code with the [builder](../../../extkbldr/README.en.md) and update callback declarations and definitions in preserved user files.

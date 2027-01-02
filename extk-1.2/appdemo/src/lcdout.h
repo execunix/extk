@@ -6,10 +6,12 @@
 #ifndef __lcdout_h__
 #define __lcdout_h__
 
+#if CONF_CAIRO
 #include "../../appcommon/appgl.h"
+#endif
 #include "view/wndmain.h"
 #if !CONF_CAIRO
-#include <exglpresent.h>
+#include <exgl.h>
 #endif
 
 class LcdOut {

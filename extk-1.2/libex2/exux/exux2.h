@@ -25,6 +25,5 @@
 #include "exxmllistview.h"
 #include "exxmlsurface.h"
 #include "exxmldialog.h"
-#include <exglfont.h>
 
 #endif//__exux2_h__

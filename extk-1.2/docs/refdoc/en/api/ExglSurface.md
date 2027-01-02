@@ -13,7 +13,7 @@ EXGL uses [ExImage](ExImage.md) as a surface. The static members of `ExglSurface
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExImage* create(ExglFormat format, int width, int height);
 ```
@@ -47,7 +47,7 @@ The caller synchronizes concurrent access to references and pixels of the same i
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExImage* createForData(uint8* data, ExglFormat format, int width, int height, int stride);
 ```
@@ -83,7 +83,7 @@ The caller synchronizes concurrent access to references and pixels of the same i
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static int strideForWidth(ExglFormat format, int width) noexcept;
 ```
@@ -117,7 +117,7 @@ Accesses no image state.
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExglStatus status(const ExImage* surface) noexcept;
 ```
@@ -151,7 +151,7 @@ The caller synchronizes concurrent access to references and pixels of the same i
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static ExImage* retain(ExImage* surface) noexcept;
 ```
@@ -185,7 +185,7 @@ The caller synchronizes concurrent access to references and pixels of the same i
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static void release(ExImage* surface) noexcept;
 ```
@@ -219,7 +219,7 @@ The caller synchronizes concurrent access to references and pixels of the same i
 **Synopsis**
 
 ```cpp
-#include <exglsurface.h>
+#include <exgl.h>
 
 static void markDirty(ExImage* surface) noexcept;
 ```

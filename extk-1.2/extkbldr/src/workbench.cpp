@@ -55,7 +55,7 @@ public:
 private:
     SideView page = SideView::Files;
 
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+    void paint(ExglCtx& gl, const ExglRect& rc) override {
         auto* const gc = &gl;
         const bool active = bg == activeColor;
         const bool hover = getFlags(Ex_PtrEntered) != 0U;
@@ -124,7 +124,7 @@ public:
 private:
     bool isSource = false;
 
-    void drawTitle(ExglCtx& gl, const ExglCtx::Rect& box, uint32 color) const {
+    void drawTitle(ExglCtx& gl, const ExglRect& box, uint32 color) const {
         if (text.empty() || box.w <= 0.) return;
         auto* const gff = fontFace();
         if (!gff) return;
@@ -135,14 +135,14 @@ private:
         exDrawText(&gl, line, box, ExglText::Left | ExglText::VCenter, [&] { source(&gl, color); });
     }
 
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+    void paint(ExglCtx& gl, const ExglRect& rc) override {
         const bool active = bg == cDesign;
         const bool hover = getFlags(Ex_PtrEntered) != 0;
         fillRoundRect(&gl, rc, 0., active || !hover ? bg : cButton);
         if (active) fillRoundRect(&gl, {rc.x, rc.y, rc.w, 2.}, 0., activeColor);
         drawText(gl, isSource ? "</>" : "UI", {rc.x + 6., rc.y, 24., rc.h}, ExAlignCenter, ExAlignMiddle,
                  isSource ? 0xFF4EC9B0U : cSet, 12.);
-        const ExglCtx::Rect title{rc.x + 35., rc.y, rc.w - (isSource ? 61. : 40.), rc.h};
+        const ExglRect title{rc.x + 35., rc.y, rc.w - (isSource ? 61. : 40.), rc.h};
         gl.save();
         gl.rectangle(title.x, title.y, title.w, title.h);
         gl.clip();

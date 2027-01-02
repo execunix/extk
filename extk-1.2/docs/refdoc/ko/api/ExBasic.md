@@ -323,7 +323,7 @@ int32 getRadius() const noexcept;
 #include <exux2.h>
 
 // protected
-void drawText(ExglCtx& gl, std::string_view text, const ExglCtx::Rect& rc,
+void drawText(ExglCtx& gl, std::string_view text, const ExglRect& rc,
               ExHAlign ha, ExVAlign va, uint32 argb, float64 px = 0.) const;
 ```
 
@@ -519,7 +519,7 @@ bool checkScreen(ExWidget& parent) {
 
 class StatusBadge final : public ExBasic {
 protected:
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override {
+    void paint(ExglCtx& gl, const ExglRect& rc) override {
         paintFrame(gl, rc);
         drawText(gl, "Online", rc, ExAlignCenter, ExAlignMiddle, 0xc0ffffffU, 14.);
     }

@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
 #include "osal/osal.h"
 #include "stressmeter.h"
 #include "res.h"
@@ -83,18 +82,28 @@ unsigned StressMeter::refresh(unsigned fps, unsigned layers, const Totals& total
     return std::max(1U, core::remainingMs(due, now));
 }
 
-const StressMeter::Title& StressMeter::measureTitle(AppGl& gl, char (&values)[6][32]) {
+const StressMeter::Title& StressMeter::measureTitle(DemoGl& gl, char (&values)[6][32]) {
     if (pendingFrame) {
         ++frames;
         pendingFrame = false;
     }
     if (!badgeFace || badgeFace != res.f.gothic_B.crf) {
+#if CONF_CAIRO
+        cairo_set_font_face(gl, res.f.gothic_B.crf);
+        cairo_set_font_size(gl, 13.);
+#else
         gl.set_font(res.f.gothic_B.crf, 13.);
+#endif
         title.badge = gl.textMetrics("STRESS");
         badgeFace = res.f.gothic_B.crf;
     }
     if (!labelFace || labelFace != res.f.gothic.crf) {
+#if CONF_CAIRO
+        cairo_set_font_face(gl, res.f.gothic.crf);
+        cairo_set_font_size(gl, 11.);
+#else
         gl.set_font(res.f.gothic.crf, 11.);
+#endif
         for (int i = 0; i < 6; ++i)
             title.label[i] = gl.textMetrics(Title::labels[i]);
         labelFace = res.f.gothic.crf;

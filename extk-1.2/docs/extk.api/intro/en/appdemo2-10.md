@@ -250,8 +250,8 @@ If the device disconnects, the app [cancels the current touch](../../../../appde
 You can send Shift+Tab with `key shift+tab` even when the physical Shift key is up.
 The [`key` command handler](../../../../appdemo2/src/appdemo2.cpp#L336-L345) stores the Shift state specified by the script in `lParam`.
 It sends `WM_KEYDOWN` on Linux and `WM_APP_KEYDOWN` on Windows.
-On Windows, the app [registers the `normalizeInput()` filter at priority 0](../../../../appdemo2/src/view/wndmain.cpp#L774-L776).
-[The filter](../../../../appdemo2/src/view/wndmain.cpp#L363-L370) converts `WM_APP_KEYDOWN` to `WM_KEYDOWN` and preserves the Shift state in `lParam`.
+On Windows, the app [registers the `normalizeInput()` filter at priority 0](../../../../appdemo2/src/view/wndmain.cpp#L812-L814).
+[The filter](../../../../appdemo2/src/view/wndmain.cpp#L401-L408) converts `WM_APP_KEYDOWN` to `WM_KEYDOWN` and preserves the Shift state in `lParam`.
 
 | Input | Message |
 | --- | --- |

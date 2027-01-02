@@ -5,6 +5,7 @@
 
 #include <exiconv.h>
 #include <eximage.h>
+#include <exgl.h>
 #include <exhost.h>
 #include <explat.h>
 #include <exproject.h>

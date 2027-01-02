@@ -2,9 +2,9 @@
 
 [API 색인](README.md) · [App 색인](../app/README.md) · [사용 예제](#examples) · [English](../../en/api/AppGl.md)
 
-`libex2`는 `ExglCtx`로 ARGB32 이미지에 직접 그립니다. 앱 공용 헤더의 기본 `AppGl`은 `ExglCtx`의 별칭입니다.
+`libex2`는 `ExglCtx`로 ARGB32 이미지에 직접 그립니다. 앱 공용 헤더 `<appgl.h>`는 Cairo 전용 클래스 `AppGl`을 선언합니다.
 
-[GUI 앱](../app/README.md#examples)에서 `CONF_CAIRO=y`를 선택하면 [빌드 규칙](../../../../mkcore/cairo.mk)이 C++ 매크로 `CONF_CAIRO`를 `1`로 정의합니다. 이때 앱은 `AppGl` 클래스로 Cairo를 직접 호출합니다. 아래 `AppGl`과 `cairo_*` 항목은 이 구성을 설명합니다. `CONF_CAIRO=n`에서는 `AppGl`이 `ExglCtx`의 별칭입니다. C++에서는 `#if CONF_CAIRO`로 두 경로를 구분합니다.
+[GUI 앱](../app/README.md#examples)에서 `CONF_CAIRO=y`를 선택하면 [빌드 규칙](../../../../mkcore/cairo.mk)이 C++ 매크로 `CONF_CAIRO`를 `1`로 정의합니다. 이때 앱은 `AppGl` 클래스로 Cairo를 직접 호출합니다. 아래 `AppGl`과 `cairo_*` 항목은 이 구성을 설명합니다. `CONF_CAIRO=n`에서는 앱이 `<appgl.h>`를 포함하지 않고 `ExglCtx`를 직접 사용합니다. C++에서는 `#if CONF_CAIRO`로 두 경로를 구분합니다.
 
 [`ExCanvas::dc`](ExCanvas.md#dc)에 연결하는 `ExAppGl`은 앱이 정의합니다. 앱은 그리기 콜백에서 `canvas->gc<AppGl>()`로 컨텍스트를 빌려 현재 캔버스의 `fbo`를 공유할 수 있습니다.
 
@@ -14,7 +14,7 @@ Cairo 구현은 [앱 공용 소스](../../../../appcommon/appgl.cpp)에서 제�
 
 [appcommon/appgl.h](../../../../appcommon/appgl.h) · [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp) · [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h)
 
-[`ExglCtx`](#exglctx) · [`ExglMatrix`](#exglmatrix) · [`ExglCtx::setMatrix`](#exglctxsetmatrix) · [`ExglStatus`](#exglstatus) · [`ExglPattern`](#exglpattern) · [`ExglCtx::create`](#exglctxcreate) · [`ExglClip`](#exglclip) · [`ExglCtx::newPath`](#exglctxnewpath) · [`ExglCtx::drawImage`](ExImage.md#exglctxdrawimage) · [`ExglCtx::drawText`](#exglctxdrawtext) · [`AppGl`](#appgl) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`exDrawText`](#exdrawtext) · [`textMetrics`](#textmetrics) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
+[`ExglCtx`](#exglctx) · [`ExglMatrix`](#exglmatrix) · [`ExglCtx::setMatrix`](#exglctxsetmatrix) · [`ExglStatus`](#exglstatus) · [`ExglPattern`](#exglpattern) · [`ExglCtx::create`](#exglctxcreate) · [`ExglClip`](#exglclip) · [`ExglCtx::newPath`](#exglctxnewpath) · [`ExglCtx::drawImage`](ExImage.md#exglctxdrawimage) · [`ExglCtx::drawText`](#exglctxdrawtext) · [`AppGl`](#appgl) · [`Face`](#face) · [`exDrawText`](#exdrawtext) · [`textMetrics`](#textmetrics) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
 
 ## ExglCtx
 
@@ -23,21 +23,17 @@ Cairo 구현은 [앱 공용 소스](../../../../appcommon/appgl.cpp)에서 제�
 ```cpp
 #include <extk2.h>
 
-using Point = ExglPoint;
-using Size = ExglSize;
-using Rect = ExglRect;
-using Box = ExglBox;
-using Color = ExglColor;
-using Text = ExglText;
-using Matrix = ExglMatrix;
-using Pattern = ExglPattern;
+using Context = ExglCtx;
+using FontFace = ExglFontFace;
 
 ExglCtx() = default;
 ExglCtx(ExCanvas* canvas, const ExRegion* damage) noexcept;
-~ExglCtx() noexcept;
+~ExglCtx();
 ExglCtx* gc() noexcept;
 const ExglCtx* gc() const noexcept;
-void fill_rect_rgba(const Rect& r, const Color& c);
+ExCanvas* getCanvas() noexcept;
+const ExCanvas* getCanvas() const noexcept;
+void fill_rect_rgba(const ExglRect& r, const ExglColor& c);
 ```
 
 **Arguments**
@@ -52,22 +48,22 @@ void fill_rect_rgba(const Rect& r, const Color& c);
 
 위젯에서는 [canvas->gc()](ExCanvas.md#gc)로 `ExglCtx`를 빌립니다. `gl.gc()`는 같은 객체의 주소를 반환합니다. 독립 이미지에는 `ExglCtx::create()`를 사용하고, 글꼴 측정에는 기본 생성한 `ExglCtx`를 사용할 수 있습니다.
 
-[exgltypes.h](../../../../libex2/exgl/exgltypes.h)만 포함해도 실수 좌표와 색상, 텍스트 정렬을 사용할 수 있습니다. `ExglCtx`는 아래 타입의 별칭을 제공합니다.
+앱에서는 EXGL 대표 헤더 [exgl.h](../../../../libex2/exgl/exgl.h)만 포함합니다. 실수 좌표와 색상, 텍스트 정렬도 이 헤더로 사용할 수 있습니다. 화면 좌표 변환만 필요하면 [exscreen.h](../../../../libex2/extk/exscreen.h)만 포함해도 `ExScreenTransform::matrix()`가 반환하는 `ExglMatrix`를 사용할 수 있습니다. `AppGl`과 공유하는 코드에서 `ExglCtx::Context`는 `ExglCtx`를, `ExglCtx::FontFace`는 `ExglFontFace`를 가리킵니다. 아래 타입은 이름을 직접 사용합니다.
 
-| 타입 | 별칭 | 용도 |
-| --- | --- | --- |
-| `ExglPoint` | `ExglCtx::Point` | 점의 좌표 `x`, `y` |
-| `ExglSize` | `ExglCtx::Size` | 너비 `w`와 높이 `h` |
-| `ExglRect` | `ExglCtx::Rect` | 왼쪽 위 좌표와 크기입니다. `p2()`는 오른쪽 아래 좌표를 반환합니다. |
-| `ExglBox` | `ExglCtx::Box` | 네 경계 `l`, `t`, `r`, `b`입니다. `width()`와 `height()`는 각각 `r - l`과 `b - t`를 반환합니다. |
-| [`ExglText`](ExglText.md) | `ExglCtx::Text` | 측정값으로 기준선 시작점 계산 |
-| [`ExglMatrix`](#exglmatrix) | `ExglCtx::Matrix` | 2차원 아핀 변환 |
-| [`ExglPattern`](#exglpattern) | `ExglCtx::Pattern` | 선형 그라데이션의 축과 색상 지점 |
-| `ExglColor` | `ExglCtx::Color` | `setv(r, g, b, a)`는 `FD8V()`를 호출해 각 채널 값을 255로 나눕니다. `setv(rgb)`는 하위 24비트만 사용하고 알파를 1로 설정합니다. |
+| 타입 | 용도 |
+| --- | --- |
+| `ExglPoint` | 점의 좌표 `x`, `y` |
+| `ExglSize` | 너비 `w`와 높이 `h` |
+| `ExglRect` | 왼쪽 위 좌표와 크기입니다. `p2()`는 오른쪽 아래 좌표를 반환합니다. |
+| `ExglBox` | 네 경계 `l`, `t`, `r`, `b`입니다. `width()`와 `height()`는 각각 `r - l`과 `b - t`를 반환합니다. |
+| [`ExglText`](ExglText.md) | 측정값으로 기준선 시작점 계산 |
+| [`ExglMatrix`](#exglmatrix) | 2차원 아핀 변환 |
+| [`ExglPattern`](#exglpattern) | 선형 그라데이션의 축과 색상 지점 |
+| `ExglColor` | `setv(r, g, b, a)`는 `FD8V()`를 호출해 각 채널 값을 255로 나눕니다. `setv(rgb)`는 하위 24비트만 사용하고 알파를 1로 설정합니다. |
 
 **Returns**
 
-`gc()`는 이 컨텍스트의 주소를 반환합니다.
+`gc()`는 이 컨텍스트의 주소를 반환합니다. `getCanvas()`는 컨텍스트가 속한 캔버스를 반환합니다. 기본 생성한 컨텍스트나 `ExglCtx::create()`로 만든 독립 컨텍스트에서는 `nullptr`를 반환합니다.
 
 **Classification**
 
@@ -82,7 +78,7 @@ GUI 스레드에서 사용합니다.
 **Synopsis**
 
 ```cpp
-#include <exglmatrix.h>
+#include <exgl.h>
 
 class ExglMatrix {
 public:
@@ -140,7 +136,7 @@ public:
 **Synopsis**
 
 ```cpp
-#include <exglctx.h>
+#include <exgl.h>
 
 const ExglMatrix& ExglCtx::getMatrix() const noexcept;
 void ExglCtx::setMatrix(const ExglMatrix& value) noexcept;
@@ -231,7 +227,7 @@ const char* exglStatusToString(ExglStatus status) noexcept;
 **Synopsis**
 
 ```cpp
-#include <exglpattern.h>
+#include <exgl.h>
 
 class ExglPattern {
 public:
@@ -249,10 +245,8 @@ public:
     const Stop& stop(int i) const noexcept;
 };
 
-#include <exgl.h>
-
 void ExglCtx::setSource(const ExglPattern& pattern) noexcept;
-void ExglCtx::set_source(const Pattern& pattern);
+void ExglCtx::set_source(const ExglPattern& pattern);
 ```
 
 **Arguments**
@@ -340,7 +334,7 @@ void ExglCtx::showText(const char* text);
 
 **Library**
 
-`libex2` · [exgl.h](../../../../libex2/exgl/exgl.h) · [exglctx.h](../../../../libex2/exgl/exglctx.h) · [exglctx.cpp](../../../../libex2/exgl/exglctx.cpp) · [exgl.cpp](../../../../libex2/exgl/exgl.cpp) · [exglpath.cpp](../../../../libex2/exgl/exglpath.cpp) · [exglraster.cpp](../../../../libex2/exgl/exglraster.cpp)
+`libex2` · [exgl.h](../../../../libex2/exgl/exgl.h) · [exglctx.h](../../../../libex2/exgl/exglctx.h) · [exglctx.cpp](../../../../libex2/exgl/exglctx.cpp) · [exglpath.cpp](../../../../libex2/exgl/exglpath.cpp) · [exglraster.cpp](../../../../libex2/exgl/exglraster.cpp)
 
 **Description**
 
@@ -377,7 +371,7 @@ CPU에서 동기 방식으로 그립니다. 같은 픽셀에 접근할 때는 �
 **Synopsis**
 
 ```cpp
-#include <exglctx.h>
+#include <exgl.h>
 
 ExglClip(ExglCtx* gc, const ExglRect& r) noexcept;
 ~ExglClip() = default;
@@ -411,7 +405,7 @@ Linux와 Windows에서 사용합니다. 같은 컨텍스트에 대한 접근은 
 **Examples**
 
 ```cpp
-#include <exglctx.h>
+#include <exgl.h>
 
 void paintClipped(ExglCtx& gl, const ExglRect& bounds) {
     ExglClip clip(&gl, bounds);
@@ -487,7 +481,7 @@ CPU에서 동기 방식으로 그립니다. 같은 픽셀에 접근할 때는 �
 **Synopsis**
 
 ```cpp
-#include <exglfont.h>
+#include <exgl.h>
 
 void ExglCtx::drawText(const char* text, double x, double baseline);
 void ExglCtx::blitGlyph(const ExglGlyph& glyph, double x, double baseline);
@@ -527,19 +521,19 @@ CPU에서 동기 방식으로 그립니다. 같은 픽셀에 접근할 때는 �
 #include <extk2.h>
 #include <appgl.h>
 
+using Context = cairo_t;
+using FontFace = cairo_font_face_t;
+using ImageSurface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
+
 AppGl(ExCanvas* canvas, const ExRegion* damage) noexcept;
 explicit AppGl(ExglCtx& gl) noexcept;
 [[nodiscard]] bool saveDraw() noexcept;
-void identityMatrix() noexcept;
 void clip(const ExRegion* region) noexcept;
 void restoreDraw() noexcept;
 static ImageSurface surface(const ExImage& image) noexcept;
 ~AppGl() noexcept;
 operator cairo_t* () const noexcept;
 cairo_t* gc() const noexcept;
-using Pattern = ExglPattern;
-void set_source(const Pattern& pattern);
-void set_source(cairo_pattern_t* pattern);
 ```
 
 **Arguments**
@@ -548,7 +542,6 @@ void set_source(cairo_pattern_t* pattern);
 - `damage` — 윈도우 좌표의 변경 영역입니다. Draw 콜백에서는 호출자가 확인한 영역을 그대로 넘깁니다. 독립 이미지에 그릴 때는 `nullptr`로 추가 클립을 생략할 수 있습니다.
 - `gl`은 독립 이미지에 그리는 EXGL 컨텍스트입니다. `region`은 윈도우 좌표의 그릴 영역입니다.
 - `image` — `surface()`가 픽셀 주소, 너비, 높이와 행 간격을 빌려 쓸 ARGB32 이미지입니다.
-- `pattern` — [ExglPattern](#exglpattern) 객체 또는 Cairo 패턴의 포인터입니다.
 
 **Library**
 
@@ -558,9 +551,13 @@ void set_source(cairo_pattern_t* pattern);
 
 그리기 콜백에서 `canvas->prepare<AppGl>()`이 성공하면 [`canvas->gc<AppGl>()`](ExCanvas.md#gc)로 컨텍스트를 빌립니다. `gc()`와 암시적 `cairo_t*` 변환은 같은 컨텍스트를 빌립니다. `cairo_move_to()`나 `cairo_stroke()`에 객체를 직접 넘길 수 있습니다. `cairo_reset_clip()`으로 변경 영역 제한을 지우지 말아주세요. [Cairo 매뉴얼](https://www.cairographics.org/manual/)에서 대응하는 `cairo_*` 함수를 확인할 수 있습니다.
 
-캔버스의 Cairo 컨텍스트는 같은 픽셀 버퍼를 재사용합니다. `saveDraw()`는 외부의 픽셀 변경을 알리고 현재 경로를 보존한 뒤 `cairo_save()`와 `cairo_new_path()`를 호출합니다. `identityMatrix()` 다음에 `clip(damage)`를 호출하면 원점을 보정하고 모든 사각형에 한 번만 `cairo_clip()`을 적용합니다. `restoreDraw()`는 경로를 비우고 `cairo_restore()`로 복원한 다음 이전 경로를 돌려놓습니다. 표면을 플러시하고 EXGL 픽셀 캐시를 무효화합니다. 독립 이미지의 픽셀은 컨텍스트를 해제할 때까지 유지합니다.
+캔버스의 Cairo 컨텍스트는 같은 픽셀 버퍼를 재사용합니다. `saveDraw()`는 외부의 픽셀 변경을 알리고 현재 경로를 보존한 뒤 `cairo_save()`와 `cairo_new_path()`를 호출합니다. `cairo_identity_matrix(gl)` 다음에 `clip(damage)`를 호출하면 원점을 보정하고 모든 사각형에 한 번만 `cairo_clip()`을 적용합니다. `restoreDraw()`는 경로를 비우고 `cairo_restore()`로 복원한 다음 이전 경로를 돌려놓습니다. 표면을 플러시하고 EXGL 픽셀 캐시를 무효화합니다. 독립 이미지의 픽셀은 컨텍스트를 해제할 때까지 유지합니다.
 
-`AppGl::Pattern`은 두 구성 모두 `ExglPattern`입니다. Cairo 구성에서 `set_source(const Pattern&)`는 호출할 때마다 Cairo 선형 패턴을 만들어 소스로 설정한 뒤 임시 참조를 해제합니다. 8개를 넘는 색상 지점이나 다른 종류의 패턴에는 `set_source(cairo_pattern_t*)`를 사용할 수 있습니다.
+두 구성을 지원하는 앱에서는 `#include <appgl.h>`와 Cairo 호출을 `#if CONF_CAIRO`로 구분합니다. EXGL 경로에서는 `gl.identityMatrix()`를 호출한 뒤 `gl.clip(damage)`로 그리기 영역을 지정합니다.
+
+`AppGl::ImageSurface`는 `AppGl::surface()`가 반환하는 Cairo 표면의 참조를 관리합니다. 픽셀은 이미지가 소유하거나 호출자로부터 빌립니다.
+
+선형 그라데이션은 `cairo_pattern_create_linear()`로 만들고 `cairo_pattern_add_color_stop_rgba()`로 색상 지점을 추가합니다. `cairo_set_source()`로 컨텍스트가 패턴을 참조하면 `cairo_pattern_destroy()`로 생성할 때 얻은 참조를 해제합니다.
 
 | 작업 | 관련 함수 | 사용 방법 |
 | --- | --- | --- |
@@ -586,45 +583,7 @@ GUI 스레드에서 위젯을 그릴 때 사용합니다. 작업 스레드에서
 
 **See also**
 
-[`fill_rect_rgba`](#fill_rect_rgba) · [ExRender](ExRender.md#render) · [ExWindow](ExWindow.md#flush) · [`cairo_surface_flush`](#cairo_surface_flush)
-
-## fill_rect_rgba
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-#include <appgl.h>
-
-void fill_rect_rgba(const Rect& r, const Color& c);
-void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
-```
-
-**Arguments**
-
-- `r` — 윈도우 좌표의 사각형입니다. 위젯 위치는 `Rect(wgt->calcRect())`로 얻습니다.
-- `x`, `y`, `w`, `h` — 왼쪽 위 위치와 크기입니다.
-- `c` — 빨강, 초록, 파랑, 알파 순서의 색입니다. 성분은 0부터 1까지입니다.
-
-**Library**
-
-`appcommon/appgl.cpp` · Cairo
-
-**Description**
-
-현재 경로에 사각형을 추가하고 채운 뒤 경로를 비웁니다. 기본 합성 방식에서는 알파가 1보다 작으면 배경과 섞입니다. `Color(r, g, b, a)`는 알파를 마지막에 받습니다. 필드 선언 순서는 `a, r, g, b`입니다. 0부터 255까지의 정수 성분은 `setv(r, g, b, a)`로 지정해주세요. `setv(0x2D3440U)`는 불투명한 RGB를 선택합니다.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
-
-**See also**
-
-[`AppGl`](#appgl) · [`exDrawText`](#exdrawtext) · [`exglBitmapFill`](ExImage.md#exglbitmapfill) · [예제](#examples)
+[ExRender](ExRender.md#render) · [ExWindow](ExWindow.md#flush) · [`cairo_surface_flush`](#cairo_surface_flush)
 
 ## Face
 
@@ -671,43 +630,7 @@ Linux와 Windows의 위젯 그리기. GUI 실행 중에는 GUI 스레드에서 �
 
 **See also**
 
-[`set_font`](#set_font) · [`textMetrics`](#textmetrics) · [예제](#examples)
-
-## set_font
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-#include <appgl.h>
-
-void set_font(cairo_font_face_t* font, float64 size);
-```
-
-**Arguments**
-
-- `font` — 불러온 글꼴의 `Face::crf`입니다.
-- `size` — 사용자 좌표 단위의 크기입니다. 기본 변환에서는 픽셀입니다.
-
-**Library**
-
-`appcommon/appgl.cpp` · Cairo
-
-**Description**
-
-컨텍스트에 글꼴과 크기를 설정합니다. 각 콜백에서 그리기 전에 호출합니다.
-
-**Returns**
-
-반환값이 없습니다.
-
-**Classification**
-
-Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
-
-**See also**
-
-[`Face`](#face) · [`exDrawText`](#exdrawtext) · [`textMetrics`](#textmetrics) · [예제](#examples)
+[`textMetrics`](#textmetrics) · [예제](#examples)
 
 ## exDrawText
 
@@ -722,12 +645,10 @@ void exDrawText(ExglCtx& gl, const char* text, const ExglColor& color,
 void exDrawText(ExglCtx& gl, const char* text, const ExglColor& color,
                 const ExglRect& box, uint32 flags = 0U);
 
-#if CONF_CAIRO
 void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
                 const ExglPoint& point);
 void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
                 const ExglRect& box, uint32 flags = 0U);
-#endif
 ```
 
 **Arguments**
@@ -741,7 +662,7 @@ void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
 
 **Library**
 
-`ExglCtx`용 함수는 `libex2`에서 제공합니다. `CONF_CAIRO=n`이면 `AppGl`은 `ExglCtx`의 별칭입니다. `CONF_CAIRO=y`이면 앱에 [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp)를 포함하고 Cairo와 FreeType을 링크합니다.
+`ExglCtx`용 함수는 `libex2`에서 제공합니다. `CONF_CAIRO=n`에서는 앱이 `<appgl.h>`를 포함하지 않고 `ExglCtx`를 직접 사용합니다. `CONF_CAIRO=y`이면 앱에 [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp)를 포함하고 Cairo와 FreeType을 링크합니다.
 
 **Description**
 
@@ -761,7 +682,7 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 
 **See also**
 
-[`set_font`](#set_font) · [`textMetrics`](#textmetrics) · [`ExglText::align`](ExglText.md#align) · [예제](#examples)
+[`textMetrics`](#textmetrics) · [`ExglText::align`](ExglText.md#align) · [예제](#examples)
 
 ## textMetrics
 
@@ -774,13 +695,13 @@ Linux와 Windows의 위젯 그리기. GUI 스레드에서 사용해주세요.
 // ExglCtx
 ExglTextMetrics textMetrics(const char* text) const noexcept;
 
-// AppGl (CONF_CAIRO=1)
+// AppGl
 ExglTextMetrics textMetrics(const char* text) const;
 ```
 
 **Arguments**
 
-`text`는 널 문자로 끝나는 UTF-8 문자열입니다. 먼저 [`set_font()`](#set_font)로 글꼴과 크기를 지정해주세요.
+`text`는 널 문자로 끝나는 UTF-8 문자열입니다. 글꼴과 크기는 Cairo에서 `cairo_set_font_face()`와 `cairo_set_font_size()`로, EXGL에서 `setFontFace()`와 `setFontSize()`로 먼저 지정합니다.
 
 **Library**
 
@@ -937,7 +858,7 @@ cairo_status_t cairo_scaled_font_text_to_glyphs(cairo_scaled_font_t* scaled_font
 현재 점을 유지하면서 같은 기준선에 표시 기호와 레이블을 그립니다. `drawLabel()`을 호출하기 전에 글꼴, 크기와 소스를 설정합니다.
 
 ```cpp
-#include <exglfont.h>
+#include <exgl.h>
 
 void drawLabel(ExglCtx& gc, const char* text, const ExglGlyph& marker) {
     gc.blitGlyph(marker, 4., 20.);
@@ -997,7 +918,9 @@ int main() {
         AppGl gl(&canvas, &damage);
         cairo_set_source_rgb(gl.gc(), 1., 1., 1.);
         cairo_paint(gl.gc());
-        gl.fill_rect_rgba(300., 400., 8., 6., AppGl::Color(0., 0.5, 0.5));
+        cairo_set_source_rgb(gl, 0., 0.5, 0.5);
+        cairo_rectangle(gl, 300., 400., 8., 6.);
+        cairo_fill(gl);
         if (cairo_status(gl) != CAIRO_STATUS_SUCCESS) return 2;
     }
 
@@ -1025,7 +948,7 @@ int main() {
 ```cpp
 #include <extk2.h>
 #include <appgl.h>
-#include <exgltypes.h>
+#include <exgl.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -1036,17 +959,20 @@ void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
-    const AppGl::Rect rect(widget->calcRect());
-    AppGl::Color bg;
+    const ExglRect rect(widget->calcRect());
+    ExglColor bg;
     bg.setv(0x2D3440U);
-    gl.fill_rect_rgba(rect, bg);
+    cairo_set_source_rgba(gl, bg.r, bg.g, bg.b, bg.a);
+    cairo_rectangle(gl, rect.x, rect.y, rect.w, rect.h);
+    cairo_fill(gl);
 
     const int value = std::clamp(widget->value, 0, 100);
     char text[8];
     std::snprintf(text, sizeof(text), "%d%%", value);
-    gl.set_font(font, 18.);
+    cairo_set_font_face(gl, font);
+    cairo_set_font_size(gl, 18.);
     const auto metrics = gl.textMetrics(text);
     if (rect.w < std::ceil(metrics.width) + 24. || rect.h < 28.) return gl.restoreDraw();
     const double radius = std::min(rect.w, rect.h) / 2. - 4.;
@@ -1057,7 +983,7 @@ void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
     cairo_set_source_rgb(gl, .9, .5, .1);
     cairo_stroke(gl);
     const auto at = ExglText::align(metrics, rect);
-    exDrawText(gl, text, AppGl::Color(1., 1., 1.), at);
+    exDrawText(gl, text, ExglColor(1., 1., 1.), at);
     gl.restoreDraw();
 }
 ```

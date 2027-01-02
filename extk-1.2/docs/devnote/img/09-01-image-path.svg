@@ -32,7 +32,7 @@
   <text x="226" y="268" text-anchor="middle" class="b">직접 연산    ExImage</text>
   <text x="226" y="292" text-anchor="middle" class="label" style="font-size:13px">exglBitmapFill · exglBitmapDrawBox · exglBitmapBlit</text>
   <rect x="498" y="239" width="392" height="72" rx="10" fill="#eaf0fa" stroke="#b6cbd9"/>
-  <text x="694" y="268" text-anchor="middle" class="b">표면 연산    AppGl</text>
+  <text x="694" y="268" text-anchor="middle" class="b">표면 연산    ExglCtx / AppGl</text>
   <text x="694" y="292" text-anchor="middle" class="label">좌표 원점 · 손상 영역 · 그리기 상태</text>
   <path d="M226 311V344" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>
   <path d="M694 311V331H465V344" fill="none" stroke="#4b677f" stroke-width="2" marker-end="url(#arrow)"/>

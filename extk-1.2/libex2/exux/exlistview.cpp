@@ -116,7 +116,7 @@ void ExListView::drawRow(ExCanvas* canvas, const ExWgtRes* row, const ExRegion* 
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     try {
 #endif
-        gl.fill_rect_rgba(rc, ExglCtx::Color(.12, active ? .34 : .14, active ? .63 : .17));
+        gl.fill_rect_rgba(rc, ExglColor(.12, active ? .34 : .14, active ? .63 : .17));
         if (!text || !*text) return gl.restoreDraw();
         const ExRes& resources = resourceScope ? *resourceScope : ExRes::get();
         auto* const gff = resources.font(rowStyle.font);
@@ -129,7 +129,7 @@ void ExListView::drawRow(ExCanvas* canvas, const ExWgtRes* row, const ExRegion* 
         exWithTextLine(&gl, value, slot, gff, size, [&](const ExTextLayout& line) {
             // Preserve the native baseline unless an explicit size needs font metrics.
             const double baseline = rowStyle.size > 0
-                ? line.align(&gl, ExglCtx::Rect(rc), ExglText::Left | ExglText::VCenter).y
+                ? line.align(&gl, ExglRect(rc), ExglText::Left | ExglText::VCenter).y
                 : rc.y + rc.h * .5 + 5.;
             const auto color = ExBasic::toColor(rowStyle.color ? rowStyle.color : 0xffffffffU);
             gl.set_source_rgba(color.r, color.g, color.b, color.a);
@@ -151,8 +151,8 @@ void ExListView::drawTrack(ExCanvas* canvas, const ExWgtRes* widget, const ExReg
     gl.identityMatrix();
     gl.clip(damage);
     const ExRect rc = widget->calcRect();
-    gl.fill_rect_rgba(rc, ExglCtx::Color(.17, .19, .21));
-    gl.fill_rect_rgba(thumbRect(), ExglCtx::Color(.6, .65, .7));
+    gl.fill_rect_rgba(rc, ExglColor(.17, .19, .21));
+    gl.fill_rect_rgba(thumbRect(), ExglColor(.6, .65, .7));
     gl.restoreDraw();
 }
 

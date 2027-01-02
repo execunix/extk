@@ -15,7 +15,7 @@
 
 시험 당시 Windows에서 윈도우 테두리를 잡고 움직이지 않으면 화면 메시지는 계속 오가도 Main Watch의 타이머와 I/O 콜백은 조작이 끝날 때까지 늦어질 수 있습니다.
 
-[Main Watch의 반복문](../../libex2/extk/exmodal.cpp#L157-L201)은 메시지 처리 → 타이머 호출 → 화면 출력과 자원 회수 → I/O 대기 순으로 진행합니다. Windows의 [메시지 처리](../../libex2/extk/exmodal.cpp#L18-L69)는 한 차례에 최대 64건을 처리합니다. 여덟 번째마다 네이티브 메시지를 먼저 확인하고, 네이티브 큐가 비어 있으면 그 차례에도 내부 메시지를 처리합니다. `DispatchMessageW()`에서 [`DefWindowProcW()`](../../libex2/extk/exwproc.cpp#L381-L390)가 [이동·크기 조절 루프](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove)에 들어가면 메인 스레드는 첫 단계에서 빠져나오지 못합니다. [`MsgWaitForMultipleObjectsEx()`](../../libex2/excu/exwatch_w32.cpp#L126-L185)에 도달하지 않으므로 대기 시간을 줄이거나 `evWake`를 설정해도 다음 단계는 실행되지 않습니다.
+[Main Watch의 반복문](../../libex2/extk/exmodal.cpp#L157-L201)은 메시지 처리 → 타이머 호출 → 화면 출력과 자원 회수 → I/O 대기 순으로 진행합니다. Windows의 [메시지 처리](../../libex2/extk/exmodal.cpp#L18-L69)는 한 차례에 최대 64건을 처리합니다. 여덟 번째마다 네이티브 메시지를 먼저 확인하고, 네이티브 큐가 비어 있으면 그 차례에도 내부 메시지를 처리합니다. `DispatchMessageW()`에서 [`DefWindowProcW()`](../../libex2/extk/exwproc.cpp#L386-L395)가 [이동·크기 조절 루프](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove)에 들어가면 메인 스레드는 첫 단계에서 빠져나오지 못합니다. [`MsgWaitForMultipleObjectsEx()`](../../libex2/excu/exwatch_w32.cpp#L126-L185)에 도달하지 않으므로 대기 시간을 줄이거나 `evWake`를 설정해도 다음 단계는 실행되지 않습니다.
 
 모달 대화상자가 Main Watch를 중첩해 실행할 때의 문제는 [12. 모달 대화상자의 중첩 루프 보강과 완료 처리](12_Sync_Popup_Nested_Loop_Design.md)에서 다룹니다.
 
@@ -30,11 +30,11 @@
 
 | 환경 | 조작과 관찰 결과 | 공통 처리로 넘기기 전 확인할 사항 |
 | --- | --- | --- |
-| Windows | Wine 10.0에서 자식 윈도우에 `SC_SIZE`를 보내 약 1.2초간 유지했습니다. 기준 루프 5회 모두 조절 중 50 ms 주기 작업과 I/O 처리가 0건이었습니다. | [윈도우 프로시저](../../libex2/extk/exwproc.cpp#L408-L538)의 생성·파괴와 캡처 해제 처리, 원래 폭의 `WPARAM`, 즉시 돌려줘야 하는 `LRESULT`는 그대로 둡니다. 모든 메시지를 내부 큐로 넘기면 동기 응답이 달라집니다. |
+| Windows | Wine 10.0에서 자식 윈도우에 `SC_SIZE`를 보내 약 1.2초간 유지했습니다. 기준 루프 5회 모두 조절 중 50 ms 주기 작업과 I/O 처리가 0건이었습니다. | [윈도우 프로시저](../../libex2/extk/exwproc.cpp#L413-L543)의 생성·파괴와 캡처 해제 처리, 원래 폭의 `WPARAM`, 즉시 돌려줘야 하는 `LRESULT`는 그대로 둡니다. 모든 메시지를 내부 큐로 넘기면 동기 응답이 달라집니다. |
 | Linux X11 | 이동·크기 조절은 Openbox가 별도 프로세스에서 추적합니다. Xvfb와 Openbox 시험에서 이동 5회와 크기 조절 5회 모두 버튼을 놓기 전에 시계가 바뀌었습니다. | 같은 Display의 이벤트 큐는 한 곳에서 읽습니다. 대기 전에 [Xlib에 남은 입력](../../appdemo2/src/watch.cpp#L300-L307)을 확인하고 입력기와 앱 필터의 처리 순서를 지킵니다. 시험은 최악의 지연 시간을 측정하지 않았습니다. |
-| Linux fb0 | 전체 화면 윈도우 하나만 쓰므로 사용자가 크기를 조절하는 경우는 설계에서 제외했습니다. | [생성 시 최초 크기 통지](../../libex2/extk/exwindow.cpp#L410-L443)는 유지합니다. 호스트 시험과 실제 보드의 화면 출력·터치 확인을 구분합니다. |
+| Linux fb0 | 전체 화면 윈도우 하나만 쓰므로 사용자가 크기를 조절하는 경우는 설계에서 제외했습니다. | [생성 시 최초 크기 통지](../../libex2/extk/exwindow.cpp#L418-L451)는 유지합니다. 호스트 시험과 실제 보드의 화면 출력·터치 확인을 구분합니다. |
 
-캡처 상실과 [터치 입력 유실](../../appdemo2/src/watch.cpp#L317-L327)은 취소로 처리해 버튼이 눌린 것으로 처리되지 않게 합니다. 휠 좌표와 이동량, 단축키, 확정 문자열은 플랫폼과 관계없이 앱에 같은 의미로 전달합니다. 네이티브 값의 해석은 [Windows의 휠 변환](../../appdemo2/src/view/wndmain.cpp#L371-L398)과 [X11의 키·휠 처리](../../appdemo2/src/watch.cpp#L144-L178)처럼 플랫폼별 코드에 남깁니다.
+캡처 상실과 [터치 입력 유실](../../appdemo2/src/watch.cpp#L317-L327)은 취소로 처리해 버튼이 눌린 것으로 처리되지 않게 합니다. 휠 좌표와 이동량, 단축키, 확정 문자열은 플랫폼과 관계없이 앱에 같은 의미로 전달합니다. 네이티브 값의 해석은 [Windows의 휠 변환](../../appdemo2/src/view/wndmain.cpp#L409-L436)과 [X11의 키·휠 처리](../../appdemo2/src/watch.cpp#L144-L178)처럼 플랫폼별 코드에 남깁니다.
 
 ### 2.3. Windows 조작 단계별 차이
 
@@ -67,7 +67,7 @@
 
 **비클라이언트 영역의 이동·크기 조절 중에도 Main Watch는 계속 실행됐습니다. 다만 모든 윈도우 메시지를 Main Watch에 비동기로 넘겨 기존 동작을 보장할 수는 없습니다.** 시험에서 윈도우 프로시저의 호출 기록은 모두 전달됐습니다. OS에 게시한 입력 중 일부는 프로시저까지 오지 않았고, 호출자가 즉시 받아야 하는 결과는 복사본으로 돌려줄 수 없었습니다.
 
-[윈도우 클래스](../../libex2/extk/exwindow.cpp#L755-L776)에 등록한 [`DefWndProc(HWND, …)`](../../libex2/extk/exwproc.cpp#L494-L538)는 [`DispatchMessageW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-dispatchmessagew)가 **반환되기 전에** 호출됩니다. 시험에서는 이 프로시저가 돌려준 값 73을 바깥 호출에서 확인했습니다. 기본 처리가 필요한 메시지는 프로시저 안에서 `DefWindowProcW()`로 넘깁니다. 이 함수가 [이동·크기 조절 루프](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove)를 실행하면 바깥 `GetMessageW()` 루프는 다음 반복으로 넘어가지 못해도 안쪽 루프에서 같은 프로시저를 다시 호출할 수 있습니다. `CreateWindowExW()`가 반환되기 전에도 `WM_NCCREATE`와 `WM_CREATE`가 들어왔습니다. 이들 호출까지 관찰하려면 **등록된 윈도우 프로시저의 진입부**에서 기록해야 합니다.
+[윈도우 클래스](../../libex2/extk/exwindow.cpp#L768-L789)에 등록한 [`DefWndProc(HWND, …)`](../../libex2/extk/exwproc.cpp#L499-L543)는 [`DispatchMessageW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-dispatchmessagew)가 **반환되기 전에** 호출됩니다. 시험에서는 이 프로시저가 돌려준 값 73을 바깥 호출에서 확인했습니다. 기본 처리가 필요한 메시지는 프로시저 안에서 `DefWindowProcW()`로 넘깁니다. 이 함수가 [이동·크기 조절 루프](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-entersizemove)를 실행하면 바깥 `GetMessageW()` 루프는 다음 반복으로 넘어가지 못해도 안쪽 루프에서 같은 프로시저를 다시 호출할 수 있습니다. `CreateWindowExW()`가 반환되기 전에도 `WM_NCCREATE`와 `WM_CREATE`가 들어왔습니다. 이들 호출까지 관찰하려면 **등록된 윈도우 프로시저의 진입부**에서 기록해야 합니다.
 
 시험 프로그램은 Main Watch에 `ExMsg`·`ExTimer`·IoMux·중첩 `modalBlock()`을 두고, 일반 스레드 하나가 최상위 윈도우를 만들고 `GetMessageW()` → `TranslateMessage()` → `DispatchMessageW()`를 실행하게 했습니다. Window Thread에서 `WM_SYSCOMMAND`로 크기 조절과 이동을 각각 시작하고 약 800 ms 후 Main Watch에서 Esc를 게시했습니다. 대조군에서는 같은 프로시저가 `Sleep(800)`으로 메시지 처리를 멈췄습니다.
 
@@ -80,7 +80,7 @@
 - **전달 순서와 시점** — 프로시저에 들어올 때마다 메시지 번호와 순번, 필요한 값을 복사해 [`ExPostMessage()`](../../libex2/extk/exmessage.cpp#L209-L217)로 보냈습니다. 이동·크기 조절 6회에서 생성부터 파괴까지 342건의 순번과 종류별 건수가 모두 일치했습니다. `WM_ENTERSIZEMOVE` 처리 후부터 `WM_EXITSIZEMOVE` 진입까지 기록한 107건 중 98건은 종료 표시 전에, 9건은 그 뒤에 Main Watch가 읽었습니다. 107건에는 종료 메시지 6건도 포함됩니다. 진입 기록을 모두 받았다는 결과만으로 조작 중 처리가 모두 끝났다고 볼 수는 없습니다.
 - **응답 시간** — 시작 약 100 ms 후에 게시한 `WM_APP + 51`을 Main Watch가 다시 받기까지 이동·크기 조절 중에는 0~3 ms, 정지 대조군에서는 700~702 ms가 걸렸습니다. `GetTickCount64()`의 측정값입니다. 9회 모두 250~252 ms에 안쪽 모달 해제를 요청했고, Window Thread의 조작이나 정지가 끝나기 전에 호출자가 복귀했습니다. I/O는 Window Thread가 시작 시 한 번 설정한 자동 리셋 이벤트입니다.
 - **프로시저에 오지 않는 메시지** — 이동·크기 조절 6회 모두 `PostMessageW()`로 게시한 F8과 Esc의 `WM_KEYDOWN`은 프로시저에 오지 않았습니다. F8의 `WM_KEYUP`은 6회 모두 도착했습니다. 정지 대조군에서는 정지가 풀린 뒤 F8의 `WM_KEYDOWN`과 `WM_KEYUP`이 모두 왔습니다. 이 결과는 Wine에서 합성한 입력에 한정됩니다. [`WM_QUIT`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-quit)은 9회 모두 `GetMessageW()`에서 확인했고 프로시저에는 오지 않았습니다.
-- **반환 전에 끝낼 처리** — [`WM_GETMINMAXINFO`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-getminmaxinfo)의 최소 너비를 9로 초기화해 두 번 질의했습니다. 첫 질의에서 Main Watch는 복사된 값 9를 읽고 시험 결과로 317을 기록했습니다. 호출자가 읽은 원본은 9였습니다. 둘째 질의에서 [현재 코드처럼 원본을 갱신](../../libex2/extk/exwproc.cpp#L131-L142)하자 호출자는 317을 받았습니다. 또 Win64의 `WPARAM` 값 `0x1234567887654321`은 [`ExMsg::wParam`](../../libex2/extk/exmessage.h#L234-L253)에 `0x87654321`로 남았습니다. 포인터가 가리키는 데이터의 수명과 인수의 폭을 메시지별로 확인해야 합니다.
+- **반환 전에 끝낼 처리** — [`WM_GETMINMAXINFO`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-getminmaxinfo)의 최소 너비를 9로 초기화해 두 번 질의했습니다. 첫 질의에서 Main Watch는 복사된 값 9를 읽고 시험 결과로 317을 기록했습니다. 호출자가 읽은 원본은 9였습니다. 둘째 질의에서 [현재 코드처럼 원본을 갱신](../../libex2/extk/exwproc.cpp#L141-L152)하자 호출자는 317을 받았습니다. 또 Win64의 `WPARAM` 값 `0x1234567887654321`은 [`ExMsg::wParam`](../../libex2/extk/exmessage.h#L234-L253)에 `0x87654321`로 남았습니다. 포인터가 가리키는 데이터의 수명과 인수의 폭을 메시지별로 확인해야 합니다.
 
 실행 기록 9회는 Linux x86-64에서 MinGW-w64와 Wine 10.0, Xvfb를 사용해 얻었습니다. `extk-1.2/`에서 `bash wip/main-watch/window_thread.sh .`로 실행했습니다. [기존 IoMux의 `WaitForMultipleObjects()` 분기](../../libex2/excu/exwatch_w32.cpp#L126-L185)를 켜고 임시 복사본의 `dispatch()`에서 네이티브 큐 조회를 뺐습니다. 실제 클래스 등록 코드와 Win32용 `DefWndProc`를 사용했고 위젯 콜백과 렌더링은 시험 코드로 대체했습니다. `SetWindowPos()`와 `UpdateWindow()`로 유도한 `WM_SIZE`·`WM_PAINT`의 진입도 확인했습니다. Windows 실기에서의 마우스 조작, 화면 표시, 부하가 큰 상황의 무손실 전달은 검증 범위에 포함되지 않습니다.
 
@@ -92,34 +92,34 @@
 
 | 메시지 | Window Thread에서 즉시 처리 | `enter()`·`leave()`로 보호할 부분 | Main Watch에 전달할 내용 |
 | --- | --- | --- | --- |
-| `WM_SIZE`·`WM_MOVE` | 바뀐 크기와 위치, 최소화 여부를 복사합니다. | 값만 전달할 때는 잠금이 필요 없습니다. | [캔버스 크기와 레이아웃을 조정](../../libex2/extk/exwproc.cpp#L152-L182)하고 다시 그립니다. |
-| `WM_MOUSEMOVE`·버튼·휠 | [좌표와 휠 이동량](../../libex2/exux/exhost_w32.cpp#L112-L135)을 변환하고 필요한 시점에 `SetCapture()`·`ReleaseCapture()`를 호출합니다. | OS 캡처와 좌표 변환에는 없습니다. | 좌표·버튼·시각을 순서대로 보냅니다. [대상 위젯과 누름 상태, 반복 타이머](../../libex2/extk/exwproc.cpp#L183-L271)는 Main Watch가 관리합니다. |
-| `WM_CAPTURECHANGED`·`WM_CANCELMODE`·포커스 상실 | 캡처·포커스가 바뀐 사실을 기록하고 필요한 OS 처리를 마칩니다. | [기존 `getPressed()`](../../libex2/extk/exwproc.cpp#L521-L531) 조회를 제거합니다. 앞선 누름이 아직 큐에 있으면 잠가도 상태가 오래된 값입니다. | 앞선 누름·뗌과 같은 큐에 넣고 남은 누름만 [클릭 없이 취소](../../libex2/extk/exwproc.cpp#L291-L323)합니다. |
-| `WM_KEYDOWN`·`WM_KEYUP`·`WM_CHAR` | 키와 수식 키 상태, 문자와 반복 정보를 복사합니다. 시스템 키의 기본 처리는 여기서 결정합니다. | 복사에 필요하지 않습니다. | [단축키·모달 입력·위젯 포커스](../../appdemo2/src/view/wndmain.cpp#L432-L514)와 키 반복 상태를 처리합니다. |
-| `WM_IME_SETCONTEXT`·`WM_IME_COMPOSITION` | [표시 플래그를 수정하고 입력기에서 문자열을 복사](../../libex2/exux/extextinput.cpp#L445-L518)합니다. 확정 문자열을 처리한 뒤에는 기본 프로시저가 같은 문자열을 다시 입력하지 않도록 합니다. | 입력 대상의 세대 번호나 커서 위치를 공유할 때 그 값만 읽습니다. | 확정·조합 문자열과 커서 위치를 넘깁니다. 확정 콜백 후 입력 대상이 그대로인지 다시 확인합니다. |
+| `WM_SIZE`·`WM_MOVE` | 바뀐 크기와 위치, 최소화 여부를 복사합니다. | 값만 전달할 때는 잠금이 필요 없습니다. | [캔버스 크기와 레이아웃을 조정](../../libex2/extk/exwproc.cpp#L162-L187)하고 다시 그립니다. |
+| `WM_MOUSEMOVE`·버튼·휠 | [좌표와 휠 이동량](../../libex2/exux/exhost_w32.cpp#L112-L135)을 변환하고 필요한 시점에 `SetCapture()`·`ReleaseCapture()`를 호출합니다. | OS 캡처와 좌표 변환에는 없습니다. | 좌표·버튼·시각을 순서대로 보냅니다. [대상 위젯과 누름 상태, 반복 타이머](../../libex2/extk/exwproc.cpp#L188-L276)는 Main Watch가 관리합니다. |
+| `WM_CAPTURECHANGED`·`WM_CANCELMODE`·포커스 상실 | 캡처·포커스가 바뀐 사실을 기록하고 필요한 OS 처리를 마칩니다. | [기존 `getPressed()`](../../libex2/extk/exwproc.cpp#L526-L536) 조회를 제거합니다. 앞선 누름이 아직 큐에 있으면 잠가도 상태가 오래된 값입니다. | 앞선 누름·뗌과 같은 큐에 넣고 남은 누름만 [클릭 없이 취소](../../libex2/extk/exwproc.cpp#L296-L328)합니다. |
+| `WM_KEYDOWN`·`WM_KEYUP`·`WM_CHAR` | 키와 수식 키 상태, 문자와 반복 정보를 복사합니다. 시스템 키의 기본 처리는 여기서 결정합니다. | 복사에 필요하지 않습니다. | [단축키·모달 입력·위젯 포커스](../../appdemo2/src/view/wndmain.cpp#L470-L552)와 키 반복 상태를 처리합니다. |
+| `WM_IME_SETCONTEXT`·`WM_IME_COMPOSITION` | [표시 플래그를 수정하고 입력기에서 문자열을 복사](../../libex2/exux/extextinput.cpp#L448-L521)합니다. 확정 문자열을 처리한 뒤에는 기본 프로시저가 같은 문자열을 다시 입력하지 않도록 합니다. | 입력 대상의 세대 번호나 커서 위치를 공유할 때 그 값만 읽습니다. | 확정·조합 문자열과 커서 위치를 넘깁니다. 확정 콜백 후 입력 대상이 그대로인지 다시 확인합니다. |
 | [`WM_NCHITTEST`](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-nchittest)·`WM_GETMINMAXINFO`·[`WM_SIZING`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-sizing) | 판정값을 반환하거나 원본 구조체를 갱신합니다. 기본 테두리 판정은 OS에 맡깁니다. | 사용자 지정 영역·가변 제한값을 공유할 때 그 값만 복사합니다. [코어 상수](../../libex2/extk/exwproc.cpp#L16-L17)와 [ExHost의 고정값](../../libex2/exux/exhost_w32.cpp#L151-L156)에는 필요하지 않습니다. | 필요하면 판정 결과나 확정된 크기만 알립니다. 원본 포인터는 넘기지 않습니다. |
 | `WM_NCLBUTTONDOWN`·[`WM_SYSCOMMAND`](https://learn.microsoft.com/en-us/windows/win32/menurc/wm-syscommand)·[`WM_WINDOWPOSCHANGED`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-windowposchanged) | 기본 동작과 이동·크기 조절은 `DefWindowProcW()`에 맡깁니다. 위치 변경의 기본 처리를 생략하면 `WM_SIZE`·`WM_MOVE`가 생기지 않을 수 있습니다. | **기본 프로시저를 호출하기 전에 잠금을 모두 풉니다.** | 필요하면 `WM_ENTERSIZEMOVE`·`WM_EXITSIZEMOVE`와 변경 결과를 알립니다. |
-| [`WM_PAINT`](https://learn.microsoft.com/en-us/windows/win32/gdi/wm-paint)·`WM_ERASEBKGND` | `BeginPaint()`·완료 프레임 출력·`EndPaint()`를 실행합니다. 배경을 지웠는지도 즉시 답합니다. | 완료 프레임의 참조와 크기를 확보합니다. 잠금을 푼 뒤에도 출력이 끝날 때까지 픽셀의 수명과 내용을 보장합니다. | 필요한 갱신 영역을 보냅니다. [첫 프레임 렌더링](../../appdemo2/src/lcdout.cpp#L120-L124)도 Main Watch에 둡니다. |
+| [`WM_PAINT`](https://learn.microsoft.com/en-us/windows/win32/gdi/wm-paint)·`WM_ERASEBKGND` | `BeginPaint()`·완료 프레임 출력·`EndPaint()`를 실행합니다. 배경을 지웠는지도 즉시 답합니다. | 완료 프레임의 참조와 크기를 확보합니다. 잠금을 푼 뒤에도 출력이 끝날 때까지 픽셀의 수명과 내용을 보장합니다. | 필요한 갱신 영역을 보냅니다. [첫 프레임 렌더링](../../appdemo2/src/lcdout.cpp#L137-L141)도 Main Watch에 둡니다. |
 | [`WM_CLOSE`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-close) | 종료 확인이 필요하면 요청을 게시하고 0을 반환해 기본 파괴를 보류합니다. 승인 통지가 오면 소유 스레드가 파괴합니다. | 윈도우별 요청 번호를 소유 스레드에서 관리하면 없습니다. | [닫기 승인 또는 거절](../../libex2/exux/exhost_w32.cpp#L136-L144)을 결정합니다. 이미 닫혔거나 다시 열린 윈도우에는 이전 승인을 적용하지 않습니다. |
-| `WM_NCCREATE`·`WM_CREATE`·`WM_DESTROY`·`WM_NCDESTROY` | 생성 성공 여부를 즉시 반환하고 파괴 시 네이티브 연결을 정리합니다. | [기존 공용 매핑](../../libex2/extk/exwproc.cpp#L408-L443)을 유지하면 `HWND` 연결·해제와 세대 변경만 보호합니다. | 생성·파괴 결과를 보냅니다. 위젯 초기화와 회수는 Main Watch에서 처리하고 `WM_QUIT`은 별도로 전달합니다. |
+| `WM_NCCREATE`·`WM_CREATE`·`WM_DESTROY`·`WM_NCDESTROY` | 생성 성공 여부를 즉시 반환하고 파괴 시 네이티브 연결을 정리합니다. | [기존 공용 매핑](../../libex2/extk/exwproc.cpp#L413-L448)을 유지하면 `HWND` 연결·해제와 세대 변경만 보호합니다. | 생성·파괴 결과를 보냅니다. 위젯 초기화와 회수는 Main Watch에서 처리하고 `WM_QUIT`은 별도로 전달합니다. |
 | [`WM_GETTEXT`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-gettext)·`WM_SETTEXT` | 기본 처리에 맡기거나 호출자의 버퍼와 반환값을 즉시 채웁니다. | 윈도우 제목을 Window Thread가 소유하면 없습니다. 공유 문자열을 쓸 때만 내용을 복사합니다. | 필요한 경우 제목 변경 결과만 알립니다. |
 | [`WM_COPYDATA`](https://learn.microsoft.com/en-us/windows/win32/dataxchg/wm-copydata) | 반환 전에 데이터를 복사하고 수락 여부를 답합니다. | 독립된 복사본으로 보낼 때는 없습니다. | 수락이 명령 접수를 뜻할 때만 후속 작업을 넘깁니다. 실행 성공까지 요구하면 접수만으로 성공을 반환할 수 없습니다. |
 | 앱 전용 `WM_APP + n` | 반환값과 소유권이 정해진 메시지만 분류합니다. 포인터가 있으면 유효할 때 내용을 복사합니다. | 자체 소유 값은 필요 없습니다. 공유 객체를 쓰면 유효성 확인과 수명 확보만 보호합니다. | 비동기 명령은 값으로 전달합니다. 호출자가 처리 결과를 기다리는 명령은 별도 응답 규약이 필요합니다. |
 
 [`WM_NCCALCSIZE`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-nccalcsize)나 [`WM_WINDOWPOSCHANGING`](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-windowposchanging)에서 영역이나 위치를 조정할 때도 원본을 반환 전에 갱신합니다. 변경이 끝난 뒤의 통지는 값만 복사해 전달할 수 있습니다.
 
-**잠금으로 해결되지 않는 경우**도 있습니다. [`ExDialog`의 세션 목록](../../libex2/exux/exdialog.cpp#L55-L87)은 `thread_local`이므로 Window Thread에서 잠금을 얻어도 Main Watch의 모달 상태를 볼 수 없습니다. [일반 필터와 핸들러](../../libex2/extk/exwproc.cpp#L464-L474)는 Main Watch에 둡니다. 필터가 원래 호출의 `LRESULT`를 바꾸거나 기본 처리를 취소해야 한다면, 그 판단을 Window Thread 전용 코드로 분리할 수 있는지 먼저 확인합니다.
+**잠금으로 해결되지 않는 경우**도 있습니다. [`ExDialog`의 세션 목록](../../libex2/exux/exdialog.cpp#L59-L91)은 `thread_local`이므로 Window Thread에서 잠금을 얻어도 Main Watch의 모달 상태를 볼 수 없습니다. [일반 필터와 핸들러](../../libex2/extk/exwproc.cpp#L469-L479)는 Main Watch에 둡니다. 필터가 원래 호출의 `LRESULT`를 바꾸거나 기본 처리를 취소해야 한다면, 그 판단을 Window Thread 전용 코드로 분리할 수 있는지 먼저 확인합니다.
 
-[`ExPostMessage()`](../../libex2/extk/exmessage.cpp#L209-L217)는 [큐 자체의 잠금](../../libex2/extk/exmessage.h#L280-L322)으로 데이터를 넣고 필요한 경우 Main Watch를 깨웁니다. 게시를 위해 Main Watch 잠금을 따로 얻을 필요는 없습니다. Window Thread는 공유값 복사를 마치면 `leave()`한 뒤 OS 호출이나 게시를 실행합니다. 반대 방향으로도 Main Watch가 잠금을 쥔 채 [`setTitle()`](../../libex2/extk/exwindow.cpp#L281-L316)을 호출하면 [`SetWindowTextW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowtextw)가 보낸 `WM_SETTEXT`의 처리를 기다릴 수 있습니다. 그 프로시저에서 다시 같은 잠금을 기다리면 양쪽이 멈춥니다.
+[`ExPostMessage()`](../../libex2/extk/exmessage.cpp#L209-L217)는 [큐 자체의 잠금](../../libex2/extk/exmessage.h#L280-L322)으로 데이터를 넣고 필요한 경우 Main Watch를 깨웁니다. 게시를 위해 Main Watch 잠금을 따로 얻을 필요는 없습니다. Window Thread는 공유값 복사를 마치면 `leave()`한 뒤 OS 호출이나 게시를 실행합니다. 반대 방향으로도 Main Watch가 잠금을 쥔 채 [`setTitle()`](../../libex2/extk/exwindow.cpp#L289-L324)을 호출하면 [`SetWindowTextW()`](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowtextw)가 보낸 `WM_SETTEXT`의 처리를 기다릴 수 있습니다. 그 프로시저에서 다시 같은 잠금을 기다리면 양쪽이 멈춥니다.
 
 ### 2.7. 잠금 범위에 따른 크기 조절 시험
 
 같은 Wine 환경에서 `SC_SIZE`를 약 800 ms 동안 유지하고 두 방식을 각각 3회 비교했습니다. Main Watch에서 25 ms 타이머를 먼저 시작했습니다. Window Thread가 진입 알림을 게시하고 I/O 이벤트를 설정한 다음 `WM_GETMINMAXINFO`로 최소 너비를 질의했습니다. 대조군에서도 조절이 끝나도록 시험용 스레드가 Esc를 게시했습니다.
 
 - **공유값만 복사한 경우** — 최소 너비를 읽을 때만 잠근 뒤 원본에 317을 썼습니다. 조절 중 타이머가 32~33회 실행됐고 진입 알림은 0 ms, I/O는 0~1 ms에 처리됐습니다.
-- **기본 처리 전체를 잠근 경우** — `DefWindowProcW()` 전후로 잠근 상태에서 같은 질의에 317을 반환했습니다. 조절 중 타이머는 0회였습니다. 진입 알림은 803~807 ms, I/O는 803~806 ms 뒤에 처리됐습니다. [재귀 잠금](../../libex2/excu/exthread.cpp#L119-L195)이라 안쪽 질의가 `leave()`해도 바깥 잠금이 남았습니다.
+- **기본 처리 전체를 잠근 경우** — `DefWindowProcW()` 전후로 잠근 상태에서 같은 질의에 317을 반환했습니다. 조절 중 타이머는 0회였습니다. 진입 알림은 803~807 ms, I/O는 803~806 ms 뒤에 처리됐습니다. [재귀 잠금](../../libex2/excu/exthread.cpp#L115-L191)이라 안쪽 질의가 `leave()`해도 바깥 잠금이 남았습니다.
 
-실행 기록 6회는 `extk-1.2/`에서 `bash wip/main-watch/window_thread.sh . locks`로 얻었습니다. 시간은 조절 진입을 기준으로 `GetTickCount64()`로 측정했습니다. 0 ms는 같은 눈금에서 측정됐다는 뜻입니다. 이 시험은 잠금 범위의 영향을 비교합니다. 측정 당시에는 소유자를 일반 `DWORD`로 저장하고 커널 뮤텍스를 얻기 전에 읽어 데이터 경쟁이 생길 수 있었습니다. 현재 [ExMutex](../../libex2/excu/exthread.h#L56-L77)는 [네이티브 재귀 뮤텍스](../../libex2/excu/exthread.cpp#L119-L195)로 진입을 제어하고 소유 여부는 스레드별 식별자와 원자 변수로 확인합니다.
+실행 기록 6회는 `extk-1.2/`에서 `bash wip/main-watch/window_thread.sh . locks`로 얻었습니다. 시간은 조절 진입을 기준으로 `GetTickCount64()`로 측정했습니다. 0 ms는 같은 눈금에서 측정됐다는 뜻입니다. 이 시험은 잠금 범위의 영향을 비교합니다. 측정 당시에는 소유자를 일반 `DWORD`로 저장하고 커널 뮤텍스를 얻기 전에 읽어 데이터 경쟁이 생길 수 있었습니다. 현재 [ExMutex](../../libex2/excu/exthread.h#L56-L77)는 [네이티브 재귀 뮤텍스](../../libex2/excu/exthread.cpp#L115-L191)로 진입을 제어하고 소유 여부는 스레드별 식별자와 원자 변수로 확인합니다.
 
 ### 2.8. libex2의 API 호환 범위
 
@@ -139,7 +139,7 @@
 | 콜백 교체·등록 해제·핸들 재사용 | 핸들 값과 등록 번호, 콜백 버전을 구분합니다. 교체 전 콜백이 반환한 `Ex_Remove`가 새 등록을 지우거나, 재사용된 핸들에 이전 신호가 전달되면 안 됩니다. 핸들은 [Qt의 대기 해제][qthread]처럼 대기자가 빠진 것을 확인한 뒤 닫습니다. |
 | 명령 큐 포화·부분 읽기·재연결 | [Linux FD 읽기](../../appdemo2/src/watch.cpp#L808-L841)와 [Windows 파이프 완료](../../appdemo2/src/watch.cpp#L1007-L1035)는 따로 두고 [줄 조립·명령 순서](../../appdemo2/src/watch.cpp#L708-L795)는 공유합니다. 큐가 가득 차면 생산을 멈추고, 재개할 때는 게시하지 못한 건부터 보냅니다. 마지막 명령을 처리한 뒤 읽기를 재개하고 [종료 시 취소 완료](../../appdemo2/src/watch.cpp#L1069-L1088)를 기다립니다. |
 
-[현재 Windows 등록 코드](../../libex2/excu/exwatch_w32.cpp#L83-L124)는 핸들을 등록·수정·해제할 때 대기 중인 워치를 깨웁니다. 해제할 때는 이전 핸들 목록을 사용한 대기가 끝날 때까지 기다리므로 `ioDel()`이 성공한 뒤 핸들을 닫을 수 있습니다. 시험 당시에는 [`dispatch()`](../../libex2/extk/exmodal.cpp#L18-L69)에서 [`DefWindowProcW()`](../../libex2/extk/exwproc.cpp#L381-L390)까지 메인 스레드가 Main Watch 잠금을 보유했습니다. 이 상태에서 등록 해제를 맡은 보조 스레드를 기다리면 교착 상태가 될 수 있습니다.
+[현재 Windows 등록 코드](../../libex2/excu/exwatch_w32.cpp#L83-L124)는 핸들을 등록·수정·해제할 때 대기 중인 워치를 깨웁니다. 해제할 때는 이전 핸들 목록을 사용한 대기가 끝날 때까지 기다리므로 `ioDel()`이 성공한 뒤 핸들을 닫을 수 있습니다. 시험 당시에는 [`dispatch()`](../../libex2/extk/exmodal.cpp#L18-L69)에서 [`DefWindowProcW()`](../../libex2/extk/exwproc.cpp#L386-L395)까지 메인 스레드가 Main Watch 잠금을 보유했습니다. 이 상태에서 등록 해제를 맡은 보조 스레드를 기다리면 교착 상태가 될 수 있습니다.
 
 ### 2.10. 이동·크기 조절 중 대기만 위임하는 안
 
@@ -351,8 +351,8 @@ Window Thread 분리를 먼저 검토하고, 콜백에서 호출하는 `HWND` AP
 
 1. **Main Watch가 계속 대기하고 실행합니다.** [`ExModule::init()`](../../libex2/excu/exmodule.cpp)이 등록한 메인 스레드에서 내부 메시지와 타이머, I/O, 모달, 위젯과 레이아웃을 처리합니다. Windows에서는 IoMux가 `WaitForMultipleObjects()`로 `evWake`와 등록 핸들을 기다립니다. 다음 타이머 기한이 대기 시간의 상한입니다. 이동·크기 조절에 들어가도 대기 주체를 바꾸지 않습니다. Linux는 기존 X11·fb0 입력 경로와 I/O 대기를 유지합니다.
 2. **Window Thread가 윈도우를 소유합니다.** 일반 스레드 하나가 `HWND`를 생성하고 메시지를 꺼내 디스패치합니다. 별도 Watch는 필요하지 않습니다. 크기 제한, 비클라이언트 영역 판정, 캡처와 입력기 처리는 이 스레드에서 끝냅니다. 동기 질의에는 미리 받은 최신 설정으로 답하고 필요한 기본 처리는 한 번만 실행합니다. 공유값을 읽어야 할 때만 `enter()`·`leave()`로 보호합니다. 이 안에서는 `DefWindowProcW()` 호출 전에 공유값 잠금을 풀도록 제안했습니다. 최종 구현에서 위젯과 윈도우 프로시저를 함께 보호하는 방식은 [6.2절](#62-win32-메시지-처리와-잠금)에서 확인하면 됩니다.
-3. **앱이 쓸 값만 순서대로 보냅니다.** 좌표·키·확정 문자열·변경된 크기와 윈도우의 세대 번호를 복사해 Main Watch에 알립니다. [기존 `DefWndProc(ExMsg&)`](../../libex2/extk/exwproc.cpp#L478-L491)로 원본을 재전송하면 필터나 OS 기본 처리가 다시 실행될 수 있어 위젯 전달 경로를 분리합니다. [기존 큐](../../libex2/extk/exmessage.h#L280-L296)는 256칸이므로 [게시 실패](../../libex2/extk/exmessage.cpp#L120-L162)에 대비해 누름·뗌·취소·종료는 순서대로 보관하고 재시도합니다. 같은 조건의 연속 이동만 합치고 한 번에 처리할 건수를 제한해 타이머와 I/O에 차례가 돌아오게 합니다.
-4. **표시와 종료를 따로 확인합니다.** Main Watch가 그리기를 마친 프레임을 게시하면 Window Thread가 [`WM_PAINT`에서 표시](../../appdemo2/src/lcdout.cpp#L120-L154)합니다. [크기가 바뀌어도](../../appdemo2/src/lcdout.cpp#L178-L228) 표시가 끝날 때까지 이전 프레임을 보관합니다. 종료 요청은 소유 스레드에 보내고, 그 스레드가 [윈도우를 파괴](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-destroywindow)한 뒤 `WM_QUIT`을 받으면 Main Watch에 완료를 알립니다. Main Watch는 더 이상 전달할 이벤트가 없는지 확인하고 자원을 회수합니다.
+3. **앱이 쓸 값만 순서대로 보냅니다.** 좌표·키·확정 문자열·변경된 크기와 윈도우의 세대 번호를 복사해 Main Watch에 알립니다. [기존 `DefWndProc(ExMsg&)`](../../libex2/extk/exwproc.cpp#L483-L496)로 원본을 재전송하면 필터나 OS 기본 처리가 다시 실행될 수 있어 위젯 전달 경로를 분리합니다. [기존 큐](../../libex2/extk/exmessage.h#L280-L296)는 256칸이므로 [게시 실패](../../libex2/extk/exmessage.cpp#L120-L162)에 대비해 누름·뗌·취소·종료는 순서대로 보관하고 재시도합니다. 같은 조건의 연속 이동만 합치고 한 번에 처리할 건수를 제한해 타이머와 I/O에 차례가 돌아오게 합니다.
+4. **표시와 종료를 따로 확인합니다.** Main Watch가 그리기를 마친 프레임을 게시하면 Window Thread가 [`WM_PAINT`에서 표시](../../appdemo2/src/lcdout.cpp#L137-L170)합니다. [크기가 바뀌어도](../../appdemo2/src/lcdout.cpp#L194-L244) 표시가 끝날 때까지 이전 프레임을 보관합니다. 종료 요청은 소유 스레드에 보내고, 그 스레드가 [윈도우를 파괴](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-destroywindow)한 뒤 `WM_QUIT`을 받으면 Main Watch에 완료를 알립니다. Main Watch는 더 이상 전달할 이벤트가 없는지 확인하고 자원을 회수합니다.
 
 ![이동·크기 조절 중 Main Watch의 독립 실행과 Window Thread의 즉시 응답 및 이벤트 전달](img/11-04-window-thread.svg)
 
@@ -364,9 +364,9 @@ Window Thread 분리를 먼저 검토하고, 콜백에서 호출하는 `HWND` AP
 
 - **앱에서 같은 방식으로 이벤트를 처리합니다.** 두 환경 모두 `ExPostMessage()`로 작업을 보내고, `ExTimer`로 실행 시점을 정하고, [`ioAdd()`·`ioMod()`·`ioDel()`](../../libex2/excu/exwatch.h#L426-L437)로 I/O를 관리합니다. [Windows의 핸들 대기](../../libex2/excu/exwatch_w32.cpp#L126-L185)와 [Linux의 파일 디스크립터 대기](../../libex2/excu/exwatch.cpp#L256-L314)는 각 환경의 IoMux가 맡습니다. Linux에 별도 윈도우 스레드를 추가할 필요도 없습니다.
 - **조작 중에도 같은 루프를 유지합니다.** Main Watch가 계속 타이머 기한과 I/O를 관리하므로 테두리를 잡거나 놓을 때마다 감시 핸들을 넘기거나 주기적으로 준비 상태를 확인할 필요가 없습니다. Wine의 [잠금 범위 비교 시험](#27-잠금-범위에-따른-크기-조절-시험)에서 공유값만 읽고 잠금을 풀면 약 800 ms 동안 25 ms 타이머가 32~33회 실행됐고, 기본 처리 내내 잠금을 유지하면 한 번도 실행되지 않았습니다.
-- **모달과 위젯 상태를 한곳에서 관리합니다.** 모달 호출과 응답 처리, 위젯 콜백을 Main Watch에 두면 기존 동기 호출 흐름과 [스레드별 대화상자 세션](../../libex2/exux/exdialog.cpp#L55-L87)을 유지할 수 있습니다. Window Thread는 Windows가 즉시 요구하는 결과를 반환하고 앱에 필요한 값만 전달합니다.
+- **모달과 위젯 상태를 한곳에서 관리합니다.** 모달 호출과 응답 처리, 위젯 콜백을 Main Watch에 두면 기존 동기 호출 흐름과 [스레드별 대화상자 세션](../../libex2/exux/exdialog.cpp#L59-L91)을 유지할 수 있습니다. Window Thread는 Windows가 즉시 요구하는 결과를 반환하고 앱에 필요한 값만 전달합니다.
 
-**기존 API의 동작을 유지할 수 있는지가 채택 조건입니다.** 현재 [캡처 상실 처리](../../libex2/extk/exwproc.cpp#L521-L531)와 [`ExHost`의 별도 윈도우 프로시저](../../libex2/exux/exhost_w32.cpp#L91-L167)는 위젯 상태에 직접 접근합니다. [큐 필터의 `PeekMessageW()`](../../libex2/extk/exmessage.cpp#L184-L207)와 [종료 요청의 `PostQuitMessage()`](../../libex2/extk/exapp.cpp#L166-L180)도 실행 스레드에 의존합니다. 이 경로와 OS 기본 처리를 취소하거나 반환값을 바꾸는 기존 필터까지 시험해야 합니다. 동기 응답을 유지하기 어려운 앱에는 기존 단일 스레드 경로를 남깁니다.
+**기존 API의 동작을 유지할 수 있는지가 채택 조건입니다.** 현재 [캡처 상실 처리](../../libex2/extk/exwproc.cpp#L526-L536)와 [`ExHost`의 별도 윈도우 프로시저](../../libex2/exux/exhost_w32.cpp#L91-L167)는 위젯 상태에 직접 접근합니다. [큐 필터의 `PeekMessageW()`](../../libex2/extk/exmessage.cpp#L184-L207)와 [종료 요청의 `PostQuitMessage()`](../../libex2/extk/exapp.cpp#L167-L181)도 실행 스레드에 의존합니다. 이 경로와 OS 기본 처리를 취소하거나 반환값을 바꾸는 기존 필터까지 시험해야 합니다. 동기 응답을 유지하기 어려운 앱에는 기존 단일 스레드 경로를 남깁니다.
 
 ### 3.3. 실제 환경 검증과 채택 기준
 
@@ -419,9 +419,9 @@ Window Thread가 메시지를 처리하지 못하면 새 윈도우 입력과 화
 | --- | --- | --- |
 | [`ExWatch::post()`, `postBatch()`](../../libex2/excu/exwatch.cpp#L498-L602) | 대상 워치에 콜백과 데이터의 주소를 보관합니다. 묶음 전체를 등록할 수 없으면 한 건도 넣지 않습니다. | `drainPosts()`는 기본 64건까지 처리하고 8건마다 만료된 타이머가 있는지 확인합니다. 남은 작업이 있으면 워치를 다시 깨웁니다. |
 | [`ExPostMessage()`](../../libex2/extk/exmessage.cpp#L83-L162) | 전역 `ExMsgFifo`에 `ExMsg`를 복사합니다. `u64[2]`에는 16바이트를 담고 포인터 필드는 주소만 복사합니다. 큐가 가득 차면 만료된 수신자의 칸을 회수하고 나머지 순서를 유지합니다. | 큐가 빌 때까지 게시자들이 `exWatchDisp` 깨우기 한 번을 공유합니다. `dispatch()`가 64건을 처리하면 다시 깨웁니다. |
-| [X11 입력](../../libex2/extk/exapp.cpp#L705-L735) | `appdemo`의 `onXeventSample()`과 [appdemo2의 `WatchGui::on_x11()`](../../appdemo2/src/watch.cpp#L123-L165)은 XIM이 한 번에 확정한 문자열을 여러 메시지로 바꿀 수 있습니다. | FIFO가 가득 차면 변환한 메시지의 나머지를 보관합니다. 다음 X 이벤트를 읽기 전에 보류한 메시지부터 다시 게시합니다. |
+| [X11 입력](../../libex2/extk/exapp.cpp#L707-L737) | `appdemo`의 `onXeventSample()`과 [appdemo2의 `WatchGui::on_x11()`](../../appdemo2/src/watch.cpp#L123-L165)은 XIM이 한 번에 확정한 문자열을 여러 메시지로 바꿀 수 있습니다. | FIFO가 가득 차면 변환한 메시지의 나머지를 보관합니다. 다음 X 이벤트를 읽기 전에 보류한 메시지부터 다시 게시합니다. |
 
-[윈도우 프로시저](../../libex2/extk/exwproc.cpp#L453-L476)는 콜백이 중첩 메시지를 처리하고 돌아오면 `ExWindow`의 수명을 확인해 바깥 `exmsg`를 복원합니다. 필터가 `wParam`을 바꾸면 기본 처리에서 바뀐 값을 씁니다. 기본 처리 도중 윈도우가 파기되거나 핸들이 달라지면 후속 핸들러를 호출하지 않습니다.
+[윈도우 프로시저](../../libex2/extk/exwproc.cpp#L458-L481)는 콜백이 중첩 메시지를 처리하고 돌아오면 `ExWindow`의 수명을 확인해 바깥 `exmsg`를 복원합니다. 필터가 `wParam`을 바꾸면 기본 처리에서 바뀐 값을 씁니다. 기본 처리 도중 윈도우가 파기되거나 핸들이 달라지면 후속 핸들러를 호출하지 않습니다.
 
 ### 4.4. 검증 결과와 한계
 
@@ -441,7 +441,7 @@ Windows의 이동·크기 조절 루프에서는 공통 입출력이 진행되�
 
 Windows에서 `appdemo2`의 제목 표시줄을 끌거나 테두리를 잡고 있으면 시계의 초가 계속 바뀝니다. 로봇을 재생 중이면 로봇도 계속 움직입니다. 이때 Windows의 이동·크기 조절 루프는 메시지를 받지만, [바깥 루프](../../libex2/extk/exmodal.cpp#L170-L193)는 `DispatchMessageW()`가 반환할 때까지 다음 GUI 타이머를 실행하지 못합니다.
 
-이전 두 스레드 구현인 `166fcba`에서는 메시지를 디스패치하고 기본 처리를 호출하기 전에 워치 잠금을 풀었습니다. 그동안 타이머를 처리하는 스레드가 `hookTimer`에서 `flushMainWnd()`를 호출해 직접 화면을 갱신했습니다. 현재 [윈도우 프로시저](../../libex2/extk/exwproc.cpp#L381-L390)는 GUI 스레드의 `ExWatch` 잠금을 유지한 채 `DefWindowProcW()`를 호출합니다. 또 [appdemo2의 크기 변경 처리](../../appdemo2/src/lcdout.cpp)는 캔버스를 교체합니다. 따라서 두 데모는 MainThread에서 표시할 값만 계산하고 GUI Thread에서 위젯과 캔버스를 다룹니다.
+이전 두 스레드 구현인 `166fcba`에서는 메시지를 디스패치하고 기본 처리를 호출하기 전에 워치 잠금을 풀었습니다. 그동안 타이머를 처리하는 스레드가 `hookTimer`에서 `flushMainWnd()`를 호출해 직접 화면을 갱신했습니다. 현재 [윈도우 프로시저](../../libex2/extk/exwproc.cpp#L386-L395)는 GUI 스레드의 `ExWatch` 잠금을 유지한 채 `DefWindowProcW()`를 호출합니다. 또 [appdemo2의 크기 변경 처리](../../appdemo2/src/lcdout.cpp)는 캔버스를 교체합니다. 따라서 두 데모는 MainThread에서 표시할 값만 계산하고 GUI Thread에서 위젯과 캔버스를 다룹니다.
 
 ### 5.1. 권장 구조
 
@@ -528,9 +528,9 @@ make -C appdemo2 -f win32.mk test WIN32_TEST_ARGS=--move-size
 [도식 원본](img/11-07-watch-lifecycle.svg)
 
 1. 프로그램 진입점에서 `ExApp::init()`에 `&gWatchApp`을 넘깁니다. `WatchApp::runApp()`은 `init(16, 0)`, `initEnv()`, `initRes()`를 차례로 호출합니다. `startup()`은 플랫폼과 앱에서 사용하는 입력원과 타이머를 등록합니다. 도식의 콘솔, FIFO, 소켓과 파이프는 Main Watch에서 다룰 수 있는 입출력의 예입니다. [appdemo의 Windows I/O 등록 예제](../../appdemo/src/watch.cpp)는 `initIomux()`에 있습니다.
-2. [`ExApp::runGui()`](../../libex2/extk/exapp.cpp#L134-L158)가 GUI 스레드를 만들면 MainThread는 `process()`로 공통 입출력, 타이머와 워치 간에 게시한 작업을 처리합니다. GUI 준비가 끝날 때까지 MainThread가 기다리는 단계는 없습니다.
+2. [`ExApp::runGui()`](../../libex2/extk/exapp.cpp#L135-L159)가 GUI 스레드를 만들면 MainThread는 `process()`로 공통 입출력, 타이머와 워치 간에 게시한 작업을 처리합니다. GUI 준비가 끝날 때까지 MainThread가 기다리는 단계는 없습니다.
 3. `WatchGui::runGui()`는 `startup()`과 표시 장치 초기화를 마치고 `WndMain`을 만듭니다. `start(gWatchApp)`으로 뷰의 애니메이션 타이머를 Main Watch에 연결한 뒤 `flush()`로 첫 화면을 표시하고 `ExMainLoop()`에 들어갑니다.
-4. GUI 루프가 끝나면 뷰의 Main Watch 타이머를 먼저 중지합니다. 윈도우를 파괴하고 표시 장치와 GUI 입력을 정리한 뒤 진입 함수가 반환하면 [`GuiRun`](../../libex2/extk/exapp.cpp#L89-L131)이 Main Watch를 깨웁니다. MainThread는 워치 잠금을 풀고 `gui.fini()`에서 GUI 스레드의 종료를 기다립니다.
+4. GUI 루프가 끝나면 뷰의 Main Watch 타이머를 먼저 중지합니다. 윈도우를 파괴하고 표시 장치와 GUI 입력을 정리한 뒤 진입 함수가 반환하면 [`GuiRun`](../../libex2/extk/exapp.cpp#L90-L132)이 Main Watch를 깨웁니다. MainThread는 워치 잠금을 풀고 `gui.fini()`에서 GUI 스레드의 종료를 기다립니다.
 5. `ExApp::runGui()`가 반환하면 `WatchApp`은 `cleanup()`으로 공통 입출력과 타이머를 정리하고 `finiRes()`를 호출합니다. 저장 조건을 만족하면 `saveEnv()`를 호출한 뒤 `fini()`로 Main Watch를 정리합니다. 프로그램 진입점에서 `ExApp::fini()`를 호출하면 종료 처리가 끝납니다.
 
 | 구분 | appdemo | appdemo2 |
@@ -547,8 +547,8 @@ make -C appdemo2 -f win32.mk test WIN32_TEST_ARGS=--move-size
 | 실행 구간 | 잠금과 재진입 처리 |
 | --- | --- |
 | [`ExMsgFifo::filterImpl()`](../../libex2/extk/exmessage.cpp#L184-L207) | 내부 메시지 검사 후 FIFO 뮤텍스를 먼저 풉니다. GUI 스레드의 `ExWatch` 잠금을 유지한 채 네이티브 큐를 필터링하고 범위 밖의 `WM_QUIT`은 종료 코드와 함께 다시 게시합니다. |
-| [`ExPeekMessage()`](../../libex2/extk/exmessage.cpp#L251-L266)와 [`dispatch()`](../../libex2/extk/exmodal.cpp#L18-L69) | 단일 스레드 호환 루프와 두 스레드의 GUI 루프에서 모두 호출자가 소유한 워치 잠금을 유지합니다. 메시지 조회, 변환, 디스패치와 [기본 처리](../../libex2/extk/exwproc.cpp#L381-L390) 앞뒤에서 `leave()`와 `enter()`를 호출하지 않습니다. |
-| [`ExDialog::begin()`](../../libex2/exux/exdialog.cpp#L251-L300) | 마우스 메시지를 걸러낸 뒤 대화상자와 윈도우의 수명, 연결 관계, 표시 상태, 세션 중복과 핸들 변경을 다시 검사합니다. 콜백에서 대화상자를 숨기거나 파괴하면 새 세션을 연결하지 않습니다. |
+| [`ExPeekMessage()`](../../libex2/extk/exmessage.cpp#L251-L266)와 [`dispatch()`](../../libex2/extk/exmodal.cpp#L18-L69) | 단일 스레드 호환 루프와 두 스레드의 GUI 루프에서 모두 호출자가 소유한 워치 잠금을 유지합니다. 메시지 조회, 변환, 디스패치와 [기본 처리](../../libex2/extk/exwproc.cpp#L386-L395) 앞뒤에서 `leave()`와 `enter()`를 호출하지 않습니다. |
+| [`ExDialog::begin()`](../../libex2/exux/exdialog.cpp#L255-L304) | 마우스 메시지를 걸러낸 뒤 대화상자와 윈도우의 수명, 연결 관계, 표시 상태, 세션 중복과 핸들 변경을 다시 검사합니다. 콜백에서 대화상자를 숨기거나 파괴하면 새 세션을 연결하지 않습니다. |
 | [워치의 대기 구간](../../libex2/excu/exwatch_w32.cpp#L139-L160) | Main Watch는 `WaitForMultipleObjects()`, GUI 루프는 `MsgWaitForMultipleObjectsEx()`로 대기합니다. 각 워치는 대기 전에 `leave()`로 잠금을 풀고 대기가 끝나면 `enter()`로 다시 획득합니다. |
 
 다른 워치는 대상 워치의 잠금을 획득해 수명이 보장된 공유 상태를 바꿀 수 있습니다. `exWatchDisp`가 지정되면 그 워치에서만 [모달 루프를 등록하고 실행](../../libex2/extk/exmodal.cpp#L75-L88)합니다. 단일 스레드 GUI에서 보조 워치가 `guiloop()`을 호출해도 `WM_QUIT`를 꺼내지 않습니다. 다른 스레드는 핸들로 [응답하거나 취소](../../libex2/extk/exmodal.cpp#L132-L155)할 수 있습니다. 두 데모에서 GUI 스레드는 애니메이션 값을 복사할 때 Main Watch를 잠급니다. 이때 메인 스레드가 Main Watch를 잠근 채 GUI 스레드의 `ExWatch` 잠금을 기다리면 교착 상태에 빠질 수 있습니다. 이를 피하려고 [5.1절](#51-권장-구조)의 비동기 알림을 사용합니다.

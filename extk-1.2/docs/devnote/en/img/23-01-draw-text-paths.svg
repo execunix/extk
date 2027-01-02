@@ -30,7 +30,7 @@
     <path d="M245 414V431" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M245 440l-5 -10h10Z" fill="#587c9b"/>
     <rect x="26" y="441" width="438" height="76" rx="10" fill="#edf4fb" stroke="#afc7de" stroke-width="1.5"/>
-    <text x="245" y="471.5" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">gl.set_source_rgb(c.r, c.g, c.b)</text>
+    <text x="245" y="471.5" fill="#174870" font-size="17" font-weight="700" text-anchor="middle">RGB  ·  color.r, color.g, color.b</text>
     <text x="245" y="497.5" fill="#34516a" font-size="15.5" font-weight="400" text-anchor="middle">Use only the RGB components of the color.</text>
     <path d="M245 517V532 M132 532H358" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="M132 532V544" fill="none" stroke="#587c9b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>

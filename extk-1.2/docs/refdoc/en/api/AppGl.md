@@ -2,9 +2,9 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/AppGl.md)
 
-`libex2` draws ARGB32 images with `ExglCtx`. The app header aliases `AppGl` to `ExglCtx` by default.
+`libex2` draws ARGB32 images with `ExglCtx`. The app header `<appgl.h>` declares the Cairo class `AppGl`.
 
-When you select `CONF_CAIRO=y` for a [GUI app](../app/README.md#examples), the [build rules](../../../../mkcore/cairo.mk) set the C++ macro `CONF_CAIRO` to `1`. The app calls native Cairo with the `AppGl` class. The following `AppGl` and `cairo_*` entries describe this configuration. With `CONF_CAIRO=n`, `AppGl` aliases `ExglCtx`. Use `#if CONF_CAIRO` to select the path in C++.
+When you select `CONF_CAIRO=y` for a [GUI app](../app/README.md#examples), the [build rules](../../../../mkcore/cairo.mk) set the C++ macro `CONF_CAIRO` to `1`. The app calls native Cairo with the `AppGl` class. The following `AppGl` and `cairo_*` entries describe this configuration. With `CONF_CAIRO=n`, the app uses `ExglCtx` directly and omits `<appgl.h>`. Use `#if CONF_CAIRO` to select the path in C++.
 
 The application defines `ExAppGl` for [`ExCanvas::dc`](ExCanvas.md#dc). Its draw callback can borrow an `AppGl` with `canvas->gc<AppGl>()` that shares the current canvas’s `fbo`.
 
@@ -14,7 +14,7 @@ EXGL blends images in preallocated buffers without allocating memory while drawi
 
 [appcommon/appgl.h](../../../../appcommon/appgl.h) · [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp) · [libex2/extk/excanvas.h](../../../../libex2/extk/excanvas.h)
 
-[`ExglCtx`](#exglctx) · [`ExglMatrix`](#exglmatrix) · [`ExglCtx::setMatrix`](#exglctxsetmatrix) · [`ExglStatus`](#exglstatus) · [`ExglPattern`](#exglpattern) · [`ExglCtx::create`](#exglctxcreate) · [`ExglClip`](#exglclip) · [`ExglCtx::newPath`](#exglctxnewpath) · [`ExglCtx::drawImage`](ExImage.md#exglctxdrawimage) · [`ExglCtx::drawText`](#exglctxdrawtext) · [`AppGl`](#appgl) · [`fill_rect_rgba`](#fill_rect_rgba) · [`Face`](#face) · [`set_font`](#set_font) · [`exDrawText`](#exdrawtext) · [`textMetrics`](#textmetrics) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
+[`ExglCtx`](#exglctx) · [`ExglMatrix`](#exglmatrix) · [`ExglCtx::setMatrix`](#exglctxsetmatrix) · [`ExglStatus`](#exglstatus) · [`ExglPattern`](#exglpattern) · [`ExglCtx::create`](#exglctxcreate) · [`ExglClip`](#exglclip) · [`ExglCtx::newPath`](#exglctxnewpath) · [`ExglCtx::drawImage`](ExImage.md#exglctxdrawimage) · [`ExglCtx::drawText`](#exglctxdrawtext) · [`AppGl`](#appgl) · [`Face`](#face) · [`exDrawText`](#exdrawtext) · [`textMetrics`](#textmetrics) · [`cairo_surface_flush`](#cairo_surface_flush) · [`cairo_surface_write_to_png`](#cairo_surface_write_to_png) · [`cairo_scaled_font_text_to_glyphs`](#cairo_scaled_font_text_to_glyphs)
 
 ## ExglCtx
 
@@ -23,21 +23,17 @@ EXGL blends images in preallocated buffers without allocating memory while drawi
 ```cpp
 #include <extk2.h>
 
-using Point = ExglPoint;
-using Size = ExglSize;
-using Rect = ExglRect;
-using Box = ExglBox;
-using Color = ExglColor;
-using Text = ExglText;
-using Matrix = ExglMatrix;
-using Pattern = ExglPattern;
+using Context = ExglCtx;
+using FontFace = ExglFontFace;
 
 ExglCtx() = default;
 ExglCtx(ExCanvas* canvas, const ExRegion* damage) noexcept;
-~ExglCtx() noexcept;
+~ExglCtx();
 ExglCtx* gc() noexcept;
 const ExglCtx* gc() const noexcept;
-void fill_rect_rgba(const Rect& r, const Color& c);
+ExCanvas* getCanvas() noexcept;
+const ExCanvas* getCanvas() const noexcept;
+void fill_rect_rgba(const ExglRect& r, const ExglColor& c);
 ```
 
 **Arguments**
@@ -52,22 +48,22 @@ void fill_rect_rgba(const Rect& r, const Color& c);
 
 Widgets borrow an `ExglCtx` with [canvas->gc()](ExCanvas.md#gc). `gl.gc()` returns the address of that same object. Use `ExglCtx::create()` for a standalone image or a default-constructed `ExglCtx` to measure text.
 
-Include [exgltypes.h](../../../../libex2/exgl/exgltypes.h) alone to use floating-point coordinates, colors, and text alignment. `ExglCtx` provides the following type aliases.
+In applications, include only [exgl.h](../../../../libex2/exgl/exgl.h) for EXGL declarations, including floating-point coordinates, colors, and text alignment. For screen coordinate conversion alone, [exscreen.h](../../../../libex2/extk/exscreen.h) provides the `ExglMatrix` type returned by `ExScreenTransform::matrix()`. For code shared with `AppGl`, `ExglCtx::Context` names `ExglCtx` and `ExglCtx::FontFace` names `ExglFontFace`. Use the following types directly.
 
-| Type | Alias | Purpose |
-| --- | --- | --- |
-| `ExglPoint` | `ExglCtx::Point` | Point coordinates `x` and `y` |
-| `ExglSize` | `ExglCtx::Size` | Width `w` and height `h` |
-| `ExglRect` | `ExglCtx::Rect` | Upper-left coordinates and dimensions. `p2()` returns the lower-right point. |
-| `ExglBox` | `ExglCtx::Box` | Four edges `l`, `t`, `r`, and `b`. `width()` and `height()` return `r - l` and `b - t`, respectively. |
-| [`ExglText`](ExglText.md) | `ExglCtx::Text` | Baseline placement from text and font metrics |
-| [`ExglMatrix`](#exglmatrix) | `ExglCtx::Matrix` | 2D affine transformation |
-| [`ExglPattern`](#exglpattern) | `ExglCtx::Pattern` | Linear gradient axis and color stops |
-| `ExglColor` | `ExglCtx::Color` | `setv(r, g, b, a)` uses `FD8V()` to divide each channel by 255. `setv(rgb)` uses only the low 24 bits and sets alpha to 1. |
+| Type | Purpose |
+| --- | --- |
+| `ExglPoint` | Point coordinates `x` and `y` |
+| `ExglSize` | Width `w` and height `h` |
+| `ExglRect` | Upper-left coordinates and dimensions. `p2()` returns the lower-right point. |
+| `ExglBox` | Four edges `l`, `t`, `r`, and `b`. `width()` and `height()` return `r - l` and `b - t`, respectively. |
+| [`ExglText`](ExglText.md) | Baseline placement from text and font metrics |
+| [`ExglMatrix`](#exglmatrix) | 2D affine transformation |
+| [`ExglPattern`](#exglpattern) | Linear gradient axis and color stops |
+| `ExglColor` | `setv(r, g, b, a)` uses `FD8V()` to divide each channel by 255. `setv(rgb)` uses only the low 24 bits and sets alpha to 1. |
 
 **Returns**
 
-`gc()` returns a pointer to this context.
+`gc()` returns the address of this context. `getCanvas()` returns the associated canvas, or `nullptr` for a default-constructed context or one created with `ExglCtx::create()`.
 
 **Classification**
 
@@ -82,7 +78,7 @@ Use on the GUI thread.
 **Synopsis**
 
 ```cpp
-#include <exglmatrix.h>
+#include <exgl.h>
 
 class ExglMatrix {
 public:
@@ -140,7 +136,7 @@ A copyable value type that works without a drawing context.
 **Synopsis**
 
 ```cpp
-#include <exglctx.h>
+#include <exgl.h>
 
 const ExglMatrix& ExglCtx::getMatrix() const noexcept;
 void ExglCtx::setMatrix(const ExglMatrix& value) noexcept;
@@ -231,7 +227,7 @@ The caller synchronizes access to a context shared by multiple threads.
 **Synopsis**
 
 ```cpp
-#include <exglpattern.h>
+#include <exgl.h>
 
 class ExglPattern {
 public:
@@ -249,10 +245,8 @@ public:
     const Stop& stop(int i) const noexcept;
 };
 
-#include <exgl.h>
-
 void ExglCtx::setSource(const ExglPattern& pattern) noexcept;
-void ExglCtx::set_source(const Pattern& pattern);
+void ExglCtx::set_source(const ExglPattern& pattern);
 ```
 
 **Arguments**
@@ -340,7 +334,7 @@ Qualify each value with its type, as in `gc->setLineCap(ExglLineCap::Round)` and
 
 **Library**
 
-`libex2` · [exgl.h](../../../../libex2/exgl/exgl.h) · [exglctx.h](../../../../libex2/exgl/exglctx.h) · [exglctx.cpp](../../../../libex2/exgl/exglctx.cpp) · [exgl.cpp](../../../../libex2/exgl/exgl.cpp) · [exglpath.cpp](../../../../libex2/exgl/exglpath.cpp) · [exglraster.cpp](../../../../libex2/exgl/exglraster.cpp)
+`libex2` · [exgl.h](../../../../libex2/exgl/exgl.h) · [exglctx.h](../../../../libex2/exgl/exglctx.h) · [exglctx.cpp](../../../../libex2/exgl/exglctx.cpp) · [exglpath.cpp](../../../../libex2/exgl/exglpath.cpp) · [exglraster.cpp](../../../../libex2/exgl/exglraster.cpp)
 
 **Description**
 
@@ -377,7 +371,7 @@ Synchronous CPU drawing. Serialize access to shared pixels.
 **Synopsis**
 
 ```cpp
-#include <exglctx.h>
+#include <exgl.h>
 
 ExglClip(ExglCtx* gc, const ExglRect& r) noexcept;
 ~ExglClip() = default;
@@ -411,7 +405,7 @@ Linux and Windows. Serialize access to the same context.
 **Examples**
 
 ```cpp
-#include <exglctx.h>
+#include <exgl.h>
 
 void paintClipped(ExglCtx& gl, const ExglRect& bounds) {
     ExglClip clip(&gl, bounds);
@@ -487,7 +481,7 @@ Synchronous CPU drawing. Serialize access to shared pixels.
 **Synopsis**
 
 ```cpp
-#include <exglfont.h>
+#include <exgl.h>
 
 void ExglCtx::drawText(const char* text, double x, double baseline);
 void ExglCtx::blitGlyph(const ExglGlyph& glyph, double x, double baseline);
@@ -527,19 +521,19 @@ Synchronous CPU drawing. Serialize access to shared pixels.
 #include <extk2.h>
 #include <appgl.h>
 
+using Context = cairo_t;
+using FontFace = cairo_font_face_t;
+using ImageSurface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
+
 AppGl(ExCanvas* canvas, const ExRegion* damage) noexcept;
 explicit AppGl(ExglCtx& gl) noexcept;
 [[nodiscard]] bool saveDraw() noexcept;
-void identityMatrix() noexcept;
 void clip(const ExRegion* region) noexcept;
 void restoreDraw() noexcept;
 static ImageSurface surface(const ExImage& image) noexcept;
 ~AppGl() noexcept;
 operator cairo_t* () const noexcept;
 cairo_t* gc() const noexcept;
-using Pattern = ExglPattern;
-void set_source(const Pattern& pattern);
-void set_source(cairo_pattern_t* pattern);
 ```
 
 **Arguments**
@@ -548,7 +542,6 @@ void set_source(cairo_pattern_t* pattern);
 - `damage` — Region in window coordinates. In a Draw callback, pass the region validated by the caller unchanged. For standalone image drawing, pass `nullptr` to omit the additional clip.
 - `gl` supplies a standalone EXGL image target. `region` specifies the drawing region in window coordinates.
 - `image` — ARGB32 image supplying the pixel address, width, height, and stride for `surface()`.
-- `pattern` — An [ExglPattern](#exglpattern) object or a pointer to a Cairo pattern.
 
 **Library**
 
@@ -558,9 +551,13 @@ void set_source(cairo_pattern_t* pattern);
 
 After `canvas->prepare<AppGl>()` succeeds, borrow [`canvas->gc<AppGl>()`](ExCanvas.md#gc). Both `gc()` and implicit conversion to `cairo_t*` borrow the same context. Pass the object directly to `cairo_move_to()` or `cairo_stroke()`. Avoid `cairo_reset_clip()`, which removes the damage restriction. The [Cairo manual](https://www.cairographics.org/manual/) describes the corresponding `cairo_*` functions.
 
-The Cairo context reuses the canvas pixels. `saveDraw()` marks external writes dirty, preserves the current path, and calls `cairo_save()` and `cairo_new_path()`. After `identityMatrix()`, `clip(damage)` adjusts the origin and calls `cairo_clip()` once for all rectangles. `restoreDraw()` clears the path, calls `cairo_restore()`, restores the previous path, flushes the surface, and invalidates the EXGL pixel cache. Keep standalone image pixels alive until the context is released.
+The Cairo context reuses the canvas pixels. `saveDraw()` marks external writes dirty, preserves the current path, and calls `cairo_save()` and `cairo_new_path()`. After `cairo_identity_matrix(gl)`, `clip(damage)` adjusts the origin and calls `cairo_clip()` once for all rectangles. `restoreDraw()` clears the path, calls `cairo_restore()`, restores the previous path, flushes the surface, and invalidates the EXGL pixel cache. Keep standalone image pixels alive until the context is released.
 
-`AppGl::Pattern` aliases `ExglPattern` in both configurations. In the Cairo build, each call to `set_source(const Pattern&)` creates a Cairo linear gradient, sets it as the source, and releases the temporary reference. Use `set_source(cairo_pattern_t*)` for more than eight stops or other pattern types.
+In an app that supports both backends, use `#if CONF_CAIRO` for `#include <appgl.h>` and the native Cairo calls. In the EXGL branch, call `gl.identityMatrix()` before `gl.clip(damage)`.
+
+`AppGl::ImageSurface` owns a reference to the Cairo surface returned by `AppGl::surface()`. The image owns the pixels or borrows them from the caller.
+
+Create a linear gradient with `cairo_pattern_create_linear()` and add stops with `cairo_pattern_add_color_stop_rgba()`. After `cairo_set_source()` retains the pattern, release your reference with `cairo_pattern_destroy()`.
 
 | Task | Functions | Usage |
 | --- | --- | --- |
@@ -586,45 +583,7 @@ Widget drawing on the GUI thread. For worker threads, use an independent buffer 
 
 **See also**
 
-[`fill_rect_rgba`](#fill_rect_rgba) · [ExRender](ExRender.md#render) · [ExWindow](ExWindow.md#flush) · [`cairo_surface_flush`](#cairo_surface_flush)
-
-## fill_rect_rgba
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-#include <appgl.h>
-
-void fill_rect_rgba(const Rect& r, const Color& c);
-void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
-```
-
-**Arguments**
-
-- `r` — Rectangle in window coordinates. Use `Rect(wgt->calcRect())` for a widget.
-- `x`, `y`, `w`, `h` — Upper-left position and dimensions.
-- `c` — Red, green, blue, and alpha, each ranging from 0 to 1.
-
-**Library**
-
-`appcommon/appgl.cpp` · Cairo
-
-**Description**
-
-Appends the rectangle to the current path, fills it, and clears the path. With default compositing, alpha below 1 blends with the background. `Color(r, g, b, a)` takes alpha last, although the fields are declared as `a, r, g, b`. Use `setv(r, g, b, a)` for integer components from 0 to 255. `setv(0x2D3440U)` selects opaque RGB.
-
-**Returns**
-
-No return value.
-
-**Classification**
-
-Widget drawing on Linux and Windows. Use the GUI thread.
-
-**See also**
-
-[`AppGl`](#appgl) · [`exDrawText`](#exdrawtext) · [`exglBitmapFill`](ExImage.md#exglbitmapfill) · [Examples](#examples)
+[ExRender](ExRender.md#render) · [ExWindow](ExWindow.md#flush) · [`cairo_surface_flush`](#cairo_surface_flush)
 
 ## Face
 
@@ -671,43 +630,7 @@ Widget drawing on Linux and Windows. Use the GUI thread while it is running.
 
 **See also**
 
-[`set_font`](#set_font) · [`textMetrics`](#textmetrics) · [Examples](#examples)
-
-## set_font
-
-**Synopsis**
-
-```cpp
-#include <extk2.h>
-#include <appgl.h>
-
-void set_font(cairo_font_face_t* font, float64 size);
-```
-
-**Arguments**
-
-- `font` — The loaded face’s `Face::crf`.
-- `size` — Size in user units, pixels under the default transform.
-
-**Library**
-
-`appcommon/appgl.cpp` · Cairo
-
-**Description**
-
-Selects the font face and size in the context. Call it before drawing in each callback.
-
-**Returns**
-
-No return value.
-
-**Classification**
-
-Widget drawing on Linux and Windows. Use the GUI thread.
-
-**See also**
-
-[`Face`](#face) · [`exDrawText`](#exdrawtext) · [`textMetrics`](#textmetrics) · [Examples](#examples)
+[`textMetrics`](#textmetrics) · [Examples](#examples)
 
 ## exDrawText
 
@@ -722,12 +645,10 @@ void exDrawText(ExglCtx& gl, const char* text, const ExglColor& color,
 void exDrawText(ExglCtx& gl, const char* text, const ExglColor& color,
                 const ExglRect& box, uint32 flags = 0U);
 
-#if CONF_CAIRO
 void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
                 const ExglPoint& point);
 void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
                 const ExglRect& box, uint32 flags = 0U);
-#endif
 ```
 
 **Arguments**
@@ -741,7 +662,7 @@ void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
 
 **Library**
 
-`libex2` provides the `ExglCtx` overloads. With `CONF_CAIRO=n`, `AppGl` is an alias for `ExglCtx`. With `CONF_CAIRO=y`, compile [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp) with the app and link Cairo and FreeType.
+`libex2` provides the `ExglCtx` overloads. With `CONF_CAIRO=n`, the app uses `ExglCtx` directly and omits `<appgl.h>`. With `CONF_CAIRO=y`, compile [appcommon/appgl.cpp](../../../../appcommon/appgl.cpp) with the app and link Cairo and FreeType.
 
 **Description**
 
@@ -761,7 +682,7 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 
 **See also**
 
-[`set_font`](#set_font) · [`textMetrics`](#textmetrics) · [`ExglText::align`](ExglText.md#align) · [Examples](#examples)
+[`textMetrics`](#textmetrics) · [`ExglText::align`](ExglText.md#align) · [Examples](#examples)
 
 ## textMetrics
 
@@ -774,13 +695,13 @@ Widget drawing on Linux and Windows. Use the GUI thread.
 // ExglCtx
 ExglTextMetrics textMetrics(const char* text) const noexcept;
 
-// AppGl (CONF_CAIRO=1)
+// AppGl
 ExglTextMetrics textMetrics(const char* text) const;
 ```
 
 **Arguments**
 
-`text` is a null-terminated UTF-8 string. Select the face and size with [`set_font()`](#set_font) first.
+`text` is a null-terminated UTF-8 string. For Cairo, first call `cairo_set_font_face()` and `cairo_set_font_size()`. For EXGL, use `setFontFace()` and `setFontSize()`.
 
 **Library**
 
@@ -937,7 +858,7 @@ Glyph conversion. Use [`exGraphemeBoundaries()`](ExTextLayout.md#exgraphemebound
 Draw a marker and a label on the same baseline without moving the current point. Set the font, size, and source before calling `drawLabel()`.
 
 ```cpp
-#include <exglfont.h>
+#include <exgl.h>
 
 void drawLabel(ExglCtx& gc, const char* text, const ExglGlyph& marker) {
     gc.blitGlyph(marker, 4., 20.);
@@ -997,7 +918,9 @@ int main() {
         AppGl gl(&canvas, &damage);
         cairo_set_source_rgb(gl.gc(), 1., 1., 1.);
         cairo_paint(gl.gc());
-        gl.fill_rect_rgba(300., 400., 8., 6., AppGl::Color(0., 0.5, 0.5));
+        cairo_set_source_rgb(gl, 0., 0.5, 0.5);
+        cairo_rectangle(gl, 300., 400., 8., 6.);
+        cairo_fill(gl);
         if (cairo_status(gl) != CAIRO_STATUS_SUCCESS) return 2;
     }
 
@@ -1025,7 +948,7 @@ After disposing of windows that use the face, call `face.destroy()`. Balance ini
 ```cpp
 #include <extk2.h>
 #include <appgl.h>
-#include <exgltypes.h>
+#include <exgl.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -1036,17 +959,20 @@ void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(damage);
-    const AppGl::Rect rect(widget->calcRect());
-    AppGl::Color bg;
+    const ExglRect rect(widget->calcRect());
+    ExglColor bg;
     bg.setv(0x2D3440U);
-    gl.fill_rect_rgba(rect, bg);
+    cairo_set_source_rgba(gl, bg.r, bg.g, bg.b, bg.a);
+    cairo_rectangle(gl, rect.x, rect.y, rect.w, rect.h);
+    cairo_fill(gl);
 
     const int value = std::clamp(widget->value, 0, 100);
     char text[8];
     std::snprintf(text, sizeof(text), "%d%%", value);
-    gl.set_font(font, 18.);
+    cairo_set_font_face(gl, font);
+    cairo_set_font_size(gl, 18.);
     const auto metrics = gl.textMetrics(text);
     if (rect.w < std::ceil(metrics.width) + 24. || rect.h < 28.) return gl.restoreDraw();
     const double radius = std::min(rect.w, rect.h) / 2. - 4.;
@@ -1057,7 +983,7 @@ void drawGauge(cairo_font_face_t* font, ExCanvas* canvas,
     cairo_set_source_rgb(gl, .9, .5, .1);
     cairo_stroke(gl);
     const auto at = ExglText::align(metrics, rect);
-    exDrawText(gl, text, AppGl::Color(1., 1., 1.), at);
+    exDrawText(gl, text, ExglColor(1., 1., 1.), at);
     gl.restoreDraw();
 }
 ```

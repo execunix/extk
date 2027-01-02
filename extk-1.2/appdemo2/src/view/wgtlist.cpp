@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../watch.h"
 #include "wgtlist.h"
 #include "drawing.h"
@@ -31,13 +31,20 @@ void WgtList::clearRowCache() noexcept
  */
 void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
-        const AppGl::Rect rc(wgtres->calcRect());
+        const ExglRect rc(wgtres->calcRect());
 
         // Use the enclosing popup panel as the list background.
         drawPane(gl, rc, 6., res.c.transparent, res.c.line);
@@ -66,10 +73,17 @@ void WgtList::onDrawSelf(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
 void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
     if (wgtres->getFlags(Ex_Ghost)) return;
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         const int32 index = getOffset() + wgtres->id;
@@ -77,35 +91,47 @@ void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
         const auto* const text = getItemText(index);
         auto* const slot = text ? captions.slot(index, std::min(visible_rows, getCount()), text) : nullptr;
         const bool selected = index == getSelect();
-        const AppGl::Rect rc(wgtres->calcRect());
+        const ExglRect rc(wgtres->calcRect());
 
-        if (selected) {
+        if (selected || wgtres->getFlags(Ex_PtrEntered | Ex_ButPressed) != 0U) {
             pathRoundRect(gl, rc, 3.);
-            setSourceColor(gl, res.c.row_selected);
+            const auto& row = selected ? res.c.row_selected : res.c.row_hover;
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, row.r, row.g, row.b, row.a);
+            cairo_fill(gl);
+#else
+            gl.setSourceRgba(row.r, row.g, row.b, row.a);
             gl.fill();
-        } else if (wgtres->getFlags(Ex_PtrEntered | Ex_ButPressed) != 0U) {
-            pathRoundRect(gl, rc, 3.);
-            setSourceColor(gl, res.c.row_hover);
-            gl.fill();
-        } else {
-            // a plain row, the pane below shows through
+#endif
         }
 
         if (selected) {
             // The accent bar makes the selection readable on a dim panel.
-            gl.rectangle(rc.x + 1., rc.y + 3., 3., rc.h - 6.);
-            setSourceColor(gl, res.c.accent);
-            gl.fill();
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, res.c.accent.r, res.c.accent.g, res.c.accent.b, res.c.accent.a);
+            cairo_rectangle(gl, rc.x + 1., rc.y + 3., 3., rc.h - 6.);
+            cairo_fill(gl);
+#else
+            gl.fill_rect_rgba(rc.x + 1., rc.y + 3., 3., rc.h - 6., res.c.accent);
+#endif
         }
 
         // The separator line, drawn under every row but the last visible one.
-        gl.set_line_width(1.);
-        setSourceColor(gl, res.c.row_line);
-        gl.move_to(rc.x + 2., (rc.y + rc.h) - .5);
-        gl.line_to((rc.x + rc.w) - 2., (rc.y + rc.h) - .5);
+#if CONF_CAIRO
+        cairo_set_line_width(gl, 1.);
+        cairo_set_source_rgba(gl, res.c.row_line.r, res.c.row_line.g, res.c.row_line.b, res.c.row_line.a);
+        cairo_move_to(gl, rc.x + 2., (rc.y + rc.h) - .5);
+        cairo_line_to(gl, (rc.x + rc.w) - 2., (rc.y + rc.h) - .5);
+        cairo_stroke(gl);
+#else
+        gl.setLineWidth(1.);
+        gl.setSourceRgba(res.c.row_line.r, res.c.row_line.g, res.c.row_line.b, res.c.row_line.a);
+        gl.moveTo(rc.x + 2., (rc.y + rc.h) - .5);
+        gl.lineTo((rc.x + rc.w) - 2., (rc.y + rc.h) - .5);
         gl.stroke();
+#endif
 
-        AppGl::Rect tr(rc);
+        ExglRect tr(rc);
         tr.x += 14.;
         tr.w -= 22.;
         drawText(gl, text, tr, 15.,
@@ -130,20 +156,33 @@ void WgtList::onDrawRow(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion
  */
 void WgtList::onDrawTrack(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
-        const AppGl::Rect track(wgtres->calcRect());
-        const AppGl::Rect thumb(thumbRect());
+        const ExglRect track(wgtres->calcRect());
+        const ExglRect thumb(thumbRect());
         drawPane(gl, track, 4., res.c.btn_N[1], res.c.line);
 
         if ((thumb.w > 0.) && (thumb.h > 0.)) {
             pathRoundRect(gl, thumb, 4.);
-            setSourceColor(gl, res.c.scroll_thumb);
+            const auto& thumbColor = res.c.scroll_thumb;
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, thumbColor.r, thumbColor.g, thumbColor.b, thumbColor.a);
+            cairo_fill(gl);
+#else
+            gl.setSourceRgba(thumbColor.r, thumbColor.g, thumbColor.b, thumbColor.a);
             gl.fill();
+#endif
         }
     } catch (...) {
         gl.restoreDraw();
@@ -154,10 +193,17 @@ void WgtList::onDrawTrack(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegi
 
 void WgtList::drawScrollButton(ExCanvas* canvas, const ExWgtRes* button, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         drawButton(gl, button, button == &btn_up ? res.s.scroll_up : res.s.scroll_down, 15.);

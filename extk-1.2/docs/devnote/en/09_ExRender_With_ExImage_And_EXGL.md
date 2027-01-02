@@ -11,7 +11,7 @@ Compositing a translucent icon onto a background once and redrawing a menu, titl
 **Design findings**
 
 - To composite pixels without scaling, use `exglBitmapBlit()` in `ExglBlitMode::Over` mode. In this test, both builds took a median of about 135 µs per 800 × 480 image. The output matched surface compositing with both renderers.
-- Use `AppGl` to let the selected renderer apply the widget's damage region, origin, and global opacity. EXGL took about 39% of the time Cairo needed to draw the full scene. Some pixels differed in areas containing text and shapes.
+- Use `ExglCtx` or `AppGl` to apply the widget's damage region, origin, and global opacity. EXGL took about 39% of the time Cairo needed to draw the full scene. Some pixels differed in areas containing text and shapes.
 - Allocate memory when initializing the image. Convert colors in place and use a separate buffer for scaling or rotation in 90-degree steps. Keep file I/O and PNG encoding outside the repeated drawing loop.
 
 ---
@@ -23,7 +23,7 @@ Compositing a translucent icon onto a background once and redrawing a menu, titl
 
 ### 1.1. Roles of the image, canvas, and renderer
 
-[ExImage](../../../libex2/extk/eximage.h) manages the pixel buffer, dimensions, format, and stride. [ExCanvas](../../../libex2/extk/excanvas.cpp) uses its `ExImage` member `fbo` as the drawing target. Common widgets use [ExglCtx](../../../libex2/exgl/exgl.cpp) to apply the canvas origin and damage region. The drawing callbacks in `appdemo` use [AppGl](../../../appcommon/appgl.h).
+[ExImage](../../../libex2/extk/eximage.h) manages the pixel buffer, dimensions, format, and stride. [ExCanvas](../../../libex2/extk/excanvas.cpp) uses its `ExImage` member `fbo` as the drawing target. Common widgets use [ExglCtx](../../../libex2/exgl/exglctx.cpp) to apply the canvas origin and damage region. In Cairo builds, the drawing callbacks in `appdemo` use [AppGl](../../../appcommon/appgl.h).
 
 | Initialization | `bits` | Use |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Compositing a translucent icon onto a background once and redrawing a menu, titl
 | `init(w, h, type, buffer)` | Caller-owned | Bind writable pixels without clearing them. |
 | `ExCanvas::init(w, h, buffer)` | Caller-owned | Keep the original buffer and stride when resizing within the initial dimensions. |
 
-In both app configurations, [`ExglCtx::Surface`](../../../libex2/exgl/exgl.h) is an alias for `ExImage`. Pass the address of an ARGB32 image so that [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) draws into its pixel buffer. In an app built with Cairo, [AppGl::surface()](../../../appcommon/appgl.cpp) creates a separate Cairo image surface over the same borrowed pixels. Both paths avoid copying pixels. `ExImage` disables copying and moving to preserve buffer ownership and the image address.
+In both app configurations, [EXGL](../../../libex2/exgl/exgl.h) uses `ExImage` as its surface. Pass the address of an ARGB32 image so that [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) draws into its pixel buffer. In an app built with Cairo, [AppGl::surface()](../../../appcommon/appgl.cpp) creates a separate Cairo image surface over the same borrowed pixels. Both paths avoid copying pixels. `ExImage` disables copying and moving to preserve buffer ownership and the image address.
 
 `clear()` releases only pixels owned by the image. For [`ExImage::Buffer`](../../refdoc/en/api/ExImage.md#init), the caller supplies a four-byte-aligned address, capacity in bytes, and a stride including padding. Use zero for the minimum stride. Keep the storage alive until the image is cleared or the canvas releases it. Use `fill(0)` to keep the buffer and make all pixels transparent.
 
@@ -55,7 +55,7 @@ Call `gl.restoreDraw()` before accessing the pixels directly. EXGL writes synchr
 
 ### 2.1. Class relationships
 
-![ExCanvas manages ExImage and ExDrawFunc borrows ExglCtx](img/09-02-image-classes.svg)
+![ExCanvas owns the ExImage and lends its ExglCtx to the callback](img/09-02-image-classes.svg)
 
 [Figure 09-02 · View original](img/09-02-image-classes.svg)
 
@@ -66,14 +66,14 @@ The [EXGL API](../../../libex2/exgl/exgl.h) uses methods such as `ExglCtx::setSo
 | Name | Cairo in the app | EXGL in libex2 |
 | --- | --- | --- |
 | `cairo_t` / `ExglCtx` | Cairo drawing context | [ExglCtx](../../../libex2/exgl/exglctx.h) |
-| `cairo_surface_t` / `ExglCtx::Surface` | Image surface of Cairo | `ExImage` |
-| `AppGl::Pattern` / `ExglCtx::Pattern` | `set_source()` converts an `ExglPattern` to a `cairo_pattern_t`. | [`ExglPattern`](../../../libex2/exgl/exglpattern.h) |
+| Image surface | `cairo_surface_t` | `ExImage` |
+| Pattern | `cairo_pattern_t` | [`ExglPattern`](../../../libex2/exgl/exglpattern.h) |
 | `cairo_font_face_t` / `ExglCtx::FontFace` | Cairo Font | `ExglFontFace` |
-| Context lifetime | At the end of the request, `AppGl` flushes the surface and releases the Cairo context. | The canvas destroys the `ExglCtx` when the request ends. |
+| Context lifetime | Callbacks reuse the context attached by `prepare<AppGl>()`. Prepare it again after replacing the buffer. | Callbacks share the `ExglCtx` embedded in `ExCanvas`. |
 
 `ExDrawFunc` forwards the arguments to the callback. Borrow EXGL with `canvas->gc()` or use `canvas->gc<AppGl>()` after `prepare<AppGl>()` succeeds. Nested callbacks share the context and preserve the state and path with `saveDraw()` and `restoreDraw()`.
 
-In the default `appdemo` build (`CONF_CAIRO=n`), `AppGl` is an alias for `ExglCtx`. With `CONF_CAIRO=y`, the app compiles [appgl.cpp](../../../appcommon/appgl.cpp) and links Cairo. The app retains ownership of any custom backend attached to [ExCanvas::dc](../../refdoc/en/api/ExCanvas.md#dc). Read the current `fbo.bits` and `fbo.bpl` on each draw.
+In the default `appdemo` build (`CONF_CAIRO=n`), the app uses `ExglCtx` directly. With `CONF_CAIRO=y`, the app compiles [appgl.cpp](../../../appcommon/appgl.cpp) and links Cairo. The app retains ownership of any custom backend attached to [ExCanvas::dc](../../refdoc/en/api/ExCanvas.md#dc). Read the current `fbo.bits` and `fbo.bpl` on each draw.
 
 In the [canvas implementation](../../../libex2/extk/excanvas.cpp), `resize()` changes the logical size within the reserved width and height. Row padding does not count toward the reserved width. Resizing invalidates the alpha classification and sets `update` to the entire new area at the canvas origin. When `ensureSize()` replaces an owned buffer, it retains the `dc` binding. The [drawing test](../../../libex2/exux/tests/exgl/drawing.h) checks the stride of a borrowed buffer, pixels outside the drawing area, and the `dc` binding after buffer replacement.
 
@@ -122,10 +122,9 @@ EXGL rasterizes shapes on the CPU. The default build uses `ExglCtx` and requires
 | File | Role | Build Included |
 | --- | --- | --- |
 | [exgltypes.h](../../../libex2/exgl/exgltypes.h) | Defines colors, coordinates, geometry, text alignment, and drawing state. | EXGL |
-| [exgl.cpp](../../../libex2/exgl/exgl.cpp) | Configures drawing sources and implements the `ExglCtx` C++ interface. | EXGL |
-| [exglpattern.cpp](../../../libex2/exgl/exglpattern.cpp) | Creates linear gradients, sorts color stops, and releases patterns. | EXGL |
+| [exglpattern.cpp](../../../libex2/exgl/exglpattern.cpp) | Inserts linear gradient stops in offset order. | EXGL |
 | [exglsurface.cpp](../../../libex2/exgl/exglsurface.cpp) | Creates and validates surfaces, manages references, and invalidates cached alpha classifications. | EXGL |
-| [exglctx.cpp](../../../libex2/exgl/exglctx.cpp) | Manages drawing state, coordinate transforms, and rectangular clips. | EXGL |
+| [exglctx.cpp](../../../libex2/exgl/exglctx.cpp) | Implements the `ExglCtx` C++ interface and manages drawing sources, drawing state, coordinate transforms, and rectangular clips. | EXGL |
 | [exglpath.cpp](../../../libex2/exgl/exglpath.cpp) | Converts lines, curves, and arcs into path vertices in device coordinates. | EXGL |
 | [exglraster.cpp](../../../libex2/exgl/exglraster.cpp) | Fills shapes, strokes paths, and composites images and glyphs within the damage region. | EXGL |
 | [exglfont.cpp](../../../libex2/exgl/exglfont.cpp) | Validate pre-made glyph packs and draw letters. | EXGL |
@@ -190,16 +189,20 @@ Scaling 3 columns to 5 selects source columns 0, 0, 1, 2, and 2 from left to rig
 
 ### 4.1. Premultiplied ARGB32
 
-From the top 8 bits of the constant value, like [Cairo ARGB32](https://www.cairographics.org/manual/cairo-Image-Surfaces.html), it contains alpha, red, green, and blue. RGB is already multiplying by alpha. Translucent red is stored as `0x80800000`. `setPixel()` and `getPixel()` return this value as is.
+`ExImage` stores pixels in the same format as [Cairo ARGB32](https://www.cairographics.org/manual/cairo-Image-Surfaces.html). From the most significant byte to the least, the channels are alpha, red, green, and blue. Passing straight red `0x80FF0000` to [`ExImage::premultiplyArgb()`](../../refdoc/en/api/ExImage.md#premultiplyargb) yields `0x80800000`. `setPixel()` writes that value unchanged, and `getPixel()` reads the stored pixel.
 
-The multiplication of [exglpixel.h](../../../libex2/exgl/exglpixel.h) divides each component by 255 and rounds it. When you apply the full opaque k to the original S and draw it over the target D, you take the following two steps. The formula applies to each of the four components, including the alpha.
+The compositing functions in [exglpixel.h](../../../libex2/exgl/exglpixel.h) apply global opacity k to source pixel S, then blend the result over destination D. The following equations apply to all four channels, including alpha, with k ranging from 0 to 255.
 
 ```text
 P = round(S × k / 255)
 result = min(255, P + round(D × (255 − alpha of P) / 255))
 ```
 
-Drawing translucent red `0x80800000` over opaque blue `0xff0000ff` at an overall opacity of 255 produces `0xff80007f`. Applying `applyOpacity(128)` once to the source reduces both red and alpha to 64. Drawing the result over the same blue produces `0xff4000bf`. Calling `applyOpacity(128)` on the same source each frame makes the source progressively more transparent. To vary opacity per frame, apply it only at draw time with `cairo_paint_with_alpha()`.
+Drawing translucent red `0x80800000` over opaque blue `0xFF0000FF` produces `0xFF80007F`. Calling `applyOpacity(128)` once reduces both red and alpha to 64, yielding `0xFF4000BF` over the same blue. To vary opacity between frames while preserving the source, use `paintWithAlpha()` in EXGL or `cairo_paint_with_alpha()` in Cairo.
+
+`Ramp::init()` interpolates between color stops, then premultiplies each entry in the gradient table. Each source RGB channel is at most its alpha A, and the destination contributes at most 255−A. For gradients, [`Ramp::span()` and `shade()`](../../../libex2/exgl/exglraster.cpp) can therefore use `exglOverPremultiplied()` without a carry between channels.
+
+For solid glyphs, `mask()` checks once per mask that each RGB channel is at most alpha. Colors outside that range and image sources use saturating addition in `exglOver()` or the row kernels. Capping each sum at 255 prevents a carry into the next channel.
 
 ### 4.2. Choosing a default operation
 
@@ -210,7 +213,7 @@ Compare the [Qt QImage](https://doc.qt.io/qt-6/qimage.html)'s pixel approach, ar
 | One Pixel Check and Replace | `getPixel()` and `setPixel()` check the range. Preserves the output variable on read failure. |
 | Replace all channels | `fill()` and the default `exglBitmapFill()` mode write all four channels. `ExglFillMode::AlphaOr` replaces RGB and combines the existing and input alpha values with a bitwise OR. |
 | Color Key | `makeTrans()` compares RGB keys with alpha of each pixel. Black can also be specified as a key. If alpha is small, different colors can be rounded to the same value. |
-| Opacity | `applyOpacity(128)` multiplies each of the four channels by 128/255. `exglBitmapFill()` in `ExglFillMode::Alpha` mode changes only alpha, which can leave RGB values greater than alpha. Compositing caps each channel sum at 255. |
+| Opacity | `applyOpacity(128)` multiplies each channel by 128/255. `ExglFillMode::Alpha` replaces alpha alone, so RGB can exceed alpha. |
 | Grayscale and reversal | `grayscale()` uses the weights 77, 151, and 28 of the existing `ExGrayValue()`. `invert()` retains alpha A and replaces each component C with `max(A − C, 0)`. |
 | Left and upper flips | `flip()` only exchanges rows with visible pixels and preserves extra heat. |
 | Cut/size change/rotation | `scaleFrom()` and `rotateFrom()` are written to the target prepared by the caller. Arbitrary angles and interpolation filters were excluded from the support range. |
@@ -321,10 +324,26 @@ Compared with the 07:50 measurements on the same day, executable size after `str
 
 Memory figures cover the entire process of a separate measurement program. RSS counts resident pages. PSS apportions shared pages across processes. The [allocation counter](../../../appdemo/tests/render_alloc.h) ran separately from the timing tests. A count of zero here makes no claim about allocations during initialization, PNG output, menu creation, or device output.
 
+### 6.5. EXGL before and after optimizing premultiplied compositing
+
+On January 2, 2027, we ran the `appdemo` [rendering benchmark](../../../appdemo/tests/render_bench.cpp) separately to measure the gradient and glyph optimizations in section 4.1. The baseline predates the uncommitted changes by two commits. The other two columns compare the same working tree before and after optimization. Full redraws took less time in all 24 rounds. Pixel hashes matched before and after optimization for all 480 frames across five scenes.
+
+| Scene | Baseline (µs) | Before (µs) | After (µs) | Change from before |
+| --- | ---: | ---: | ---: | ---: |
+| Full scene | 1,079.32 | 1,491.10 | 1,044.99 | −29.9% |
+| Button | 34.85 | 47.41 | 34.38 | −27.5% |
+| Title | 35.66 | 43.21 | 34.79 | −19.5% |
+| Animation | 21.93 | 24.16 | 21.12 | −12.6% |
+| Background image | 120.78 | 115.02 | 116.47 | +1.3% |
+
+We pinned the benchmark to logical CPU 8 in a Linux x86-64 virtual machine (VMware, Ryzen 7 5700G). All three builds used g++ 13.3.0, C++17, `-O2`, `CONF_CAIRO=n`, `CONF_X11=n`, `EXGL_SIMD=auto`, and the same image and font packs. On an 800 × 480 in-memory canvas, we warmed up with 24 full redraws and eight redraws per scene, then timed 96 redraws per scene. The table shows medians across 24 rounds, with each of the six possible execution orders appearing four times in shuffled order.
+
+The 95th percentile for a full redraw fell from 1.963 ms to 1.390 ms. For the background image, the 95% interval from 5,000 paired bootstrap samples ranged from −3.7% to +4.6%. The interval includes zero, so the measurement shows no clear change. The test excludes display transfer time and frame rates on the target device.
+
 ---
 ## 7. Reproducing the tests and applying the results
 
-Run these commands from `extk-1.2/` on a Linux x86-64 host. To reproduce the measurement conditions, enable RTTI and exception handling for both renderers and configure EXGL to read the original files instead of an image pack. Results can vary with the source revision. If CPU 8 is unavailable, choose a permitted CPU and record its number with the results.
+Run these commands from `extk-1.2/` on a Linux x86-64 host. To reproduce the conditions in sections 6.1–6.4, enable RTTI and exception handling for both renderers and configure EXGL to read the original files instead of an image pack. Results can vary with the source revision. If CPU 8 is unavailable, choose a permitted CPU and record its number with the results.
 
 ```sh
 out="$PWD/out/image-review"

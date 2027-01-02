@@ -99,7 +99,7 @@ $(OBJDIR)/tests.bin: $(TESTOBJS) $(TARGET).a
 
 FONT_TOOL := $(OBJDIR)/tools/exgl_bake
 FONT_PACK := $(OBJDIR)/widgets.fonts
-$(FONT_TOOL): $(TOPDIR)/appdemo/tools/exgl_bake.cpp ../exgl/exglfont.h Makefile
+$(FONT_TOOL): $(TOPDIR)/appdemo/tools/exgl_bake.cpp $(wildcard ../exgl/*.h) Makefile
 	@mkdir -p $(dir $@)
 	$(HOSTCXX) -std=c++17 -O2 $(EXTK_INCS) $< $$($(HOST_PKG_CONFIG) --cflags --libs freetype2) -o $@
 

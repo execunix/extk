@@ -63,7 +63,7 @@ Linux에서는 `extk-1.2/`에서 `make appdemo CONF_RTTI=n CONF_EXCEPTIONS=n`을
 
 ### EXGL
 
-Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 [EXGL](../../../../libex2/exgl/exgl.cpp)을 기본으로 사용합니다. Linux에서 EXGL용 앱 실행 파일에는 `_exgl`을 붙입니다. `appdemo`의 EXGL 구성과 Cairo 구성은 같은 `libex2`를 사용합니다. Linux에서는 `make -C appdemo both`로 두 구성을 차례로 빌드합니다. MSBuild에서는 `/p:CONF_CAIRO=y`로 Cairo를 선택합니다. EXGL은 CPU로 픽셀을 그리며 [ExglCtx](../api/AppGl.md#exglctx)를 사용합니다. 선의 연결과 텍스트 위치는 Cairo와 다를 수 있습니다.
+Linux의 `make appdemo`와 Visual Studio의 appdemo 프로젝트는 [EXGL](../../../../libex2/exgl/exglctx.cpp)을 기본으로 사용합니다. Linux에서 EXGL용 앱 실행 파일에는 `_exgl`을 붙입니다. `appdemo`의 EXGL 구성과 Cairo 구성은 같은 `libex2`를 사용합니다. Linux에서는 `make -C appdemo both`로 두 구성을 차례로 빌드합니다. MSBuild에서는 `/p:CONF_CAIRO=y`로 Cairo를 선택합니다. EXGL은 CPU로 픽셀을 그리며 [ExglCtx](../api/AppGl.md#exglctx)를 사용합니다. 선의 연결과 텍스트 위치는 Cairo와 다를 수 있습니다.
 
 빌드 호스트에서 [exgl_bake](../../../../appdemo/tools/exgl_bake.cpp)가 FreeType으로 글꼴 비트맵을 만듭니다. 교차 빌드할 때 SDK가 `PKG_CONFIG_SYSROOT_DIR`을 설정하면 SDK 검색 경로를 빼고 호스트의 `/usr/bin/pkg-config`를 사용합니다. 호스트 도구를 직접 선택하려면 `HOSTCXX`와 `HOST_PKG_CONFIG`를 지정합니다. 기본 팩에는 인쇄 가능한 ASCII 95자와 ‘세계로한글콜백’ 7자가 들어 있습니다. 팩에 없는 글자는 `?`로 표시합니다.
 

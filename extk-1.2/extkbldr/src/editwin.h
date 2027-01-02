@@ -37,7 +37,7 @@ public:
 protected:
     EdField() noexcept;
     float64 textWidth() const override;
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglRect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
 
     EditorView* view;
@@ -51,15 +51,15 @@ public:
     static DesignOverlay* create(ExWidget* parent, EditorView* view);
     void refresh() { changed(); }
     // paint helpers for EditorView::paintOverlay
-    void textAt(ExglCtx& gl, const std::string& s, const ExglCtx::Rect& r, ExHAlign ha, ExVAlign va, uint32 argb) const {
+    void textAt(ExglCtx& gl, const std::string& s, const ExglRect& r, ExHAlign ha, ExVAlign va, uint32 argb) const {
         drawText(gl, s, r, ha, va, argb);
     }
-    void fill(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, uint32 argb) const { fillRoundRect(gc, r, rad, argb); }
+    void fill(ExglCtx* gc, const ExglRect& r, float64 rad, uint32 argb) const { fillRoundRect(gc, r, rad, argb); }
     Ex_DECLARE_TYPEINFO(DesignOverlay, ExBasic);
 
 protected:
     DesignOverlay() noexcept;
-    void paint(ExglCtx& gl, const ExglCtx::Rect& rc) override;
+    void paint(ExglCtx& gl, const ExglRect& rc) override;
     uint32 onInput(ExCbInfo* cbinfo) override;
     EditorView* view;
 };
@@ -172,7 +172,7 @@ public:
     bool dialogAvailable() const { return fileDlg.available(); }
     bool dialogOpen() const noexcept { return fileDlg.isOpen(); }
     void status(const std::string& msg, bool error = false);
-    void paintOverlay(ExglCtx& gl, const ExglCtx::Rect& rc);
+    void paintOverlay(ExglCtx& gl, const ExglRect& rc);
 
 private:
     uint32 onKey(ExHost*, ExHostKey* e);

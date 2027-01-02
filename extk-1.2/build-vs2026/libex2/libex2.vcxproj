@@ -166,7 +166,6 @@ xcopy "$(OutDir)$(TargetFileName)" "..\extk\$(OutDir)" /d /y
     <ClCompile Include="..\..\libex2\extk\exgdiobj.cpp" />
     <ClCompile Include="..\..\libex2\extk\exgeomet.cpp" />
     <ClCompile Include="..\..\libex2\excu\exiconv.cpp" />
-    <ClCompile Include="..\..\libex2\exgl\exgl.cpp" />
     <ClCompile Include="..\..\libex2\exgl\exglpath.cpp" />
     <ClCompile Include="..\..\libex2\exgl\exglraster.cpp" />
     <ClCompile Include="..\..\libex2\exgl\exglbitmap.cpp" />

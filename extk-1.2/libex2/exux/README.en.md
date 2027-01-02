@@ -122,7 +122,6 @@ Read widget state and draw only in the supplied region.
 Change properties and call `damage()` in input handlers or timers.
 Load a font pack or use `ExRes::loadFont()` to load a FreeType font.
 
-`ExglCtx::Text` is an alias for [ExglText](../exgl/exgltypes.h).
 The static function [`ExglText::align()`](../../docs/refdoc/en/api/ExglText.md#align) computes
 the baseline origin from the metrics returned by `gl.textMetrics(text)` and the rectangle.
 With EXGL, pass the baseline origin or a rectangle to
@@ -168,7 +167,10 @@ out/dbg/libexux_fb0_x64/tools/exgl_bake --widgets appdemo/res out/dbg/menu.fonts
 
 Attach [ExSurface](../../docs/refdoc/en/api/ExSurface.md#examples) to the parent widget and call
 `producer()` on the GUI thread.
-The worker thread calls `publish()` on a copy of the handle to fill the entire ARGB32 image.
+The worker calls `publish()` on a copy of the handle and fills the entire image with
+premultiplied ARGB32 pixels.
+For direct writes, convert straight colors once with
+[`ExImage::premultiplyArgb()`](../../docs/refdoc/en/api/ExImage.md#premultiplyargb).
 Calling `present()` from a GUI timer selects the latest completed frame and requests a widget
 update.
 This approach suits video or map previews where intermediate frames can be skipped.

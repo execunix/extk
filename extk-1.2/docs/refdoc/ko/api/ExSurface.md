@@ -89,7 +89,7 @@ GUI 스레드에서 `init()`을 호출한 뒤 핸들을 값으로 복사해 전�
 ```cpp
 #include <exux2.h>
 
-using Paint = std::function<bool(ExglCtx::Surface*)>;
+using Paint = std::function<bool(ExImage*)>;
 bool publish(int32 width, int32 height, const Paint& paint) const;
 ```
 
@@ -106,7 +106,7 @@ bool publish(int32 width, int32 height, const Paint& paint) const;
 
 콜백은 재사용할 수 있는 `ExglFormat::Argb32` 이미지를 빌립니다. 이전 프레임의 내용은 보장되지 않습니다. `ExglCtx::create()`로 만든 그리기 컨텍스트는 반환 전에 `ExglCtx::destroy()`로 해제해주세요. 이미지 자체를 해제하거나 콜백 밖에서 포인터를 사용하지 말아주세요.
 
-콜백의 이미지 포인터가 `image`이면 `image->bits + y * image->bpl`이 y번째 행의 시작 주소입니다. 리틀 엔디언에서 바이트 순서는 BGRA이며 각 색상 성분에 알파를 미리 곱합니다. `publish()`는 콜백을 마친 뒤 [`ExglSurface::markDirty()`](ExglSurface.md#markdirty)를 호출합니다.
+이미지의 y번째 행은 `image->bits + y * image->bpl`에서 시작합니다. 리틀 엔디언에서는 사전 곱한 ARGB32 픽셀을 BGRA 순서로 저장합니다. 일반 색상은 [`ExImage::premultiplyArgb()`](ExImage.md#premultiplyargb)로 한 번 변환한 뒤 기록합니다. `publish()`는 콜백이 끝나면 [`ExglSurface::markDirty()`](ExglSurface.md#markdirty)를 호출합니다.
 
 GUI가 가져가기 전에 다음 프레임을 완성하면 대기 중이던 프레임을 교체합니다. 발행에 실패해도 기존 대기 프레임과 표시 중인 프레임은 유지됩니다. GUI에 이벤트를 보내거나 화면을 갱신하지 않습니다.
 
@@ -233,7 +233,7 @@ XML의 `<Surface>`는 [ExXmlSurface](../../../../libex2/exux/exxmlsurface.h)로 
 
 ## Examples
 
-`ExglCtx::Surface*`는 `ExImage*`입니다. `bits`에서 시작해 행마다 `bpl`바이트씩 이동합니다.
+`paint` 콜백은 `ExImage*`를 받습니다. `bits`에서 시작해 행마다 `bpl`바이트씩 이동합니다.
 
 ![작업 스레드가 64와 192를 차례로 발행하면 GUI 타이머에서 마지막 값인 192를 선택합니다.](img/ExSurface.svg)
 

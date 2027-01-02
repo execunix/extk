@@ -9,7 +9,7 @@ When a panel moves, its dedicated canvas (OwnGC) lets the renderer composite sav
 ---
 ## 1. What does the benchmark measure?
 
-In `8eb306e`, [ExRender](../../../libex2/extk/exrender.cpp) separated the region to redraw inside a dedicated canvas from `copyRgn`, the region to composite onto the parent. [ExWindow::render(painted)](../../../libex2/extk/exwindow.cpp#L631) also reports the region updated in `ExWindow` for the current frame. This example uses the current implementation to compare direct drawing and a dedicated canvas for the same panel.
+In `8eb306e`, [ExRender](../../../libex2/extk/exrender.cpp) separated the region to redraw inside a dedicated canvas from `copyRgn`, the region to composite onto the parent. [ExWindow::render(painted)](../../../libex2/extk/exwindow.cpp#L640) also reports the region updated in `ExWindow` for the current frame. This example uses the current implementation to compare direct drawing and a dedicated canvas for the same panel.
 
 **Even if a panel moves the same distance, changes to its contents affect cache reuse.** The `move` and `color+move` cases update the same area in the window. Compare `fills` to see whether the renderer redrew the panel contents. See also [when cached pixels can be reused](02_ExRender_OwnGC_Analysis.md#4-when-cached-pixels-can-no-longer-be-reused) and the [example of overlapping widgets](04_ExRender_Visual_Analysis.md).
 
@@ -84,14 +84,14 @@ struct Scene {
         if (!target->prepare<AppGl>()) return;
         AppGl& gl = target->gc<AppGl>();
         if (!gl.saveDraw()) return;
-        gl.identityMatrix();
+        cairo_identity_matrix(gl);
         gl.clip(damage);
         if (w == &window) {
             cairo_set_source_rgb(gl, 0, 0, 0);
         } else if (panel.canvas && target != panel.canvas) {
             ++copies;
             const auto r = panel.calcRect();
-            gl.set_source_surface(&panel.canvas->fbo, r.x, r.y);
+            cairo_set_source_surface(gl, AppGl::surface(panel.canvas->fbo).get(), r.x, r.y);
         } else {
             ++fills;
             cairo_set_source_rgb(gl, panel.value, 1 - panel.value, 0);
@@ -230,7 +230,7 @@ The p50 and p95 columns each report the median of the nine values for that perce
 
 - **Movement only.** The `own move` case skipped all 256 fills. It still composited the panel onto the parent 256 times and restored the background at the old position. In this solid-color scene, p50 was 900 ns higher than with direct drawing.
 - **Color and position changed together.** A pending [update requested before the move](../../../libex2/extk/exrender.cpp#L105) makes the renderer redraw the dedicated canvas at the new position. Both `own color+move` and `own move` updated 2,048 pixels in `ExWindow`, but `own color+move` also filled the panel every time. Several operations contribute to the difference, including clearing and repainting the dedicated buffer.
-- **No changes.** The [renderer entry point](../../../libex2/extk/exrender.cpp#L204) skips both occlusion calculations and drawing. A call and a clock read still take time on an empty frame. The dedicated canvas retains its 6,144 B buffer.
+- **No changes.** The [renderer entry point](../../../libex2/extk/exrender.cpp#L212) skips both occlusion calculations and drawing. A call and a clock read still take time on an empty frame. The dedicated canvas retains its 6,144 B buffer.
 
 The previous results came from a single run on an AMD Ryzen 7 PRO 4750G with x86-64 Linux, g++ 13.3.0, Cairo 1.18.0, `-O2`, and a static X11 build. CPU frequency and load varied. For movement, p50/p95 was 1,854/1,913 ns with direct drawing and 2,715/3,036 ns with a dedicated canvas. For color changes, the corresponding results were 902/932 ns and 3,156/3,196 ns. The difference between hosts cannot establish a speedup from code changes.
 

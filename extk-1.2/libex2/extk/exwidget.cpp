@@ -21,7 +21,7 @@ static void s_fill(void* data, ExCanvas* canvas, const ExWgtRes* wgtres, const E
     if (!gl.saveDraw()) return;
     gl.identityMatrix();
     gl.clip(damage);
-    ExglCtx::Box bx(wgtres->calcBox());
+    ExglBox bx(wgtres->calcBox());
 
     //bx.l += 1.F;
     //bx.t += 1.F;
@@ -35,7 +35,7 @@ static void s_fill(void* data, ExCanvas* canvas, const ExWgtRes* wgtres, const E
     gl.line_to(bx.l, bx.b);
     gl.close_path();
 
-    ExglCtx::Color lc; // line color
+    ExglColor lc; // line color
     uint32 c = ((uint64)wgtres) & 0xffffff;
     lc.setv(ExRValue(c), ExGValue(c), ExBValue(c), 96);
 

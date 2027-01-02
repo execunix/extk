@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include <exglfont.h>
+#include <exgl.h>
 #include <exiconv.h>
 #include "watch_alloc.h"
 #include <cassert>

@@ -19,7 +19,7 @@ The title in `appdemo` casts a shadow just below and to the right of the text. T
 
 ### 1.1. Direct drawing
 
-In [appgl.h](../../../appcommon/appgl.h), `AppGl` aliases `ExglCtx` when `CONF_CAIRO=n`. With `CONF_CAIRO=y`, the app owns a Cairo context. When given a rectangle, the [EXGL implementation](../../../libex2/exgl/exgl.cpp#L94-L109) and the [Cairo implementation](../../../appcommon/appgl.cpp#L225-L244) call `textMetrics()` for the ink bounds and font height. They compute the baseline origin with [ExglText::align()](../../../libex2/exgl/exgltypes.h) and pass it to the point overload of `exDrawText()`.
+With `CONF_CAIRO=n`, the app uses `ExglCtx` directly. With `CONF_CAIRO=y`, it includes [appgl.h](../../../appcommon/appgl.h) and uses `AppGl` for Cairo. When given a rectangle, the [EXGL implementation](../../../libex2/exgl/exglctx.cpp#L366-L382) and the [Cairo implementation](../../../appcommon/appgl.cpp#L295-L314) call `textMetrics()` for the ink bounds and font height. They compute the baseline origin with [ExglText::align()](../../../libex2/exgl/exgltypes.h) and pass it to the point overload of `exDrawText()`.
 
 | Call sites in `appdemo` | Drawing method |
 | --- | --- |
@@ -48,7 +48,7 @@ Both renderers share the [grapheme boundary lookup](../../../libex2/exux/extextl
 
 | Property | Behavior |
 | --- | --- |
-| Color | Direct `exDrawText()` calls use only RGB. Even `Color(0.)` with zero alpha draws a black shadow. The single-line widget path applies the supplied alpha. |
+| Color | `exDrawText()` uses only RGB, so `ExglColor(0.)` draws black. Single-line widget text honors the specified alpha. Pass straight ARGB colors to paragraph styles. The [layout code](../../../libex2/exux/extextlayout.cpp) converts each style color with `ExImage::premultiplyArgb()`. |
 | Current point | EXGL preserves the current point. Cairo advances from the origin by the text advance. The low-level [ExglCtx::showText()](../../../libex2/exgl/exglctx.cpp) draws with the current source at the current point and advances the point. |
 | Alignment | Direct drawing uses horizontal ink bounds. `ExTextLayout` uses the advance including spaces. Cairo single-line layout uses ink bounds for cases such as surrounding spaces or mixed fonts. |
 | Drawing area | The rectangle controls alignment only. Callers choose wrapping, ellipsis, and clipping. |

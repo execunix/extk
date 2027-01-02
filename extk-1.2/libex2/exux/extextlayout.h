@@ -6,7 +6,7 @@
 #ifndef __extextlayout_h__
 #define __extextlayout_h__
 
-#include <exgltypes.h>
+#include <exgl.h>
 #include <memory>
 #include <string>
 #include <string_view>

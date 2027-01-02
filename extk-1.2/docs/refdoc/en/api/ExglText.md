@@ -2,7 +2,7 @@
 
 [API index](README.md) · [App index](../app/README.md) · [Examples](#examples) · [한국어](../../ko/api/ExglText.md)
 
-Compute the baseline origin in a rectangle from text and font metrics. [`ExglCtx::Text`](AppGl.md#exglctx) is an alias for `ExglText`. Use [ExTextLayout](ExTextLayout.md#shape) to lay out a line, find grapheme positions, or highlight a selection.
+Compute the baseline origin in a rectangle from text and font metrics. Use [ExTextLayout](ExTextLayout.md#shape) to lay out a line, find grapheme positions, or highlight a selection.
 
 [libex2/exgl/exgltypes.h](../../../../libex2/exgl/exgltypes.h) · [libex2/exgl/exgl.h](../../../../libex2/exgl/exgl.h)
 
@@ -89,7 +89,7 @@ For use with an EXGL drawing context.
 **Synopsis**
 
 ```cpp
-#include <exgltypes.h>
+#include <exgl.h>
 
 struct ExglTextMetrics {
     float64 xBearing, width, height, descent;
@@ -105,7 +105,7 @@ struct ExglTextMetrics {
 
 **Library**
 
-`libex2` · `<exgltypes.h>`
+`libex2` · `<exgl.h>`
 
 **Description**
 
@@ -128,7 +128,7 @@ Metric conversion. No drawing context is required.
 **Synopsis**
 
 ```cpp
-#include <exgltypes.h>
+#include <exgl.h>
 
 static constexpr uint32 Left    = (1U << 0);
 static constexpr uint32 Right   = (2U << 0);
@@ -149,7 +149,7 @@ static ExglPoint align(const ExglTextMetrics& m, const ExglRect& r,
 
 **Library**
 
-`libex2` · `<exgltypes.h>`
+`libex2` · `<exgl.h>`
 
 **Description**
 
@@ -203,8 +203,8 @@ void drawTitle(ExglCtx& gl, const char* title, const ExglRect& rc) {
     const auto metrics = gl.textMetrics(title);
     const auto at = ExglText::align(metrics, rc, ExglText::Right);
     const ExglPoint shadow(at.x + 1., at.y + 1.);
-    exDrawText(gl, title, ExglCtx::Color(0.), shadow);
-    exDrawText(gl, title, ExglCtx::Color(1.), at);
+    exDrawText(gl, title, ExglColor(0.), shadow);
+    exDrawText(gl, title, ExglColor(1.), at);
 }
 ```
 

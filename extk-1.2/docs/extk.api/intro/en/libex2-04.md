@@ -33,7 +33,7 @@ In libex2, [ExRender](../../../../libex2/extk/exrender.cpp) starts with the regi
 
 [`ExRender`](../../../../libex2/extk/exrender.h) traverses the widget tree to determine which regions to repaint on the canvas. When `Ex_Rebuild` is set, `Culling4ST` computes the exposed and opaque regions in a single traversal. When only the contents change, it can reuse the previous visible region.
 
-The examples use [`<extk2.h>`](../../../../libex2/extk/extk2.h) and `libex2`. Its [`ExglCtx`](../../../../libex2/exgl/exgl.cpp) drawing context takes a canvas and a damage region. Both `libex2` and `libexux` use EXGL. An app that uses Cairo also compiles [appgl.cpp](../../../../appcommon/appgl.cpp) and links Cairo.
+The examples use [`<extk2.h>`](../../../../libex2/extk/extk2.h) and `libex2`. Its [`ExglCtx`](../../../../libex2/exgl/exglctx.cpp) drawing context takes a canvas and a damage region. Both `libex2` and `libexux` use EXGL. An app that uses Cairo also compiles [appgl.cpp](../../../../appcommon/appgl.cpp) and links Cairo.
 
 The output function passes **a separate region object** to [`render(painted)`](../../../../libex2/extk/exwindow.cpp) to receive the updated region for this frame. In the following example, the app's `send` function transfers one rectangle from the canvas to the display device.
 
@@ -303,7 +303,7 @@ bool copyLayer(ExCanvas* target, const ExWgtRes* w, const ExRegion* damage) {
     if (!gl.saveDraw()) return false;
     gl.identityMatrix();
     gl.clip(damage);
-    const ExglCtx::Rect rc(w->calcRect());
+    const ExglRect rc(w->calcRect());
     gl.set_source_surface(&w->canvas->fbo, rc.x, rc.y);
     gl.paint();
     gl.restoreDraw();

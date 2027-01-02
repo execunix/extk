@@ -3,7 +3,6 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../appcommon/appgl.h"
 #include "view/wndmain.h"
 #include "env.h"
 #include "res.h"
@@ -14,12 +13,26 @@
 
 namespace {
 void clear(WndMain*, ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage) {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
-    gl.fill_rect_rgba(AppGl::Rect(widget->calcRect()), AppGl::Color(.2, .3, .4));
+    const ExglRect rect(widget->calcRect());
+#if CONF_CAIRO
+    cairo_set_source_rgba(gl, .2, .3, .4, 1.);
+    cairo_rectangle(gl, rect.x, rect.y, rect.w, rect.h);
+    cairo_fill(gl);
+#else
+    gl.fill_rect_rgba(rect, ExglColor(.2, .3, .4));
+#endif
     gl.restoreDraw();
 }
 

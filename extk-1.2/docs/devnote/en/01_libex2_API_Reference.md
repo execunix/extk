@@ -54,7 +54,7 @@ void paint(void*, ExCanvas* target, const ExWgtRes* widget, const ExRegion* clip
     if (!target->prepare<AppGl>()) return;
     AppGl& gl = target->gc<AppGl>();
     if (!gl.saveDraw()) return;
-    gl.identityMatrix();
+    cairo_identity_matrix(gl);
     gl.clip(clip);
     cairo_set_source_rgb(gl, widget->value == 2, widget->value == 1, 0);
     cairo_paint(gl);
@@ -203,7 +203,7 @@ The `bool showFullScreen(ulong type = 0UL, ...)` can be used for the first displ
 | --- | --- |
 | Combine channels | `ExRGB(255, 0, 0)` yields `0x00ff0000`. For opaque red, use `ExRGBA(255, 0, 0, 255)` or `ExARGB(255, 255, 0, 0)`. |
 | Extract and convert channels | Read the channels with `ExAValue`, `ExRValue`, `ExGValue`, and `ExBValue`. Converting with `Ex8888to565` and back with `Ex565to8888` loses the low-order bits and the alpha channel. |
-| Translucent colors | The macros pack RGB channels without multiplying them by alpha. Write premultiplied values when accessing a Cairo ARGB32 buffer directly. When drawing with Cairo, you can use `cairo_set_source_rgba()`. |
+| Translucent colors | `ExARGB()` packs the channels. For direct pixel writes, use [`ExImage::premultiplyArgb()`](../../refdoc/en/api/ExImage.md#premultiplyargb) to multiply RGB by alpha once. Pass straight colors to `setSourceRgba()` and `cairo_set_source_rgba()`. |
 | Read an image file | Use [load(path, true)](../../../libex2/extk/eximage.cpp) to read metadata. If you need pixel data, check that `load(path)` succeeds and that `bits` points to the pixels. Reloading an image can release the previous buffer. |
 | Buffer access | `getBitsSize()` returns `bpl × height` bytes. After `AppGl` finishes drawing, locate a row at `bits + y * bpl` as shown in the example. Pass `&fbo` to functions that take an EXGL surface. If you keep a separate Cairo surface, call `cairo_surface_flush()` on that surface before direct access and `cairo_surface_mark_dirty()` after writing. |
 | Drawing and copying | `ExImage::fill()` fills the whole image, and `clear()` releases its resources. Use `exglBitmapFill()` to fill a box, `exglBitmapDrawBox()` to draw its border, and `exglBitmapBlit()` to copy or composite pixels. |
@@ -1650,6 +1650,7 @@ public:
     bool loadFd(ExIoFd file, uint32 imageFormat, bool query = false);
     bool savePng(const char* fname) const;
     bool savePngFd(ExIoFd file) const;
+    static uint32 premultiplyArgb(uint32 argb) noexcept;
     bool getPixel(int32 x, int32 y, uint32& argb) const noexcept;
     bool setPixel(int32 x, int32 y, uint32 argb) noexcept;
     bool fill(uint32 argb) noexcept;
@@ -1666,7 +1667,7 @@ public:
 };
 ```
 
-`bits` points to the pixels and `bpl` gives the number of bytes per row aligned to a 32-bit boundary. `ExglCtx::Surface` is an alias for `ExImage`. `getBitsSize()` returns the product of `bpl` and `height`.
+`bits` points to the pixels and `bpl` gives the number of bytes per row aligned to a 32-bit boundary. `getBitsSize()` returns the product of `bpl` and `height`.
 
 The `Buffer` overload borrows pixel storage. Keep it valid through image teardown. Call `ExglSurface::markDirty(&image)` after writing pixels directly.
 
@@ -1723,7 +1724,7 @@ void exglBitmapBlit(ExImage& dst, const ExRect& area, const ExImage& src,
 
 #### 9.17.1. EXGL and Cairo
 
-The default build uses the methods of [ExglCtx](../../../libex2/exgl/exglctx.h). The optional app-side [AppGl](../../../appcommon/appgl.h) uses Cairo directly. The following calls draw with EXGL.
+Include the [public EXGL header](../../../libex2/exgl/exgl.h) to use `ExglCtx`. The following functions create and destroy a context, measure text, and fill a rectangle.
 
 ```text
 static ExglCtx* ExglCtx::create(ExImage* target) noexcept;
@@ -1731,7 +1732,7 @@ void ExglCtx::setSourceRgb(double r, double g, double b) noexcept;
 ExglFontExtents ExglCtx::fontExtents() const noexcept;
 ExglTextExtents ExglCtx::textExtents(const char* text) const noexcept;
 void ExglCtx::rectangle(double x, double y, double w, double h) noexcept;
-void ExglCtx::fill() noexcept;
+void ExglCtx::fill();
 static void ExglCtx::destroy(ExglCtx* gc) noexcept;
 ```
 
@@ -1739,7 +1740,7 @@ static void ExglCtx::destroy(ExglCtx* gc) noexcept;
 
 #### 9.17.2. AppGl
 
-In the default build, `AppGl` aliases `ExglCtx`. In a `CONF_CAIRO=1` build, [`prepare<AppGl>()`](../../../appcommon/appgl.cpp) connects a reusable Cairo context to the pixels in `canvas->fbo`. After `saveDraw()` and `identityMatrix()`, `clip(damage)` adjusts for the canvas origin and restricts drawing to the supplied rectangles. `restoreDraw()` restores the state and path, flushes the surface, and notifies EXGL of pixel changes. `ExCanvas::gc()` continues to return the EXGL context.
+The EXGL build uses `ExglCtx` directly. In a `CONF_CAIRO=1` build, [`prepare<AppGl>()`](../../../appcommon/appgl.cpp) connects a reusable Cairo context to the pixels in `canvas->fbo`. After `saveDraw()` and `cairo_identity_matrix(gl)`, `clip(damage)` adjusts for the canvas origin and restricts drawing to the supplied rectangles. `restoreDraw()` restores the state and path, flushes the surface, and notifies EXGL of pixel changes. `ExCanvas::gc()` continues to return the EXGL context.
 
 ```text
 class AppGl {
@@ -1752,30 +1753,19 @@ public:
         bool load(const char* path, const char* name);
         void destroy();
     };
-    using Rect = ExglCtx::Rect;
-    using Point = ExglCtx::Point;
-    using Box = ExglCtx::Box;
-    using Color = ExglCtx::Color;
-    using Size = ExglCtx::Size;
     using Context = cairo_t;
     using FontFace = cairo_font_face_t;
-    using Surface = cairo_surface_t;
-    using Pattern = ExglPattern;
     using ImageSurface = std::unique_ptr<cairo_surface_t, decltype(&cairo_surface_destroy)>;
     static ImageSurface surface(const ExImage& image) noexcept;
     ~AppGl() noexcept;
     AppGl(ExCanvas* canvas, const ExRegion* damage) noexcept;
     explicit AppGl(ExglCtx& gl) noexcept;
     [[nodiscard]] bool saveDraw() noexcept;
-    void identityMatrix() noexcept;
     void clip(const ExRegion* region) noexcept;
     void restoreDraw() noexcept;
     operator cairo_t* () const noexcept;
     cairo_t* gc() const noexcept;
-    void fill_rect_rgba(const Rect& r, const Color& c);
-    void fill_rect_rgba(float64 x, float64 y, float64 w, float64 h, const Color& c);
     ExglTextMetrics textMetrics(const char* text) const;
-    void set_font(cairo_font_face_t* font, float64 size);
 };
 
 void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
@@ -1784,7 +1774,7 @@ void exDrawText(AppGl& gl, const char* text, const ExglColor& color,
                 const ExglRect& box, uint32 flags = 0U);
 ```
 
-`Color` constructors are red, green, blue, and alpha. `setv()` sets an 8-bit channel value.
+`ExglColor(r, g, b, a)` takes floating-point values from 0 to 1. Use `setv(r, g, b, a)` for 8-bit channels.
 
 The free function [`exDrawText()`](../../refdoc/en/api/AppGl.md#exdrawtext) takes an `AppGl` or `ExglCtx` object as its first argument. Pass the baseline origin to draw a line at that point. For a rectangle, combine horizontal and vertical `ExglText` constants in `flags` with bitwise OR. `ExglText::Left | ExglText::VCenter` aligns text to the left and centers it vertically. Both `ExglText::Center` and `ExglText::VCenter` are 0, so omitting the argument centers the text on both axes.
 
@@ -2008,13 +1998,13 @@ The GDI classes include `ExGdiObj`, `ExGdiBmp`, `ExGdiBrush`, `ExGdiFont`, `ExGd
 ---
 ### 9.22. Toolkit and builder (exux2.h, exbuilder.h)
 
-In the [libexux class hierarchy](../../refdoc/en/api/ClassHierarchy.md#libexux), the C++ button follows the chain `ExWidget` → [ExBasic → ExLabel](../../../libex2/exux/exbasic.h) → [ExButton](../../refdoc/en/api/ExButton.md). Both XML `<Image>` and `<Label>` create an [ExLabel](../../../libex2/exux/exbasic.cpp#L1949-L1951). `<Image>` displays only the image specified by `src`, positions it according to `fit`, and draws a placeholder if the image is missing. `<Label>` draws text over the image or just the text when `src` is empty. `ExButton` inherits the image and text properties from `ExLabel`. XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`.
+In the [libexux class hierarchy](../../refdoc/en/api/ClassHierarchy.md#libexux), the C++ button follows the chain `ExWidget` → [ExBasic → ExLabel](../../../libex2/exux/exbasic.h) → [ExButton](../../refdoc/en/api/ExButton.md). Both XML `<Image>` and `<Label>` create an [ExLabel](../../../libex2/exux/exbasic.cpp#L582-L646). `<Image>` displays only the image specified by `src`, positions it according to `fit`, and draws a placeholder if the image is missing. `<Label>` draws text over the image or just the text when `src` is empty. `ExButton` inherits the image and text properties from `ExLabel`. XML `<Button>` creates an `ExXmlButton`, which derives directly from `ExBasic`.
 
 | Tasks | header and entry point |
 |---|---|
 | Button creation and selection | Call [ExButton::init()](../../../libex2/exux/exbutton.cpp#L30-L39) on a button you own. [ExButton::create(parent)](../../../libex2/exux/exbutton.cpp#L22-L28) creates, initializes, and returns a new `ExButton`. Register the button with a group using [ExButtonGroup::addButton()](../../../libex2/exux/exbuttongroup.h). |
-| Button image | Pass the image ID registered with [ExRes::loadImage()](../../../libex2/exux/excore.h#L112-L118) to [ExLabel::setSrc()](../../../libex2/exux/exbasic.h#L212-L218). Use `setFit()` to change the fit. The default, `ExFitContain`, preserves the aspect ratio and fits the entire image inside the button. |
-| XML widget events | Pass an [ExEvent](../../../libex2/exux/excore.h#L59-L65) value and a handler to [ExBasic::on()](../../../libex2/exux/exbasic.h#L86-L88). The XML attribute `onClick` maps to `ExEvent::Click` in C++. |
+| Button image | Pass the image ID registered with [ExRes::loadImage()](../../../libex2/exux/excore.h#L112-L118) to [ExLabel::setSrc()](../../../libex2/exux/exbasic.h#L215-L225). Use `setFit()` to change the fit. The default, `ExFitContain`, preserves the aspect ratio and fits the entire image inside the button. |
+| XML widget events | Pass an [ExEvent](../../../libex2/exux/excore.h#L59-L65) value and a handler to [ExBasic::on()](../../../libex2/exux/exbasic.h#L89). The XML attribute `onClick` maps to `ExEvent::Click` in C++. |
 | Display Layout | [ExLayout](../../refdoc/en/api/ExLayout.md) places the borrowed widget. There is a stack of horizontal/vertical/stack placements. |
 | Dialogs and list views | Use [ExDialog](../../refdoc/en/api/ExDialog.md), [ExListView](../../refdoc/en/api/ExListView.md), and [ExListModel](../../refdoc/en/api/ExListModel.md). |
 | Text input and worker thread output | [ExTextField](../../../libex2/exux/extextfield.h) edits single-line or multiline text. [setText()](../../refdoc/en/api/ExTextField.md#settext) sets the text and the value to restore on cancellation. [ExSurface](../../refdoc/en/api/ExSurface.md) passes the finished frame from the worker thread to the GUI. |
@@ -2121,7 +2111,7 @@ struct Demo : ExWindow {
         if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(self->calcRect(), ExglCtx::Color(0.1, 0.1, frames * 0.2));
+        gl.fill_rect_rgba(self->calcRect(), ExglColor(0.1, 0.1, frames * 0.2));
         gl.restoreDraw();
     }
 

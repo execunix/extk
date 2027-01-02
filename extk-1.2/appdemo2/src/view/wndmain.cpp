@@ -45,20 +45,33 @@ static constexpr int32 gap = 8;
 void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
     if (wgtres != this && wgtres != &wgtTitle && wgtres != &wgtStatus) return;
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
-        const AppGl::Rect rc(wgtres->calcRect());
+        const ExglRect rc(wgtres->calcRect());
 
         if (wgtres == this) {
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, res.c.bg.r, res.c.bg.g, res.c.bg.b, res.c.bg.a);
+            cairo_rectangle(gl, rc.x, rc.y, rc.w, rc.h);
+            cairo_fill(gl);
+#else
             gl.fill_rect_rgba(rc, res.c.bg);
+#endif
         } else if (wgtres == &wgtTitle) {
             drawPane(gl, rc, 0., res.c.bar, res.c.line);
 
-            AppGl::Rect tr(rc);
+            ExglRect tr(rc);
             tr.x += 16.;
             tr.w -= 32.;
             drawText(gl, res.s.title, tr, 22., res.c.fg,
@@ -68,20 +81,34 @@ void WndMain::onDrawBkgd(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegio
         } else {
             drawPane(gl, rc, 0., res.c.bar, res.c.line);
 
-            AppGl::Rect sr(rc);
+            ExglRect sr(rc);
             sr.x += 16.;
             sr.w -= 32.;
-            gl::save(gl);
+#if CONF_CAIRO
+            cairo_save(gl);
+            cairo_rectangle(gl, sr.x, sr.y, sr.w - 152., sr.h);
+            cairo_clip(gl);
+#else
+            gl.save();
             gl.rectangle(sr.x, sr.y, sr.w - 152., sr.h);
-            gl::clip(gl);
+            gl.clip();
+#endif
             try {
                 drawText(gl, &status_text[0], sr, 14., res.c.fg_dim,
                          ExglText::Left | ExglText::VCenter);
             } catch (...) {
-                gl::restore(gl);
+#if CONF_CAIRO
+                cairo_restore(gl);
+#else
+                gl.restore();
+#endif
                 throw;
             }
-            gl::restore(gl);
+#if CONF_CAIRO
+            cairo_restore(gl);
+#else
+            gl.restore();
+#endif
 
             char line[96];
             (void)snprintf(&line[0], sizeof(line), res.s.status_performance_fmt,

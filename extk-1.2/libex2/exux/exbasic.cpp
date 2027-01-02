@@ -11,7 +11,7 @@
 #include "exxmlsurface.h"
 #include "exbasic_p.h"
 #include "exlist_p.h"
-#include <exglctx.h>
+#include <exgl.h>
 
 #include <algorithm>
 #include <cmath>
@@ -346,11 +346,11 @@ void ExBasic::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* d
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
     try {
 #endif
-        const ExglCtx::Rect rc(wgtres->calcRect());
+        const ExglRect rc(wgtres->calcRect());
         paint(gl, rc);
         if (getFlags(Ex_FocusRender) && getFlags(Ex_Focused) && getWindow() &&
             getWindow()->getFocused() == this && rc.w > 4. && rc.h > 4.) {
-            const ExglCtx::Rect ring(rc.x + 1., rc.y + 1., rc.w - 2., rc.h - 2.);
+            const ExglRect ring(rc.x + 1., rc.y + 1., rc.w - 2., rc.h - 2.);
             strokeRoundRect(&gl, ring, radius > 0 ? radius : ExTheme::get().radius, 1.5, 0xFF80CCFFU);
         }
         if (debugOutline) {
@@ -382,7 +382,7 @@ uint32 ExBasic::onActivate(ExBasic* w, ExCbInfo* cbinfo) {
     return onInput(cbinfo);
 }
 
-void ExBasic::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExBasic::paint(ExglCtx& gl, const ExglRect& rc) {
     paintFrame(gl, rc);
 }
 
@@ -390,9 +390,9 @@ uint32 ExBasic::onInput(ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-ExglCtx::Color ExBasic::toColor(uint32 argb) noexcept {
-    return ExglCtx::Color(FD8V((argb >> 16) & 0xFFU), FD8V((argb >> 8) & 0xFFU),
-                          FD8V(argb & 0xFFU), FD8V(argb >> 24));
+ExglColor ExBasic::toColor(uint32 argb) noexcept {
+    return ExglColor(FD8V((argb >> 16) & 0xFFU), FD8V((argb >> 8) & 0xFFU),
+                     FD8V(argb & 0xFFU), FD8V(argb >> 24));
 }
 
 static void setSource(ExglCtx* gc, uint32 argb) {
@@ -429,7 +429,7 @@ float64 ExBasic::fontPx() const noexcept {
     return static_cast<float64>((fontSize > 0) ? fontSize : ExTheme::get().fontSize);
 }
 
-void ExBasic::pathRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad) const {
+void ExBasic::pathRoundRect(ExglCtx* gc, const ExglRect& r, float64 rad) const {
     rad = std::min(rad, std::min(r.w, r.h) / 2.);
     if (rad <= 0.) {
         gc->rectangle(r.x, r.y, r.w, r.h);
@@ -443,7 +443,7 @@ void ExBasic::pathRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad) co
     gc->closePath();
 }
 
-void ExBasic::fillRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, uint32 argb) const {
+void ExBasic::fillRoundRect(ExglCtx* gc, const ExglRect& r, float64 rad, uint32 argb) const {
     if ((argb >> 24) == 0U) {
         return;
     }
@@ -453,11 +453,11 @@ void ExBasic::fillRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, ui
     gc->fill();
 }
 
-void ExBasic::strokeRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, float64 lw, uint32 argb) const {
+void ExBasic::strokeRoundRect(ExglCtx* gc, const ExglRect& r, float64 rad, float64 lw, uint32 argb) const {
     if (lw <= 0. || (argb >> 24) == 0U) {
         return;
     }
-    const ExglCtx::Rect in(r.x + lw / 2., r.y + lw / 2., r.w - lw, r.h - lw);
+    const ExglRect in(r.x + lw / 2., r.y + lw / 2., r.w - lw, r.h - lw);
     gc->newPath();
     pathRoundRect(gc, in, std::max(0., rad - lw / 2.));
     setSource(gc, argb);
@@ -466,7 +466,7 @@ void ExBasic::strokeRoundRect(ExglCtx* gc, const ExglCtx::Rect& r, float64 rad, 
 }
 
 
-void ExBasic::paintFrame(ExglCtx& gl, const ExglCtx::Rect& rc) const {
+void ExBasic::paintFrame(ExglCtx& gl, const ExglRect& rc) const {
     fillRoundRect(&gl, rc, radius, bg);
     if (borderWidth > 0) {
         const uint32 bc = (borderColor != 0U) ? borderColor : ExTheme::get().border;
@@ -481,7 +481,7 @@ static uint32 textAlignment(ExHAlign ha, ExVAlign va) noexcept {
     return h | v;
 }
 
-void ExBasic::drawText(ExglCtx& gl, std::string_view text, const ExglCtx::Rect& rc,
+void ExBasic::drawText(ExglCtx& gl, std::string_view text, const ExglRect& rc,
                         ExHAlign ha, ExVAlign va, uint32 argb, float64 px) const {
     if (text.empty()) return;
     ExglCtx::FontFace* const gff = fontFace();
@@ -591,7 +591,7 @@ ExLabel* ExLabel::createImage(ExWidget* parent) {
     return label;
 }
 
-void ExLabel::paintImage(ExglCtx& gl, const ExglCtx::Rect& rc) const {
+void ExLabel::paintImage(ExglCtx& gl, const ExglRect& rc) const {
     auto* const gc = &gl;
     ExImage* img = resources().image(src);
     if (img == nullptr || img->width <= 0 || img->height <= 0) { // placeholder
@@ -673,16 +673,16 @@ void ExLabel::setWrap(bool v) {
     changed();
 }
 
-void ExLabel::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExLabel::paint(ExglCtx& gl, const ExglRect& rc) {
     paintFrame(gl, rc);
     paintContent(gl, rc, textColor());
 }
 
-void ExLabel::paintContent(ExglCtx& gl, const ExglCtx::Rect& rc, uint32 color) const {
+void ExLabel::paintContent(ExglCtx& gl, const ExglRect& rc, uint32 color) const {
     if (imageOnly || !src.empty()) paintImage(gl, rc);
     if (imageOnly || text.empty()) return;
     const float64 pad = static_cast<float64>(borderWidth) + ((align == ExAlignCenter) ? 0. : 4.);
-    const ExglCtx::Rect in(rc.x + pad, rc.y, rc.w - 2. * pad, rc.h);
+    const ExglRect in(rc.x + pad, rc.y, rc.w - 2. * pad, rc.h);
     const auto ha = static_cast<ExHAlign>(align);
     const auto va = static_cast<ExVAlign>(valign);
     auto* const gff = fontFace();
@@ -727,7 +727,7 @@ ExXmlButton::ExXmlButton() noexcept {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExXmlButton::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExXmlButton::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     uint32 face = (bg != 0U) ? bg : th.accent;
     if (!getEnabled()) {
@@ -777,12 +777,12 @@ ExCheckBox::ExCheckBox() noexcept : checked(false) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExCheckBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExCheckBox::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     paintFrame(gl, rc);
     auto* const gc = &gl;
     const float64 box = std::min(rc.h - 4., std::round(fontPx() * 1.25));
-    const ExglCtx::Rect br(rc.x + 2., rc.y + (rc.h - box) / 2., box, box);
+    const ExglRect br(rc.x + 2., rc.y + (rc.h - box) / 2., box, box);
     uint32 face = (checked && getEnabled()) ? th.accent : th.surface;
     if (getEnabled() && getFlags(Ex_PtrEntered) != 0U) {
         face = shade(face, .12);
@@ -799,7 +799,7 @@ void ExCheckBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         gc->lineTo(br.x + box * .78, br.y + box * .30);
         gc->stroke();
     }
-    const ExglCtx::Rect tr(br.x + box + 8., rc.y, rc.w - box - 10., rc.h);
+    const ExglRect tr(br.x + box + 8., rc.y, rc.w - box - 10., rc.h);
     drawText(gl, text, tr, ExAlignLeft, ExAlignMiddle, textColor());
 }
 
@@ -832,13 +832,13 @@ ExSwitch::ExSwitch() noexcept : checked(false) {
     (void)setFlags(Ex_Selectable | Ex_AutoHighlight);
 }
 
-void ExSwitch::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExSwitch::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     paintFrame(gl, rc);
     auto* const gc = &gl;
     const float64 th_h = std::min(rc.h, rc.w / 1.8);
     const float64 th_w = th_h * 1.8;
-    const ExglCtx::Rect tr(rc.x, rc.y + (rc.h - th_h) / 2., th_w, th_h);
+    const ExglRect tr(rc.x, rc.y + (rc.h - th_h) / 2., th_w, th_h);
     uint32 track = (checked && getEnabled()) ? th.accent : th.surface;
     if (getEnabled() && getFlags(Ex_PtrEntered) != 0U) {
         track = shade(track, .12);
@@ -894,7 +894,7 @@ static float64 ratioOf(int32 v, int32 lo, int32 hi) noexcept {
     return std::max(0., std::min(1., r));
 }
 
-void ExSlider::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExSlider::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     paintFrame(gl, rc);
     auto* const gc = &gl;
@@ -903,9 +903,9 @@ void ExSlider::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
     const float64 x1 = rc.x + rc.w - kr;
     const float64 cy = rc.y + rc.h / 2.;
     const float64 kx = x0 + (x1 - x0) * ratioOf(value, minv, maxv);
-    const ExglCtx::Rect track(x0, cy - 3., x1 - x0, 6.);
+    const ExglRect track(x0, cy - 3., x1 - x0, 6.);
     fillRoundRect(gc, track, 3., th.surface);
-    fillRoundRect(gc, ExglCtx::Rect(x0, cy - 3., kx - x0, 6.), 3., getEnabled() ? th.accent : th.border);
+    fillRoundRect(gc, ExglRect(x0, cy - 3., kx - x0, 6.), 3., getEnabled() ? th.accent : th.border);
     uint32 knob = getEnabled() ? 0xFFFFFFFFU : th.textDim;
     if (getEnabled() && getFlags(Ex_ButPressed) != 0U) {
         knob = shade(knob, -.15);
@@ -993,7 +993,7 @@ const ExClass ExProgressBar::klass = {
 
 EX_DEFINE_CREATE(ExProgressBar)
 
-void ExProgressBar::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExProgressBar::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     paintFrame(gl, rc);
     auto* const gc = &gl;
@@ -1098,7 +1098,7 @@ const ExRadioButton* ExRadioButton::getCheckedInGroup() const {
     return checkedRadioButton(*this);
 }
 
-void ExRadioButton::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExRadioButton::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     paintFrame(gl, rc);
     auto* const gc = &gl;
@@ -1126,7 +1126,7 @@ void ExRadioButton::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         gc->arc(cx, cy, r * .4, 0., 2. * M_PI);
         gc->fill();
     }
-    const ExglCtx::Rect tr(rc.x + 2. + d + 8., rc.y, rc.w - d - 10., rc.h);
+    const ExglRect tr(rc.x + 2. + d + 8., rc.y, rc.w - d - 10., rc.h);
     drawText(gl, text, tr, ExAlignLeft, ExAlignMiddle, textColor());
 }
 
@@ -1191,7 +1191,7 @@ int32 ExSpinBox::partAt(int32 x) const noexcept {
     return 0;
 }
 
-void ExSpinBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExSpinBox::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     auto* const gc = &gl;
     const float64 rad = (radius > 0) ? radius : th.radius;
@@ -1202,7 +1202,7 @@ void ExSpinBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
     const float64 bw = std::min(rc.h, std::floor(rc.w / 3.));
     for (int32 dir = -1; dir <= 1; dir += 2) {
         const bool can = getEnabled() && ((dir < 0) ? (value > minv) : (value < maxv));
-        const ExglCtx::Rect br((dir < 0) ? rc.x + 3. : rc.x + rc.w - bw + 3., rc.y + 3., bw - 6., rc.h - 6.);
+        const ExglRect br((dir < 0) ? rc.x + 3. : rc.x + rc.w - bw + 3., rc.y + 3., bw - 6., rc.h - 6.);
         uint32 face = can ? th.accent : shade(th.surface, .1);
         if (can && pressed == dir && getFlags(Ex_ButPressed | Ex_PtrEntered) == (Ex_ButPressed | Ex_PtrEntered)) {
             face = shade(face, -.25);
@@ -1223,7 +1223,7 @@ void ExSpinBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         }
         gc->stroke();
     }
-    const ExglCtx::Rect vr(rc.x + bw, rc.y, rc.w - 2. * bw, rc.h);
+    const ExglRect vr(rc.x + bw, rc.y, rc.w - 2. * bw, rc.h);
     drawText(gl, std::to_string(value) + suffix, vr, ExAlignCenter, ExAlignMiddle, textColor());
 }
 
@@ -1354,14 +1354,14 @@ void ExListBox::ensureVisible(int32 index) {
 
 struct ExListBox::RowCache : ExTextRowCache<ExTextLayout> {};
 
-void ExListBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExListBox::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     auto* const gc = &gl;
     const float64 rad = radius;
     const float64 bw = borderWidth;
     fillRoundRect(gc, rc, rad, (bg != 0U) ? bg : th.surface);
     const int32 offset = getScroll();
-    const ExglCtx::Rect in(rc.x + bw, rc.y + bw, rc.w - 2. * bw, rc.h - 2. * bw);
+    const ExglRect in(rc.x + bw, rc.y + bw, rc.w - 2. * bw, rc.h - 2. * bw);
     const int32 rh = rowHeight();
     const int32 n = getItemCount();
     ExglClip clip(gc, in);
@@ -1378,7 +1378,7 @@ void ExListBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         if (y >= in.y + in.h) {
             break;
         }
-        const ExglCtx::Rect row(in.x, y, in.w, static_cast<float64>(rh));
+        const ExglRect row(in.x, y, in.w, static_cast<float64>(rh));
         uint32 tc = textColor();
         if (i == selected) {
             fillRoundRect(gc, row, 0., getEnabled() ? th.accent : th.border);
@@ -1393,7 +1393,7 @@ void ExListBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         }
         const auto& text = list[static_cast<size_t>(i)];
         if (gff && !text.empty()) {
-            exDrawText<ExTextLayout>(gc, text, ExglCtx::Rect(row.x + 10., row.y, row.w - 20., row.h),
+            exDrawText<ExTextLayout>(gc, text, ExglRect(row.x + 10., row.y, row.w - 20., row.h),
                                      ExglText::Left | ExglText::VCenter, [&] { setSource(gc, tc); },
                                      rowCache->slot(i, cap, text), gff, px);
         }
@@ -1403,7 +1403,7 @@ void ExListBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         const float64 content = static_cast<float64>(n) * rh;
         const float64 bar = std::max(16., in.h * in.h / content);
         const float64 by = in.y + (in.h - bar) * static_cast<float64>(offset) / static_cast<float64>(ms);
-        fillRoundRect(gc, ExglCtx::Rect(in.x + in.w - 6., by, 4., bar), 2., withAlpha(th.text, 0x60U));
+        fillRoundRect(gc, ExglRect(in.x + in.w - 6., by, 4., bar), 2., withAlpha(th.text, 0x60U));
     }
     clip.restore();
     if (borderWidth > 0) {
@@ -1590,7 +1590,7 @@ uint32 ExComboBox::onDestroyed(ExComboBox* w, ExCbInfo* cbinfo) {
     return Ex_Continue;
 }
 
-void ExComboBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExComboBox::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     auto* const gc = &gl;
     const float64 rad = (radius > 0) ? radius : th.radius;
@@ -1619,7 +1619,7 @@ void ExComboBox::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
         gc->lineTo(ax + g, ay - g / 2.);
     }
     gc->stroke();
-    const ExglCtx::Rect tr(rc.x + 12., rc.y, rc.w - aw - 16., rc.h);
+    const ExglRect tr(rc.x + 12., rc.y, rc.w - aw - 16., rc.h);
     if (selected >= 0 && selected < getItemCount()) {
         drawText(gl, list[static_cast<size_t>(selected)], tr, ExAlignLeft, ExAlignMiddle, textColor());
     } else {
@@ -1859,7 +1859,7 @@ int32 ExTabBar::tabAt(int32 x) const noexcept {
     return static_cast<int32>(static_cast<int64>(x) * n / area.w);
 }
 
-void ExTabBar::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExTabBar::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     auto* const gc = &gl;
     const float64 rad = (radius > 0) ? radius : th.radius;
@@ -1873,10 +1873,10 @@ void ExTabBar::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
     }
     const float64 tw = rc.w / n;
     for (int32 i = 0; i < n; ++i) {
-        const ExglCtx::Rect tr(rc.x + tw * i, rc.y, tw, rc.h);
+        const ExglRect tr(rc.x + tw * i, rc.y, tw, rc.h);
         uint32 tc = textColor();
         if (i == selected) {
-            const ExglCtx::Rect sr(tr.x + 3., tr.y + 3., tr.w - 6., tr.h - 6.);
+            const ExglRect sr(tr.x + 3., tr.y + 3., tr.w - 6., tr.h - 6.);
             fillRoundRect(gc, sr, std::max(0., rad - 2.), getEnabled() ? th.accent : th.border);
             tc = getEnabled() ? th.accentText : th.textDim;
         } else if (i > 0 && i - 1 != selected) {
@@ -1925,7 +1925,7 @@ const ExClass ExGauge::klass = {
 
 EX_DEFINE_CREATE(ExGauge)
 
-void ExGauge::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
+void ExGauge::paint(ExglCtx& gl, const ExglRect& rc) {
     const ExTheme& th = ExTheme::get();
     paintFrame(gl, rc);
     auto* const gc = &gl;
@@ -1964,7 +1964,7 @@ void ExGauge::paint(ExglCtx& gl, const ExglCtx::Rect& rc) {
     if (ratio > 0.)
         arc(ratio, getEnabled() ? ((fg != 0U) ? fg : th.accent) : th.border);
     const float64 px = (fontSize > 0) ? fontSize : std::max(8., std::round(size * .22));
-    const ExglCtx::Rect tr(cx - r, cy - r, 2. * r, 2. * r);
+    const ExglRect tr(cx - r, cy - r, 2. * r, 2. * r);
     drawText(gl, std::to_string(value) + suffix, tr, ExAlignCenter, ExAlignMiddle,
              getEnabled() ? th.text : th.textDim, px);
 }

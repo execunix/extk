@@ -189,8 +189,10 @@ Linux에서 앱을 제외하고 라이브러리만 빌드하려면 `extk-1.2/`�
 | `out/dbg/appdemo2_x11_x64_a.bin` | appdemo2 실행 파일 (정적 링크) |
 | `out/dbg/appcai_x11_x64_a.bin` | 선택 대상 appcai 실행 파일 (libexux·libex2 정적 링크) |
 
-기본 [EXGL API](extk-1.2/libex2/exgl/exgl.h)는 `ExglCtx`를 사용합니다.
-`CONF_CAIRO=y`에서는 [AppGl](extk-1.2/appcommon/appgl.h)이 Cairo를 직접 호출합니다.
+[EXGL](extk-1.2/libex2/exgl/exgl.h)을 사용할 때는 `<exgl.h>`를 포함합니다.
+그리기 콜백은 `canvas->gc()`로 캔버스에 내장된 `ExglCtx`를 빌립니다.
+`CONF_CAIRO=y`인 앱은 [AppGl](extk-1.2/appcommon/appgl.h)로 같은 픽셀 버퍼에
+Cairo 컨텍스트를 연결하고 `cairo_*` 함수를 직접 호출합니다.
 이 구성을 Makefile 없이 컴파일할 때는 `-DCONF_CAIRO=1`을 지정해주세요.
 
 Cairo 구성은 [앱 공용 소스](extk-1.2/appcommon/appgl.cpp)를 앱과 함께 컴파일합니다.

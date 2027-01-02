@@ -4,7 +4,7 @@
  */
 
 // Standalone C++17 row tests. The reference keeps each rounding step separate.
-#include <exglblend.h>
+#include <exgl.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -61,6 +61,11 @@ void exhaustive()
                 dst[d] = sample(d, 255);
                 want[d] = over(scale(src[d], a), dst[d]);
             }
+            const uint32 color = scale(src[0], a);
+            uint32 fast[256];
+            for (int d = 0; d < 256; ++d)
+                fast[d] = exglOverPremultiplied(color, dst[d]);
+            check("premultiplied", fast, want, 256, 256, a, true);
             exglBlendComposite(dst, src, 256, a, true);
             check("exhaustive", dst, want, 256, 256, a, true);
         }

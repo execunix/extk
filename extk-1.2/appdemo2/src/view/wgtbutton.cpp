@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "wgtbutton.h"
 #include "drawing.h"
@@ -13,7 +13,7 @@ namespace demo2 {
 /**
  * @brief 버튼의 상태와 현재 라벨을 그린다.
  *
- * 손상 영역으로 AppGl 클립을 설정하고, 상태 플래그에 따른 테두리와 색상 선택을 공용 그리기 함수에
+ * 손상 영역으로 DemoGl 클립을 설정하고, 상태 플래그에 따른 테두리와 색상 선택을 공용 그리기 함수에
  * 맡긴다.
  *
  * @param canvas 버튼을 그릴 캔버스.
@@ -22,10 +22,17 @@ namespace demo2 {
  */
 void WgtButton::onDraw(ExCanvas* canvas, const ExWgtRes* wgtres, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         drawButton(gl, wgtres, getText().c_str(), 15., caption.get());

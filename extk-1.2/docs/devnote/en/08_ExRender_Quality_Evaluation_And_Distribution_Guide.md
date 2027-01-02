@@ -6,7 +6,7 @@
 
 If a moving panel leaves a trail or a hidden widget's color reappears, check both **the final image and the update region**. Even a correct back buffer can leave stale pixels on screen if the device receives too small a region. Conversely, a requested rectangle can remain in the update region even when no pixels change color.
 
-Revision `8eb306e` changed [occlusion calculations and compositing](../../../libex2/extk/exrender.cpp) and made the final update region available from [render(painted)](../../../libex2/extk/exwindow.cpp#L631). Check three outcomes separately.
+Revision `8eb306e` changed [occlusion calculations and compositing](../../../libex2/extk/exrender.cpp) and made the final update region available from [render(painted)](../../../libex2/extk/exwindow.cpp#L640). Check three outcomes separately.
 
 1. **Is the image correct?** Compare the window canvas pixels with their expected colors, including the background, obscured children, and translucent edges.
 2. **Does the output cover enough pixels?** Copy only the rectangles in `painted` onto the previous frame. The result must match the window canvas.
@@ -19,23 +19,23 @@ In the [rendering test](../../../libex2/exux/tests/render.cpp), `Scene::check()`
 
 | Change | Expected result | Where to look if the result differs |
 | --- | --- | --- |
-| Continuous rendering without changing | The first screen is maintained and the second `painted` is empty. | Check the [ExRender::render()](../../../libex2/extk/exrender.cpp)'s update region consumption and return time. |
-| Back-to-back order of stacked panels | Moving the panel of `Scene` to the front, `painted` matches the 100 pixels of the mating `ExBox(11, 6, 21, 16)`. | Check out `toFront()` and `toBack()` in [ExWidget](../../../libex2/extk/exwidget.cpp) |
+| Render twice without changes | The first frame stays visible and the second `painted` region is empty. | Check when [ExRender::render()](../../../libex2/extk/exrender.cpp) clears and returns the update region. |
+| Reorder overlapping panels | After moving the panel in `Scene` to the front, `painted` contains only the 100 pixels in the intersection `ExBox(11, 6, 21, 16)`. | Check `toFront()` and `toBack()` in [ExWidget](../../../libex2/extk/exwidget.cpp). |
 | Move, hide, and restore | The old position is restored. When the panel reappears, the child shows the color set while the panel was hidden. | Check [visibility and occlusion](07_ExRender_ShowHide_OpaqueCaching_Analysis.md). |
 | Ordinary panel, private canvas, and nested private canvases | The same operation produces the expected colors in all three configurations. Moving a panel with a private canvas without changing its contents skips the internal redraw. | Compare the internal update region with the region composited onto the parent in the [OwnGC analysis](02_ExRender_OwnGC_Analysis.md). |
-| Translucent border and opaque interior | Three times again, the border of the window coordinates (2, 2) is `0xff800000`, and the interior of 3, 3) is `0xff00ff00`. | Alpha processing of `testTranslucent()`, check `setOpaque(false)` and `setOpaqueRegion()`. |
-| Reallocation of a dedicated canvas fails | If allocation fails while increasing the width from 20 to 22 pixels, `paneCanvas->gc` is `nullptr`. Remove the cause of the failure, call `damage()` on the panel, and render again to recover the 22-pixel-wide image and its contents. | See [testResizeRetry()](../../../libex2/exux/tests/render.cpp#L270) and [ExCanvas::ensureSize()](../../../libex2/extk/excanvas.cpp#L42). |
+| Translucent border and opaque interior | After three redraws, the border at window coordinates `(2, 2)` remains `0xff800000` and the interior at `(3, 3)` remains `0xff00ff00`. | Check alpha handling in [testTranslucent()](../../../libex2/exux/tests/render.cpp#L459), `setOpaque(false)`, and `setOpaqueRegion()`. |
+| Buffer allocation fails on a dedicated canvas | If resizing from 20 to 22 pixels fails, `paneCanvas->isReady()` returns `false` and the window canvas records the failed frame. Once allocation succeeds, the next render restores the 22-pixel image without another `damage()` call. | See [testResizeRetry()](../../../libex2/exux/tests/render.cpp#L303-L317) and [ExCanvas::ensureSize()](../../../libex2/extk/excanvas.cpp#L59). |
 
-[exercise()](../../../libex2/exux/tests/render.cpp#L203) tests three configurations — direct drawing, a dedicated canvas for the panel alone, and separate canvases for the panel and its child. After a fixed sequence of operations in each configuration, it sets the random seed to 42 and selects three operations per frame for another 300 frames. A single frame can include changing the child’s color and moving the parent, or hiding and showing the parent again.
+[exercise()](../../../libex2/exux/tests/render.cpp#L236) tests three configurations — direct drawing, a dedicated canvas for the panel alone, and separate canvases for the panel and its child. After a fixed sequence of operations in each configuration, it sets the random seed to 42 and selects three operations per frame for another 300 frames. A single frame can include changing the child’s color and moving the parent, or hiding and showing the parent again.
 
 ### 1.1. Common pitfalls in partial updates
 
 | Check | Expected result |
 | --- | --- |
-| [Separate update requests](../../../libex2/exux/tests/screen.cpp#L51) | Updating the clock and status bar returns two distinct rectangles. Rendering empties the `update` region of `ExWindow`. A second call with no changes should also leave `painted` empty. |
-| [Requests outside the window](../../../libex2/exux/tests/screen.cpp#L61) | Pass one rectangle across the upper-left corner of an 800 × 480 `ExWindow` and another entirely to its right. Only `ExBox(0, 0, 6, 8)` should remain. Clipping to the window bounds must also work on frames that skip occlusion culling. |
-| [Move without an explicit update request](../../../libex2/exux/tests/screen.cpp#L66) | Moving an 8 × 6 pixel child widget from (10, 20) to (300, 400) produces one rectangle at each position. Only those two rectangles need to be transferred. |
-| [Overlapping requests for nested canvas](../../../libex2/exux/tests/render.cpp#L363-L371) | Enroll two squares in the panel, empty only `update` of `ExWindow`, and then request the first square again. There are two left on the panel, and the first square needs to be re-entered in `ExWindow`. |
+| [Separate update requests](../../../libex2/exux/tests/screen.cpp#L54-L62) | Updating the clock and status bar returns two distinct rectangles. Rendering empties the `update` region of `ExWindow`. A second call with no changes should also leave `painted` empty. |
+| [Requests outside the window](../../../libex2/exux/tests/screen.cpp#L64-L67) | Pass one rectangle across the upper-left corner of an 800 × 480 `ExWindow` and another entirely to its right. Only `ExBox(0, 0, 6, 8)` should remain. Clipping to the window bounds must also work on frames that skip occlusion culling. |
+| [Move without an explicit update request](../../../libex2/exux/tests/screen.cpp#L69-L79) | Moving an 8 × 6 pixel child widget from (10, 20) to (300, 400) produces one rectangle at each position. Only those two rectangles need to be transferred. |
+| [Overlapping requests for nested canvas](../../../libex2/exux/tests/render.cpp#L513-L520) | Enroll two squares in the panel, empty only `update` of `ExWindow`, and then request the first square again. There are two left on the panel, and the first square needs to be re-entered in `ExWindow`. |
 
 If the pixel check passes, but the update range is increased, compare the square count and the actual area, as in [An example of updating two fallen areas](06_ExRender_Performance_Code_Recommendations.md).
 
@@ -73,13 +73,13 @@ We ran these tests on December 21, 2026 using a working tree based on `36224a9` 
 
 | Environment | Results |
 | --- | --- |
-| fb0 and X11 in-memory canvases | Both configurations passed the widget tests for `libexux`. The [test entry point](../../../libex2/exux/tests/test.cpp#L956) checks screen coordinates, rendering, and frame delivery from a worker thread in sequence. |
+| fb0 and X11 in-memory canvases | Both configurations passed the widget tests for `libexux`. The [test entry point](../../../libex2/exux/tests/test.cpp#L1550) checks screen coordinates, rendering, and frame delivery from a worker thread in sequence. |
 | [Movement example in note 04](04_ExRender_Visual_Analysis.md#4-reproducing-the-test-scene) | Both paths updated 219 pixels, of which 186 changed color. Direct drawing repainted the panel background once. The dedicated canvas skipped that draw. |
 | [Partial update example in note 06](06_ExRender_Performance_Code_Recommendations.md#1-inspecting-the-update-region) | Two updated rectangles covered 24 pixels in total. Their bounding box covered 364 pixels. |
 | Xvfb, 480 × 320, 24-bit | All full-screen and event tests passed. |
 | EGL 1.5, OpenGL ES 3.2, Mesa 25.0.7 llvmpipe | The four frames uploaded 6,144, 0, 684, and 0 GUI pixels, respectively. Each frame reported `wrong_gt1=0/6144` and `max_diff=0`. |
 
-The [upload function in the compositing test](../../../libex2/exux/tests/gles/composite.cpp#L87) sends each rectangle in `painted` separately. Only the 38 × 18 pixel badge changes in the third frame, so the upload covers 684 pixels. Even frames with zero GUI uploads change the background color and perform compositing. This EGL test used a software renderer. The next section covers separate checks for physical GPU transfer time, display and touch on the board, and Windows behavior.
+The [upload function in the compositing test](../../../libex2/exux/tests/gles/composite.cpp#L91) sends each rectangle in `painted` separately. Only the 38 × 18 pixel badge changes in the third frame, so the upload covers 684 pixels. Even frames with zero GUI uploads change the background color and perform compositing. This EGL test used a software renderer. The next section covers separate checks for physical GPU transfer time, display and touch on the board, and Windows behavior.
 
 ---
 ## 3. Checking the app and target device

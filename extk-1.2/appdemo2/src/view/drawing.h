@@ -6,7 +6,7 @@
 #ifndef __drawing_h__
 #define __drawing_h__
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include <extk2.h>
 #include <extextdraw_p.h>
 #include <memory>
@@ -21,13 +21,13 @@ namespace demo2 {
 #if CONF_CAIRO
 class AppTextLayout {
 public:
-    bool shape(AppGl::Context* cr, std::string_view text, float64 tabWidth = 0., float64 cellWidth = 0.);
+    bool shape(cairo_t* cr, std::string_view text, float64 tabWidth = 0., float64 cellWidth = 0.);
     float64 width() const noexcept { return positions.empty() ? 0. : positions.back(); }
     float64 xAt(size_t byte) const noexcept; // round down to a grapheme boundary
     float64 xAfter(size_t byte) const noexcept; // round up to a grapheme boundary
     size_t byteAt(float64 x) const noexcept; // nearest grapheme boundary
-    ExglCtx::Point align(AppGl::Context* cr, const ExglCtx::Rect& rc, uint32 flags = 0U) const;
-    void draw(AppGl::Context* cr, float64 x, float64 baseline) const;
+    ExglPoint align(cairo_t* cr, const ExglRect& rc, uint32 flags = 0U) const;
+    void draw(cairo_t* cr, float64 x, float64 baseline) const;
 
 private:
     friend class AppTextBlock;
@@ -40,7 +40,7 @@ private:
     std::vector<cairo_glyph_t> glyphs;
     std::vector<GlyphRun> runs;
     std::unique_ptr<cairo_scaled_font_t, decltype(&cairo_scaled_font_destroy)> fallbackFont{nullptr, cairo_scaled_font_destroy};
-    bool shapeRun(AppGl::Context* cr, std::string_view text, float64 tabWidth, float64 cellWidth, bool rtl);
+    bool shapeRun(cairo_t* cr, std::string_view text, float64 tabWidth, float64 cellWidth, bool rtl);
     bool shapeNative(cairo_scaled_font_t* font, std::string_view text, float64 tabWidth, float64 cellWidth, bool rtl);
     std::vector<size_t> offsets;
     std::vector<float64> positions;
@@ -49,14 +49,14 @@ private:
 // Retain the Cairo glyphs for each visual run of the shared paragraph plan.
 class AppTextBlock {
 public:
-    bool layout(AppGl::Context* cr, std::string_view text, const AppGl::Rect& box,
+    bool layout(cairo_t* cr, std::string_view text, const ExglRect& box,
                 const ExTextLayout::Block::Options& options);
     float64 height() const noexcept { return blockHeight; }
-    void draw(AppGl::Context* cr, float64 dx = 0., float64 dy = 0.) const;
+    void draw(cairo_t* cr, float64 dx = 0., float64 dy = 0.) const;
 private:
     struct Run {
         AppTextLayout layout;
-        AppGl::Point origin;
+        ExglPoint origin;
     };
     std::vector<Run> runs;
     float64 blockHeight = 0.;
@@ -80,21 +80,19 @@ enum WgtState : int32 {
 
 int32 wgtStateOf(const ExWgtRes* const wgtres) noexcept;
 
-void setSourceColor(AppGl& gl, const AppGl::Color& color);
-
 // A flat filled and stroked rounded box, used for the panes and the bars.
-void drawPane(AppGl& gl, const AppGl::Rect& rc, const float64 radius,
-              const AppGl::Color& fill, const AppGl::Color& line);
+void drawPane(DemoGl& gl, const ExglRect& rc, const float64 radius,
+              const ExglColor& fill, const ExglColor& line);
 
 // Use the same radius and fill as drawPane, in widget-local coordinates.
-void setPaneOpaque(ExWidget& widget, int32 radius, const AppGl::Color& fill);
+void setPaneOpaque(ExWidget& widget, int32 radius, const ExglColor& fill);
 
 // The caller has already applied the damage clip. The remaining text belongs inside the panel.
-void drawModalPane(AppGl& gl, const AppGl::Rect& bounds, const ExRect& dialog, const ExRegion* damage);
+void drawModalPane(DemoGl& gl, const ExglRect& bounds, const ExRect& dialog, const ExRegion* damage);
 
 // A push button: a vertical gradient, a border that shows the focus, and the
 // text centered on top. Pass nullptr to use the widget name as the text.
-void drawButton(AppGl& gl, const ExWgtRes* const wgtres,
+void drawButton(DemoGl& gl, const ExWgtRes* const wgtres,
                 const char* const text, const float64 font_size, AppTextCache* cache = nullptr);
 
 // A navigation menu item: the same face as a button, but the label is left
@@ -109,12 +107,12 @@ enum MenuCaret : int32 {
     CaretExpanded = 1,
 };
 
-void pathRoundRect(AppGl& gl, const AppGl::Rect& rc, float64 radius);
-void fillGradient(AppGl& gl, const AppGl::Rect& rc, const AppGl::Color* face);
+void pathRoundRect(DemoGl& gl, const ExglRect& rc, float64 radius);
+void fillGradient(DemoGl& gl, const ExglRect& rc, const ExglColor* face);
 
 // Text in a box using the regular or bold face from the application resources.
-void drawText(AppGl& gl, const char* const text, const AppGl::Rect& rc,
-              const float64 font_size, const AppGl::Color& color,
+void drawText(DemoGl& gl, const char* const text, const ExglRect& rc,
+              const float64 font_size, const ExglColor& color,
               const uint32 align, const bool bold = false, AppTextCache* cache = nullptr);
 
 } // namespace demo2

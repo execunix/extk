@@ -478,7 +478,7 @@ ExDrawFunc(A* d, void (A::*f)(B*, C*, D*)) noexcept;
 
 **Description**
 
-`operator()` passes the canvas, widget resources, and region to the callback. The callback borrows a [context](ExCanvas.md#gc), calls `saveDraw()`, `identityMatrix()`, and `clip(damage)`, then calls `restoreDraw()` after drawing.
+`operator()` passes the canvas, widget resources, and region to the callback. The callback borrows a [context](ExCanvas.md#gc), calls `saveDraw()`, resets the transform with `identityMatrix()` for EXGL or `cairo_identity_matrix(gl)` for Cairo, applies `gl.clip(damage)`, and calls `restoreDraw()` after drawing.
 
 Use `ExCanvas*` for the canvas and `const ExWgtRes*` and `const ExRegion*` for the widget and damage region. Clip drawing to the supplied region.
 
@@ -971,16 +971,15 @@ Attach a `Chart` as a drawing callback. Call `detach()` before destroying it bec
 
 ```cpp
 #include <extk2.h>
-#include <appgl.h>
 
 class Chart {
     void onDraw(ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        if (!canvas->prepare<AppGl>()) return;
-        AppGl& gl = canvas->gc<AppGl>();
+        if (!canvas->isReady()) return;
+        ExglCtx& gl = canvas->gc();
         if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(.1, .1, .1));
+        gl.fill_rect_rgba(ExglRect(wgt->calcRect()), ExglColor(.1, .1, .1));
         gl.restoreDraw();
     }
 public:
@@ -997,18 +996,17 @@ Capture the shade by value and move the drawing function into the widget.
 
 ```cpp
 #include <extk2.h>
-#include <appgl.h>
 #include <utility>
 
 bool setShade(ExWidget& widget, double shade) {
     ExDrawFunc draw;
     if (!draw.bind([shade](ExCanvas* canvas, const ExWgtRes* wgt, const ExRegion* damage) {
-        if (!canvas->prepare<AppGl>()) return;
-        AppGl& gl = canvas->gc<AppGl>();
+        if (!canvas->isReady()) return;
+        ExglCtx& gl = canvas->gc();
         if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(AppGl::Rect(wgt->calcRect()), AppGl::Color(shade, shade, shade));
+        gl.fill_rect_rgba(ExglRect(wgt->calcRect()), ExglColor(shade, shade, shade));
         gl.restoreDraw();
     })) return false;
     widget.drawFunc = std::move(draw);

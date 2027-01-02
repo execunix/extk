@@ -5,7 +5,6 @@
 
 // Offscreen, single-threaded appdemo drawing benchmark. See render_bench.sh.
 
-#include "../../appcommon/appgl.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -137,10 +136,14 @@ struct Scene {
         }
         if (kind > Copy) {
             {
-                AppGl gl(&canvas, &full);
+                DemoGl gl(&canvas, &full);
                 const bool perPixel = kind == Mixed || kind == Mixed173 || kind == Surface;
                 auto* src = perPixel ? &mixed.fbo : &res.i.bg1;
-                gl.set_source_surface(src, kind == Scroll ? -.5 : 0., 0.);
+#if CONF_CAIRO
+                cairo_set_source_surface(gl, AppGl::surface(*src).get(), kind == Scroll ? -.5 : 0., 0.);
+#else
+                gl.setSourceSurface(src, kind == Scroll ? -.5 : 0., 0.);
+#endif
                 double opacity = .75;
                 switch (kind) {
                 case Low: opacity = 37./255; break;
@@ -151,10 +154,17 @@ struct Scene {
                 case Varying: opacity = (1+(73*frame+12)%254)/255.; break;
                 default: break;
                 }
+#if CONF_CAIRO
+                if (kind == Surface)
+                    cairo_paint(gl);
+                else
+                    cairo_paint_with_alpha(gl, opacity);
+#else
                 if (kind == Surface)
                     gl.paint();
                 else
-                    gl.paint_with_alpha(opacity);
+                    gl.paintWithAlpha(opacity);
+#endif
             }
             return;
         }

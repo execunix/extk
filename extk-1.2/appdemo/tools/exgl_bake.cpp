@@ -4,7 +4,7 @@
  */
 
 // Host tool. Only the resulting A8 pack is needed on the target.
-#include "../../libex2/exgl/exglfont.h"
+#include "../../libex2/exgl/exgl.h"
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <set>

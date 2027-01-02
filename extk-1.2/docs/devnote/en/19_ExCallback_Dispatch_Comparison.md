@@ -6,7 +6,7 @@
 
 2026-12-28 · Working tree based on `b64aeb92` · GCC 13.3.0 on a Linux x86-64 virtual machine.
 
-If a screen has 5,000 buttons with one listener each, does pressing one button check all 5,000 listeners? The [pointer press handler](../../../libex2/extk/exwproc.cpp#L211-L254) identifies the target widget and invokes its `Ex_CbActivate` listeners. If a single widget handles 5,000 commands, it has to distinguish those commands locally. To compare the two layouts, we timed dispatch from the point where the sender widget was known until the handler returned.
+If a screen has 5,000 buttons with one listener each, does pressing one button check all 5,000 listeners? The [pointer press handler](../../../libex2/extk/exwproc.cpp#L216-L259) identifies the target widget and invokes its `Ex_CbActivate` listeners. If a single widget handles 5,000 commands, it has to distinguish those commands locally. To compare the two layouts, we timed dispatch from the point where the sender widget was known until the handler returned.
 
 **Conclusion** — With 5,000 consecutive IDs on one widget, the widget list took 3,092.84 ns per event. Selecting a bound callback with a `switch` took 31.47 ns. With one registration on each of 5,000 widgets, the times were 29.79 ns and 30.54 ns, respectively. Keep the current design for ordinary widgets. For a central dispatcher with thousands of registrations, check the ID distribution and whether each event needs multiple listeners before choosing a design.
 
@@ -104,7 +104,7 @@ The ranges in the diagram use offsets from [`Ex_CbUser`](../../../libex2/excu/ex
 
 With all 5,000 IDs on one widget, each bucket has 1,250 nodes. After a match returns `Ex_Continue`, traversal continues to the end in case other listeners match. Across 5,000 calls that means 6,250,000 node visits and 5,000 handler invocations. Stopping early with `Ex_Break` also changes which later listeners run.
 
-For a real button, the [press, release, and activation paths](../../../libex2/extk/exwproc.cpp#L249-L318) select the list with `Ex_CbActivate` and distinguish input stages using `ExCbInfo::type`. The benchmark uses the same type for registration and delivery. Registering 5,000 commands under one type and varying only `subtype` leaves them in one bucket regardless of bucket count.
+For a real button, the [press, release, and activation paths](../../../libex2/extk/exwproc.cpp#L254-L323) select the list with `Ex_CbActivate` and distinguish input stages using `ExCbInfo::type`. The benchmark uses the same type for registration and delivery. Registering 5,000 commands under one type and varying only `subtype` leaves them in one bucket regardless of bucket count.
 
 ---
 ## 4. Dispatch time and memory

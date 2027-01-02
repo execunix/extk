@@ -4,7 +4,7 @@
  */
 
 #include "excanvas.h"
-#include "exglbitmap.h"
+#include "exgl.h"
 #include "exwindow.h"
 #include "exapp.h"
 

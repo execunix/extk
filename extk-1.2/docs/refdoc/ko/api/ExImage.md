@@ -4,13 +4,13 @@
 
 `ExImage`는 이미지를 읽고 픽셀 버퍼를 관리합니다. EXGL 함수 `exglBitmapFill()`, `exglBitmapDrawBox()`, `exglBitmapBlit()`은 이미지 좌표로 버퍼를 직접 수정합니다. 이 함수들은 캔버스의 원점과 변경 영역을 자동으로 적용하지 않습니다. 행 끝 여백은 유지하고 대상 이미지의 알파 분류 기록은 픽셀을 쓸 때 지웁니다.
 
-`ExglCtx::Surface`는 `ExImage`의 별칭입니다. 32비트 ARGB 이미지를 표면으로 사용할 때는 `&image`를 넘깁니다. `bits`로 픽셀을 직접 수정한 뒤에는 `ExglSurface::markDirty(&image)`를 호출해 EXGL에 변경을 알려주세요.
+32비트 ARGB 이미지를 표면으로 사용할 때는 `&image`를 넘깁니다. `bits`로 픽셀을 직접 수정한 뒤에는 `ExglSurface::markDirty(&image)`를 호출해 EXGL에 변경을 알려주세요.
 
 기본 빌드는 BMP·GIF·PNG·JPEG·TIFF를 읽고 PNG로 저장합니다. `CONF_IMM_BMP`, `CONF_IMM_GIF`, `CONF_IMM_PNG`, `CONF_IMM_JPEG`, `CONF_IMM_TIFF`의 기본값은 각각 `y`입니다. `n`으로 지정한 형식은 조회와 디코딩을 할 수 없습니다. EXGL과 Cairo 구성은 같은 내장 GIF·TIFF 디코더를 사용합니다.
 
 [libex2/extk/eximage.h](../../../../libex2/extk/eximage.h) · [libex2/extk/eximage.cpp](../../../../libex2/extk/eximage.cpp) · [libex2/exgl/exgl.h](../../../../libex2/exgl/exgl.h) · [libex2/exgl/exgltypes.h](../../../../libex2/exgl/exgltypes.h) · [libex2/exgl/exglbitmap.cpp](../../../../libex2/exgl/exglbitmap.cpp) · [libex2/extk/exim-io-jpg.cpp](../../../../libex2/extk/exim-io-jpg.cpp) · [libex2/extk/exim-io-gif.cpp](../../../../libex2/extk/exim-io-gif.cpp) · [libex2/extk/exim-io-tiff.cpp](../../../../libex2/extk/exim-io-tiff.cpp)
 
-[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`ExglSurface::markDirty`](ExglSurface.md#markdirty) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [`ExglCtx::drawImage`](#exglctxdrawimage)
+[`create`](#create) · [`init`](#init) · [`getBitsSize`](#getbitssize) · [`ExglSurface::markDirty`](ExglSurface.md#markdirty) · [`clear`](#clear) · [`load`](#load) · [`loadFd`](#loadfd) · [`savePng`](#savepng) · [`savePngFd`](#savepngfd) · [`premultiplyArgb`](#premultiplyargb) · [`getPixel`](#getpixel) · [`setPixel`](#setpixel) · [`fill`](#fill) · [`makeTrans`](#maketrans) · [`applyOpacity`](#applyopacity) · [`grayscale`](#grayscale) · [`invert`](#invert) · [`flip`](#flip) · [`scaleFrom`](#scalefrom) · [`rotateFrom`](#rotatefrom) · [`markReadOnly`](#markreadonly) · [`exglBitmapFill`](#exglbitmapfill) · [`exglBitmapDrawBox`](#exglbitmapdrawbox) · [`exglBitmapBlit`](#exglbitmapblit) · [`ExglCtx::drawImage`](#exglctxdrawimage)
 
 ## create
 
@@ -336,6 +336,42 @@ Linux와 Windows의 파일 출력. libpng와 변환 행에 메모리를 할당�
 **See also**
 
 [`loadFd`](#loadfd) · [`savePng`](#savepng) · [예제](#examples)
+
+## premultiplyArgb
+
+**Synopsis**
+
+```cpp
+#include <extk2.h>
+
+static uint32 premultiplyArgb(uint32 argb) noexcept;
+```
+
+**Arguments**
+
+- `argb` — 알파를 곱하기 전의 8비트 채널을 담은 `0xAARRGGBB` 값입니다.
+
+**Library**
+
+`libex2` · EXGL
+
+**Description**
+
+일반 색상을 `setPixel()`이나 `fill()`에 전달하기 전에 한 번 변환합니다. 각 RGB 성분 C에 알파 A를 곱한 뒤 `(C × A + 127) / 255`의 정수 몫을 저장합니다. 예를 들어 `ExImage::premultiplyArgb(0x80FF0000U)`는 `0x80800000U`를 반환합니다.
+
+`load()`로 읽은 픽셀이나 이미 사전 곱한 값에 다시 적용하면 반투명 색이 어두워집니다. 외부 버퍼를 `init()`에 전달할 때는 호출자가 렌더링에 사용할 픽셀을 사전 곱한 ARGB32로 준비합니다.
+
+**Returns**
+
+알파를 유지한 사전 곱 ARGB32 값을 반환합니다. 알파가 0이면 결과는 0입니다.
+
+**Classification**
+
+Linux, Windows. 힙 메모리를 할당하지 않습니다.
+
+**See also**
+
+[`setPixel`](#setpixel) · [`fill`](#fill) · [`applyOpacity`](#applyopacity) · [예제](#examples)
 
 ## getPixel
 
@@ -917,6 +953,8 @@ int main() {
 
     if (!exglBitmapFill(icon, ExBox(8, 8, 24, 24), 0xFFE08020U, 0U)) return 1;
     exglBitmapDrawBox(icon, ExBox(10, 20, 11, 21), 0xFFFF0000U);
+    const uint32 tint = ExImage::premultiplyArgb(0x80FF0000U);
+    if (!icon.setPixel(12, 20, tint)) return 1;
     icon.markReadOnly();
     for (int32 y = 0; y < 32; y += 8) {
         for (int32 x = 0; x < 32; x += 8) {
@@ -927,16 +965,17 @@ int main() {
     }
     exglBitmapBlit(dst, ExRect(0, 0, 32, 32), icon, {0, 0}, ExglBlitMode::Over);
 
-    uint32 corner, point, neighbor;
+    uint32 corner, point, neighbor, blended;
     if (!dst.getPixel(0, 0, corner) || !dst.getPixel(10, 20, point) ||
-        !dst.getPixel(11, 20, neighbor))
+        !dst.getPixel(11, 20, neighbor) || !dst.getPixel(12, 20, blended))
         return 1;
     std::printf("%08X %08X %08X\n", corner, point, neighbor);
-    return corner == 0xFFFFFFFFU && point == 0xFFFF0000U && neighbor == 0xFFE08020U ? 0 : 2;
+    return corner == 0xFFFFFFFFU && point == 0xFFFF0000U &&
+           neighbor == 0xFFE08020U && blended == 0xFFE66666U ? 0 : 2;
 }
 ```
 
-`FFFFFFFF FFFF0000 FFE08020`을 출력하면 투명한 모서리 아래의 흰색이 보이고, `(10, 20)`은 빨간색이며 바로 오른쪽 픽셀은 주황색을 유지합니다.
+`FFFFFFFF FFFF0000 FFE08020`을 출력하면 투명한 모서리 아래의 흰색이 보이고, `(10, 20)`은 빨간색이며 바로 오른쪽 픽셀은 주황색을 유지합니다. 예제는 `(12, 20)`에서 반투명 빨강과 회색 배경을 합친 값이 `0xFFE66666`인지도 확인합니다.
 
 [독립 예제 실행](README.md#독립-예제-실행)에서 `example=ExImage`로 설정해주세요.
 

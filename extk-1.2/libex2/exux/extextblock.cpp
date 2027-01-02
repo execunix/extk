@@ -4,7 +4,7 @@
  */
 
 #include "extextlayout_p.h"
-#include <exglfont.h>
+#include <exgl.h>
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>

@@ -89,7 +89,7 @@ Paint one image and make it the latest pending frame on success.
 ```cpp
 #include <exux2.h>
 
-using Paint = std::function<bool(ExglCtx::Surface*)>;
+using Paint = std::function<bool(ExImage*)>;
 bool publish(int32 width, int32 height, const Paint& paint) const;
 ```
 
@@ -106,7 +106,7 @@ bool publish(int32 width, int32 height, const Paint& paint) const;
 
 The callback borrows a reusable `ExglFormat::Argb32` image. Its previous contents are unspecified. Release any context created with `ExglCtx::create()` using `ExglCtx::destroy()` before returning. Do not destroy the image or retain its pointer after the callback.
 
-For a callback image pointer `image`, row y starts at `image->bits + y * image->bpl`. On little-endian targets, the byte order is BGRA with premultiplied color channels. `publish()` calls [`ExglSurface::markDirty()`](ExglSurface.md#markdirty) after the callback.
+Row y starts at `image->bits + y * image->bpl`. Little-endian systems store premultiplied ARGB32 pixels in BGRA byte order. Convert straight colors once with [`ExImage::premultiplyArgb()`](ExImage.md#premultiplyargb) before writing them. After the callback, `publish()` calls [`ExglSurface::markDirty()`](ExglSurface.md#markdirty).
 
 A newer completed frame replaces any frame still waiting for the GUI. A failed attempt leaves the pending and displayed frames intact. Publishing neither posts an event to the GUI nor requests a redraw.
 
@@ -233,7 +233,7 @@ Common widgets. Use on the GUI thread.
 
 ## Examples
 
-`ExglCtx::Surface*` is an `ExImage*`. Start at `bits` and advance by `bpl` bytes per row.
+The `paint` callback receives an `ExImage*`. Start at `bits` and advance by `bpl` bytes per row.
 
 ![The worker publishes levels 64 and 192 before a GUI tick. The GUI selects 192.](img/ExSurface.svg)
 

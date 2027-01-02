@@ -48,9 +48,9 @@ static constexpr uint64 cheonjiin_tap_window = 750000; // ExGetTickCount() uses 
  * @param widget 이름 필드의 영역을 제공하는 위젯.
  * @return 윈도우 기준 좌표의 텍스트 영역.
  */
-static AppGl::Rect nameTextRect(const ExRect& widget)
+static ExglRect nameTextRect(const ExRect& widget)
 {
-    AppGl::Rect rc(widget);
+    ExglRect rc(widget);
     rc.x += 10.;
     rc.w -= 20.;
     rc.y += 21.;
@@ -68,18 +68,25 @@ static AppGl::Rect nameTextRect(const ExRect& widget)
  */
 void WgtUserEdit::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         const ExRect area_rect(widget->calcRect());
 
         ExRect dialog(drag.rect());
         dialog.move(area_rect.x, area_rect.y);
-        drawModalPane(gl, AppGl::Rect(area_rect), dialog, damage);
-        drawText(gl, res.s.user_edit_title, AppGl::Rect(dialog.x + margin, dialog.y + 12, 180, 32),
+        drawModalPane(gl, ExglRect(area_rect), dialog, damage);
+        drawText(gl, res.s.user_edit_title, ExglRect(dialog.x + margin, dialog.y + 12, 180, 32),
                  20., res.c.fg, ExglText::Left | ExglText::VCenter, true);
     } catch (...) {
         gl.restoreDraw();
@@ -91,12 +98,17 @@ void WgtUserEdit::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegio
 // Drawing, hit testing and IME positioning use the same text metrics.
 struct WgtUserEdit::NameLayout {
     const AppTextLayout* line = nullptr;
-    AppGl::Point at;
+    ExglPoint at;
     double advance;
 
-    bool shape(AppGl& gl, const WgtUserEdit& edit, const AppGl::Rect& text)
+    bool shape(DemoGl& gl, const WgtUserEdit& edit, const ExglRect& text)
     {
+#if CONF_CAIRO
+        cairo_set_font_face(gl, res.f.gothic.crf);
+        cairo_set_font_size(gl, name_font_size);
+#else
         gl.set_font(res.f.gothic.crf, name_font_size);
+#endif
         const auto& field = edit.name_field;
         std::string composed;
         std::string_view visible = edit.draft_name;
@@ -122,10 +134,17 @@ ExRect WgtUserEdit::NameField::textCursorRect() const
     const auto* const window = getWindow();
     if (!window || !window->canvas || !window->canvas->isReady()) return ExRect(0);
     ExRect result(0);
+#if CONF_CAIRO
     if (!window->canvas->prepare<AppGl>()) return result;
     AppGl& gl = window->canvas->gc<AppGl>();
     if (!gl.saveDraw()) return result;
+    cairo_identity_matrix(gl);
+#else
+    if (!window->canvas->isReady()) return result;
+    ExglCtx& gl = window->canvas->gc();
+    if (!gl.saveDraw()) return result;
     gl.identityMatrix();
+#endif
     gl.clip(nullptr);
     try {
         const auto text = nameTextRect(getRect());
@@ -182,34 +201,63 @@ bool WgtUserEdit::NameField::textInput(const ExTextInput& input)
  */
 void WgtUserEdit::onDrawName(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
-        const AppGl::Rect box(widget->calcRect());
+        const ExglRect box(widget->calcRect());
         const bool focused = (widget->getFlags(Ex_Focused) != 0U);
         drawPane(gl, box, 5., res.c.bg, focused ? res.c.accent : res.c.line);
-        drawText(gl, res.s.user_display_name, AppGl::Rect(box.x + 10., box.y + 3., box.w - 20., 16.),
+        drawText(gl, res.s.user_display_name, ExglRect(box.x + 10., box.y + 3., box.w - 20., 16.),
                  12., res.c.fg_dim, ExglText::Left | ExglText::VCenter);
 
-        const AppGl::Rect text(nameTextRect(widget->calcRect()));
+        const ExglRect text(nameTextRect(widget->calcRect()));
+#if CONF_CAIRO
+        cairo_rectangle(gl, text.x, text.y, text.w, text.h);
+        cairo_clip(gl);
+#else
         gl.rectangle(text.x, text.y, text.w, text.h);
-        gl::clip(gl);
+        gl.clip();
+#endif
         const auto& preview = name_field.preview;
         NameLayout layout;
         if (!layout.shape(gl, *this, text)) return gl.restoreDraw();
         const auto& at = layout.at;
-        setSourceColor(gl, res.c.fg);
+        const auto& foreground = res.c.fg;
+#if CONF_CAIRO
+        cairo_set_source_rgba(gl, foreground.r, foreground.g, foreground.b, foreground.a);
+#else
+        gl.setSourceRgba(foreground.r, foreground.g, foreground.b, foreground.a);
+#endif
         layout.line->draw(gl.gc(), at.x, at.y);
         if (!preview.empty()) {
             const double start = layout.line->xAt(cursor);
             const double end = layout.line->xAfter(cursor + preview.size());
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, res.c.accent.r, res.c.accent.g, res.c.accent.b, res.c.accent.a);
+            cairo_rectangle(gl, at.x + start, text.y + text.h - 2., end - start, 1.);
+            cairo_fill(gl);
+#else
             gl.fill_rect_rgba(at.x + start, text.y + text.h - 2., end - start, 1., res.c.accent);
+#endif
         }
         if (focused) {
+#if CONF_CAIRO
+            cairo_set_source_rgba(gl, res.c.accent.r, res.c.accent.g, res.c.accent.b, res.c.accent.a);
+            cairo_rectangle(gl, at.x + layout.advance, text.y + 4., 1.5, text.h - 8.);
+            cairo_fill(gl);
+#else
             gl.fill_rect_rgba(at.x + layout.advance, text.y + 4., 1.5, text.h - 8., res.c.accent);
+#endif
         }
     } catch (...) {
         gl.restoreDraw();
@@ -538,10 +586,17 @@ void WgtUserEdit::focusNameAt(const int32 x)
         (window->canvas == nullptr) || (!window->canvas->isReady())) {
         return;
     }
+#if CONF_CAIRO
     if (!window->canvas->prepare<AppGl>()) return;
     AppGl& gl = window->canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!window->canvas->isReady()) return;
+    ExglCtx& gl = window->canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(nullptr);
     try {
         NameLayout layout;

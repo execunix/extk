@@ -253,7 +253,7 @@ host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) {
 ```
 
 - `onKey` gets each key first. Set `consumed` to end the routing. See [dispatchKey](#dispatchkey) for the dispatch order.
-- `onButton` gets the mouse buttons other than the left one: 2 middle, 3 right, 4 and 5 wheel up and down.
+- A connected `onButton` handler receives middle clicks (2), right clicks (3), and wheel events (4 up, 5 down). Without a handler, the [ExTextEditor](ExTextEditor.md) under the pointer scrolls three lines per wheel step if it can receive input. When a modal dialog is open, only editors inside it respond.
 - `onPointerDown` runs before a left press is dispatched.
 - `onCloseRequest` runs when the window manager asks to close the window. Set `allow` to `false` to keep it open.
 - During [`ExWindow::flush()`](ExWindow.md#flush), the host's [`onFlushHost()`](../../../../libex2/exux/exhost_p.h) invokes `onFrame` before calling `platPresent()`. [`renderPng()`](#renderpng) skips this gate.

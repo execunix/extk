@@ -30,7 +30,7 @@ Read both values on each draw because [`ensureSize()`](#resize) can replace the 
 
 **Value**
 
-An ARGB32 [image](ExImage.md) that manages pixels owned by the canvas or borrowed from the caller.
+The [image](ExImage.md) manages a pixel buffer owned by the canvas or borrowed from the caller. Supply premultiplied ARGB32 pixels for external buffers too.
 
 **Classification**
 
@@ -61,9 +61,9 @@ template<class T> T& gc() noexcept;
 
 **Description**
 
-`gc()` returns the embedded EXGL context. Check that [`prepare<AppGl>()`](#prepare) succeeds before calling `gc<AppGl>()`. Both accessors return the same object in EXGL builds. Requesting an unprepared Cairo context calls `std::terminate()`.
+`gc()` and `gc<ExglCtx>()` return the same embedded EXGL context. Apps that use Cairo borrow a separate Cairo context with `gc<AppGl>()` after [`prepare<AppGl>()`](#prepare) succeeds. Requesting an unprepared `AppGl` calls `std::terminate()`.
 
-Accessors leave state and pixels unchanged. After `saveDraw()` succeeds, call `identityMatrix()` and `clip(damage)`. Call `restoreDraw()` on every exit, including early returns and exceptions. When alternating between backends, finish each drawing segment before starting the next.
+Accessors leave state and pixels unchanged. After `saveDraw()` succeeds, call `identityMatrix()` and `clip(damage)` for EXGL or `cairo_identity_matrix(gl)` and `gl.clip(damage)` for Cairo. Call `restoreDraw()` on every exit, including early returns and exceptions. When alternating between backends, finish each drawing segment before starting the next.
 
 **Returns**
 
@@ -411,16 +411,28 @@ Compile the example with `-DCONF_CAIRO=1` and link the [app’s Cairo implementa
 
 ```cpp
 #include <extk2.h>
+#if CONF_CAIRO
 #include <appgl.h>
+#endif
 
 struct ExAppGl {
     void draw(ExCanvas* canvas, const ExRegion* damage) {
+#if CONF_CAIRO
         if (!canvas->prepare<AppGl>()) return;
         AppGl& gl = canvas->gc<AppGl>();
         if (!gl.saveDraw()) return;
+        cairo_identity_matrix(gl);
+        gl.clip(damage);
+        cairo_set_source_rgb(gl, 0., 1., 0.);
+        cairo_rectangle(gl, 0, 0, 8, 8);
+        cairo_fill(gl);
+#else
+        ExglCtx& gl = canvas->gc();
+        if (!gl.saveDraw()) return;
         gl.identityMatrix();
         gl.clip(damage);
-        gl.fill_rect_rgba(0, 0, 8, 8, AppGl::Color(0., 1., 0.));
+        gl.fill_rect_rgba(0, 0, 8, 8, ExglColor(0., 1., 0.));
+#endif
         gl.restoreDraw();
     }
 };
@@ -431,7 +443,7 @@ void drawTile(ExCanvas* canvas, const ExWgtRes*, const ExRegion* damage) {
     if (!gl.saveDraw()) return;
     gl.identityMatrix();
     gl.clip(damage);
-    gl.fill_rect_rgba(0, 0, 8, 8, ExglCtx::Color(1., 0., 0.));
+    gl.fill_rect_rgba(0, 0, 8, 8, ExglColor(1., 0., 0.));
     gl.restoreDraw();
 }
 

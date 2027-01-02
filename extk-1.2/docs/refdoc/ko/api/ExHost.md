@@ -253,7 +253,7 @@ host.onKey.link(view.lifetime(), [&view](ExHost*, ExHostKey* e) {
 ```
 
 - `onKey`는 모든 키를 가장 먼저 받습니다. `consumed`를 설정하면 전달을 끝냅니다. 키 전달 순서는 [dispatchKey](#dispatchkey)에서 확인하면 됩니다.
-- `onButton`은 왼쪽 버튼 외의 마우스 버튼을 받습니다. 2는 가운데, 3은 오른쪽, 4와 5는 휠 위·아래입니다.
+- `onButton`을 연결하면 가운데 버튼(2), 오른쪽 버튼(3), 휠 위·아래(4·5) 입력을 받습니다. 연결하지 않으면 현재 입력 범위 안에서 포인터 아래의 [ExTextEditor](ExTextEditor.md)가 휠 한 칸에 세 줄씩 스크롤합니다. 모달 대화상자가 열려 있으면 그 안의 편집기만 반응합니다.
 - `onPointerDown`은 왼쪽 버튼 누름을 전달하기 전에 실행됩니다.
 - `onCloseRequest`는 윈도우 관리자가 윈도우를 닫으려 할 때 실행됩니다. `allow`를 `false`로 설정하면 윈도우가 열린 채 남습니다.
 - [`ExWindow::flush()`](ExWindow.md#flush)가 호출되면 호스트의 [`onFlushHost()`](../../../../libex2/exux/exhost_p.h)가 `platPresent()`를 호출하기 전에 `onFrame`을 실행합니다. [`renderPng()`](#renderpng)는 이 게이트를 거치지 않습니다.

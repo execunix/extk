@@ -56,7 +56,7 @@ default=$(plan -C libex2/exux all)
 [[ $default == "$(plan -C libex2/exux CONF_CAIRO=n all)" ]]
 for mode in n y; do
     gui=$(plan -C libex2/exux CONF_CAIRO="$mode" all)
-    for source in exgl/{exgl,exglctx,exglpath,exglpattern,exglraster,exglsurface}.cpp exbasic.cpp extextfield.cpp exsurface.cpp; do
+    for source in exgl/{exglctx,exglpath,exglpattern,exglraster,exglsurface}.cpp exbasic.cpp extextfield.cpp exsurface.cpp; do
         [[ $gui == *"$source"* ]]
     done
     [[ $gui != *-lcairo* && $gui != */include/cairo* && $gui != *-DCONF_CAIRO* && $gui != *appcommon/appgl.cpp* ]]

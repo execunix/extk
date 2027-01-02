@@ -88,9 +88,11 @@
 
 입력 처리기나 타이머에서 위젯 상태를 바꾸고 `damage()`로 갱신을 요청합니다. [ExRender](../../libex2/extk/exrender.cpp)가 가시 영역을 계산하면 [ExDrawFunc](../../libex2/extk/excbfunc.h)와 `paint()`에서는 위젯 상태를 읽고 지정된 영역에만 그립니다. **Draw 콜백에서는 현재 위젯과 다른 위젯 모두 조작할 수 없습니다.** 생성·삭제, 배치, 표시, 포커스 변경과 `damage()` 호출도 그리기 밖에서 처리합니다.
 
-[ExCanvas](../../libex2/extk/excanvas.h)의 `fbo`는 [ExImage](../../libex2/extk/eximage.h)입니다. `dc`는 앱이 소유하는 그리기 객체를 가리킵니다. 캔버스 크기가 바뀔 수 있으므로 그릴 때마다 `fbo.bits`와 `fbo.bpl`을 다시 읽습니다. 앱에서 Cairo를 쓰면 [AppGl](../../appcommon/appgl.h)과 [appgl.cpp](../../appcommon/appgl.cpp)를 사용합니다. `libex2`와 `libexux`는 EXGL을 사용합니다.
+[ExCanvas](../../libex2/extk/excanvas.h)는 `fbo`에 [ExImage](../../libex2/extk/eximage.h)를 두고 `ExglCtx`를 내장합니다. 콜백은 `canvas->gc()`로 EXGL 컨텍스트를 빌립니다. Cairo를 쓰는 앱은 `canvas->prepare<AppGl>()`이 성공하면 `canvas->gc<AppGl>()`로 같은 픽셀을 그리는 Cairo 컨텍스트를 빌립니다. 별도 백엔드를 연결하는 `dc`의 소유권은 앱에 있습니다.
 
 `ExWatch::Storage`, `ExStream::Buffers`와 `ExImage::Buffer`로 소유자가 저장소를 제공할 수 있습니다. 빌려준 버퍼는 사용이 끝날 때까지 같은 주소에 둡니다. [destroy()](../../libex2/extk/exwidget.cpp)는 위젯을 트리에서 분리합니다. `Ex_FreeMemory`가 설정됐거나 회수 함수가 있는 위젯은 [수거 단계](../../libex2/extk/exapp.cpp)에서 정리합니다.
+
+`saveDraw()`가 성공하면 변환을 초기화하고 `clip(damage)`로 모든 변경 사각형을 적용합니다. EXGL에서는 `identityMatrix()`를, Cairo에서는 `cairo_identity_matrix(gl)`을 호출합니다. 그리기를 마치면 조기 반환과 예외를 포함한 모든 경로에서 `restoreDraw()`로 상태와 경로를 복원합니다. 같은 캔버스의 중첩 호출과 일반 `save()`는 EXGL 저장 슬롯 8개를 나눠 씁니다.
 
 ### 4.1. 저장소가 부족할 때
 
@@ -102,6 +104,14 @@
 
 ---
 ## 5. 기존 프로젝트를 옮길 때
+
+| 이관 대상 | 적용 방법 |
+| --- | --- |
+| 코어 초기화와 경로 | [ExModule](../refdoc/ko/api/ExModule.md)에서 Main Watch를 등록하고 실행 파일 경로를 조회합니다. 파일 경로 조합은 [ExPath](../refdoc/ko/api/ExPath.md)를 사용합니다. Main Watch를 직접 관리하는 GUI 앱은 [ExHost::init()](../refdoc/ko/api/ExHost.md#init)으로 앱을 초기화합니다. |
+| 공용 위젯 | 링크 이름을 `libextk`에서 `libexux`로 바꾸고 정적 링크 시 `libexux`를 `libex2` 앞에 둡니다. [ExLabel](../refdoc/ko/api/ExLabel.md#setwrap)의 줄바꿈, [ExTextField](../refdoc/ko/api/ExTextField.md#setmultiline)의 여러 줄 입력과 [ExTextEditor](../refdoc/ko/api/ExTextEditor.md)의 문서 편집을 구분합니다. |
+| EXGL | 외부에서는 [`<exgl.h>`](../../libex2/exgl/exgl.h)를 포함합니다. 소스 목록에는 `exglctx.cpp`를 한 번만 넣고 이전 `exgl.cpp` 항목은 삭제합니다. `ExglRect`, `ExglColor`, `ExglPattern`, `ExImage` 등 실제 타입 이름을 사용합니다. |
+| Cairo | 앱에서 `#if CONF_CAIRO`로 [`<appgl.h>`](../../appcommon/appgl.h)와 `cairo_*` 호출을 함께 감쌉니다. EXGL 전용 빌드에서는 `ExglCtx`로 그립니다. |
+| 픽셀 | 일반 ARGB 색상을 직접 기록하기 전에 [`ExImage::premultiplyArgb()`](../refdoc/ko/api/ExImage.md#premultiplyargb)로 한 번 변환합니다. 디코딩한 이미지는 그대로 사용합니다. |
 
 1. 위 표에 맞춰 헤더와 링크 순서를 정합니다. 클래스는 `Ex`, 파일명과 툴킷 독립 함수는 `ex`로 시작합니다. 기본 글꼴 경로를 지정한 실행 스크립트에서는 `EX_FONT`를 확인합니다.
 2. 공통 위젯 포인터에는 `ExBasic*`, 이미지 속성을 다룰 때는 `ExLabel*`을 사용합니다. [빌더](../../extkbldr/README.md)에서 화면 코드를 다시 생성하고, 보존되는 사용자 파일의 콜백 선언과 정의도 함께 맞춥니다.

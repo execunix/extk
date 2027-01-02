@@ -36,7 +36,7 @@
   <text x="166.67" y="532.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Visible area ∩ damage</text>
   <polyline points="296.33,512.0 330.33,512.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="333.33" y="473" width="253.33" height="78" rx="10" fill="#F2EDFF" stroke="#B4A0DE" stroke-width="1.5"/>
-  <text x="460.0" y="504.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">AppGl</text>
+  <text x="460.0" y="504.93" font-size="16.8" font-weight="700" fill="#5D369B" text-anchor="middle">ExglCtx / AppGl</text>
   <text x="460.0" y="532.04" font-size="14.4" font-weight="400" fill="#172E48" text-anchor="middle">Clip and draw</text>
   <polyline points="589.67,512.0 623.67,512.0" fill="none" stroke="#647B92" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#tip)"/>
   <rect x="626.67" y="473" width="253.33" height="78" rx="10" fill="#E2F6EF" stroke="#75BFAD" stroke-width="1.5"/>

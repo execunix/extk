@@ -6,7 +6,6 @@
 #ifndef __wgtmenu_h__
 #define __wgtmenu_h__
 
-#include "../../../appcommon/appgl.h"
 #include <extk2.h>
 #include <list>
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier:     MIT
  */
 
-#include "../../../appcommon/appgl.h"
+#include "../demo_gl.h"
 #include "../osal/osal.h"
 #include "../watch.h"
 #include "wgtsettings.h"
@@ -32,23 +32,30 @@ static constexpr int32 action_width = 110;
  */
 void WgtSettings::onDraw(ExCanvas* canvas, const ExWgtRes* widget, const ExRegion* damage)
 {
+#if CONF_CAIRO
     if (!canvas->prepare<AppGl>()) return;
     AppGl& gl = canvas->gc<AppGl>();
     if (!gl.saveDraw()) return;
+    cairo_identity_matrix(gl);
+#else
+    if (!canvas->isReady()) return;
+    ExglCtx& gl = canvas->gc();
+    if (!gl.saveDraw()) return;
     gl.identityMatrix();
+#endif
     gl.clip(damage);
     try {
         const ExRect bounds(widget->calcRect());
         ExRect dialog(drag.rect());
         dialog.move(bounds.x, bounds.y);
-        drawModalPane(gl, AppGl::Rect(bounds), dialog, damage);
+        drawModalPane(gl, ExglRect(bounds), dialog, damage);
 
         const int32 x = dialog.x + margin;
-        drawText(gl, res.s.settings_title, AppGl::Rect(x, dialog.y + 12, dialog.w - 2 * margin, 32),
+        drawText(gl, res.s.settings_title, ExglRect(x, dialog.y + 12, dialog.w - 2 * margin, 32),
                  20., res.c.fg, ExglText::Left | ExglText::VCenter, true);
-        drawText(gl, res.s.settings_theme, AppGl::Rect(x, dialog.y + theme_y, label_width, option_height),
+        drawText(gl, res.s.settings_theme, ExglRect(x, dialog.y + theme_y, label_width, option_height),
                  16., res.c.fg, ExglText::Left | ExglText::VCenter);
-        drawText(gl, res.s.settings_language, AppGl::Rect(x, dialog.y + language_y, label_width, option_height),
+        drawText(gl, res.s.settings_language, ExglRect(x, dialog.y + language_y, label_width, option_height),
                  16., res.c.fg, ExglText::Left | ExglText::VCenter);
     } catch (...) {
         gl.restoreDraw();

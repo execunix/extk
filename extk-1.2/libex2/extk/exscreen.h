@@ -6,7 +6,8 @@
 #ifndef __exscreen_h__
 #define __exscreen_h__
 
-#include "exgl.h"
+#include "exgeomet.h"
+#include "exglmatrix.h"
 
 // Clockwise quarter turns followed by optional mirroring on the physical axes.
 // Points are pixel indices. Boxes and the drawing matrix use pixel boundaries.
